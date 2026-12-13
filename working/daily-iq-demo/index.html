@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141e">
+<title>Count | The daily at-bat IQ game</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b141e;
+    --panel: #111e29;
+    --panel-raised: #172632;
+    --line: #2c3f4b;
+    --ink: #f5f5eb;
+    --muted: #a7b9c0;
+    --amber: #ffc56e;
+    --mint: #9edcb7;
+    --blue: #a7c8f8;
+    --pink: #f3a5ac;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-width: 0;
+    min-height: 100svh;
+    background: radial-gradient(ellipse at 50% -15%, #1b303e 0, transparent 57%), var(--night);
+    color: var(--ink);
+    font: 15px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  body.has-controls { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  body.choosing-swing { padding-bottom: calc(138px + env(safe-area-inset-bottom, 0px)); }
+  button, select { font: inherit; }
+  button, summary, select { touch-action: manipulation; }
+  button { cursor: pointer; color: inherit; }
+  button:focus-visible, summary:focus-visible, select:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+  }
+  h1, h2, h3, p { margin: 0; }
+  .wrap { width: min(100% - 28px, 1160px); margin-inline: auto; }
+  .micro { font-size: .65rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  .digits { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .masthead { border-bottom: 1px solid var(--line); background: #0b141ec9; }
+  .mast-inner {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 8px; align-items: center;
+    padding-block: 11px 9px;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .brand-ball {
+    display: grid; place-items: center; position: relative; overflow: hidden; flex: 0 0 auto;
+    width: 33px; height: 33px; border: 1px solid #c88f55; border-radius: 50%;
+    background: radial-gradient(circle at 43% 32%, #ffda95, #f4ae59 78%); transform: rotate(30deg);
+  }
+  .brand-ball::before, .brand-ball::after {
+    position: absolute; content: ""; width: 23px; height: 35px; top: -2px;
+    border: 2px dashed #61422b; border-radius: 50%;
+  }
+  .brand-ball::before { left: -17px; }
+  .brand-ball::after { right: -17px; }
+  .brand h1 { font-size: 1.9rem; line-height: .98; letter-spacing: -.075em; font-weight: 870; }
+  .brand p { margin-top: 4px; color: var(--muted); font-size: .71rem; line-height: 1.15; }
+  .date-block { grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+  .date-block strong { color: var(--amber); font-size: .69rem; white-space: nowrap; }
+  .date-block time { font-size: .72rem; color: var(--muted); }
+  .player {
+    display: flex; gap: 8px; align-items: center; padding: 5px 8px 5px 5px;
+    border: 1px solid var(--line); border-radius: 9px; background: #15232d;
+  }
+  .player-number {
+    display: grid; place-items: center; min-width: 31px; height: 31px; border-radius: 5px;
+    background: #263a38; color: var(--mint); font-size: .86rem; font-weight: 800;
+  }
+  .player strong, .player small { display: block; line-height: 1.2; }
+  .player strong { font-size: .76rem; white-space: nowrap; }
+  .player small { margin-top: 3px; color: var(--muted); }
+  .lineup { padding-block: 11px; }
+  .lineup-top { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+  .lineup-top p { font-size: .72rem; }
+  .lineup-top p strong { color: var(--ink); font-size: .83rem; }
+  .quiet {
+    min-height: 44px; padding: 0 10px; border: 1px solid var(--line);
+    background: #14222d; border-radius: 8px; font-size: .75rem; font-weight: 690; white-space: nowrap;
+  }
+  .quiet:hover { background: #203240; }
+  .replay-icon { display: inline-block; margin-right: 4px; color: var(--amber); font-size: 1rem; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 7px 0 0; padding: 0; list-style: none; }
+  .step {
+    min-width: 0; display: flex; align-items: center; gap: 5px; padding: 6px;
+    border: 1px solid var(--line); border-radius: 8px; background: #101d28;
+    color: var(--muted); font-size: .66rem; line-height: 1.2; font-weight: 650;
+  }
+  .step-num { display: grid; place-items: center; flex: 0 0 17px; height: 17px; border-radius: 4px; background: #243743; font-size: .63rem; }
+  .step[aria-current="step"] { border-color: #b5824b; color: var(--amber); background: #2c2724; }
+  .step[aria-current="step"] .step-num { background: var(--amber); color: #23190e; }
+  .step.is-complete { color: var(--mint); }
+  .step.is-complete .step-num { background: #254137; color: var(--mint); }
+  .scoreboard {
+    display: grid; grid-template-columns: .75fr 1.32fr 1.02fr .92fr 1.5fr; align-items: stretch;
+    border: 1px solid #364a49; border-radius: 10px; background: #122422;
+    box-shadow: inset 0 1px #ffffff09; margin-bottom: 10px;
+  }
+  .score-cell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-width: 0; min-height: 55px; padding: 4px 3px; border-right: 1px solid #364a49;
+  }
+  .score-cell:last-child { border-right: 0; }
+  .score-cell .micro { color: #a9c0b4; font-size: .59rem; letter-spacing: .09em; }
+  .inning { color: var(--amber); font-size: 1.16rem; font-weight: 820; line-height: 1; }
+  .score-pair { display: flex; align-items: baseline; gap: 4px; font-size: .93rem; font-weight: 800; line-height: 1; }
+  .score-pair small { color: var(--muted); font-size: .53rem; font-weight: 670; }
+  .score-pair .us { color: var(--amber); }
+  .score-pair i { color: #7d9792; font-style: normal; }
+  .lights { display: flex; align-items: center; gap: 3px; }
+  .light { width: 7px; height: 7px; border: 1px solid #627d77; border-radius: 50%; background: #1a302f; }
+  .light.on { border-color: var(--amber); background: var(--amber); box-shadow: 0 0 6px #ffc56e55; }
+  .ball-lights .light.on { border-color: var(--mint); background: var(--mint); box-shadow: 0 0 6px #9edcb755; }
+  .count-lights { display: grid; grid-template-columns: auto 1fr; gap: 3px 5px; align-items: center; }
+  .count-lights small { color: #bad0c5; font-size: .54rem; font-weight: 700; line-height: 1; }
+  .diamond { width: 35px; height: 18px; position: relative; }
+  .base { position: absolute; display: block; width: 8px; height: 8px; border: 1px solid #718b7e; background: #2e4740; transform: rotate(45deg); border-radius: 1px; }
+  .base.on { border-color: #ffdc9d; background: var(--amber); box-shadow: 0 0 6px #ffc56e55; }
+  .base.first { top: 9px; left: 25px; }
+  .base.second { top: 1px; left: 13.5px; }
+  .base.third { top: 9px; left: 2px; }
+  .play-grid { display: grid; align-items: stretch; gap: 10px; }
+  .panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .field-card { display: flex; flex-direction: column; }
+  .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; }
+  .field-head h2 { font-size: .88rem; font-weight: 740; }
+  .status {
+    display: flex; align-items: center; gap: 5px; padding: 4px 7px;
+    background: #1e342f; color: var(--mint); border: 1px solid #38554a;
+    border-radius: 20px; font-size: .62rem; line-height: 1; font-weight: 750; white-space: nowrap;
+  }
+  .status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .status.is-live { color: var(--amber); border-color: #735238; background: #352921; }
+  .park { position: relative; isolation: isolate; flex: 1; min-height: 170px; }
+  .park canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .park-label {
+    pointer-events: none; position: absolute; left: 9px; bottom: 8px; padding: 3px 6px; border-radius: 4px;
+    background: #071813ce; border: 1px solid #7eaa8b6b; color: #d6ebd7; font-size: .54rem;
+  }
+  .field-foot { padding: 8px 11px; min-height: 34px; color: var(--muted); font-size: .75rem; border-top: 1px solid #425b4c; }
+  .read-card { display: flex; flex-direction: column; }
+  .read-content { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .scout, .plan, .pitch-result { padding: 11px 12px; }
+  .scout { border-bottom: 1px solid var(--line); }
+  .scout-head, .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .scout h2, .plan h2 { font-size: 1rem; letter-spacing: -.015em; }
+  .count-tag { color: var(--amber); font-weight: 740; font-size: .71rem; white-space: nowrap; }
+  .habit { margin: 3px 0 8px; color: var(--muted); font-size: .75rem; }
+  .mix { display: grid; gap: 4px; }
+  .mix-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 34px; align-items: center; gap: 7px; font-size: .71rem; }
+  .mix-row strong { text-align: right; color: var(--ink); font-size: .69rem; }
+  .track { height: 6px; background: #293b46; border-radius: 12px; overflow: hidden; }
+  .track span { display: block; height: 100%; width: var(--fill, 0%); background: var(--tone, var(--amber)); border-radius: inherit; }
+  .fastball { --tone: var(--amber); }
+  .changeup { --tone: var(--mint); }
+  .curveball { --tone: var(--blue); }
+  .plan { flex: 1; }
+  .plan h2 { margin-bottom: 1px; }
+  .plan-head .micro { color: var(--muted); letter-spacing: .08em; }
+  .pick-row { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 5px; margin-top: 5px; }
+  .pick-label { color: var(--muted); font-size: .72rem; font-weight: 650; }
+  .chips { display: flex; gap: 4px; }
+  .chip {
+    flex: 1; min-width: 0; min-height: 44px; padding: 3px; background: #182a36; border: 1px solid #344b58;
+    border-radius: 7px; white-space: nowrap; font-size: .65rem; font-weight: 700;
+  }
+  .chip:hover { background: #253c48; }
+  .chip[aria-pressed="true"] { background: #392e24; border-color: #b5824b; color: #ffd497; }
+  .goals .chip { flex: 0 1 33.33%; }
+  .controls {
+    position: fixed; z-index: 3; inset-inline: 0; bottom: 0;
+    padding: 8px max(14px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    background: #111e29; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px #070f1766;
+  }
+  .primary {
+    display: flex; align-items: center; justify-content: center; position: relative; width: 100%;
+    min-height: 48px; padding: 6px 45px; border: 1px solid #ffd08f; border-radius: 9px;
+    background: var(--amber); color: #23190e; font-weight: 850; font-size: .94rem;
+  }
+  .primary:hover { background: #ffd18d; }
+  .primary.is-swing { background: #a5e4b6; border-color: #c3f0ce; color: #102a1d; }
+  .primary.is-swing:hover { background: #b9eec6; }
+  kbd { display: none; font: 700 .65rem/1 system-ui, sans-serif; }
+  .primary kbd { position: absolute; right: 8px; padding: 4px 5px; border: 1px solid #2d211e60; border-radius: 4px; }
+  .swing-prompt { margin-bottom: 5px; font-size: .76rem; color: var(--muted); }
+  .swing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .swing-button { position: relative; padding: 4px 8px; min-height: 44px; border: 1px solid #4d644f; border-radius: 7px; background: #20382e; text-align: left; }
+  .swing-button:hover { background: #2b493a; }
+  .swing-button strong, .swing-button small { display: block; line-height: 1.2; }
+  .swing-button strong { font-size: .77rem; }
+  .swing-button small { color: #bcd2c2; font-size: .65rem; margin-top: 2px; }
+  .swing-button kbd { position: absolute; top: 6px; right: 7px; color: var(--mint); }
+  .pitch-result { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: 135px; }
+  .pitch-result .micro, .review-lead .micro { color: var(--amber); }
+  .pitch-result h2 { font-size: 1.8rem; letter-spacing: -.055em; line-height: 1.1; margin: 5px 0 8px; }
+  .pitch-result p:last-child { color: var(--muted); font-size: .86rem; }
+  .review-grid { display: grid; gap: 10px; }
+  .review-card, .detail-card, .leaderboard { padding: 14px; }
+  .review-lead { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+  .review-lead h2 { font-size: 1.55rem; font-weight: 820; letter-spacing: -.05em; line-height: 1.1; margin-top: 5px; }
+  .review-lead h2:focus { outline: none; }
+  .review-score { color: var(--amber); font-size: 1.85rem; font-weight: 870; letter-spacing: -.055em; line-height: 1; white-space: nowrap; }
+  .review-score small { color: var(--muted); font-size: .84rem; font-weight: 680; letter-spacing: 0; }
+  .review-note { color: var(--muted); font-size: .8rem; margin: 8px 0 13px; }
+  .grade-bars { display: grid; gap: 9px; }
+  .grade-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; font-size: .77rem; }
+  .grade-item .track { grid-column: 1 / -1; height: 7px; }
+  .grade-item strong { color: var(--ink); }
+  .grade-item .digits { color: var(--muted); }
+  .detail-card { display: flex; flex-direction: column; gap: 7px; }
+  .detail-card details { border: 1px solid var(--line); background: #14232e; border-radius: 8px; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; cursor: pointer; font-size: .84rem; font-weight: 740; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--amber); font-size: 1.15rem; font-weight: 500; }
+  details[open] summary::after { content: "−"; }
+  .detail-inner { border-top: 1px solid var(--line); padding: 7px 9px 10px; }
+  .detail-inner p, .detail-inner li { color: var(--muted); font-size: .76rem; }
+  .coach-list { display: grid; gap: 9px; padding: 0; margin: 0; list-style: none; }
+  .coach-list strong { display: block; color: var(--ink); font-size: .78rem; }
+  .coach-tip { display: block; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; }
+  th, td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--muted); font-weight: 670; font-size: .67rem; }
+  tbody td, tbody th { font-size: .77rem; }
+  tbody th { font-weight: 660; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  .odds-choice { color: var(--amber); background: #342a24; }
+  .odds-note { margin-top: 7px; }
+  .chart-canvas { display: block; width: 100%; height: 200px; margin: 1px 0 6px; border-radius: 6px; background: #112922; }
+  .chart-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .chart-key span { white-space: nowrap; }
+  .chart-key span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--tone); }
+  .chart-pick { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .chart-pick label { font-size: .75rem; color: var(--muted); }
+  .chart-pick select { max-width: 100%; min-height: 44px; background: #172d36; border: 1px solid var(--line); border-radius: 6px; padding-inline: 6px; color: var(--ink); font-size: .75rem; }
+  .day-award { padding: 16px 14px; background: radial-gradient(ellipse at 92% 0, #394332, transparent 68%), #152720; border-color: #455f4e; }
+  .day-award .review-lead h2 { font-size: clamp(1.85rem, 6vw, 3.1rem); }
+  .day-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 13px 0 9px; }
+  .day-stat { padding: 8px; border: 1px solid #476052; border-radius: 8px; background: #11241d; }
+  .day-stat strong { display: block; font-size: 1.35rem; color: var(--mint); }
+  .day-stat span { color: var(--muted); font-size: .73rem; }
+  .day-totals { display: grid; gap: 6px; padding: 0; margin: 13px 0 0; list-style: none; }
+  .day-totals li { display: flex; justify-content: space-between; gap: 6px; padding-top: 7px; border-top: 1px solid #476052; font-size: .78rem; }
+  .leader-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .leader-head h2 { font-size: 1.1rem; }
+  .leader-head p { font-size: .73rem; color: var(--muted); }
+  .leaderboard table :is(th, td):nth-child(2) { text-align: left; }
+  .leader-you { background: #2c392f; color: #c4eed3; }
+  .leader-you small { font-weight: 650; color: var(--mint); }
+  footer { padding-block: 12px 15px; color: var(--muted); font-size: .7rem; }
+  @media (max-width: 729px) {
+    .mast-inner { gap: 5px 8px; padding-block: 8px 6px; }
+    .lineup { padding-block: 6px; }
+    .steps { margin-top: 5px; }
+    .score-cell { min-height: 51px; }
+    .scoreboard { margin-bottom: 8px; }
+    .play-grid { gap: 8px; }
+    .field-head { padding-block: 7px; }
+    .park { min-height: 161px; }
+    .field-foot { min-height: 30px; padding-block: 6px; }
+    .scout, .plan { padding-block: 8px; }
+    .habit { margin-bottom: 6px; }
+    .mix { gap: 3px; }
+  }
+  @media (hover: hover) and (pointer: fine) { kbd { display: inline-block; } }
+  @media (min-width: 730px) {
+    body.has-controls, body.choosing-swing { padding-bottom: 0; }
+    .wrap { width: min(100% - 56px, 1160px); }
+    .mast-inner { display: flex; justify-content: space-between; padding-block: 16px; gap: 17px; }
+    .brand { gap: 13px; }
+    .brand-ball { width: 43px; height: 43px; }
+    .brand-ball::before, .brand-ball::after { height: 45px; width: 26px; }
+    .brand-ball::before { left: -18px; }
+    .brand-ball::after { right: -18px; }
+    .brand h1 { font-size: 2.4rem; }
+    .brand p { font-size: .77rem; }
+    .date-block { display: grid; gap: 2px; text-align: center; }
+    .date-block strong { font-size: .76rem; }
+    .date-block time { font-size: .76rem; }
+    .player { gap: 10px; padding: 6px 13px 6px 6px; }
+    .player-number { min-width: 37px; height: 37px; }
+    .player strong { font-size: .83rem; }
+    .lineup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 1.8fr) auto; align-items: center; gap: 15px; padding-block: 17px; }
+    .lineup-top { display: contents; }
+    .lineup-top p { grid-column: 1; grid-row: 1; }
+    .lineup-top p strong { font-size: 1rem; }
+    .lineup-top button { grid-column: 3; grid-row: 1; }
+    .quiet { padding-inline: 12px; }
+    .steps { grid-column: 2; grid-row: 1; margin: 0; }
+    .step { gap: 8px; padding: 6px 8px; font-size: .76rem; }
+    .step-num { flex-basis: 21px; height: 21px; }
+    .scoreboard { margin-bottom: 13px; grid-template-columns: .8fr 1.1fr 1fr 1fr 1.05fr; }
+    .score-cell { min-height: 67px; gap: 5px; }
+    .score-cell .micro { font-size: .66rem; }
+    .score-pair { gap: 6px; font-size: 1.11rem; }
+    .score-pair small { font-size: .62rem; }
+    .light { width: 9px; height: 9px; }
+    .count-lights { gap: 4px 8px; }
+    .count-lights small { font-size: .6rem; }
+    .play-grid { grid-template-columns: minmax(0, 1.7fr) minmax(295px, 1fr); gap: 13px; }
+    .field-head { padding: 11px 14px; }
+    .field-head h2 { font-size: 1rem; }
+    .status { font-size: .68rem; }
+    .park { min-height: clamp(326px, 43vh, 425px); }
+    .park-label { left: 12px; bottom: 11px; font-size: .61rem; }
+    .field-foot { min-height: 41px; padding: 10px 14px; font-size: .82rem; }
+    .scout, .plan, .pitch-result { padding: 14px; }
+    .scout h2, .plan h2 { font-size: 1.12rem; }
+    .habit { font-size: .82rem; margin-bottom: 12px; }
+    .mix { gap: 7px; }
+    .mix-row { grid-template-columns: 74px minmax(0, 1fr) 34px; font-size: .77rem; }
+    .track { height: 7px; }
+    .pick-row { grid-template-columns: 45px minmax(0, 1fr); margin-top: 8px; }
+    .chip { font-size: .73rem; }
+    .controls { position: static; box-shadow: none; padding: 10px 14px 13px; }
+    .primary { min-height: 49px; }
+    .review-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr); align-items: start; gap: 13px; }
+    .review-card, .detail-card, .leaderboard, .day-award { padding: 19px; }
+    .review-lead h2 { font-size: 1.9rem; }
+    .detail-card { gap: 8px; }
+    footer { padding-block: 14px 17px; }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap mast-inner">
+    <div class="brand">
+      <span class="brand-ball" aria-hidden="true"></span>
+      <div><h1>Count</h1><p>the daily at-bat IQ game</p></div>
+    </div>
+    <div class="date-block"><strong>Demo day · No. 1</strong><time id="today"></time></div>
+    <div class="player" aria-label="R. Rook, right field, number 7">
+      <span class="player-number" aria-hidden="true">#7</span>
+      <div><strong>R. Rook</strong><small class="micro">RF</small></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="lineup" aria-label="Daily at-bats">
+    <div class="lineup-top">
+      <p class="muted"><strong id="day-progress">At-bat 1 of 3</strong><br>the real game would have 5</p>
+      <button class="quiet" type="button" data-action="replay"><span class="replay-icon" aria-hidden="true">↻</span>Replay today</button>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </nav>
+
+  <section class="scoreboard" id="scoreboard" aria-label="Scoreboard">
+    <div class="score-cell"><span class="micro">Inning</span><strong class="inning digits" id="inning"></strong></div>
+    <div class="score-cell">
+      <span class="micro">Score</span>
+      <div class="score-pair digits"><small>US</small><strong class="us" id="our-score"></strong><i aria-hidden="true">–</i><strong id="their-score"></strong><small>THEM</small></div>
+    </div>
+    <div class="score-cell"><span class="micro">Outs</span><span id="outs" class="lights" role="img"></span></div>
+    <div class="score-cell">
+      <span class="micro">Bases</span>
+      <span id="bases" class="diamond" role="img"><i class="base first" aria-hidden="true"></i><i class="base second" aria-hidden="true"></i><i class="base third" aria-hidden="true"></i></span>
+    </div>
+    <div class="score-cell">
+      <span class="micro">Count</span>
+      <div class="count-lights"><small aria-hidden="true">B</small><span id="balls" class="lights ball-lights" role="img"></span><small aria-hidden="true">S</small><span id="strikes" class="lights" role="img"></span></div>
+    </div>
+  </section>
+
+  <section class="play-grid" id="play-view" aria-label="Play the at-bat">
+    <div class="panel field-card">
+      <div class="field-head"><h2>Catcher’s view</h2><span class="status" id="field-status"></span></div>
+      <div class="park">
+        <canvas id="field" role="img" aria-label="Catcher’s view of the pitcher and a three-by-three strike zone">The pitch travels from the mound toward the strike zone.</canvas>
+        <span class="park-label micro">Strike zone</span>
+      </div>
+      <p class="field-foot" id="field-note"></p>
+    </div>
+
+    <div class="panel read-card">
+      <div class="read-content" id="read-content">
+        <section class="scout" aria-labelledby="scout-title">
+          <div class="scout-head"><h2 id="scout-title">Pitcher’s mix</h2><span class="count-tag digits" id="scout-count"></span></div>
+          <p class="habit">Works away with the fastball.</p>
+          <div class="mix" id="mix"></div>
+        </section>
+        <section class="plan" aria-labelledby="plan-title">
+          <div class="plan-head"><h2 id="plan-title">Your plan</h2><span class="micro" id="plan-status">Before the pitch</span></div>
+          <div class="pick-row">
+            <span class="pick-label" id="sit-label">Sit on</span>
+            <div class="chips" role="group" aria-labelledby="sit-label">
+              <button type="button" class="chip" data-plan="sit" data-value="fastball">Fastball</button>
+              <button type="button" class="chip" data-plan="sit" data-value="offSpeed">Off-speed</button>
+              <button type="button" class="chip" data-plan="sit" data-value="anything">Anything</button>
+            </div>
+          </div>
+          <div class="pick-row">
+            <span class="pick-label" id="look-label">Look</span>
+            <div class="chips" role="group" aria-labelledby="look-label">
+              <button type="button" class="chip" data-plan="look" data-value="inner">Inner half</button>
+              <button type="button" class="chip" data-plan="look" data-value="outer">Outer half</button>
+              <button type="button" class="chip" data-plan="look" data-value="whole">Whole zone</button>
+            </div>
+          </div>
+          <div class="pick-row goals" id="goal-row" hidden>
+            <span class="pick-label" id="goal-label">Goal</span>
+            <div class="chips" role="group" aria-labelledby="goal-label">
+              <button type="button" class="chip" data-plan="lift" data-value="true" hidden>Lift it</button>
+              <button type="button" class="chip" data-plan="protect" data-value="true" hidden>Protect</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="pitch-result" id="pitch-result" aria-live="polite" aria-atomic="true" hidden>
+        <p class="micro" id="result-type"></p>
+        <h2 id="result-title"></h2>
+        <p id="result-feedback"></p>
+      </section>
+
+      <div class="controls" id="controls">
+        <button type="button" class="primary" id="primary-action" data-action="advance" aria-keyshortcuts="Space"><span id="action-label">Pitch</span><kbd aria-hidden="true">Space</kbd></button>
+        <div id="swing-actions" hidden>
+          <p class="swing-prompt">Pick a swing. The pitch is paused.</p>
+          <div class="swing-grid">
+            <button type="button" class="swing-button" data-swing="normal" aria-keyshortcuts="1"><strong>Normal</strong><small>Full swing</small><kbd aria-hidden="true">1</kbd></button>
+            <button type="button" class="swing-button" data-swing="protect" aria-keyshortcuts="2"><strong>Protect</strong><small>More contact</small><kbd aria-hidden="true">2</kbd></button>
+            <button type="button" class="swing-button" data-swing="lift" aria-keyshortcuts="3"><strong>Lift</strong><small>Aim for a fly ball</small><kbd aria-hidden="true">3</kbd></button>
+            <button type="button" class="swing-button" data-swing="bunt" aria-keyshortcuts="4"><strong>Bunt</strong><small>Tap it in play</small><kbd aria-hidden="true">4</kbd></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="grade-view" class="review-grid" aria-label="At-bat grade" hidden>
+    <div class="panel review-card">
+      <div class="review-lead"><div><p class="micro" id="grade-label"></p><h2 id="verdict" tabindex="-1"></h2></div><p class="review-score digits" id="grade-total"></p></div>
+      <p class="review-note" id="grade-note"></p>
+      <div class="grade-bars" id="grade-bars"></div>
+    </div>
+    <div class="panel detail-card">
+      <details id="coach-detail"><summary>Why?</summary><div class="detail-inner"><ol class="coach-list" id="coach-list"></ol></div></details>
+      <details id="odds-detail"><summary>Every choice on the big pitch</summary><div class="detail-inner" id="odds"></div></details>
+      <details id="chart-detail">
+        <summary>Pitch chart</summary>
+        <div class="detail-inner">
+          <canvas class="chart-canvas" id="pitch-chart" role="img" aria-label="Pitch locations in and around the strike zone"></canvas>
+          <p class="chart-key"><span class="fastball">Fastball</span><span class="changeup">Changeup</span><span class="curveball">Curveball</span></p>
+          <div class="chart-pick"><label for="chart-pick">Shaded look</label><select id="chart-pick"></select></div>
+        </div>
+      </details>
+      <div class="controls"><button class="primary" type="button" id="grade-next" data-action="advance" aria-keyshortcuts="Space"><span></span><kbd aria-hidden="true">Space</kbd></button></div>
+    </div>
+  </section>
+
+  <section id="day-view" class="review-grid" aria-label="Daily results" hidden>
+    <div class="panel day-award">
+      <div class="review-lead"><div><p class="micro">Day complete</p><h2 id="day-award" tabindex="-1"></h2></div><p class="review-score digits" id="day-score"></p></div>
+      <div class="day-stats">
+        <div class="day-stat"><strong class="digits" id="day-coins"></strong><span>Coins earned</span></div>
+        <div class="day-stat"><strong class="digits" id="streak"></strong><span>Current streak</span></div>
+      </div>
+      <p class="muted" id="bank-note"></p>
+      <ol class="day-totals" id="day-totals"></ol>
+    </div>
+    <div class="panel leaderboard">
+      <div class="leader-head"><h2>Compare at RF</h2><p>Demo data</p></div>
+      <table><caption class="visually-hidden">Right field leaderboard</caption><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Points</th></tr></thead><tbody id="leaders"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">Demo. Odds come from a placeholder model, not real data.</footer>
+<script>
+"use strict";
+
+// Outcome model tuning. Probabilities and grade credits use a 0–1 scale.
+const MODEL = {
+  zoneEdge: 0.82,
+  protectEdge: 1.2,
+  contact: {
+    zone: 0.78, chase: 0.43, timing: 0.22,
+    lookMatch: 0.055, lookMiss: -0.065, sitMatch: 0.06, sitMiss: -0.07,
+    floor: 0.06, ceiling: 0.98
+  },
+  quality: {
+    zone: 0.47, chase: 0.16, center: 0.15, timing: 0.22,
+    lookMatch: 0.1, lookMiss: -0.08, sitMatch: 0.1, sitMiss: -0.085, goalMatch: 0.05
+  },
+  timing: { ideal: 0.88, fullCreditMs: 58, falloffMs: 192 },
+  swing: {
+    normal:  { contact: 0, quality: 0, foul: 0.29, fly: 0.30, power: 0 },
+    protect: { contact: 0.12, quality: -0.13, foul: 0.37, fly: 0.24, power: -0.09 },
+    lift:    { contact: -0.045, quality: 0, foul: 0.29, fly: 0.56, power: 0.035 },
+    bunt:    { contact: 0.08, quality: -0.19, foul: 0.36, fly: 0, power: 0 }
+  },
+  inPlay: {
+    foulQuality: 0.17, foulFloor: 0.07,
+    hitBase: 0.08, hitQuality: 0.51, homeRunBase: 0.015, homeRunQuality: 0.18,
+    doubleBase: 0.13, doubleQuality: 0.16, lineBase: 0.12, lineQuality: 0.13,
+    sacFlyBase: 0.42, sacFlyQuality: 0.36, groundAdvanceBase: 0.13, groundAdvanceQuality: 0.25,
+    buntHitBase: 0.035, buntHitQuality: 0.14, buntAdvance: 0.72
+  },
+  grade: {
+    parts: [
+      { key: "plan", label: "Plan", max: 60 }, { key: "decision", label: "Swing decision", max: 60 },
+      { key: "swing", label: "Swing type", max: 30 }, { key: "timing", label: "Timing", max: 20 },
+      { key: "result", label: "Result", max: 30 }
+    ],
+    planGoalShare: 0.2,
+    sitAlt: { fastball: 0.68, offSpeed: 0.34, anything: 0.77 },
+    lookAlt: { inner: 0.48, outer: 0.65, whole: 0.78 },
+    takeEdgeAhead: 0.78, takeEdge: 0.55, takeMiddle: 0.22, protectMiss: 0.63, chase: 0.05,
+    swingAlt: { normal: 0.68, protect: 0.64, lift: 0.61, bunt: 0.24 },
+    moveRunner: 0.78, outBase: 0.18, outDecision: 0.28, strikeout: 0.09, emptySwings: 1,
+    verdict: { smart: 166, fight: 128, chase: 0.26 }, day: { homeRun: 540, double: 420, single: 300 }
+  }
+};
+
+// Seeded RNG and local calendar day.
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function seededRandom(seed) {
+  let state = 2166136261;
+  for (const character of seed) {
+    state = Math.imul(state ^ character.charCodeAt(0), 16777619);
+  }
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), state | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const today = new Date();
+const daySeed = dateKey(today);
+
+// The three scripted situations and the pitcher’s count tables.
+const SITUATIONS = [
+  { inning: "1st", label: "Bases empty", ours: 0, theirs: 0, outs: 0, bases: [false, false, false],
+    tip: "Get a good pitch to hit early in the count." },
+  { inning: "4th", label: "Runner on 3rd", ours: 1, theirs: 2, outs: 1, bases: [false, false, true],
+    tip: "A fly ball or a grounder to the right side can score the runner." },
+  { inning: "6th", label: "Tie game", ours: 3, theirs: 3, outs: 2, bases: [true, true, false],
+    tip: "Last inning. Take close balls when you’re ahead. Protect with two strikes." }
+];
+
+const COUNT_MIX = {
+  // Fastball, changeup, curveball, chance of aiming in the zone
+  "0-0": [65, 20, 15, 0.66], "0-1": [49, 25, 26, 0.56], "0-2": [30, 29, 41, 0.40],
+  "1-0": [73, 16, 11, 0.67], "1-1": [56, 23, 21, 0.61], "1-2": [35, 27, 38, 0.44],
+  "2-0": [83, 12, 5, 0.77], "2-1": [72, 18, 10, 0.71], "2-2": [43, 26, 31, 0.55],
+  "3-0": [91, 7, 2, 0.85], "3-1": [85, 11, 4, 0.78], "3-2": [61, 22, 17, 0.69]
+};
+
+const PITCH_TYPES = [
+  { id: "fastball", name: "Fastball", color: "#ffc56e", flight: 455, away: 0.75, low: 0.31, break: 0 },
+  { id: "changeup", name: "Changeup", color: "#9edcb7", flight: 550, away: 0.58, low: 0.68, break: 0 },
+  { id: "curveball", name: "Curveball", color: "#a7c8f8", flight: 595, away: 0.53, low: 0.76, break: 1 }
+];
+
+const LOOK_LABELS = { inner: "Inner half", outer: "Outer half", whole: "Whole zone" };
+const SWING_NAMES = { take: "Take", normal: "Normal", protect: "Protect", lift: "Lift", bunt: "Bunt" };
+const SWING_KEYS = ["normal", "protect", "lift", "bunt"];
+const RESULT_NAMES = {
+  ball: "Ball", walk: "Walk", calledStrike: "Called strike", strikeoutCalled: "Strikeout looking",
+  swingStrike: "Swinging strike", strikeoutSwing: "Strikeout swinging", strikeoutBunt: "Strikeout on a foul bunt",
+  foul: "Foul ball", groundOut: "Groundout", flyOut: "Flyout", lineOut: "Lineout", sacFly: "Sacrifice fly",
+  productiveOut: "Productive groundout", single: "Single", double: "Double", homeRun: "Home run"
+};
+
+const MOCK_LEADERS = [
+  ["Moonshot", 559], ["K. Dash", 514], ["Glovebox", 479], ["Jet Harper", 442],
+  ["Nico Nine", 406], ["Pine Tar Pete", 367], ["M. Moxie", 328], ["Pepper Wells", 271]
+];
+
+function clamp(value, min = 0, max = 1) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function countKey({ balls, strikes }) {
+  return `${balls}-${strikes}`;
+}
+
+function makePitch(situation, number, before, seed = daySeed) {
+  const random = seededRandom(`${seed}|pitch|${situation}|${number}`);
+  const [fastball, changeup, , zoneAim] = COUNT_MIX[countKey(before)];
+  const typeRoll = random() * 100;
+  const type = PITCH_TYPES[typeRoll < fastball ? 0 : typeRoll < fastball + changeup ? 1 : 2];
+  const aimInside = random() < zoneAim;
+  const aimAway = random() < type.away;
+  const aimLow = random() < type.low;
+  const awaySign = aimAway ? 1 : -1;
+  const heightSign = aimLow ? 1 : -1;
+  let x = awaySign * (0.08 + 0.82 * random());
+  let y = heightSign * (0.06 + 0.74 * random());
+  if (!aimInside) {
+    const miss = 0.97 + 0.68 * random();
+    if (random() < (type.id === "fastball" ? 0.31 : 0.68)) y = heightSign * miss;
+    else x = awaySign * miss;
+  }
+  x += (random() - 0.5) * 0.31;
+  y += (random() - 0.5) * 0.31;
+  const edge = Math.max(Math.abs(x), Math.abs(y));
+  return { type, x, y, edge, inZone: edge <= 1, resultRoll: random() };
+}
+
+// Outcome model. Play and the odds table use the same branches and transitions.
+function liftAvailable(before) {
+  return before.bases[2] && before.outs < 2;
+}
+
+function lookMatches(look, x) {
+  return look === "whole" || (look === "inner" ? x <= 0 : x >= 0);
+}
+
+function sitMatches(sit, type) {
+  return sit === "anything" || (sit === "fastball" ? type.id === "fastball" : type.id !== "fastball");
+}
+
+function timingCredit(pitch, elapsed) {
+  const timing = MODEL.timing;
+  const miss = Math.abs(elapsed - pitch.type.flight * timing.ideal);
+  return 1 - clamp((miss - timing.fullCreditMs) / timing.falloffMs);
+}
+
+function outcomeOdds(before, pitch, plan, choice, timing = 1) {
+  const twoStrikes = before.strikes === 2;
+  if (choice === "take") {
+    const strike = twoStrikes ? "strikeoutCalled" : "calledStrike";
+    const ball = before.balls === 3 ? "walk" : "ball";
+    return { [pitch.inZone ? strike : ball]: 1 };
+  }
+
+  const swing = MODEL.swing[choice];
+  const tuning = MODEL.inPlay;
+  const lookMatch = lookMatches(plan.look, pitch.x);
+  const sitMatch = sitMatches(plan.sit, pitch.type);
+  const contact = MODEL.contact;
+  const quality = MODEL.quality;
+  const contactChance = clamp(
+    (pitch.inZone ? contact.zone : contact.chase) + swing.contact + contact.timing * (timing - 0.5) +
+    (plan.look === "whole" ? 0 : lookMatch ? contact.lookMatch : contact.lookMiss) +
+    (plan.sit === "anything" ? 0 : sitMatch ? contact.sitMatch : contact.sitMiss),
+    contact.floor, contact.ceiling
+  );
+  const contactQuality = clamp(
+    (pitch.inZone ? quality.zone : quality.chase) + quality.center * clamp(1 - pitch.edge) + swing.quality +
+    quality.timing * (timing - 0.5) + (plan.look === "whole" ? 0 : lookMatch ? quality.lookMatch : quality.lookMiss) +
+    (plan.sit === "anything" ? 0 : sitMatch ? quality.sitMatch : quality.sitMiss) + (plan[choice] ? quality.goalMatch : 0)
+  );
+
+  const foulShare = clamp(swing.foul - tuning.foulQuality * contactQuality, tuning.foulFloor);
+  const foul = choice === "bunt" && twoStrikes ? "strikeoutBunt" : "foul";
+  const miss = twoStrikes ? "strikeoutSwing" : "swingStrike";
+  const inPlay = contactChance * (1 - foulShare);
+  const odds = { [miss]: 1 - contactChance, [foul]: contactChance * foulShare };
+  const canAdvance = before.outs < 2 && before.bases.some(Boolean);
+  if (choice === "bunt") {
+    odds.single = inPlay * (tuning.buntHitBase + tuning.buntHitQuality * contactQuality);
+    const ground = inPlay - odds.single;
+    odds.productiveOut = canAdvance ? ground * tuning.buntAdvance : 0;
+    odds.groundOut = ground - odds.productiveOut;
+    return odds;
+  }
+
+  const hits = inPlay * (tuning.hitBase + tuning.hitQuality * contactQuality);
+  odds.homeRun = hits * clamp(tuning.homeRunBase + tuning.homeRunQuality * contactQuality + swing.power);
+  odds.double = hits * (tuning.doubleBase + tuning.doubleQuality * contactQuality);
+  odds.single = hits - odds.homeRun - odds.double;
+
+  const battedOuts = inPlay - hits;
+  const fly = battedOuts * swing.fly;
+  odds.sacFly = liftAvailable(before) ? fly * (tuning.sacFlyBase + tuning.sacFlyQuality * contactQuality) : 0;
+  odds.flyOut = fly - odds.sacFly;
+  odds.lineOut = battedOuts * (tuning.lineBase + tuning.lineQuality * contactQuality);
+  const ground = battedOuts - fly - odds.lineOut;
+  odds.productiveOut = canAdvance ? ground * (tuning.groundAdvanceBase + tuning.groundAdvanceQuality * contactQuality) : 0;
+  odds.groundOut = ground - odds.productiveOut;
+  return odds;
+}
+
+function rollOutcome(odds, roll) {
+  let last = "ball";
+  for (const [result, chance] of Object.entries(odds)) {
+    if (chance <= 0) continue;
+    last = result;
+    roll -= chance;
+    if (roll < 0) return result;
+  }
+  return last;
+}
+
+function projectOutcome(before, result) {
+  const after = { ...before, bases: [...before.bases] };
+  let out = false;
+  let onBase = false;
+  let runs = 0;
+
+  if (result === "walk") {
+    const [first, second, third] = before.bases;
+    after.balls = 4;
+    after.bases = [true, first || second, third || (first && second)];
+    runs = Number(first && second && third);
+    onBase = true;
+  } else if (result === "single" || result === "double" || result === "homeRun" || result === "productiveOut") {
+    out = result === "productiveOut";
+    onBase = !out;
+    const advance = result === "homeRun" ? 4 : result === "double" ? 2 : 1;
+    after.bases = [false, false, false];
+    before.bases.forEach((occupied, index) => {
+      if (!occupied) return;
+      const extra = result === "single" && before.outs === 2 && index === 1 ? 1 : 0;
+      const base = index + advance + extra;
+      if (base >= 3) runs += 1;
+      else after.bases[base] = true;
+    });
+    if (result === "homeRun") runs += 1;
+    else if (onBase) after.bases[advance - 1] = true;
+  } else if (result === "sacFly") {
+    after.bases[2] = false;
+    runs = 1;
+    out = true;
+  } else if (["groundOut", "flyOut", "lineOut"].includes(result)) {
+    out = true;
+  } else if (result.startsWith("strikeout")) {
+    after.strikes = 3;
+    out = true;
+  } else if (result === "ball") after.balls += 1;
+  else if (result !== "foul" || before.strikes < 2) after.strikes += 1;
+
+  after.ours += runs;
+  if (out) after.outs += 1;
+  if (after.outs === 3) after.bases.fill(false);
+  return { after, onBase, out, runs, ended: onBase || out };
+}
+
+function choiceOdds(entry, choice) {
+  const totals = { onBase: 0, run: 0, out: 0 };
+  const odds = outcomeOdds(entry.before, entry.pitch, entry.plan, choice, entry.timing ?? 1);
+  for (const [result, chance] of Object.entries(odds)) {
+    if (chance <= 0) continue;
+    const play = projectOutcome(entry.before, result);
+    if (play.onBase) totals.onBase += chance;
+    if (play.runs > 0) totals.run += chance;
+    if (play.out) totals.out += chance;
+  }
+  return totals;
+}
+
+function coachPlan(before) {
+  if (before.strikes === 2) return { sit: "anything", look: "whole", lift: false, protect: true, swing: "protect", tip: "Cover the whole zone with two strikes." };
+  if (liftAvailable(before)) return { sit: "fastball", look: "outer", lift: true, protect: false, swing: "lift", tip: "Look away for a fastball you can lift." };
+  return { sit: "fastball", look: "outer", lift: false, protect: false, swing: "normal", tip: "Look away for his fastball." };
+}
+
+function gradePitch(before, pitch, plan, choice, timing) {
+  const guide = coachPlan(before);
+  const weights = MODEL.grade;
+  const sit = plan.sit === guide.sit ? 1 : weights.sitAlt[plan.sit];
+  const look = plan.look === guide.look ? 1 : weights.lookAlt[plan.look];
+  const goalsAvailable = liftAvailable(before) || before.strikes === 2;
+  const goal = Number(plan.lift === guide.lift && plan.protect === guide.protect);
+  const goalShare = goalsAvailable ? weights.planGoalShare : 0;
+  let decision = 1;
+  if (choice === "take" && pitch.inZone) {
+    const ahead = before.balls > before.strikes;
+    decision = pitch.edge < MODEL.zoneEdge ? weights.takeMiddle : ahead ? weights.takeEdgeAhead : weights.takeEdge;
+  } else if (choice !== "take" && !pitch.inZone) {
+    decision = before.strikes === 2 && pitch.edge <= MODEL.protectEdge && pitch.y <= 1 ? weights.protectMiss : weights.chase;
+  }
+  const swing = choice === "take" ? null : choice === guide.swing ? 1 : weights.swingAlt[choice];
+  return { plan: (sit + look) / 2 * (1 - goalShare) + goalShare * goal, decision, swing, timing };
+}
+
+function gradeAtBat(entries) {
+  const last = entries.at(-1);
+  const weights = MODEL.grade;
+  const result = last.play.onBase || last.play.runs > 0 ? 1 : last.result === "productiveOut" ? weights.moveRunner :
+    last.result.startsWith("strikeout") ? weights.strikeout : weights.outBase + last.credit.decision * weights.outDecision;
+  const parts = weights.parts.map(part => {
+    const values = entries.map(entry => entry.credit[part.key]).filter(Number.isFinite);
+    const average = part.key === "result" ? result : values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : weights.emptySwings;
+    return { ...part, score: Math.round(part.max * clamp(average)) };
+  });
+  const total = parts.reduce((sum, part) => sum + part.score, 0);
+  const chased = entries.some(entry => entry.credit.decision <= weights.verdict.chase && entry.choice !== "take");
+  const verdict = total >= weights.verdict.smart ? "Smart at-bat" : chased ? "You chased" :
+    total >= weights.verdict.fight ? "Good fight" : "Find your pitch";
+  return { total, parts, verdict, result: last.result, noSwings: entries.every(entry => entry.choice === "take") };
+}
+
+function pitchLocation(pitch) {
+  if (pitch.inZone) return pitch.edge < MODEL.zoneEdge ? "in the zone" : "on the edge";
+  if (Math.abs(pitch.y) >= Math.abs(pitch.x)) return pitch.y > 0 ? "below the zone" : "above the zone";
+  return pitch.x > 0 ? "off the outside edge" : "off the inside edge";
+}
+
+function feedbackFor(entry) {
+  const { before, pitch, choice, result, play, credit } = entry;
+  const location = pitchLocation(pitch);
+  if (choice === "take") {
+    if (!pitch.inZone) {
+      const verb = pitch.type.id === "curveball" && pitch.y > 1 ? "dropped" : "missed";
+      return `Good take. That ${pitch.type.id} ${verb} ${location}.`;
+    }
+    if (before.strikes === 2) return "That pitch caught the zone. Protect it with two strikes.";
+    return pitch.edge < MODEL.zoneEdge ? "That was in the zone. Be ready to swing at your pitch." : "That one caught the edge for a strike.";
+  }
+  if (!pitch.inZone) {
+    if (credit.decision === MODEL.grade.protectMiss) return "That barely missed. A protect swing makes sense with two strikes.";
+    return `You chased a pitch ${location}. Let that one go.`;
+  }
+  if (result === "sacFly") return "That fly ball was deep enough. The runner tagged up and scored.";
+  if (result === "productiveOut") {
+    if (choice === "bunt") return play.runs ? "The bunt brought the runner home." : "The bunt moved the runner up.";
+    return play.runs ? "A grounder to the right side brought the runner home." : "A grounder to the right side moved the runner up.";
+  }
+  if (result === "strikeoutBunt") return "A foul bunt with two strikes ends the at-bat. Try Protect here.";
+  if (credit.timing < 0.43 && play.out === false && !play.onBase) {
+    const when = entry.elapsed < pitch.type.flight * MODEL.timing.ideal ? "early" : "late";
+    return `Good pitch to swing at. You were ${when}.`;
+  }
+  if (play.runs) return play.runs === 1 ? "Good swing. You brought a run home." : `Good swing. You brought ${play.runs} runs home.`;
+  if (play.onBase) return "Good pitch to hit. You reached base.";
+  if (result === "foul" && before.strikes === 2) return "You fouled it off. You’re still alive with two strikes.";
+  return "Good decision to swing at a strike.";
+}
+
+// Game state, pitch lifecycle, and the daily save.
+const SAVE_KEY = "count-demo-v1";
+let game;
+let frame = 0;
+let savedDays = readSave();
+
+function readSave() {
+  try {
+    const record = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+    return Object.fromEntries(Object.entries(record).filter(([key, score]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(key) && Number.isInteger(score) && score >= 0 && score <= 600));
+  } catch {
+    return {};
+  }
+}
+
+function saveDay(total) {
+  savedDays[daySeed] = Math.max(savedDays[daySeed] ?? 0, total);
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(savedDays));
+  } catch {
+    // Keep this tab playable when the browser blocks storage for local files.
+  }
+
+  const bank = Object.values(savedDays).reduce((sum, score) => sum + score, 0) / 10;
+  const date = new Date(`${daySeed}T00:00:00Z`);
+  let streak = 0;
+  while (Object.hasOwn(savedDays, date.toISOString().slice(0, 10))) {
+    streak += 1;
+    date.setUTCDate(date.getUTCDate() - 1);
+  }
+  return { bank, streak };
+}
+
+function startDay(returnToTop = false) {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  game = { index: 0, grades: [] };
+  startAtBat(returnToTop);
+}
+
+function startAtBat(returnToTop) {
+  const { ours, theirs, outs, bases } = SITUATIONS[game.index];
+  game.before = { balls: 0, strikes: 0, ours, theirs, outs, bases: [...bases] };
+  game.plan = { sit: "anything", look: "whole", lift: false, protect: false };
+  game.entries = [];
+  game.active = null;
+  game.phase = "read";
+  render();
+  if (returnToTop) focusView(ui.primaryAction);
+}
+
+function beginPitch() {
+  if (game.phase !== "read") return;
+  const view = ui.field.getBoundingClientRect();
+  if (view.top < 0 || view.bottom > ui.primaryAction.getBoundingClientRect().top) {
+    ui.playView.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  const pitch = makePitch(game.index, game.entries.length + 1, game.before);
+  game.active = { pitch, before: game.before, plan: { ...game.plan }, progress: 0, started: 0 };
+  game.phase = "live";
+  render();
+  game.active.started = performance.now();
+  frame = requestAnimationFrame(animatePitch);
+}
+
+function animatePitch() {
+  frame = 0;
+  if (game.phase !== "live") return;
+  const active = game.active;
+  active.progress = clamp((performance.now() - active.started) / active.pitch.type.flight);
+  if (active.progress >= 1) settlePitch("take");
+  else {
+    drawField();
+    frame = requestAnimationFrame(animatePitch);
+  }
+}
+
+function callSwing() {
+  if (game.phase !== "live") return;
+  const active = game.active;
+  const elapsed = performance.now() - active.started;
+  if (elapsed >= active.pitch.type.flight) {
+    settlePitch("take");
+    return;
+  }
+  cancelAnimationFrame(frame);
+  frame = 0;
+  active.elapsed = elapsed;
+  active.progress = clamp(elapsed / active.pitch.type.flight);
+  game.phase = "swing";
+  render();
+  ui.swingActions.querySelector("button").focus({ preventScroll: true });
+}
+
+function settlePitch(choice) {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  const { before, pitch, plan, elapsed } = game.active;
+  const timing = choice === "take" ? null : timingCredit(pitch, elapsed);
+  const result = rollOutcome(outcomeOdds(before, pitch, plan, choice, timing ?? 1), pitch.resultRoll);
+  const play = projectOutcome(before, result);
+  const credit = gradePitch(before, pitch, plan, choice, timing);
+  const entry = { before, pitch, plan, choice, elapsed, timing, result, play, credit };
+  game.entries.push(entry);
+  game.before = play.after;
+  game.phase = "result";
+  render();
+  ui.primaryAction.focus({ preventScroll: true });
+}
+
+function nextAfterPitch() {
+  if (game.entries.at(-1).play.ended) {
+    game.grades.push(gradeAtBat(game.entries));
+    game.phase = "grade";
+    renderGrade();
+    render();
+    focusView(ui.verdict);
+    return;
+  }
+  if (game.before.strikes < 2) game.plan.protect = false;
+  if (!liftAvailable(game.before)) game.plan.lift = false;
+  game.active = null;
+  game.phase = "read";
+  render();
+}
+
+function finishDay() {
+  game.phase = "day";
+  const total = game.grades.reduce((sum, grade) => sum + grade.total, 0);
+  const ledger = saveDay(total);
+  renderDay(total, ledger);
+  render();
+  focusView(ui.dayAward);
+}
+
+// Rendering. DOM views and canvas share the same pitch and scoreboard state.
+const byId = id => document.getElementById(id);
+const domIds = [
+  "today", "day-progress", "steps", "scoreboard", "inning", "our-score", "their-score", "outs", "bases", "balls", "strikes",
+  "play-view", "field", "field-status", "field-note", "read-content", "scout-count", "mix", "plan-status", "goal-row",
+  "pitch-result", "result-type", "result-title", "result-feedback", "primary-action", "action-label", "swing-actions",
+  "grade-view", "grade-label", "verdict", "grade-total", "grade-note", "grade-bars", "coach-detail", "odds-detail",
+  "chart-detail", "coach-list", "odds", "pitch-chart", "chart-pick", "grade-next", "day-view", "day-award", "day-score",
+  "day-coins", "streak", "bank-note", "day-totals", "leaders"
+];
+const ui = Object.fromEntries(domIds.map(id => [id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), byId(id)]));
+const chips = [...document.querySelectorAll("[data-plan]")];
+const coinsFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const parkArt = document.createElement("canvas");
+
+function focusView(element) {
+  window.scrollTo(0, 0);
+  element.focus({ preventScroll: true });
+}
+
+function render() {
+  const { phase, index } = game;
+  const playVisible = phase !== "day" && phase !== "grade";
+  ui.playView.hidden = !playVisible;
+  ui.scoreboard.hidden = phase === "day";
+  ui.gradeView.hidden = phase !== "grade";
+  ui.dayView.hidden = phase !== "day";
+  document.body.classList.toggle("has-controls", phase !== "day");
+  document.body.classList.toggle("choosing-swing", phase === "swing");
+
+  ui.dayProgress.textContent = phase === "day" ? "3 at-bats complete" : `At-bat ${index + 1} of ${SITUATIONS.length}`;
+  ui.steps.innerHTML = SITUATIONS.map((situation, step) => {
+    const current = step === index && phase !== "day";
+    const complete = step < game.grades.length;
+    const attrs = `${current ? ' aria-current="step"' : ""}${complete ? ' class="step is-complete"' : ' class="step"'}`;
+    return `<li${attrs}><span class="step-num">${step + 1}</span><span>${situation.label}${complete ? '<span class="visually-hidden">, complete</span>' : ""}</span></li>`;
+  }).join("");
+
+  if (phase !== "day") renderScoreboard();
+  if (playVisible) {
+    renderPlay();
+    drawField();
+  }
+}
+
+function setLights(container, count, size, name) {
+  container.setAttribute("aria-label", `${count} ${name}`);
+  container.innerHTML = Array.from({ length: size }, (_, index) =>
+    `<i class="light${index < count ? " on" : ""}" aria-hidden="true"></i>`).join("");
+}
+
+function renderScoreboard() {
+  const { before, index } = game;
+  ui.inning.textContent = SITUATIONS[index].inning;
+  ui.ourScore.textContent = before.ours;
+  ui.theirScore.textContent = before.theirs;
+  setLights(ui.outs, before.outs, 3, before.outs === 1 ? "out" : "outs");
+  setLights(ui.balls, before.balls, 4, before.balls === 1 ? "ball" : "balls");
+  setLights(ui.strikes, before.strikes, 3, before.strikes === 1 ? "strike" : "strikes");
+  const baseNames = ["first", "second", "third"].filter((_, base) => before.bases[base]);
+  ui.bases.setAttribute("aria-label", baseNames.length ? `Runners on ${baseNames.join(" and ")}` : "Bases empty");
+  [...ui.bases.children].forEach((base, index) => base.classList.toggle("on", before.bases[index]));
+}
+
+function renderPlay() {
+  const { phase, before, plan, index } = game;
+  const last = game.entries.at(-1);
+  const reading = phase === "read";
+  const result = phase === "result";
+  const choosing = phase === "swing";
+  const live = phase === "live";
+  const type = game.active?.pitch.type;
+  ui.readContent.hidden = result;
+  ui.pitchResult.hidden = !result;
+  ui.primaryAction.hidden = choosing;
+  ui.swingActions.hidden = !choosing;
+  ui.primaryAction.classList.toggle("is-swing", live);
+  ui.planStatus.textContent = reading ? "Before the pitch" : "Plan set";
+  ui.fieldStatus.textContent = { read: "Ready", live: "Live pitch", swing: "Paused", result: "Pitch complete" }[phase];
+  ui.fieldStatus.classList.toggle("is-live", live || choosing);
+  ui.fieldNote.textContent = reading ? SITUATIONS[index].tip : live ? "Swing if you like it, or let it go." : choosing ?
+    "Your timing is set. Pick a swing below." : `${type.name} · ${pitchLocation(last.pitch)}`;
+  ui.actionLabel.textContent = reading ? "Pitch" : live ? "Swing" : last?.play.ended ? "See at-bat grade" : "Next pitch";
+  if (result) {
+    ui.resultType.textContent = `${type.name} · Pitch ${game.entries.length}`;
+    ui.resultTitle.textContent = RESULT_NAMES[last.result];
+    ui.resultFeedback.textContent = feedbackFor(last);
+    return;
+  }
+
+  const key = countKey(before);
+  ui.scoutCount.textContent = `${key} count`;
+  ui.mix.innerHTML = PITCH_TYPES.map((pitchType, position) => {
+    const chance = COUNT_MIX[key][position];
+    return `<div class="mix-row ${pitchType.id}"><span>${pitchType.name}</span><span class="track" aria-hidden="true"><span style="--fill:${chance}%"></span></span><strong class="digits">${chance}%</strong></div>`;
+  }).join("");
+  const showLift = liftAvailable(before);
+  const showProtect = before.strikes === 2;
+  ui.goalRow.hidden = !showLift && !showProtect;
+  for (const chip of chips) {
+    const { plan: group, value } = chip.dataset;
+    chip.setAttribute("aria-pressed", String(group === "sit" || group === "look" ? plan[group] === value : plan[group]));
+    chip.disabled = !reading;
+    if (group === "lift") chip.hidden = !showLift;
+    if (group === "protect") chip.hidden = !showProtect;
+  }
+}
+
+function renderGrade() {
+  const grade = game.grades.at(-1);
+  const entry = game.entries.at(-1);
+  ui.gradeLabel.textContent = `At-bat ${game.index + 1} grade`;
+  ui.verdict.textContent = grade.verdict;
+  ui.gradeTotal.innerHTML = `${grade.total} <small>/ 200</small>`;
+  const resultName = RESULT_NAMES[grade.result];
+  ui.gradeNote.textContent = grade.noSwings ? `${resultName}. Full swing type and timing credit for taking every pitch.` :
+    `${resultName} · ${game.entries.length} ${game.entries.length === 1 ? "pitch" : "pitches"}`;
+  ui.gradeBars.innerHTML = grade.parts.map(part => `<div class="grade-item"><strong>${part.label}</strong><span class="digits">${part.score} / ${part.max}</span><div class="track" aria-hidden="true"><span style="--fill:${100 * part.score / part.max}%"></span></div></div>`).join("");
+  ui.coachList.innerHTML = game.entries.map((item, index) => {
+    const guide = coachPlan(item.before);
+    const planTip = item.credit.plan < 0.999 ? `<span class="coach-tip">${guide.tip}</span>` : "";
+    const swingTip = item.credit.swing !== null && item.credit.swing < 1 ? `<span class="coach-tip">Try ${SWING_NAMES[guide.swing]} in this spot.</span>` : "";
+    return `<li><strong>${index + 1}. ${countKey(item.before)} · ${item.pitch.type.name} · ${RESULT_NAMES[item.result]}</strong>${feedbackFor(item)}${planTip}${swingTip}</li>`;
+  }).join("");
+
+  const showRun = entry.before.bases[1] || entry.before.bases[2];
+  const percent = value => `${Math.round(100 * clamp(value))}%`;
+  const rows = ["take", ...SWING_KEYS].map(choice => {
+    const odds = choiceOdds(entry, choice);
+    const selected = choice === entry.choice;
+    const rowClass = selected ? ' class="odds-choice"' : "";
+    return `<tr${rowClass}><th scope="row">${SWING_NAMES[choice]}${selected ? '<span class="visually-hidden">, your choice</span>' : ""}</th><td>${percent(odds.onBase)}</td>${showRun ? `<td>${percent(odds.run)}</td>` : ""}<td>${percent(odds.out)}</td></tr>`;
+  }).join("");
+  const timingNote = entry.choice === "take" ? "Swing odds assume an on-time swing." : "Swing odds use your swing timing.";
+  ui.odds.innerHTML = `<p>Pitch ${game.entries.length} · ${entry.pitch.type.name} · ${pitchLocation(entry.pitch)}</p><table><caption class="visually-hidden">Odds by choice on the deciding pitch</caption><thead><tr><th scope="col">Choice</th><th scope="col">Reach base</th>${showRun ? '<th scope="col">Run scores</th>' : ""}<th scope="col">Make an out</th></tr></thead><tbody>${rows}</tbody></table><p class="odds-note">${timingNote} A ball, strike, or foul can keep the at-bat going.</p>`;
+
+  ui.chartPick.innerHTML = game.entries.map((item, index) => `<option value="${index}">Pitch ${index + 1} · ${LOOK_LABELS[item.plan.look]}</option>`).join("");
+  ui.chartPick.value = String(game.entries.length - 1);
+  ui.chartDetail.open = ui.oddsDetail.open = ui.coachDetail.open = false;
+  ui.gradeNext.querySelector("span").textContent = game.index < SITUATIONS.length - 1 ? "Next at-bat" : "See day results";
+}
+
+function renderDay(total, { bank, streak }) {
+  const ranks = MODEL.grade.day;
+  ui.dayAward.textContent = total >= ranks.homeRun ? "Home run" : total >= ranks.double ? "Double" : total >= ranks.single ? "Single" : "Strikeout";
+  ui.dayScore.innerHTML = `${total} <small>/ 600</small>`;
+  ui.dayCoins.textContent = coinsFormat.format(total / 10);
+  ui.streak.textContent = `${streak} ${streak === 1 ? "day" : "days"}`;
+  ui.bankNote.textContent = `${coinsFormat.format(bank)} coins in your bank. Your best score each day counts.`;
+  ui.dayTotals.innerHTML = game.grades.map((grade, index) => `<li><span>${SITUATIONS[index].label} · ${RESULT_NAMES[grade.result]}</span><strong class="digits">${grade.total} / 200</strong></li>`).join("");
+  const leaders = [...MOCK_LEADERS, ["R. Rook", total, true]].sort((a, b) => b[1] - a[1]);
+  ui.leaders.innerHTML = leaders.map(([name, score, you], index) => `<tr${you ? ' class="leader-you"' : ""}><td>${index + 1}</td><th scope="row">${name}${you ? " <small>· You</small>" : ""}</th><td>${score}</td></tr>`).join("");
+}
+
+function canvasSize(canvas) {
+  const { width, height } = canvas.getBoundingClientRect();
+  if (!width || !height) return null;
+  const pixels = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(width * pixels);
+  const pixelHeight = Math.round(height * pixels);
+  const changed = canvas.width !== pixelWidth || canvas.height !== pixelHeight;
+  if (changed) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  return { width, height, ctx, changed };
+}
+
+function shape(ctx, points, fill, stroke, width = 1) {
+  ctx.beginPath();
+  points.forEach(([x, y], index) => index === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+  if (fill) {
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
+}
+
+function ellipse(ctx, x, y, rx, ry, fill) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function paintPark(ctx, w, h) {
+  const horizon = h * 0.44;
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, "#0c1829");
+  sky.addColorStop(0.75, "#213e4b");
+  sky.addColorStop(1, "#405b58");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, horizon + 1);
+
+  const random = seededRandom("Count ballpark");
+  for (let i = 0; i < 86; i += 1) {
+    ctx.fillStyle = `rgba(224, 236, 220, ${0.08 + random() * 0.26})`;
+    ctx.fillRect(random() * w, random() * horizon * 0.78, 0.6 + random() * 0.75, 1);
+  }
+
+  for (const side of [0.18, 0.82]) {
+    const x = w * side;
+    const y = h * 0.164;
+    const lampWidth = clamp(w * 0.087, 28, 65);
+    const glow = ctx.createRadialGradient(x, y, 1, x, y, lampWidth * 1.2);
+    glow.addColorStop(0, "#ffedc26a");
+    glow.addColorStop(0.36, "#e6ecc645");
+    glow.addColorStop(1, "#e6ecc600");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - lampWidth * 1.2, y - lampWidth * 1.2, lampWidth * 2.4, lampWidth * 2.4);
+    shape(ctx, [[x - 2, horizon], [x - 1, y + 1], [x + 1, y + 1], [x + 2, horizon]], "#557275");
+    ctx.fillStyle = "#303f46";
+    ctx.fillRect(x - lampWidth / 2 - 2, y - 7, lampWidth + 4, 14);
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < 8; col += 1) {
+        const unit = lampWidth / 8;
+        ctx.fillStyle = row === 0 ? "#fff1c6" : "#dae9d7";
+        ctx.fillRect(x - lampWidth / 2 + col * unit, y - 5 + row * 6, unit - 1.2, 4);
+      }
+    }
+  }
+
+  shape(ctx, [[0, horizon], [0, h * 0.31], [w * 0.21, h * 0.39], [w * 0.36, h * 0.42], [w * 0.64, h * 0.42], [w * 0.79, h * 0.39], [w, h * 0.31], [w, horizon]], "#101f2a");
+  for (let row = 0; row < 4; row += 1) {
+    const dy = row * h * 0.012;
+    shape(ctx, [[0, h * 0.331 + dy], [w * 0.23, h * 0.401 + dy], [w * 0.37, h * 0.424 + dy]], null, "#3b5961");
+    shape(ctx, [[w, h * 0.331 + dy], [w * 0.77, h * 0.401 + dy], [w * 0.63, h * 0.424 + dy]], null, "#3b5961");
+  }
+  for (let i = 0; i < 170; i += 1) {
+    const x = random() * w;
+    const rise = Math.min(x / w, 1 - x / w);
+    const y = h * (0.328 + Math.min(rise * 0.29, 0.09) + random() * 0.052);
+    if (y >= horizon) continue;
+    ctx.fillStyle = random() > 0.82 ? "#d8b77788" : "#72969388";
+    ctx.fillRect(x, y, 0.9 + random() * 1.1, 1);
+  }
+
+  const grass = ctx.createLinearGradient(0, horizon, 0, h);
+  grass.addColorStop(0, "#2d6045");
+  grass.addColorStop(0.5, "#23543a");
+  grass.addColorStop(1, "#14372d");
+  ctx.fillStyle = grass;
+  ctx.fillRect(0, horizon, w, h - horizon);
+  ctx.fillStyle = "#75987a";
+  ctx.fillRect(0, horizon, w, 1);
+
+  for (let index = -6; index <= 6; index += 2) {
+    const near = w * 0.19;
+    const far = w * 0.084;
+    shape(ctx, [[w / 2 + index * far, horizon], [w / 2 + (index + 1) * far, horizon],
+      [w / 2 + (index + 1) * near, h], [w / 2 + index * near, h]], "#b2d28c15");
+  }
+
+  const foulWidth = w * 0.41;
+  const center = w / 2;
+  const corner = h * 0.684;
+  const home = h * 1.07;
+  shape(ctx, [[center, home], [center - foulWidth, corner], [center, h * 0.494], [center + foulWidth, corner]], "#bd916346");
+  shape(ctx, [[center, h * 0.937], [center - foulWidth * 0.73, corner], [center, h * 0.527], [center + foulWidth * 0.73, corner]], "#315e40");
+  for (const direction of [-1, 1]) {
+    shape(ctx, [[center, home], [center + direction * w * 0.66, h * 0.447]], null, "#e7deb094", 1.15);
+    const baseX = center + direction * foulWidth * 0.92;
+    shape(ctx, [[baseX - 5, corner], [baseX, corner - 2], [baseX + 5, corner], [baseX, corner + 2]], "#e1d8a8");
+  }
+  ellipse(ctx, center, h * 0.491, w * 0.092, h * 0.047, "#826b4c");
+  ellipse(ctx, center, h * 0.503, w * 0.052, h * 0.022, "#554e3d88");
+  ctx.fillStyle = "#e5d8ad";
+  ctx.fillRect(center - w * 0.012, h * 0.480, w * 0.024, Math.max(1, h * 0.004));
+
+  // Pitcher silhouette in field perspective, built around the release point.
+  const person = clamp(h * 0.135, 23, 54);
+  const py = h * 0.475;
+  ctx.save();
+  ctx.translate(center, py);
+  ctx.scale(person, person);
+  shape(ctx, [[-0.14, -0.45], [-0.2, -0.24], [-0.39, -0.03], [-0.24, 0], [-0.03, -0.18], [0.10, -0.35]], "#adbaa0");
+  shape(ctx, [[0.08, -0.46], [0.2, -0.24], [0.37, -0.04], [0.25, -0.01], [0.06, -0.16], [-0.04, -0.36]], "#d2d5b4");
+  shape(ctx, [[-0.10, -0.80], [-0.25, -0.66], [-0.15, -0.39], [0.13, -0.41], [0.20, -0.64], [0.08, -0.79]], "#dddab7");
+  shape(ctx, [[-0.17, -0.68], [-0.31, -0.77], [-0.12, -0.98], [-0.02, -1.04]], null, "#dddab7", 0.11);
+  shape(ctx, [[0.16, -0.68], [0.26, -0.55], [0.32, -0.61]], null, "#aebda4", 0.12);
+  ellipse(ctx, 0.05, -0.88, 0.104, 0.123, "#c5a17b");
+  ellipse(ctx, 0.05, -0.955, 0.138, 0.058, "#284d4c");
+  shape(ctx, [[-0.17, -0.41], [0.12, -0.43]], null, "#405852", 0.042);
+  ctx.restore();
+
+  const shade = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  shade.addColorStop(0, "#09171400");
+  shade.addColorStop(1, "#0917146b");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, h * 0.62, w, h * 0.38);
+}
+
+function strikeGrid(ctx, box, look) {
+  const { cx, cy, rx, ry } = box;
+  ctx.fillStyle = "#0b201c52";
+  ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+  if (look) {
+    ctx.fillStyle = "#ffcc6a3b";
+    ctx.fillRect(look === "outer" ? cx : cx - rx, cy - ry, look === "whole" ? rx * 2 : rx, ry * 2);
+  }
+  ctx.strokeStyle = "#e3f6d494";
+  ctx.lineWidth = 1;
+  for (const fraction of [-1 / 3, 1 / 3]) {
+    shape(ctx, [[cx + rx * fraction, cy - ry], [cx + rx * fraction, cy + ry]], null, "#d6eed26f");
+    shape(ctx, [[cx - rx, cy + ry * fraction], [cx + rx, cy + ry * fraction]], null, "#d6eed26f");
+  }
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#e5f0d4d2";
+  ctx.strokeRect(cx - rx, cy - ry, rx * 2, ry * 2);
+  const corner = 7;
+  for (const xs of [-1, 1]) {
+    for (const ys of [-1, 1]) {
+      const x = cx + rx * xs;
+      const y = cy + ry * ys;
+      shape(ctx, [[x - xs * corner, y], [x, y], [x, y - ys * corner]], null, "#fff0c2", 2);
+    }
+  }
+}
+
+function pitchPoint(box, release, pitch, progress) {
+  const p = clamp(progress / 0.94);
+  const lateBreak = Math.pow(clamp((p - 0.47) / 0.53), 2.25);
+  const bend = pitch.type.break * (p - lateBreak);
+  const direction = pitch.x < 0 ? 1 : -1;
+  return {
+    x: release.x + (box.cx + pitch.x * box.rx - release.x) * p + direction * box.rx * bend * 0.93,
+    y: release.y + (box.cy + pitch.y * box.ry - release.y) * p - box.ry * bend * 1.05
+  };
+}
+
+function drawField() {
+  const size = canvasSize(ui.field);
+  if (!size) return;
+  const { width: w, height: h, ctx, changed } = size;
+  if (changed || parkArt.width !== ui.field.width || parkArt.height !== ui.field.height) {
+    parkArt.width = ui.field.width;
+    parkArt.height = ui.field.height;
+    const art = parkArt.getContext("2d");
+    art.setTransform(parkArt.width / w, 0, 0, parkArt.height / h, 0, 0);
+    paintPark(art, w, h);
+  }
+  ctx.drawImage(parkArt, 0, 0, w, h);
+
+  const box = { cx: w / 2, cy: h * 0.619, rx: Math.min(w * 0.172, h * 0.195), ry: h * 0.184 };
+  const release = { x: w / 2, y: h * 0.475 - clamp(h * 0.135, 23, 54) * 1.04 };
+  const plateY = box.cy + box.ry + h * 0.048;
+  const plateW = box.rx * 0.37;
+  shape(ctx, [[box.cx - plateW, plateY], [box.cx + plateW, plateY], [box.cx + plateW, plateY + 5],
+    [box.cx, plateY + 12], [box.cx - plateW, plateY + 5]], "#e0d6aa92");
+  strikeGrid(ctx, box, game.phase === "read" ? game.plan.look : null);
+
+  if (game.active === null) {
+    ellipse(ctx, release.x, release.y, 2, 2, "#ffe3a2");
+    return;
+  }
+
+  const finished = game.phase === "result";
+  const { pitch, progress } = game.active;
+  const p = finished ? 1 : progress;
+  if (finished) {
+    const path = Array.from({ length: 23 }, (_, index) => {
+      const point = pitchPoint(box, release, pitch, index / 22);
+      return [point.x, point.y];
+    });
+    ctx.setLineDash([3, 4]);
+    shape(ctx, path, null, pitch.type.color, 1.3);
+    ctx.setLineDash([]);
+  }
+  const { x, y } = pitchPoint(box, release, pitch, p);
+  const radius = 2.1 + Math.pow(p, 2.2) * Math.min(10, h * 0.043);
+  ellipse(ctx, x + 1, y + 2, radius + 2, radius + 2, "#07171590");
+  if (finished) ellipse(ctx, x, y, radius + 2, radius + 2, pitch.type.color);
+  ellipse(ctx, x, y, radius, radius, "#fff6de");
+  if (radius > 4) {
+    shape(ctx, [[x - radius * 0.24, y - radius * 0.68], [x + radius * 0.18, y - radius * 0.23], [x + radius * 0.25, y + radius * 0.25],
+      [x + radius * 0.04, y + radius * 0.65]], null, "#ac6559", 1);
+  }
+}
+
+function drawChart() {
+  if (game.phase !== "grade" || !ui.chartDetail.open) return;
+  const size = canvasSize(ui.pitchChart);
+  if (!size) return;
+  const { width: w, height: h, ctx } = size;
+  const selected = Number(ui.chartPick.value);
+  const box = { cx: w / 2, cy: h / 2, rx: Math.min(w * 0.209, 97), ry: h * 0.215 };
+  ctx.clearRect(0, 0, w, h);
+  strikeGrid(ctx, box, game.entries[selected].plan.look);
+  const marks = game.entries.map((entry, index) => ({ index, pitch: entry.pitch, isSelected: index === selected,
+    x: box.cx + box.rx * entry.pitch.x, y: box.cy + box.ry * entry.pitch.y }));
+  const labels = [];
+  const offsets = [[0, 0], [0, -18], [18, 0], [0, 18], [-18, 0], [17, -17], [17, 17], [-17, 17], [-17, -17]];
+  for (const mark of marks) {
+    const candidates = offsets.map(([dx, dy]) => [clamp(mark.x + dx, 10, w - 10), clamp(mark.y + dy, 10, h - 10)]);
+    const [lx, ly] = candidates.find(([x, y]) => labels.every(label => Math.hypot(label.lx - x, label.ly - y) > 17)) ?? candidates[0];
+    labels.push({ ...mark, lx, ly });
+  }
+  for (const { x, y, lx, ly, pitch } of labels) {
+    if (Math.hypot(x - lx, y - ly) > 4) shape(ctx, [[x, y], [lx, ly]], null, pitch.type.color);
+    ellipse(ctx, x, y, 2.5, 2.5, pitch.type.color);
+  }
+  labels.sort((a, b) => Number(a.isSelected) - Number(b.isSelected));
+  ctx.font = "750 10px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const { lx, ly, index, pitch, isSelected } of labels) {
+    if (isSelected) ellipse(ctx, lx, ly, 11.5, 11.5, "#fff6de");
+    ellipse(ctx, lx, ly, 8.5, 8.5, pitch.type.color);
+    ctx.fillStyle = "#0e2122";
+    ctx.fillText(String(index + 1), lx, ly + 0.4);
+  }
+  ui.pitchChart.setAttribute("aria-label", `Pitch chart. ${LOOK_LABELS[game.entries[selected].plan.look]} shaded. ${game.entries.map((entry, index) =>
+    `Pitch ${index + 1}, ${entry.pitch.type.name} ${pitchLocation(entry.pitch)}`).join(". ")}.`);
+}
+
+// Input and boot.
+function advance() {
+  switch (game.phase) {
+    case "read": beginPitch(); break;
+    case "live": callSwing(); break;
+    case "result": nextAfterPitch(); break;
+    case "grade":
+      if (game.index + 1 === SITUATIONS.length) finishDay();
+      else {
+        game.index += 1;
+        startAtBat(true);
+      }
+      break;
+  }
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { action, swing, plan, value } = button.dataset;
+  if (action === "replay") startDay(true);
+  else if (action === "advance") advance();
+  else if (swing && game.phase === "swing") settlePitch(swing);
+  else if (plan && game.phase === "read") {
+    game.plan[plan] = value === "true" ? !game.plan[plan] : value;
+    renderPlay();
+    drawField();
+  }
+});
+
+ui.primaryAction.addEventListener("pointerdown", event => {
+  if (game.phase === "live" && event.isPrimary && event.button === 0) {
+    event.preventDefault();
+    callSwing();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  const nativeControl = event.target instanceof Element && event.target.closest("select, summary");
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || nativeControl) return;
+  if (event.code === "Space" && ["read", "live", "result", "grade"].includes(game.phase)) {
+    event.preventDefault();
+    advance();
+    return;
+  }
+  const swing = /^[1-4]$/.test(event.key) ? SWING_KEYS[Number(event.key) - 1] : null;
+  if (swing && game.phase === "swing") {
+    event.preventDefault();
+    settlePitch(swing);
+  }
+});
+
+ui.chartDetail.addEventListener("toggle", drawChart);
+ui.chartPick.addEventListener("change", drawChart);
+ui.today.dateTime = daySeed;
+ui.today.textContent = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(today);
+startDay();
+const resize = new ResizeObserver(() => {
+  if (!ui.playView.hidden) drawField();
+  drawChart();
+});
+resize.observe(ui.field);
+resize.observe(ui.pitchChart);
+</script>
+</body>
+</html>
