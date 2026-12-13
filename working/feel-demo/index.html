@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141e">
+<title>Count | Batting feel prototype</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b141e;
+    --panel: #111e29;
+    --line: #2c3f4b;
+    --ink: #f5f5eb;
+    --muted: #afc1c7;
+    --amber: #ffc56e;
+    --mint: #9edcb7;
+    --blue: #a7c8f8;
+    --pink: #ffb8a6;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100svh;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% 0%, #1b303e, transparent 64%), var(--night);
+    color: var(--ink);
+    font: 15px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main {
+    width: min(100% - 24px, 706px);
+    margin-inline: auto;
+    padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+  }
+  h1, p { margin: 0; }
+  button, select { font: inherit; touch-action: manipulation; }
+  :is(button, select):focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+  .micro { font-size: .64rem; font-weight: 760; letter-spacing: .12em; text-transform: uppercase; }
+  .digits { font-variant-numeric: tabular-nums; }
+  header, .brand, .level, .scoreboard, .count, .lights, .light-group, .situation {
+    display: flex;
+    align-items: center;
+  }
+  header { justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+  .brand { gap: 8px; }
+  .brand-ball {
+    position: relative;
+    overflow: hidden;
+    width: 29px;
+    height: 29px;
+    border: 1px solid #cd955b;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 28%, #ffe1a5, #f5ad60 83%);
+    transform: rotate(31deg);
+  }
+  .brand-ball::before, .brand-ball::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    width: 21px;
+    height: 33px;
+    border: 2px dashed #6a4328;
+    border-radius: 50%;
+  }
+  .brand-ball::before { left: -17px; }
+  .brand-ball::after { right: -17px; }
+  h1 { font-size: 1.9rem; line-height: 1; letter-spacing: -.065em; font-weight: 850; }
+  .level { gap: 7px; color: var(--muted); }
+  select {
+    min-height: 44px;
+    width: 123px;
+    padding: 0 6px 0 9px;
+    border: 1px solid #44616a;
+    border-radius: 8px;
+    background: #172934;
+    color: var(--ink);
+    font-size: .83rem;
+    font-weight: 700;
+  }
+  .scoreboard {
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 38px;
+    padding: 4px 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #101d28;
+    color: var(--muted);
+  }
+  .count { gap: 7px; white-space: nowrap; }
+  .count strong { color: var(--ink); font-size: .94rem; }
+  .lights { gap: clamp(7px, 2.5vw, 22px); }
+  .light-group { gap: 4px; }
+  .light-group span { margin-right: 1px; }
+  .light-group i {
+    width: 8px;
+    height: 8px;
+    border: 1px solid #617580;
+    border-radius: 50%;
+    background: #283a44;
+  }
+  .balls i.on { background: var(--mint); border-color: var(--mint); box-shadow: 0 0 7px #9edcb759; }
+  .strikes i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 7px #ffc56e66; }
+  .situation { gap: 8px; white-space: nowrap; }
+  .situation span { font-size: .66rem; }
+  .situation strong { color: var(--ink); white-space: nowrap; }
+  .park {
+    position: relative;
+    height: clamp(340px, 57svh, 510px);
+    overflow: hidden;
+    border: 1px solid #3b565f;
+    border-radius: 12px;
+    background: #17332e;
+    isolation: isolate;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+  .park[data-phase="ready"] canvas, .park[data-phase="review"] canvas { cursor: pointer; }
+  .park[data-phase="flight"] canvas { cursor: crosshair; }
+  .field-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    position: absolute;
+    inset: 10px 10px auto;
+    pointer-events: none;
+  }
+  .field-header span, .legend {
+    padding: 5px 8px;
+    border: 1px solid #a4c4bb38;
+    border-radius: 5px;
+    background: #0b1823e8;
+    color: #d9e8e3;
+  }
+  #aim-readout { color: var(--amber); }
+  .legend {
+    position: absolute;
+    right: 9px;
+    bottom: 8px;
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font-size: .65rem;
+    pointer-events: none;
+  }
+  .legend span { display: inline-flex; gap: 4px; align-items: center; }
+  .legend i { display: inline-block; width: 8px; height: 8px; }
+  .legend .plate-key { border-radius: 50%; background: var(--pitch-color); }
+  .legend .contact-key { border: 1px solid var(--ink); border-radius: 50%; }
+  .legend .tap-key { width: 11px; height: 4px; border-radius: 4px; background: var(--pink); }
+  .feedback {
+    min-height: 98px;
+    display: grid;
+    align-items: center;
+    margin-top: 8px;
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
+  .guide { margin-top: 4px; color: var(--muted); font-size: .77rem; }
+  .pitch-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: .72rem;
+  }
+  .pitch-details i { width: 7px; height: 7px; border-radius: 50%; background: var(--pitch-color); }
+  .pitch-details strong { color: var(--mint); font-weight: 700; margin-left: auto; }
+  .timing { margin-top: 5px; }
+  .timing-line, .timing-labels { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+  .track {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #aa7770, #4e6169 38%, #86c8a1 47% 53%, #4e6169 62%, #7a9aba);
+  }
+  #timing-marker {
+    position: absolute;
+    top: -3px;
+    width: 4px;
+    height: 12px;
+    transform: translateX(-50%);
+    border-radius: 3px;
+    background: #fff8e6;
+    box-shadow: 0 0 0 1px #111e29;
+  }
+  #timing-error { min-width: 78px; color: var(--ink); font-size: .71rem; text-align: right; }
+  .timing-labels { margin: 0 87px 0 0; color: var(--muted); font-size: .62rem; }
+  .timing-labels span { flex: 1; }
+  .timing-labels span:nth-child(2) { text-align: center; }
+  .timing-labels span:last-child { text-align: right; }
+  .action {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 0 13px;
+    border: 1px solid #f9d08b;
+    border-radius: 8px;
+    background: linear-gradient(#ffcf82, #f7b55f);
+    color: #231a14;
+    font-size: 1rem;
+    font-weight: 820;
+    cursor: pointer;
+  }
+  .action:hover:enabled { background: #ffda9b; }
+  .action:active:enabled { background: #edaa55; }
+  .action:disabled { border-color: var(--line); background: #162632; color: #a8bdc3; cursor: default; }
+  #action-label { grid-column: 2; }
+  .action kbd {
+    grid-column: 3;
+    justify-self: end;
+    padding: 2px 5px;
+    border: 1px solid #42301968;
+    border-radius: 4px;
+    font: 650 .64rem/1.2 system-ui, sans-serif;
+  }
+  .action:disabled kbd { visibility: hidden; }
+  .tally {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 8px 0 0;
+    padding: 5px 0;
+    border-block: 1px solid var(--line);
+    color: var(--muted);
+    text-align: center;
+    font-size: .66rem;
+  }
+  .tally div { display: flex; flex-direction: column-reverse; }
+  .tally div + div { border-left: 1px solid var(--line); }
+  .tally dd { margin: 0; color: var(--ink); font-size: .87rem; font-weight: 780; }
+  footer { margin-top: 7px; color: var(--muted); font-size: .66rem; text-align: center; }
+  @media (min-width: 620px) { main { padding-top: 19px; } }
+  @media (max-width: 359px) { .situation span { display: none; } }
+  @media (pointer: coarse) { .action kbd { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="brand-ball" aria-hidden="true"></span><h1>Count</h1></div>
+    <label class="level"><span class="micro">Level</span>
+      <select id="level">
+        <option value="youth">Youth (50/70)</option>
+        <option value="13u" selected>13U (60'6")</option>
+        <option value="hs">High school</option>
+        <option value="mlb">MLB</option>
+      </select>
+    </label>
+  </header>
+
+  <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
+    <div class="count"><span class="micro">Count</span><strong id="count">0–0</strong></div>
+    <div class="lights" aria-hidden="true">
+      <div class="light-group balls"><span class="micro">B</span><i></i><i></i><i></i></div>
+      <div class="light-group strikes"><span class="micro">S</span><i></i><i></i></div>
+    </div>
+    <div class="situation"><span>Bases empty</span><strong class="micro" id="outs">0 outs</strong></div>
+  </section>
+
+  <section class="park" id="park" data-phase="ready" aria-label="Catcher's view">
+    <canvas id="field" role="img" aria-label="A pitcher above the strike zone. Tap near the zone after release to aim and swing."></canvas>
+    <div class="field-header micro"><span id="field-label">Catcher's view</span><span id="aim-readout" hidden></span></div>
+    <div class="legend" id="legend" hidden>
+      <span><i class="plate-key"></i>Plate crossing</span>
+      <span class="swing-key"><i class="contact-key"></i>Contact point</span>
+      <span class="swing-key"><i class="tap-key"></i>Tap</span>
+    </div>
+  </section>
+
+  <section class="feedback" aria-label="Pitch feedback">
+    <div>
+      <p class="result" id="result" aria-live="polite">Tap to aim and swing</p>
+      <p class="guide" id="guide">Watch the pitcher. Tap where you want the bat to meet the ball.</p>
+      <div class="pitch-details digits" id="pitch-details" hidden>
+        <i aria-hidden="true"></i><span id="pitch-info"></span><strong id="quality"></strong>
+      </div>
+      <div class="timing digits" id="timing" hidden>
+        <div class="timing-line">
+          <div class="track" aria-hidden="true"><span id="timing-marker"></span></div>
+          <strong id="timing-error"></strong>
+        </div>
+        <div class="timing-labels" aria-hidden="true"><span>Early</span><span>On time</span><span>Late</span></div>
+      </div>
+    </div>
+  </section>
+
+  <button class="action" id="action" type="button"><span id="action-label">Ready</span><kbd aria-hidden="true">Space</kbd></button>
+
+  <dl class="tally digits" aria-label="Session tally">
+    <div><dt>At-bats</dt><dd id="at-bats">0</dd></div>
+    <div><dt>Hits</dt><dd id="hits">0</dd></div>
+    <div><dt>Walks</dt><dd id="walks">0</dd></div>
+    <div><dt>Strikeouts</dt><dd id="strikeouts">0</dd></div>
+  </dl>
+  <footer>Feel prototype. Contact and odds are placeholders, not real data.</footer>
+</main>
+<script>
+"use strict";
+
+// === TUNING CONSTANTS: contact thresholds, pitch targets, and odds are placeholders to tune. ===
+const WINDUP_MS = [1000, 1500];
+const CONTACT_IN_FRONT_FT = 5.5;
+const ZONE_WIDTH_IN = 17;
+const SWING_MARGIN_ZONE_WIDTH = 0.5;
+const MPH_TO_FEET_PER_SECOND = 5280 / 3600;
+const BALLS_FOR_WALK = 4;
+const STRIKES_FOR_STRIKEOUT = 3;
+const ON_TIME_MS = 8;
+const WAY_OFF_MS = 65;
+const TIMING_BAR_RANGE_MS = 150;
+const LEVELS = {
+  youth: { rubberFeet: 50, extensionFeet: 4.5, fastballMph: 60, curves: false },
+  "13u": { rubberFeet: 60.5, extensionFeet: 5, fastballMph: 65, curves: true },
+  hs: { rubberFeet: 60.5, extensionFeet: 5.5, fastballMph: 81.5, curves: true },
+  mlb: { rubberFeet: 60.5, extensionFeet: 6.44, fastballMph: 94.2, curves: true }
+};
+const COUNT_MIX = {
+  // Fastball, changeup, curveball, chance of aiming in the zone.
+  "0-0": [65, 20, 15, 0.66], "0-1": [49, 25, 26, 0.56], "0-2": [30, 29, 41, 0.40],
+  "1-0": [73, 16, 11, 0.67], "1-1": [56, 23, 21, 0.61], "1-2": [35, 27, 38, 0.44],
+  "2-0": [83, 12, 5, 0.77], "2-1": [72, 18, 10, 0.71], "2-2": [43, 26, 31, 0.55],
+  "3-0": [91, 7, 2, 0.85], "3-1": [85, 11, 4, 0.78], "3-2": [61, 22, 17, 0.69]
+};
+// Off-speed speed ratios are placeholders.
+const PITCH_TYPES = [
+  { name: "Fastball", color: "#ffc56e", speedRatio: 1, away: 0.75, low: 0.31, missVertical: 0.31, break: 0 },
+  { name: "Changeup", color: "#9edcb7", speedRatio: 0.88, away: 0.58, low: 0.68, missVertical: 0.68, break: 0 },
+  { name: "Curveball", color: "#a7c8f8", speedRatio: 0.82, away: 0.53, low: 0.76, missVertical: 0.68, break: 1 }
+];
+const TARGET = {
+  xStart: 0.08, xSpread: 0.82, yStart: 0.06, ySpread: 0.74,
+  chaseStart: 0.97, chaseSpread: 0.68, scatter: 0.31, maxX: 1.36, maxY: 1.67
+};
+// Each window is [timing in ms, aim in inches]. The combined error must fit the ellipse.
+const CONTACT_WINDOWS = {
+  barrel: [24, 2.0], solid: [48, 3.6], weak: [69, 5.1], foul: [100, 6.4]
+};
+const CHASE_PENALTY = { scale: 1.13, perZoneUnit: 0.4 };
+const QUALITY_LABELS = { weak: "Weak contact", solid: "Solid contact", barrel: "Barrel" };
+const BATTED_BALL_ODDS = {
+  // Groundout, flyout, lineout, single, double, triple, home run (weighted).
+  weak:   [52, 21, 10, 16, 1, 0, 0],
+  solid:  [12, 12, 16, 40, 16, 2, 2],
+  barrel: [ 1,  8,  8, 16, 28, 3, 36]
+};
+const BATTED_BALLS = [
+  { name: "Groundout", hit: false }, { name: "Flyout", hit: false }, { name: "Lineout", hit: false },
+  { name: "Single", hit: true }, { name: "Double", hit: true }, { name: "Triple", hit: true },
+  { name: "Home run", hit: true }
+];
+// === END TUNING CONSTANTS ===
+
+const byId = (id) => document.getElementById(id);
+const ui = {
+  park: byId("park"), field: byId("field"), level: byId("level"), action: byId("action"),
+  actionLabel: byId("action-label"), scoreboard: byId("scoreboard"), count: byId("count"),
+  outs: byId("outs"), fieldLabel: byId("field-label"), aim: byId("aim-readout"),
+  legend: byId("legend"), swingKeys: document.querySelectorAll(".swing-key"),
+  result: byId("result"), guide: byId("guide"), pitchDetails: byId("pitch-details"),
+  pitchInfo: byId("pitch-info"), quality: byId("quality"), timing: byId("timing"),
+  timingMarker: byId("timing-marker"), timingError: byId("timing-error"),
+  ballLights: document.querySelectorAll(".balls i"), strikeLights: document.querySelectorAll(".strikes i"),
+  atBats: byId("at-bats"), hits: byId("hits"), walks: byId("walks"), strikeouts: byId("strikeouts")
+};
+const ctx = ui.field.getContext("2d");
+const parkArt = document.createElement("canvas");
+const seed = String(Math.random());
+const game = {
+  phase: "ready", level: ui.level.value, balls: 0, strikes: 0, outs: 0, pitchNumber: 0,
+  pitch: null, swing: null, result: null, frame: 0, view: null,
+  tally: { atBats: 0, hits: 0, walks: 0, strikeouts: 0 }
+};
+
+function clamp(value, min = 0, max = 1) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function mix(from, to, amount) {
+  return from + (to - from) * amount;
+}
+
+function seededRandom(key) {
+  let state = 2166136261;
+  for (const character of key) {
+    state = Math.imul(state ^ character.charCodeAt(0), 16777619);
+  }
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), state | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function weightedIndex(weights, roll) {
+  let remaining = roll * weights.reduce((sum, weight) => sum + weight, 0);
+  for (let index = 0; index < weights.length; index += 1) {
+    remaining -= weights[index];
+    if (remaining < 0) return index;
+  }
+  return weights.length - 1;
+}
+
+function makePitch(level, balls, strikes, number) {
+  const random = seededRandom(`${seed}|pitch|${number}`);
+  const [fastball, changeup, curveball, zoneChance] = COUNT_MIX[`${balls}-${strikes}`];
+  const weights = [fastball, changeup, level.curves ? curveball : 0];
+  const type = PITCH_TYPES[weightedIndex(weights, random())];
+  const aimInside = random() < zoneChance;
+  const xSign = random() < type.away ? 1 : -1;
+  const ySign = random() < type.low ? 1 : -1;
+  let x = xSign * (TARGET.xStart + TARGET.xSpread * random());
+  let y = ySign * (TARGET.yStart + TARGET.ySpread * random());
+  if (!aimInside) {
+    const miss = TARGET.chaseStart + TARGET.chaseSpread * random();
+    if (random() < type.missVertical) y = ySign * miss;
+    else x = xSign * miss;
+  }
+  x = clamp(x + (random() - 0.5) * TARGET.scatter, -TARGET.maxX, TARGET.maxX);
+  y = clamp(y + (random() - 0.5) * TARGET.scatter, -TARGET.maxY, TARGET.maxY);
+  const edge = Math.max(Math.abs(x), Math.abs(y));
+  const speed = level.fastballMph * type.speedRatio;
+  const releaseFeet = level.rubberFeet - level.extensionFeet;
+  const feetPerSecond = speed * MPH_TO_FEET_PER_SECOND;
+  return {
+    type, x, y, edge, speed, inZone: edge <= 1, resultRoll: random(),
+    windupMs: mix(...WINDUP_MS, random()), flightMs: 1000 * releaseFeet / feetPerSecond,
+    contactMs: 1000 * (releaseFeet - CONTACT_IN_FRONT_FT) / feetPerSecond
+  };
+}
+
+function startPitch() {
+  game.pitchNumber += 1;
+  game.pitch = makePitch(LEVELS[game.level], game.balls, game.strikes, game.pitchNumber);
+  game.pitch.windupAt = performance.now();
+  game.pitch.releaseAt = null;
+  game.swing = null;
+  game.result = null;
+  game.phase = "windup";
+  updateUI();
+  drawField(game.pitch.windupAt);
+  game.frame = requestAnimationFrame(animatePitch);
+}
+
+function animatePitch(time) {
+  game.frame = 0;
+  const pitch = game.pitch;
+  if (pitch.releaseAt === null && time >= pitch.windupAt + pitch.windupMs) {
+    // Start the flight clock on the frame that actually shows release.
+    time = performance.now();
+    pitch.releaseAt = time;
+    game.phase = "flight";
+    ui.park.dataset.phase = game.phase;
+  }
+  if (pitch.releaseAt !== null && time >= pitch.releaseAt + pitch.flightMs) {
+    finishPitch(time);
+    return;
+  }
+  drawField(time);
+  game.frame = requestAnimationFrame(animatePitch);
+}
+
+function nextAtBat() {
+  cancelAnimationFrame(game.frame);
+  Object.assign(game, { phase: "ready", balls: 0, strikes: 0, outs: 0, pitch: null, swing: null, result: null, frame: 0 });
+  updateUI();
+  drawField(performance.now());
+}
+
+function advance() {
+  if (game.phase === "ready") startPitch();
+  else if (game.phase === "review") {
+    if (game.result.terminal) nextAtBat();
+    else startPitch();
+  }
+}
+
+function pointerTime(event) {
+  const stamp = event.timeStamp;
+  if (!Number.isFinite(stamp) || stamp <= 0) return performance.now();
+  return stamp > 1e12 ? stamp - performance.timeOrigin : stamp;
+}
+
+function handlePointer(event) {
+  if (!event.isPrimary || event.button !== 0) return;
+  if (game.phase === "ready" || game.phase === "review") {
+    event.preventDefault();
+    advance();
+    return;
+  }
+  if (game.phase !== "flight" || game.swing || !game.view) return;
+  const pitch = game.pitch;
+  const time = pointerTime(event);
+  if (time < pitch.releaseAt || time >= pitch.releaseAt + pitch.flightMs) return;
+  const elapsed = time - pitch.releaseAt;
+  const rect = ui.field.getBoundingClientRect();
+  const { zone } = game.view;
+  const x = (event.clientX - rect.left) * game.view.width / rect.width;
+  const y = (event.clientY - rect.top) * game.view.height / rect.height;
+  const margin = 2 * zone.rx * SWING_MARGIN_ZONE_WIDTH;
+  if (Math.abs(x - zone.cx) > zone.rx + margin || Math.abs(y - zone.cy) > zone.ry + margin) return;
+  const contact = pitchPoint(game.view, pitch, pitch.contactMs / pitch.flightMs);
+  game.swing = {
+    x: (x - zone.cx) / zone.rx, y: (y - zone.cy) / zone.ry,
+    timingMs: elapsed - pitch.contactMs, aimIn: Math.hypot(x - contact.x, y - contact.y) * ZONE_WIDTH_IN / (2 * zone.rx)
+  };
+  drawField(performance.now());
+}
+
+function contactQuality(pitch, swing) {
+  const penalty = pitch.inZone ? 1 : CHASE_PENALTY.scale + (pitch.edge - 1) * CHASE_PENALTY.perZoneUnit;
+  for (const [quality, [timing, aim]] of Object.entries(CONTACT_WINDOWS)) {
+    const error = Math.hypot(swing.timingMs / timing, swing.aimIn / aim) * penalty;
+    if (error <= 1) return quality;
+  }
+  return "miss";
+}
+
+function timingPhrase(ms) {
+  const when = ms < 0 ? "early" : "late";
+  return Math.abs(ms) < ON_TIME_MS ? "on time" : Math.abs(ms) >= WAY_OFF_MS ? `way ${when}` : when;
+}
+
+function strikeResult(label, strikeoutLabel, detail = "") {
+  game.strikes += 1;
+  if (game.strikes === STRIKES_FOR_STRIKEOUT) {
+    game.outs = 1;
+    game.tally.atBats += 1;
+    game.tally.strikeouts += 1;
+    return { text: strikeoutLabel + detail, terminal: true };
+  }
+  return { text: label + detail };
+}
+
+function takeResult(pitch) {
+  if (pitch.inZone) return strikeResult("Called strike", "Strikeout looking");
+  game.balls += 1;
+  if (game.balls === BALLS_FOR_WALK) {
+    game.tally.walks += 1;
+    return { text: "Walk", terminal: true };
+  }
+  return { text: `Ball ${game.balls}` };
+}
+
+function ballInPlay(pitch, swing, quality) {
+  const index = weightedIndex(BATTED_BALL_ODDS[quality], pitch.resultRoll);
+  const outcome = BATTED_BALLS[index];
+  game.tally.atBats += 1;
+  if (outcome.hit) game.tally.hits += 1;
+  else game.outs = 1;
+  const direction = timingPhrase(swing.timingMs);
+  let text = outcome.name;
+  // The hitter is right-handed so early contact goes to left field.
+  if (direction === "on time") {
+    if (text === "Single" && quality !== "weak") text = "Line drive single to center";
+  } else {
+    const pulled = swing.timingMs < 0;
+    text = `${outcome.name} to ${pulled ? "left" : "right"}`;
+    if (quality !== "weak") text += pulled ? " (pulled)" : " (opposite field)";
+  }
+  return { text, quality, terminal: true };
+}
+
+function finishPitch(time) {
+  const { pitch, swing } = game;
+  if (!swing) game.result = takeResult(pitch);
+  else {
+    const quality = contactQuality(pitch, swing);
+    if (quality === "miss") {
+      const [timingLimit, aimLimit] = CONTACT_WINDOWS.foul;
+      const reason = swing.aimIn / aimLimit > Math.abs(swing.timingMs) / timingLimit
+        ? "off target" : timingPhrase(swing.timingMs);
+      game.result = strikeResult("Swinging strike", "Strikeout swinging", ` — ${reason}`);
+    } else if (quality === "foul") {
+      game.strikes = Math.min(STRIKES_FOR_STRIKEOUT - 1, game.strikes + 1);
+      game.result = { text: "Foul ball" };
+    } else {
+      game.result = ballInPlay(pitch, swing, quality);
+    }
+  }
+  game.phase = "review";
+  updateUI();
+  drawField(time);
+}
+
+function updateUI() {
+  const { phase, pitch, swing, result, balls, strikes, outs, tally } = game;
+  const review = phase === "review";
+  const underway = phase === "windup" || phase === "flight";
+  ui.park.dataset.phase = phase;
+  ui.count.textContent = `${balls}–${strikes}`;
+  ui.outs.textContent = `${outs} ${outs === 1 ? "out" : "outs"}`;
+  ui.scoreboard.setAttribute("aria-label", `${balls} balls, ${strikes} strikes, ${ui.outs.textContent}, bases empty`);
+  ui.ballLights.forEach((light, index) => light.classList.toggle("on", index < balls));
+  ui.strikeLights.forEach((light, index) => light.classList.toggle("on", index < strikes));
+  for (const [stat, value] of Object.entries(tally)) ui[stat].textContent = value;
+  ui.action.disabled = underway;
+  ui.actionLabel.textContent = review ? (result.terminal ? "Next at-bat" : "Next pitch") : underway ? "Pitch in progress" : "Ready";
+  ui.fieldLabel.textContent = review ? "What happened" : "Catcher's view";
+  ui.result.textContent = review ? result.text : "Tap to aim and swing";
+  ui.guide.hidden = review;
+  ui.pitchDetails.hidden = !review;
+  ui.timing.hidden = !review;
+  ui.legend.hidden = !review;
+  ui.aim.hidden = !review || !swing;
+  if (!review) return;
+  ui.swingKeys.forEach((key) => { key.hidden = !swing; });
+  ui.park.style.setProperty("--pitch-color", pitch.type.color);
+  ui.pitchDetails.style.setProperty("--pitch-color", pitch.type.color);
+  const speed = Number(pitch.speed.toFixed(1));
+  ui.pitchInfo.textContent = `${pitch.type.name}, ${speed} mph`;
+  ui.quality.textContent = result.quality ? QUALITY_LABELS[result.quality] : "";
+  ui.timingMarker.hidden = !swing;
+  ui.timingError.textContent = "No swing";
+  if (swing) {
+    const ms = Math.round(Math.abs(swing.timingMs));
+    ui.aim.textContent = `Aim ${swing.aimIn.toFixed(1)} in`;
+    ui.timingError.textContent = ms === 0 ? "0 ms" : `${ms} ms ${swing.timingMs < 0 ? "early" : "late"}`;
+    const position = clamp(0.5 + swing.timingMs / (2 * TIMING_BAR_RANGE_MS));
+    ui.timingMarker.style.left = `${position * 100}%`;
+  }
+}
+
+function shape(context, points, fill, stroke, width = 1) {
+  context.beginPath();
+  points.forEach(([x, y], index) => index === 0 ? context.moveTo(x, y) : context.lineTo(x, y));
+  if (fill) {
+    context.closePath();
+    context.fillStyle = fill;
+    context.fill();
+  }
+  if (stroke) {
+    context.lineWidth = width;
+    context.strokeStyle = stroke;
+    context.stroke();
+  }
+}
+
+function ellipse(context, x, y, rx, ry, fill, stroke, width = 1) {
+  context.beginPath();
+  context.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (fill) {
+    context.fillStyle = fill;
+    context.fill();
+  }
+  if (stroke) {
+    context.lineWidth = width;
+    context.strokeStyle = stroke;
+    context.stroke();
+  }
+}
+
+function paintPark(context, w, h, view) {
+  const horizon = h * 0.336;
+  const sky = context.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, "#0c1829");
+  sky.addColorStop(0.75, "#233e4e");
+  sky.addColorStop(1, "#697f77");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, w, horizon + 1);
+
+  const random = seededRandom("Count ballpark");
+  for (let i = 0; i < 74; i += 1) {
+    context.fillStyle = `rgba(224, 236, 220, ${0.08 + random() * 0.26})`;
+    context.fillRect(random() * w, random() * horizon * 0.9, 0.6 + random() * 0.75, 1);
+  }
+
+  for (const side of [0.18, 0.82]) {
+    const x = w * side;
+    const y = h * 0.136;
+    const lampWidth = clamp(w * 0.091, 29, 58);
+    const glow = context.createRadialGradient(x, y, 1, x, y, lampWidth * 1.55);
+    glow.addColorStop(0, "#ffedc288");
+    glow.addColorStop(0.35, "#e6ecc641");
+    glow.addColorStop(1, "#e6ecc600");
+    context.fillStyle = glow;
+    const radius = lampWidth * 1.55;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    shape(context, [[x - 2, horizon], [x - 1, y + 1], [x + 1, y + 1], [x + 2, horizon]], "#628088");
+    context.fillStyle = "#34424d";
+    context.fillRect(x - lampWidth / 2 - 2, y - 6, lampWidth + 4, 13);
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < 8; col += 1) {
+        const unit = lampWidth / 8;
+        context.fillStyle = row === 0 ? "#fff1cb" : "#dcebdc";
+        context.fillRect(x - lampWidth / 2 + col * unit, y - 4 + row * 5, unit - 1.1, 3.4);
+      }
+    }
+  }
+
+  shape(context, [[0, horizon], [0, h * 0.221], [w * 0.23, h * 0.281], [w * 0.4, h * 0.319],
+    [w * 0.6, h * 0.319], [w * 0.77, h * 0.281], [w, h * 0.221], [w, horizon]], "#142631");
+  for (let row = 0; row < 5; row += 1) {
+    const top = h * (0.233 + row * 0.016);
+    for (const side of [0, 1]) {
+      const mirror = side ? -1 : 1;
+      shape(context, [[side * w, top], [(side + mirror * 0.23) * w, Math.min(horizon, top + h * 0.062)],
+        [(side + mirror * 0.4) * w, Math.min(horizon, top + h * 0.093)]], null, "#3c5863");
+    }
+  }
+  for (let i = 0; i < 220; i += 1) {
+    const x = random() * w;
+    const rise = Math.min(x / w, 1 - x / w);
+    const y = h * (0.229 + rise * 0.26 + random() * 0.069);
+    if (y >= horizon) continue;
+    context.fillStyle = random() > 0.83 ? "#d8b77788" : "#72969388";
+    context.fillRect(x, y, 0.7 + random(), 1);
+  }
+
+  const grass = context.createLinearGradient(0, horizon, 0, h);
+  grass.addColorStop(0, "#3e6a4e");
+  grass.addColorStop(0.52, "#29573e");
+  grass.addColorStop(1, "#193a31");
+  context.fillStyle = grass;
+  context.fillRect(0, horizon, w, h - horizon);
+  context.fillStyle = "#9cbb92";
+  context.fillRect(0, horizon, w, 1);
+  for (let stripe = -8; stripe <= 6; stripe += 2) {
+    const near = w * 0.18;
+    const far = w * 0.075;
+    shape(context, [[w / 2 + stripe * far, horizon], [w / 2 + (stripe + 1) * far, horizon],
+      [w / 2 + (stripe + 1) * near, h], [w / 2 + stripe * near, h]], "#bdde9614");
+  }
+
+  const center = w / 2;
+  const corner = h * 0.64;
+  const foulWidth = w * 0.42;
+  const home = h * 0.98;
+  shape(context, [[center, home], [center - foulWidth, corner], [center, h * 0.38], [center + foulWidth, corner]], "#c49663a8");
+  shape(context, [[center, h * 0.889], [center - foulWidth * 0.73, corner], [center, h * 0.439],
+    [center + foulWidth * 0.73, corner]], "#315b40");
+  for (const direction of [-1, 1]) {
+    shape(context, [[center, home], [center + direction * w * 0.65, h * 0.48]], null, "#f4e6bd9e", 1.1);
+    const baseX = center + direction * foulWidth;
+    shape(context, [[baseX - 5, corner], [baseX, corner - 2.4], [baseX + 5, corner], [baseX, corner + 2.4]], "#ece3bd");
+  }
+  ellipse(context, center, h * 0.928, w * 0.18, h * 0.095, "#9b775a88");
+  ellipse(context, center, view.moundY + 3, view.person * 0.76, h * 0.032, "#977653");
+  ellipse(context, center + 6, view.moundY + 4, view.person * 0.51, h * 0.019, "#654f3d80");
+  context.fillStyle = "#e5d8ad";
+  context.fillRect(center - 12, view.moundY - 1, 24, 2);
+
+  const shade = context.createRadialGradient(center, h * 0.42, h * 0.18, center, h * 0.42, Math.hypot(w, h) * 0.58);
+  shade.addColorStop(0, "#06161900");
+  shade.addColorStop(1, "#05131bb0");
+  context.fillStyle = shade;
+  context.fillRect(0, 0, w, h);
+}
+
+// Poses are in pitcher-height units around the rubber. Each coordinate is [x, y].
+// The final throwing hand position is also the first position of the ball in flight.
+const POSES = [
+  { at: 0, name: "set", hip: [0, -.45], shoulder: [0, -.78], head: [.01, -.92],
+    leadKnee: [.13, -.23], leadFoot: [.16, 0], backKnee: [-.13, -.24], backFoot: [-.18, 0],
+    elbow: [-.23, -.65], hand: [.02, -.67], gloveElbow: [.23, -.65], glove: [.09, -.67] },
+  { at: .23, name: "gather", hip: [-.07, -.47], shoulder: [-.07, -.8], head: [-.06, -.95],
+    leadKnee: [.09, -.42], leadFoot: [.17, -.17], backKnee: [-.14, -.25], backFoot: [-.18, 0],
+    elbow: [-.25, -.69], hand: [-.02, -.71], gloveElbow: [.2, -.68], glove: [.05, -.71] },
+  { at: .49, name: "leg kick", hip: [-.13, -.49], shoulder: [-.16, -.8], head: [-.16, -.96],
+    leadKnee: [.20, -.60], leadFoot: [.23, -.34], backKnee: [-.2, -.24], backFoot: [-.19, 0],
+    elbow: [-.34, -.67], hand: [-.04, -.69], gloveElbow: [.16, -.66], glove: [.07, -.71] },
+  { at: .72, name: "stride", hip: [-.01, -.42], shoulder: [-.11, -.73], head: [-.07, -.89],
+    leadKnee: [.3, -.34], leadFoot: [.51, -.13], backKnee: [-.23, -.22], backFoot: [-.2, 0],
+    elbow: [-.36, -.67], hand: [-.55, -.65], gloveElbow: [.23, -.72], glove: [.47, -.74] },
+  { at: .89, name: "arm up", hip: [.11, -.4], shoulder: [.03, -.72], head: [.09, -.88],
+    leadKnee: [.41, -.24], leadFoot: [.54, 0], backKnee: [-.11, -.21], backFoot: [-.2, 0],
+    elbow: [-.27, -.87], hand: [-.37, -1.11], gloveElbow: [.28, -.65], glove: [.39, -.64] },
+  { at: 1, name: "release", hip: [.18, -.42], shoulder: [.25, -.74], head: [.31, -.87],
+    leadKnee: [.42, -.23], leadFoot: [.54, 0], backKnee: [-.05, -.21], backFoot: [-.19, -.01],
+    elbow: [.07, -.96], hand: [.23, -1.18], gloveElbow: [.46, -.6], glove: [.37, -.53] },
+  { at: 1.42, name: "follow-through", hip: [.25, -.39], shoulder: [.43, -.65], head: [.49, -.78],
+    leadKnee: [.46, -.22], leadFoot: [.54, 0], backKnee: [.02, -.36], backFoot: [-.17, -.49],
+    elbow: [.57, -.58], hand: [.57, -.36], gloveElbow: [.42, -.49], glove: [.29, -.47] },
+  { at: 1.84, name: "land", hip: [.23, -.42], shoulder: [.32, -.72], head: [.36, -.87],
+    leadKnee: [.44, -.23], leadFoot: [.54, 0], backKnee: [.09, -.25], backFoot: [.0, -.08],
+    elbow: [.21, -.53], hand: [.29, -.4], gloveElbow: [.48, -.53], glove: [.42, -.45] }
+];
+const RELEASE_POSE = POSES.find((pose) => pose.name === "release");
+
+function pitcherPose(progress) {
+  const nextIndex = POSES.findIndex((pose) => pose.at > progress);
+  if (nextIndex < 0) return POSES[POSES.length - 1];
+  const from = POSES[nextIndex - 1];
+  const to = POSES[nextIndex];
+  const step = (progress - from.at) / (to.at - from.at);
+  const eased = step * step * (3 - 2 * step);
+  const pose = {};
+  for (const part of Object.keys(from)) {
+    if (Array.isArray(from[part])) {
+      pose[part] = [mix(from[part][0], to[part][0], eased), mix(from[part][1], to[part][1], eased)];
+    }
+  }
+  return pose;
+}
+
+function drawPitcher(view, progress) {
+  const pose = pitcherPose(progress);
+  const { hip, shoulder, head, leadKnee, leadFoot, backKnee, backFoot, elbow, hand, gloveElbow, glove } = pose;
+  const shadowX = view.width / 2 + view.person * hip[0];
+  ellipse(ctx, shadowX, view.moundY + 4, view.person * .38, view.person * .07, "#2b312b77");
+  ctx.save();
+  ctx.translate(view.width / 2, view.moundY);
+  ctx.scale(view.person, view.person);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const throwingShoulder = [shoulder[0] - .16, shoulder[1] + .025];
+  const gloveShoulder = [shoulder[0] + .16, shoulder[1] + .025];
+  shape(ctx, [[hip[0] - .08, hip[1]], backKnee, backFoot], null, "#273b3b", .171);
+  shape(ctx, [[hip[0] - .08, hip[1]], backKnee, backFoot], null, "#aab7a9", .119);
+  shape(ctx, [[hip[0] + .08, hip[1]], leadKnee, leadFoot], null, "#273b3b", .189);
+  shape(ctx, [[hip[0] + .08, hip[1]], leadKnee, leadFoot], null, "#e0dfc6", .139);
+  shape(ctx, [backFoot, [backFoot[0] - .095, backFoot[1] + .015]], null, "#283c3d", .079);
+  shape(ctx, [leadFoot, [leadFoot[0] + .095, leadFoot[1] + .012]], null, "#263b3d", .082);
+  shape(ctx, [gloveShoulder, gloveElbow, glove], null, "#263c3e", .148);
+  shape(ctx, [gloveShoulder, gloveElbow, glove], null, "#b5c7bc", .102);
+  shape(ctx, [[shoulder[0] - .16, shoulder[1]], [shoulder[0] - .075, shoulder[1] - .04],
+    [shoulder[0] + .08, shoulder[1] - .037], [shoulder[0] + .16, shoulder[1] + .01],
+    [hip[0] + .115, hip[1] + .024], [hip[0] - .115, hip[1] + .021]], "#ebdfb9", "#263d3f", .038);
+  shape(ctx, [[hip[0] - .12, hip[1]], [hip[0] + .12, hip[1]]], null, "#3d6765", .031);
+  shape(ctx, [throwingShoulder, elbow, hand], null, "#263c3e", .15);
+  shape(ctx, [throwingShoulder, elbow, hand], null, "#f1e5c3", .102);
+  shape(ctx, [elbow, hand], null, "#c69e7c", .077);
+  ellipse(ctx, glove[0], glove[1], .113, .085, "#805231", "#3a3a2e", .025);
+  shape(ctx, [[glove[0] - .061, glove[1] - .012], [glove[0] + .053, glove[1] - .027]], null, "#c38c55", .018);
+  ellipse(ctx, head[0], head[1], .084, .105, "#ca9d74", "#2d4141", .024);
+  ellipse(ctx, head[0], head[1] - .062, .106, .048, "#38716b");
+  shape(ctx, [[head[0] - .071, head[1] - .037], [head[0] + .115, head[1] - .027]], null, "#203f42", .033);
+  ctx.restore();
+}
+
+function zonePoint(zone, point) {
+  return { x: zone.cx + point.x * zone.rx, y: zone.cy + point.y * zone.ry };
+}
+
+function pitchPoint(view, pitch, progress) {
+  const p = clamp(progress);
+  const projected = (0.56 * p) / (1 - 0.44 * p);
+  const lateBreak = Math.pow(clamp((p - .52) / .48), 2.4);
+  const bend = pitch.type.break * (projected - lateBreak);
+  const target = zonePoint(view.zone, pitch);
+  const direction = pitch.x < 0 ? 1 : -1;
+  return {
+    x: mix(view.release.x, target.x, projected) + direction * view.zone.rx * bend * .81,
+    y: mix(view.release.y, target.y, projected) - view.zone.ry * bend * 1.06
+  };
+}
+
+function drawZone(view, review) {
+  const { cx, cy, rx, ry } = view.zone;
+  const plate = cy + ry + view.height * 0.053;
+  const plateWidth = rx * 0.35;
+  shape(ctx, [[cx - plateWidth, plate], [cx + plateWidth, plate], [cx + plateWidth, plate + 5],
+    [cx, plate + 13], [cx - plateWidth, plate + 5]], "#f4e8caaa", "#fff0c36e");
+  ctx.fillStyle = review ? "#0b201c87" : "#0b201c61";
+  ctx.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry);
+  for (const f of [-1 / 3, 1 / 3]) {
+    shape(ctx, [[cx + rx * f, cy - ry], [cx + rx * f, cy + ry]], null, "#d6eed25f");
+    shape(ctx, [[cx - rx, cy + ry * f], [cx + rx, cy + ry * f]], null, "#d6eed25f");
+  }
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "#e5f0d4bd";
+  ctx.strokeRect(cx - rx, cy - ry, 2 * rx, 2 * ry);
+  for (const xSide of [-1, 1]) {
+    for (const ySide of [-1, 1]) {
+      const x = cx + rx * xSide;
+      const y = cy + ry * ySide;
+      shape(ctx, [[x - 9 * xSide, y], [x, y], [x, y - 9 * ySide]], null, "#fff0c2", 2.1);
+    }
+  }
+}
+
+function drawBall(point, progress) {
+  const { x, y } = point;
+  const radius = 3.2 + Math.pow(progress, 1.8) * 10.3;
+  if (progress < .19) {
+    ellipse(ctx, x, y, radius + 5, radius + 5, null, `rgba(255, 234, 177, ${(.19 - progress) * 3})`, 1.7);
+  }
+  ellipse(ctx, x + 1, y + 1, radius + 1.7, radius + 1.7, "#08191dcc");
+  ellipse(ctx, x, y, radius, radius, "#fff4d9");
+  if (radius > 4.5) {
+    shape(ctx, [[x - radius * .37, y - radius * .67], [x + radius * .02, y - radius * .27],
+      [x + radius * .17, y + radius * .16], [x - radius * .04, y + radius * .67]], null, "#ad584d", 1.25);
+  }
+}
+
+function drawSweetSpot(point) {
+  ctx.save();
+  ctx.translate(point.x, point.y);
+  ctx.rotate(-.24);
+  ctx.lineCap = "round";
+  shape(ctx, [[-11, 0], [11, 0]], null, "#221b22", 10.5);
+  shape(ctx, [[-11, 0], [11, 0]], null, "#ffb8a6", 6.5);
+  ctx.restore();
+}
+
+function drawReview(view, pitch, swing) {
+  const plate = zonePoint(view.zone, pitch);
+  const path = Array.from({ length: 25 }, (_, index) => {
+    const point = pitchPoint(view, pitch, index / 24);
+    return [point.x, point.y];
+  });
+  ctx.save();
+  ctx.setLineDash([3, 5]);
+  ctx.globalAlpha = .55;
+  shape(ctx, path, null, pitch.type.color, 1.5);
+  ctx.restore();
+  if (swing) {
+    const tap = zonePoint(view.zone, swing);
+    const contact = pitchPoint(view, pitch, pitch.contactMs / pitch.flightMs);
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    shape(ctx, [[tap.x, tap.y], [plate.x, plate.y]], null, pitch.type.color, 1.65);
+    ctx.restore();
+    shape(ctx, [[tap.x, tap.y], [contact.x, contact.y]], null, "#fff3d8", 2);
+    drawSweetSpot(tap);
+    ellipse(ctx, contact.x, contact.y, 5.4, 5.4, "#182d31", "#fff3d8", 1.6);
+  }
+  ellipse(ctx, plate.x, plate.y, 6.5, 6.5, pitch.type.color, "#142430", 2);
+  ellipse(ctx, plate.x, plate.y, 1.7, 1.7, "#fff4d9");
+}
+
+function drawField(time) {
+  const view = game.view;
+  if (!view) return;
+  ctx.drawImage(parkArt, 0, 0, view.width, view.height);
+  const { pitch, phase, swing } = game;
+  let pose = 0;
+  if (phase === "windup") pose = clamp((time - pitch.windupAt) / pitch.windupMs);
+  if (phase === "flight") pose = 1 + Math.max(0, time - pitch.releaseAt) / 435;
+  if (phase === "review") pose = 1.84;
+  drawPitcher(view, pose);
+  drawZone(view, phase === "review");
+  if (phase === "flight") {
+    const progress = clamp((time - pitch.releaseAt) / pitch.flightMs);
+    drawBall(pitchPoint(view, pitch, progress), progress);
+    if (swing) drawSweetSpot(zonePoint(view.zone, swing));
+  }
+  if (phase === "review") drawReview(view, pitch, swing);
+}
+
+function resizeField() {
+  const { width, height } = ui.field.getBoundingClientRect();
+  if (width === 0 || height === 0) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(width * dpr);
+  const pixelHeight = Math.round(height * dpr);
+  ui.field.width = parkArt.width = pixelWidth;
+  ui.field.height = parkArt.height = pixelHeight;
+  const art = parkArt.getContext("2d");
+  art.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  const zoneWidth = Math.min(width * .68, 310);
+  const person = clamp(height * .151, 50, 77);
+  const moundY = height * .348;
+  game.view = {
+    width, height, person, moundY,
+    zone: { cx: width / 2, cy: height * .58, rx: zoneWidth / 2, ry: Math.min(zoneWidth * .43, height * .205) },
+    release: { x: width / 2 + person * RELEASE_POSE.hand[0], y: moundY + person * RELEASE_POSE.hand[1] }
+  };
+  paintPark(art, width, height, game.view);
+  drawField(performance.now());
+}
+
+ui.action.addEventListener("click", advance);
+ui.field.addEventListener("pointerdown", handlePointer);
+ui.level.addEventListener("change", () => {
+  game.level = ui.level.value;
+  nextAtBat();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.altKey || event.ctrlKey || event.metaKey || event.target === ui.level) return;
+  event.preventDefault();
+  if (!event.repeat) advance();
+});
+new ResizeObserver(resizeField).observe(ui.field);
+updateUI();
+resizeField();
+</script>
+</body>
+</html>
