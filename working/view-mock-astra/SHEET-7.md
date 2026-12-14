@@ -65,6 +65,27 @@ folder and in a comment beside the embedded clip.
   the sweet spot's distance to the ball at the contact frame and report it; do not port Tin League's arm IK in this
   job unless the middle itself cannot meet 10 cm without it. A wider bat-on-ball fix is a later decision for the owner.
 - The CMU acknowledgment goes in `CREDITS.md` and a comment, not on screen.
+- **RULING on plan-7.md's blocking question: option 1** (orchestrator, 2026-12-14, under bb-1472; the lead's probe
+  `.proof-7/lead7_probe-1.txt` showed today's spot misses the middle by 0.50-0.65 m, and Tin League solved the same
+  gap by moving its batter, `at_bat_swing.gd` `_solve_contact_t`). This REPLACES the MUST-PLAN line "stands where
+  today's batter stands":
+  - Place him at the capture's own spot per level (the slide the probe measured), and steepen the bat in his hands
+    until requirement 6 holds at the middle cell. The bat's vertical angle at the contact frame must lie within
+    15 deg of `Launch.VBA_LEAGUE` (-32.2 deg, index.html:1277), i.e. -17.2 to -47.2 deg; report it per level.
+  - No arm IK for PLACEMENT (the bottom hand and the body stay the capture's).
+  - **RULING 2 (plan-7.md's OPEN QUESTION, option 2, orchestrator 2026-12-14 under bb-1472):** the top hand is
+    driven onto the bat by Tin League's two-bone arm IK on the TOP (right) arm only: port
+    `scripts/game/arm_ik.gd` (162 lines, `git show HEAD:`) as used at `at_bat_swing.gd:1653-1669` (HEAD) - the hip
+    pole (back elbow tucks to the hip) and the release rule (`TOP_HAND_MAX_REACH`: released when it cannot reach,
+    never stretched). Why: Tin League records the owner's words "the player should absolutely be holding the bat"
+    (`at_bat_swing.gd:122`), and with the capture's own grip the top hand leaves the bat by 7-9 cm at contact
+    (probe 3). Gate: the top hand's knuckles within 5 cm of the bat's axis from the stance through the contact
+    frame; in the follow-through, report every frame the reach rule releases it.
+  - Requirement 7 becomes a measured check: in view A, from the pitcher's release to the TAP (the window in which
+    the player judges the pitch), the batter and bat cover 0 px of the ball and of the strike-zone frame's drawn
+    lines. The whip frames after the tap (at most 33.3 ms) are measured and reported, not gated (amended
+    2026-12-14 after the lead's probe 2 showed any whip crosses the zone). If it fails, do NOT move camera A (it is owner-approved): stop and report with shots.
+  - The 3x3 grid is still measured and reported.
 
 ## MUST-PLAN (the lead decides, states each in the plan and the report)
 - How the batter's figure moves onto the swing rig (which parts are worn on which bones, how the jersey skins), and
