@@ -1,0 +1,12 @@
+{"type":"Fastball","x":-1.36,"y":-1.67,"ms":466.7,"afterPlateMs":-19.3,"alone":1708,"hidden":1316,"ball":[-0.288,1.295,-0.632],"depthFromCamera":1.897,"caughtMs":504.6}
+{"type":"Fastball","x":-1.36,"y":-1.67,"ms":483.3,"afterPlateMs":-2.6,"alone":3386,"hidden":3386,"ball":[-0.293,1.246,-0.085],"depthFromCamera":1.356,"caughtMs":504.6}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":533.3,"afterPlateMs":-19.5,"alone":1851,"hidden":1628,"ball":[-0.284,1.308,-0.561],"depthFromCamera":1.825,"caughtMs":574}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":550,"afterPlateMs":-2.8,"alone":3418,"hidden":3418,"ball":[-0.292,1.248,-0.081],"depthFromCamera":1.351,"caughtMs":574}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":566.7,"afterPlateMs":13.9,"alone":910,"hidden":469,"ball":[-0.301,1.186,0.398],"depthFromCamera":0.879,"caughtMs":574}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":550,"afterPlateMs":-44.8,"alone":1037,"hidden":1,"ball":[-0.31,1.434,-1.199],"depthFromCamera":2.451,"caughtMs":617.7}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":566.7,"afterPlateMs":-28.1,"alone":1533,"hidden":1233,"ball":[-0.304,1.363,-0.752],"depthFromCamera":2.011,"caughtMs":617.7}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":583.3,"afterPlateMs":-11.5,"alone":2518,"hidden":2518,"ball":[-0.298,1.29,-0.306],"depthFromCamera":1.572,"caughtMs":617.7}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":600,"afterPlateMs":5.2,"alone":4875,"hidden":4861,"ball":[-0.292,1.214,0.139],"depthFromCamera":1.135,"caughtMs":617.7}
+box {"x0":0,"x1":232,"y0":715,"y1":954} buffer 728x958 camera [0,0.945,1.3] ball radius 0.036829999999999995
+worst {"type":"Curveball","x":-1.36,"y":-1.67,"ms":600,"afterPlateMs":5.2,"alone":4875,"hidden":4861,"ball":[-0.292,1.214,0.139],"depthFromCamera":1.135,"caughtMs":617.7}
+exit 0

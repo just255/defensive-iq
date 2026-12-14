@@ -1,0 +1,17 @@
+--- build-7/B4-orig/index.html	2026-12-14 04:38:24.466766800 -0800
++++ index.html	2026-12-14 04:40:37.100307300 -0800
+@@ -5097,11 +5097,12 @@
+ // The load ends this much pitch clock before the release, the earliest tap that counts (handlePointer).
+ const LOAD_LEAD_S = .1;
+ const LOAD_START = RELEASE - LOAD_LEAD_S - SWING_LOAD;
+-// The contact pose is on screen at most 50 ms after the tap; the clip reaches it one 60 Hz frame sooner.
++// The contact pose is on screen at most 50 ms after the tap; the clip reaches it one DISPLAY_HZ frame sooner.
+ const CONTACT_POSE_MS = 50, DISPLAY_HZ = 60;
+ const WHIP_S = CONTACT_POSE_MS / 1000 - 1 / DISPLAY_HZ;
+ // The drawn bat, held in the bottom (left) hand: tilted down from the knuckle line so the sweet spot meets a
+-// middle-of-the-zone ball with the bat 42 deg down (plan-7, probe 2), knob behind the knuckles.
++// middle-of-the-zone ball, knob behind the knuckles. The bat then measures about 42 deg down at contact (plan-7 R10,
++// probe 2): a result of BAT_TILT_DEG, not a setting.
+ const BAT_LEN = .842, BAT_TILT_DEG = 25, BAT_KNOB_M = .09;
+ // at_bat_swing.gd:73: released, never stretched
+ const TOP_HAND_MAX_REACH = .97;

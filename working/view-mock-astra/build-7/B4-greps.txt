@@ -1,0 +1,36 @@
+file E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs; range 887-1400 (installPix .. rigView, up to rigCompose)
+== whole file: readPixels
+904:    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+count 1
+== range: row=(
+929:     const rows=[], row=(id,pass,text)=>rows.push({id,pass,text});
+count 1
+== range: near=
+932:   const EXACT=1e-9, near=(a,b)=>Math.abs(a-b)<=EXACT;
+count 1
+== range: 1e-9
+932:   const EXACT=1e-9, near=(a,b)=>Math.abs(a-b)<=EXACT;
+count 1
+== range: W=o=>
+926:   const W=o=>o.getWorldPosition(new THREE.Vector3());
+count 1
+== range: dispatchEvent(new Event('change'))
+934:   const setLevel=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
+count 1
+== whole file (out of range, left as ruled): near= / 1e-9 / dispatchEvent change
+272:      const far=followWant(dir.mul(R+40),dir,park), near=followWant(new TL.Vec3(0,0,-30),new TL.Vec3(0,0,-1),park);
+276:    check(Math.abs(hold.near[0])<1e-9 && Math.abs(hold.near[1]-8.03635)<1e-4 && Math.abs(hold.near[2]+30-19.40147)<1e-4,'orbit');
+371:        await evaluate(`level.value='${key}';level.dispatchEvent(new Event('change'))`);
+469:  level.dispatchEvent(new Event('change'));
+506:    level.dispatchEvent(new Event('change'));
+521:  level.dispatchEvent(new Event('change'));
+532:  const choose=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
+650:    level.value='mlb';level.dispatchEvent(new Event('change'));
+683:  window.level.value=level;window.level.dispatchEvent(new Event('change'));
+== whole file: writeFileSync / writeOut
+5:import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+14:function writeOut(path,buf) {
+16:  writeFileSync(path,buf);
+61:  writeOut(file,Buffer.from(data,'base64'));
+861:      writeOut(file,Buffer.from(await evaluate('rig.handsCrop('+i+')'),'base64'));
+1460:      writeOut(file,Buffer.from(data,'base64'));

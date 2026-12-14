@@ -1,0 +1,311 @@
+--- build-7/B4-orig/shoot.mjs	2026-12-14 04:38:24.451096700 -0800
++++ shoot.mjs	2026-12-14 04:40:26.955731300 -0800
+@@ -5,12 +5,16 @@
+ import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+ import { once } from 'node:events';
+ import { fileURLToPath } from 'node:url';
+-import { resolve } from 'node:path';
++import { dirname, resolve } from 'node:path';
+ import { setTimeout as sleep } from 'node:timers/promises';
+ import { createServer } from 'node:http';
+ 
+ process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+-mkdirSync('shots', {recursive:true});
++// Every output file goes through here, so its folder exists on a fresh checkout.
++function writeOut(path,buf) {
++  mkdirSync(dirname(path),{recursive:true});
++  writeFileSync(path,buf);
++}
+ const dir = mkdtempSync(resolve('.headless-'));
+ const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+   ...process.argv.slice(2).filter(s=>s.startsWith('--')),
+@@ -54,7 +58,7 @@
+   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
+   console.log(name,await evaluate('JSON.stringify({viewport:[innerWidth,innerHeight],frame:[field.clientWidth,field.clientHeight],scroll:document.documentElement.scrollWidth,settings:[...document.querySelectorAll("output")].map(x=>x.textContent),readout:document.querySelector("#readout").innerText})'));
+   const {data} = await call('Page.captureScreenshot',{format:'png',fromSurface:true});
+-  writeFileSync(file,Buffer.from(data,'base64'));
++  writeOut(file,Buffer.from(data,'base64'));
+ }
+ async function deliverySheet(detail=false) {
+   const {THREE,delivery,renderer,scene,camera,baseball,RELEASE,pitchAt,throwPitch,PITCH_TYPES,L,rubber}=window.proof;
+@@ -129,7 +133,7 @@
+   const testPage=baseUrl+'/proof/';
+   if(spec==='swing') {
+     await go(testPage+'?level=13u&seed=atbats');
+-    await evaluate('('+rigHelpers.toString()+')()');
++    await evaluate(RIG_INSTALL);
+     // Two live at-bats with real-time rAF and pointer events. Measure the
+     // feedback from the page after each pitch, including the first take.
+     // The second at-bat's contact taps sit 1.2 in under the ball, to lift it.
+@@ -365,6 +369,7 @@
+       for(const key of ['youth','13u','hs','mlb']) {
+         await go(testPage+'?level=13u');
+         await evaluate(`level.value='${key}';level.dispatchEvent(new Event('change'))`);
++        await evaluate(PIX_INSTALL);
+         console.log('Batter',w+'x'+h,JSON.stringify(await evaluate('('+batterCheck.toString()+')()')));
+         if(key==='mlb') await shot(h===844||h===915?'batter-'+w:'batter-'+w+'x'+h);
+       }
+@@ -756,36 +761,17 @@
+ // everything else hidden, and find how wide the view would have to be to show him.
+ function batterCheck() {
+   const {renderer,scene,camera,hitter,THREE}=proof;
+-  const hidden=scene.children.filter(o=>o!==hitter.body&&o.visible);
+-  const background=scene.background;
+-  hidden.forEach(o=>o.visible=false);
+-  scene.background=new THREE.Color(0);
+   scene.overrideMaterial=new THREE.MeshBasicMaterial({color:0xffffff});
+-  renderer.render(scene,camera);
+-  const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight;
+-  const pixels=new Uint8Array(w*h*4);
+-  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+-  let lit=0;
+-  for(let i=0;i<pixels.length;i+=4) if(pixels[i]>8) lit++;
+-  hidden.forEach(o=>o.visible=true);
+-  scene.background=background;
++  const lit=pix.lit([hitter.body],8,false).count;
+   scene.overrideMaterial=null;
+   renderer.render(scene,camera);
+   // In view when |x/-z| <= tan(vfov/2) * aspect and |y/-z| <= tan(vfov/2).
+   const tanV=Math.tan(camera.fov*Math.PI/360), p=new THREE.Vector3();
+-  let need=Infinity, skinned=null;
++  let need=Infinity;
+   hitter.body.updateMatrixWorld(true);
+   hitter.body.traverse(o=>{
+     if(!o.isMesh) return;
+     const pos=o.geometry.attributes.position;
+-    // The skinned jersey's vertex 0 both ways, beside the Hips bone it is bound to: three r170's getVertexPosition
+-    // applies the bones and returns the mesh's own space, so only the matrixWorld product lands on the body.
+-    if(o.isSkinnedMesh && !skinned) {
+-      const local=o.getVertexPosition(0,new THREE.Vector3()), row=q=>q.toArray().map(x=>+x.toFixed(3));
+-      skinned={local:row(local),world:row(local.clone().applyMatrix4(o.matrixWorld)),
+-        unskinnedWorld:row(new THREE.Vector3().fromBufferAttribute(pos,0).applyMatrix4(o.matrixWorld)),
+-        hips:row(hitter.bones.Hips.getWorldPosition(new THREE.Vector3()))};
+-    }
+     for(let i=0;i<pos.count;i++) {
+       // Mesh.getVertexPosition is the attribute for a plain mesh and the bone-posed vertex for a skinned one.
+       o.getVertexPosition(i,p).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+@@ -797,7 +783,7 @@
+   return {level:level.value,view:[Math.round(view.width),Math.round(view.height)],batterPixels:lit,
+     aspect:+camera.aspect.toFixed(3),aspectWhereHeEnters:+need.toFixed(3),
+     nearestPointOutsideLeftEdgePx:+((need/camera.aspect-1)*view.width/2).toFixed(1),
+-    viewHeightWhereHeEntersPx:Math.round(view.width/need),skinnedVertex0:skinned};
++    viewHeightWhereHeEntersPx:Math.round(view.width/need)};
+ }
+ 
+ // ==== swing-rig: plan-7's case table for the batter's motion-captured swing (SHEET-7) ====
+@@ -807,7 +793,7 @@
+ // from the clip before the frame is read (the check's own offset).
+ const U_OFFSET_FRAMES=60;
+ // R14: one source for the clip's frame times and the bat's length, counted in index.html's code and comments (the
+-// text before the embedded clips), with the count each must have. The patterns of .proof-7/lead9_greps.py.
++// text before the embedded clips), with the count each must have: each pattern's matches in that text are counted.
+ const R14_COUNTS=[[/81\s*\/\s*(?:120|SWING_HZ)/g,1],[/92\s*\/\s*(?:120|SWING_HZ)/g,1],[/\.675/g,0],[/\.7667/g,0],
+   [/\.842/g,1],[/1\.2667/g,0]];
+ function printRow({id,pass,text}) {
+@@ -827,7 +813,7 @@
+   const open=async(width,height)=>{
+     await changeSize(width,height,2);
+     await go(url);
+-    await evaluate('('+rigHelpers.toString()+')()');
++    await evaluate(RIG_INSTALL);
+   };
+   await open(390,844);
+   await group(['R1','R2','R3','R4','R5','R8','R12u-a','R12u-b','R12u-c'],'('+rigPure.toString()+')()');
+@@ -872,7 +858,7 @@
+     for(const [n,[clip,file,ball]] of frames.entries()) {
+       console.log('crop '+name+' (clip '+clip+'): '+seen(sight[n][i]));
+       await compose('B',null,ball,clip);
+-      writeFileSync(file,Buffer.from(await evaluate('rig.handsCrop('+i+')'),'base64'));
++      writeOut(file,Buffer.from(await evaluate('rig.handsCrop('+i+')'),'base64'));
+       console.log(file);
+     }
+   };
+@@ -897,13 +883,55 @@
+   } else console.log('R13corner: no corner frame hides the ball at HS 390x844, no shot');
+   if(failed.length) throw Error('swing-rig failed: '+failed.join(' '));
+ }
++// The page's lit-pixel counter (`window.pix`), installed once per page load, for batterCheck and rig.
++function installPix() {
++  if(window.pix) return;
++  const {THREE,renderer,scene,camera}=proof;
++  // A render of `shown` alone (each with its ancestors, its own subtree as it was) on black: the px whose red is above
++  // `threshold`, and with `withBox` their box in drawing-buffer px (origin bottom left; else null). Every visible
++  // flag and the background are put back afterwards.
++  const lit=(shown,threshold,withBox)=>{
++    const saved=new Map();
++    scene.traverse(o=>{saved.set(o,o.visible);o.visible=false});
++    for(const o of shown) {
++      o.traverse(c=>c.visible=saved.get(c));
++      for(let a=o;a;a=a.parent) a.visible=true;
++    }
++    const background=scene.background;
++    scene.background=new THREE.Color(0);
++    renderer.render(scene,camera);
++    const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight, px=new Uint8Array(w*h*4);
++    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
++    saved.forEach((v,o)=>o.visible=v);
++    scene.background=background;
++    let count=0, box=null;
++    for(let i=0;i<px.length;i+=4) {
++      if(px[i]<=threshold) continue;
++      count++;
++      if(!withBox) continue;
++      const x=i/4%w, y=Math.floor(i/4/w);
++      box??={x0:x,x1:x,y0:y,y1:y};
++      box.x0=Math.min(box.x0,x);box.x1=Math.max(box.x1,x);box.y0=Math.min(box.y0,y);box.y1=Math.max(box.y1,y);
++    }
++    return {count,box};
++  };
++  window.pix={lit};
++}
+ // Page helpers for the swing checks (`window.rig`), installed after each page load: the field tap (a player's
+ // finger), the batter's pose-call log, the middle-of-the-zone pitch, the knuckles and the bat axis, the masked
+-// pixel counts and the hands' close crop.
++// pixel counts (window.pix, installed first by RIG_INSTALL), the hands' close crop, a check's rows, the exact
++// tolerance and the level switch.
+ function rigHelpers() {
+-  const {THREE,game,hitter,renderer,scene,camera,delivery,throwPitch,startPitch,PITCH_TYPES,RELEASE,
+-    SWING_CONTACT}=proof;
++  const {THREE,game,hitter,renderer,scene,delivery,throwPitch,startPitch,PITCH_TYPES,RELEASE,SWING_CONTACT}=proof;
+   const W=o=>o.getWorldPosition(new THREE.Vector3());
++  // A check's rows, and `row` that adds one.
++  const table=()=>{
++    const rows=[], row=(id,pass,text)=>rows.push({id,pass,text});
++    return {rows,row};
++  };
++  const EXACT=1e-9, near=(a,b)=>Math.abs(a-b)<=EXACT;
++  // The level select set to `key`, as a player's change.
++  const setLevel=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
+   // A touch at (x, y) CSS px in the field; returns the event's time stamp (the page's tap time).
+   const tap=(x,y)=>{
+     const rect=field.getBoundingClientRect();
+@@ -959,34 +987,9 @@
+     root.traverse(o=>{if(o.isMesh){old.set(o,o.material);o.material=material}});
+     return ()=>old.forEach((m,o)=>o.material=m);
+   };
+-  // A render of `shown` alone (each with its ancestors, its own subtree as it was) on black: the px lit (red above
+-  // LIT_RED, as .proof-7/lead7_probe2.mjs) and their box in drawing-buffer px (origin bottom left). Every visible
+-  // flag and the background are put back afterwards.
++  // The px lit red above LIT_RED in a render of `shown` alone, and their box (pix.lit).
+   const LIT_RED=60;
+-  const lit=shown=>{
+-    const saved=new Map();
+-    scene.traverse(o=>{saved.set(o,o.visible);o.visible=false});
+-    for(const o of shown) {
+-      o.traverse(c=>c.visible=saved.get(c));
+-      for(let a=o;a;a=a.parent) a.visible=true;
+-    }
+-    const background=scene.background;
+-    scene.background=new THREE.Color(0);
+-    renderer.render(scene,camera);
+-    const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight, px=new Uint8Array(w*h*4);
+-    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+-    saved.forEach((v,o)=>o.visible=v);
+-    scene.background=background;
+-    let count=0, box=null;
+-    for(let i=0;i<px.length;i+=4) {
+-      if(px[i]<=LIT_RED) continue;
+-      const x=i/4%w, y=Math.floor(i/4/w);
+-      count++;
+-      box??={x0:x,x1:x,y0:y,y1:y};
+-      box.x0=Math.min(box.x0,x);box.x1=Math.max(box.x1,x);box.y0=Math.min(box.y0,y);box.y1=Math.max(box.y1,y);
+-    }
+-    return {count,box};
+-  };
++  const lit=shown=>pix.lit(shown,LIT_RED,true);
+   // The hands' close camera from CROP_DIRS[i] (tried in this order): at the hands' midpoint plus the direction,
+   // CLOSE_M body-scaled meters out, looking at the midpoint, its `up` as listed (-Z for the one from above).
+   const CROP_PX=80, CROP_RATIO=8, CLOSE_M=.9;
+@@ -1039,14 +1042,15 @@
+     return data;
+   };
+   window.rig={tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,throwAt,knuckles,offAxis,paint,lit,handsSight,
+-    handsCrop};
++    handsCrop,W,table,EXACT,near,setLevel};
+ }
++// The page expressions that install `window.pix`, and `window.pix` (when absent) then `window.rig`.
++const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+rigHelpers.toString()+')()';
+ // swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.
+ function rigPure() {
+   const {THREE,swingClipTime:f,elbowTarget,delivery,L,RELEASE,LOAD_START,LOAD_LEAD_S,SWING_LOAD,SWING_CONTACT,WHIP_S,
+     CONTACT_POSE_MS,DISPLAY_HZ,LATE_TAP_MS}=proof;
+-  const rows=[], row=(id,pass,text)=>rows.push({id,pass,text});
+-  const EXACT=1e-9, near=(a,b)=>Math.abs(a-b)<=EXACT, s=x=>x.toFixed(6);
++  const {EXACT,near}=rig, {rows,row}=rig.table(), s=x=>x.toFixed(6);
+   const margin=1000*(RELEASE-LOAD_START-SWING_LOAD);
+   row('R1',margin>0&&near(f(RELEASE),SWING_LOAD),'load margin '+margin.toFixed(3)+' ms (LOAD_LEAD_S '+
+     (1000*LOAD_LEAD_S).toFixed(1)+' ms); f(RELEASE) '+s(f(RELEASE))+', SWING_LOAD '+s(SWING_LOAD));
+@@ -1101,9 +1105,8 @@
+ // pose call logged as [performance.now(), clip t].
+ async function rigLive(missEarlyMs) {
+   const {game,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S}=proof;
+-  const {tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle}=rig;
+-  const rows=[], row=(id,pass,text)=>rows.push({id,pass,text});
+-  const near=(a,b)=>Math.abs(a-b)<=1e-9, ms=x=>x.toFixed(1), clipT=e=>e?e[1].toFixed(6):'none';
++  const {tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,near}=rig, {rows,row}=rig.table();
++  const ms=x=>x.toFixed(1), clipT=e=>e?e[1].toFixed(6):'none';
+   const SLOW=4;  // the Slow x4 button
+   const {log,restore}=logPoses();
+   // A tap on the pitch's plate crossing `early` ms of pitch clock before it gets there; returns the tap's time.
+@@ -1178,10 +1181,9 @@
+ // swing-rig rows per level on the rig: R9 and R9g (the sweet spot to the ball), R10 (the bat's angle), R11 (the
+ // bottom hand), R12, R12i, R12r, R12p (the top arm) and R15 (the swing ends before the pitcher's clip).
+ function rigLevels(U_OFFSET_FRAMES) {
+-  const {THREE,TL,hitter,delivery,pitchAt,LEVELS,PITCH_TYPES,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
++  const {TL,hitter,delivery,pitchAt,LEVELS,PITCH_TYPES,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
+     LATE_TAP_MS,TOP_HAND_MAX_REACH}=proof;
+-  const {throwAt,knuckles,offAxis}=rig, B=hitter.bones, W=o=>o.getWorldPosition(new THREE.Vector3());
+-  const rows=[], row=(id,pass,text)=>rows.push({id,pass,text});
++  const {throwAt,knuckles,offAxis,W,setLevel}=rig, B=hitter.bones, {rows,row}=rig.table();
+   const N=Math.round(hitter.duration*SWING_HZ), CONTACT_N=Math.round(SWING_CONTACT*SWING_HZ);
+   // Frame n's clip time t, and the time u posed before it.
+   const at=n=>[n/SWING_HZ,((n+U_OFFSET_FRAMES)%N)/SWING_HZ];
+@@ -1189,8 +1191,7 @@
+   const apart=(a,b)=>Math.max(a[0].angleTo(b[0]),a[1].angleTo(b[1]));
+   const VBA_BAND_DEG=15, CELL=2/3, cells=[-CELL,0,CELL];
+   for(const key of Object.keys(LEVELS)) {
+-    level.value=key;
+-    level.dispatchEvent(new Event('change'));
++    setLevel(key);
+     const L=proof.L;
+     // R9, R9g: the batter at the contact frame of his middle placement; each ball where the check's own pitch crosses.
+     const balls=cells.map(y=>cells.map(x=>{const p=throwAt(x,y);return pitchAt(p,p.flightMs)}));
+@@ -1282,8 +1283,7 @@
+       end.toFixed(3)+' s of pitch clock, the pitcher\'s clip at '+delivery.duration.toFixed(3)+' s (margin '+
+       (delivery.duration-end).toFixed(3)+' s)');
+   }
+-  level.value='hs';
+-  level.dispatchEvent(new Event('change'));
++  setLevel('hs');
+   return rows;
+ }
+ // swing-rig R13 at this window size: view A, every level, the 3 types over two pitch sets (plan-7 R13), every
+@@ -1294,8 +1294,7 @@
+ function rigView() {
+   const {THREE,hitter,baseball,frame,camera,renderer,selectCamera,nextAtBat,swingClipTime:f,pitchAt,LEVELS,
+     PITCH_TYPES,TARGET,RELEASE,LATE_TAP_MS,DISPLAY_HZ,WHIP_S}=proof;
+-  const {throwAt,paint,lit}=rig;
+-  const rows=[], row=(id,pass,text)=>rows.push({id,pass,text}), size=innerWidth+'x'+innerHeight;
++  const {throwAt,paint,lit,setLevel}=rig, {rows,row}=rig.table(), size=innerWidth+'x'+innerHeight;
+   const black=new THREE.MeshBasicMaterial({color:0}), white=new THREE.MeshBasicMaterial({color:0xffffff});
+   const radius=baseball.geometry.parameters.radius*baseball.scale.x, EDGE_PX=2;
+   const boxText=b=>b?'x '+b.x0+'-'+b.x1+', y '+b.y0+'-'+b.y1:'none';
+@@ -1305,8 +1304,7 @@
+   const sets=[{gated:true,xs:[-TARGET.maxX,-1.2,-1,-.8,0,1,TARGET.maxX],ys:[-R13_GATE_Y,-.8,0,R13_GATE_Y]},
+     {gated:false,xs:[-TARGET.maxX,-1.2,-1,-.8],ys:[-1.1,-1.2,-1.4,-TARGET.maxY]}];
+   for(const key of Object.keys(LEVELS)) {
+-    level.value=key;
+-    level.dispatchEvent(new Event('change'));
++    setLevel(key);
+     selectCamera('A');
+     camera.updateMatrixWorld();
+     const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight;
+@@ -1459,7 +1457,7 @@
+       const fn=spec==='glove-closeup'?gloveCloseup:deliverySheet;
+       const data=await evaluate('('+fn.toString()+')('+detail+')');
+       const file=(detail?'.proof-3/':'shots/')+spec+'.png';
+-      writeFileSync(file,Buffer.from(data,'base64'));
++      writeOut(file,Buffer.from(data,'base64'));
+       console.log(file);
+       continue;
+     }

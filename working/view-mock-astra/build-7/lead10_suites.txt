@@ -1,0 +1,158 @@
+launch_velocity: rows 65, passed 65, columns checked 4 (260 values), failures 0
+    worst abs 5.114e-5 (row 28 vz_mph: js -79.469049, csv -79.4691)
+    worst rel 6.525e-6 (row 49 vx_mph: js -7.377352, csv -7.3774)
+wall_at: rows 61, passed 61, columns checked 1 (61 values), failures 0
+    worst abs 6.738e-5 (row 46 wall_ft: js 342.666667, csv 342.6666)
+    worst rel 1.966e-7 (row 46 wall_ft: js 342.666667, csv 342.6666)
+flight: rows 140, passed 140, columns checked 3 (420 values), failures 0, one-step passes 0 (hang_s)
+    worst abs 5.825e-4 (row 122 distance_ft: js 392.410917, csv 392.4115)
+    worst rel 2.000e-4 (row 37 hang_s: js 0.166667, csv 0.1667)
+spin_of_contact: rows 153, passed 153, columns checked 1 (153 values), failures 0
+    worst abs 4.406e-4 (row 28 backspin_rpm: js 5242.290059, csv 5242.2905)
+    worst rel 3.460e-5 (row 145 backspin_rpm: js -0.553819, csv -0.5538)
+spin_of_pitch: rows 66, passed 66, columns checked 1 (66 values), failures 0
+    worst abs 4.959e-5 (row 17 spin_rpm: js 2461.531950, csv 2461.5319)
+    worst rel 4.309e-8 (row 53 spin_rpm: js 729.577769, csv 729.5778)
+pitch_movement: rows 83, passed 83, columns checked 4 (332 values), failures 0
+    worst abs 7.591e-5 (row 9 ride_in: js 21.124624, csv 21.1247)
+    worst rel 3.459e-4 (row 45 ride_in: js -0.047516, csv -0.0475)
+pitch_travel: rows 46, passed 46, columns checked 2 (92 values), failures 0
+    worst abs 5.000e-5 (row 29 travel_s: js 0.468750, csv 0.4688)
+    worst rel 1.091e-4 (row 34 travel_s: js 0.443548, csv 0.4435)
+bat: rows 111, passed 111, columns checked 6 (666 values), failures 0
+    worst abs 5.000e-5 (row 7 sweet_spot_in: js 24.281250, csv 24.2813)
+    worst rel 6.497e-3 (row 73 efficiency: js 0.003577, csv 0.0036)
+tolerance: |js - csv| <= max(0.001 * |csv|, 0.002); flight hang_s may also differ by one Flight.STEP (0.008333 s)
+contact perfect: 24/24 passed
+contact barrel: 8/8 passed
+contact spray: 8/8 passed
+contact offset_y: 6/6 passed
+contact plane: 4/4 passed
+contact power: 4/4 passed
+contact timing: 8/8 passed
+contact foul_bands: 8/8 passed
+contact inverse: 2/2 passed
+CONTACT: 72/72 passed
+PHYSICS: PASS 725/725
+[PASS] DATA park.json "poles" equals tl-play.js's copy
+[PASS] DATA park.json "pole_h" equals tl-play.js's copy
+[PASS] DATA park.json "home_circle" equals tl-play.js's copy
+[PASS] DATA park.json "mound" equals tl-play.js's copy
+[PASS] DATA park.json "infield_grass" equals tl-play.js's copy
+[PASS] DATA park.json "infield_skin" equals tl-play.js's copy
+[PASS] DATA park.json "warning_inner" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall_kind" equals tl-play.js's copy
+[PASS] DATA park.json "side_wall_h" equals tl-play.js's copy
+[PASS] DATA park.json "net_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_open_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_roof_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lip_d" equals tl-play.js's copy
+[PASS] DATA park.json "stands_aisle_d" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lips" equals tl-play.js's copy
+[PASS] DATA park.json "foul_track" equals tl-play.js's copy
+[PASS] DATA park.json "wall" equals TL.Park.FENCE (tl-physics.js) | 13 points
+[PASS] DATA park.json "wall_h" equals TL.Park.FENCE_H | 2.4384
+[PASS] DATA park.json "warning_track" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA park.json "fair_grass" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA defense.json "spots" equals tl-play.js's Defense.SPOTS
+[PASS] DATA every park.json key is embedded or built from TL.Park
+[PASS] DATA P stands at TL's release distance (defense_cases.gd:69) | z -16.520160 m
+[PASS] TL read_cases _fly_center: a routine fly to center is a standing catch by CF | caught by CF at 3.908 s, dive false, ready 3.908 s, fair true
+[PASS] TL read_cases _standing_ready K2: a standing catch has no get-up (ready_t == t) | ready - t 0.000000 s
+[PASS] TL read_cases _liners: LINER_2M is SS's standing catch | caught by SS at 1.225 s, dive false, ready 1.225 s, fair true
+[PASS] TL read_cases _liners: LINER_12M is NOT caught | fielded by CF at 3.925 s, dive false, ready 3.925 s, fair true
+[PASS] TL read_cases _dive: LINER_6M is SS's dive catch, ready 1.0 s later | caught by SS at 1.417 s, dive true, ready 2.417 s, fair true
+[PASS] TL read_cases _standing_beats_dive r1-14: 3B's dive loses to SS's LATER standing catch | 3B dive 1.650 s, SS standing 1.725 s; caught by SS at 1.725 s, dive false, ready 1.725 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -26.5 deg goes to the earlier pickup, 3B | 3B 1.308 s, SS 1.875 s; fielded by 3B at 1.308 s, dive false, ready 1.308 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -23.5 deg goes to the earlier pickup, SS | 3B 4.358 s, SS 1.783 s; fielded by SS at 1.783 s, dive false, ready 1.783 s, fair true
+[PASS] TL read_cases _two_candidates: the two grounders do NOT go to the same man | 3B, then SS
+[PASS] TL play_cases _determinism: one seed twice gives identical reactions and an identical ball result | 3B / 1.7
+[PASS] TL play_cases _determinism: two seeds give different reactions
+[PASS] TL play_cases _guard: a fair ball nobody reaches is an "error" 30 s after contact, not before or after | error at 30.0000 s: undecided 30.0 s after contact
+[PASS] TL play_cases _guard: the same ball with the fielders reacting is NOT an error | fielded by 3B
+[PASS] TL play_cases G4: an outfielder's reaction has the outfield's mean (0.63327 s) | REACT_OF_MEAN 0.6464
+[PASS] TL play_cases G4: everyone else's is the infield's mean (0.24738 s) | sheet 0.25
+[PASS] TL play_cases K4(c): the outfield's SD (0.14660 s) | REACT_OF_SD 0.1527
+[PASS] TL play_cases K4(c): the infield's SD (0.07983 s) | sheet 0.08
+[PASS] TL play_cases L3: reactions are drawn in make, in position order (1-9) | 200 of 200 seeds match
+[PASS] TL play_cases L3: they are NOT drawn RF first | 200 of 200 seeds differ
+[PASS] TL ruling_cases FAIR BALL lands foul beyond first base: foul | lands 163.8 ft at 52.4 deg, 6.4207 m past a line, 49.51 m along -> foul by - at 1.400 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FAIR BALL lands fair beyond third base: fair (fielded) | lands 179.0 ft at -40.9 deg, -3.8718 m past a line, 54.43 m along -> fielded by LF at 4.158 s, dive false, ready 4.158 s, fair true
+[PASS] TL ruling_cases FAIR TERRITORY lands on the third-base line, beyond the base: fair (fielded) | lands 178.6 ft at -45.0 deg, 0.0185 m past a line, 54.42 m along -> fielded by LF at 4.783 s, dive false, ready 4.783 s, fair true
+[PASS] TL ruling_cases FAIR BALL Comment: lands fair in front of first, rolls foul before the base: foul | lands 14.9 ft at 42.9 deg, -0.1686 m past a line, 4.55 m along -> foul by - at 1.817 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FOUL BALL / CATCH a foul pop past first base is caught: an out | lands 134.1 ft at 49.9 deg, 3.5106 m past a line, 40.71 m along -> caught by 1B at 3.200 s, dive false, ready 3.200 s, fair false
+[PASS] TL ruling_cases 5.05(a)(5) over the fence in flight: a home run | never lands -> home_run by - at 4.383 s, dive false, ready -1.450 s, fair true
+[PASS] TL ruling_cases 5.06(b)(4)(F) fair, then bounces over the wall: a ground-rule double | lands 363.4 ft at -14.6 deg, -56.0691 m past a line, 95.52 m along -> ground_rule_double by - at 4.758 s, dive false, ready -1.450 s, fair true
+[PASS] TL bases_play_cases PL-63 the play is in play and ends short of the 30 s guard (J2's checks not ported) | 438 steps
+[PASS] TL bases_play_cases PL-63 a grounder to short: the batter is out at first (base, force, 0), scored out, the SS throws to first | scoring out; throws [["SS",1]]
+[PASS] TL bases_play_cases PL-IS the ball still meets SC-IS's criteria (PR1: P pickup at sample 277) | P pickup at sample 277; 50.96 ft from home; -1.03 ft past the 3B line; J5a fielded
+[PASS] TL bases_play_cases PL-IS the play is in play and ends short of the 30 s guard | 460 steps
+[PASS] TL bases_play_cases PL-IS a slow roller near the third-base line, a speed-90 batter: safe at first, a single | scoring single; events [["safe","batter",1]]
+[PASS] PORT PL-IS's ball: the speed-90 batter is safe at first sooner than a speed-50 batter | speed 90 safe at 4.283 s, speed 50 single safe at 4.508 s
+[PASS] LEVEL Youth popup
+[PASS] LEVEL Youth high fly to center
+[PASS] LEVEL Youth liner up the middle
+[PASS] LEVEL Youth grounder to short
+[PASS] LEVEL Youth slow roller
+[PASS] LEVEL Youth deep fly
+[PASS] LEVEL Youth pulled foul
+[PASS] LEVEL 13U popup
+[PASS] LEVEL 13U high fly to center
+[PASS] LEVEL 13U liner up the middle
+[PASS] LEVEL 13U grounder to short
+[PASS] LEVEL 13U slow roller
+[PASS] LEVEL 13U deep fly
+[PASS] LEVEL 13U pulled foul
+[PASS] LEVEL HS popup
+[PASS] LEVEL HS high fly to center
+[PASS] LEVEL HS liner up the middle
+[PASS] LEVEL HS grounder to short
+[PASS] LEVEL HS slow roller
+[PASS] LEVEL HS deep fly
+[PASS] LEVEL HS pulled foul
+[PASS] LEVEL MLB popup
+[PASS] LEVEL MLB high fly to center
+[PASS] LEVEL MLB liner up the middle
+[PASS] LEVEL MLB grounder to short
+[PASS] LEVEL MLB slow roller
+[PASS] LEVEL MLB deep fly
+[PASS] LEVEL MLB pulled foul
+[PASS] LEVEL simulate with a seeded rng: one seed twice gives the same play | home_run by 
+PLAY: PASS 85
+Follow fly {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1.5,"ms":-5},"kind":"in_play","exit_mph":78.3,"launch_deg":25,"spray_deg":-8,"carry_ft":233,"ruling":"caught","play_s":2.73,"hang_or_pickup_s":2.73} | Lineout to CF | frames 164 settled 0 | settled down none range none | from 0.5 s: down 18.71..19.67 range 23.88..24.76 | aim worst 0 heading worst 0.47 | cam max 46.01 m, wall+8 99.44 | ring 164
+follow-return {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow popup {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4,"ms":-5},"kind":"in_play","exit_mph":60.1,"launch_deg":55.2,"spray_deg":-8,"carry_ft":167,"ruling":"caught","play_s":4.2,"hang_or_pickup_s":4.2} | Popout to SS | frames 252 settled 0 | settled down none range none | from 0.5 s: down 20.53..21.02 range 22.06..22.76 | aim worst 0 heading worst 0.14 | cam max 28.47 m, wall+8 99.44 | ring 252
+Follow grounder {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2,"ms":-5},"kind":"in_play","exit_mph":76.2,"launch_deg":-12.6,"spray_deg":-8,"carry_ft":11,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.25} | Single to center field | frames 244 settled 49 | settled down 22.5..22.5 range 21..21 | from 0.5 s: down 19.38..22.5 range 21..23.98 | aim worst 0 heading worst 1.62 | cam max 18.19 m, wall+8 99.44 | ring 5
+follow-grounder {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow wall hold {"R":91.44,"farR":99.44000000036574,"farY":8.036352079666885,"farBearing":20.000000000000007,"near":[0,8.036352079666885,-10.598529817262978]}
+Follow: PASS
+Batter 390x844 {"level":"youth","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":25.6,"viewHeightWhereHeEntersPx":420,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.41,0.78,0.521],"unskinnedWorld":[0.06,0.007,0.253],"hips":[-0.503,0.787,0.489]}}
+Batter 390x844 {"level":"13u","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":31.8,"viewHeightWhereHeEntersPx":408,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.47,0.848,0.557],"unskinnedWorld":[0.041,0.008,0.266],"hips":[-0.571,0.855,0.522]}}
+Batter 390x844 {"level":"hs","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":21.7,"viewHeightWhereHeEntersPx":428,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.514,0.936,0.617],"unskinnedWorld":[0.05,0.009,0.296],"hips":[-0.625,0.944,0.579]}}
+Batter 390x844 {"level":"mlb","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":39.5,"viewHeightWhereHeEntersPx":394,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.542,0.978,0.643],"unskinnedWorld":[0.047,0.009,0.307],"hips":[-0.659,0.986,0.603]}}
+batter-390 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 412x915 {"level":"youth","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":27.1,"viewHeightWhereHeEntersPx":445,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.41,0.78,0.521],"unskinnedWorld":[0.06,0.007,0.253],"hips":[-0.503,0.787,0.489]}}
+Batter 412x915 {"level":"13u","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":33.7,"viewHeightWhereHeEntersPx":432,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.47,0.848,0.557],"unskinnedWorld":[0.041,0.008,0.266],"hips":[-0.571,0.855,0.522]}}
+Batter 412x915 {"level":"hs","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":23,"viewHeightWhereHeEntersPx":454,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.514,0.936,0.617],"unskinnedWorld":[0.05,0.009,0.296],"hips":[-0.625,0.944,0.579]}}
+Batter 412x915 {"level":"mlb","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":41.9,"viewHeightWhereHeEntersPx":417,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.542,0.978,0.643],"unskinnedWorld":[0.047,0.009,0.307],"hips":[-0.659,0.986,0.603]}}
+batter-412 {"viewport":[412,915],"frame":[386,508],"scroll":412,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 390x750 {"level":"youth","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":3.9,"viewHeightWhereHeEntersPx":420,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.41,0.78,0.521],"unskinnedWorld":[0.06,0.007,0.253],"hips":[-0.503,0.787,0.489]}}
+Batter 390x750 {"level":"13u","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":9.5,"viewHeightWhereHeEntersPx":408,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.47,0.848,0.557],"unskinnedWorld":[0.041,0.008,0.266],"hips":[-0.571,0.855,0.522]}}
+Batter 390x750 {"level":"hs","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":0.4,"viewHeightWhereHeEntersPx":428,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.514,0.936,0.617],"unskinnedWorld":[0.05,0.009,0.296],"hips":[-0.625,0.944,0.579]}}
+Batter 390x750 {"level":"mlb","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":16.4,"viewHeightWhereHeEntersPx":394,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.542,0.978,0.643],"unskinnedWorld":[0.047,0.009,0.307],"hips":[-0.659,0.986,0.603]}}
+batter-390x750 {"viewport":[390,750],"frame":[364,429],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H45.5% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 390x664 {"level":"youth","view":[364,343],"batterPixels":8601,"aspect":1.061,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":-33.4,"viewHeightWhereHeEntersPx":420,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.41,0.78,0.521],"unskinnedWorld":[0.06,0.007,0.253],"hips":[-0.503,0.787,0.489]}}
+Batter 390x664 {"level":"13u","view":[364,343],"batterPixels":7761,"aspect":1.061,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":-28.9,"viewHeightWhereHeEntersPx":408,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.47,0.848,0.557],"unskinnedWorld":[0.041,0.008,0.266],"hips":[-0.571,0.855,0.522]}}
+Batter 390x664 {"level":"hs","view":[364,343],"batterPixels":9714,"aspect":1.061,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":-36.2,"viewHeightWhereHeEntersPx":428,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.514,0.936,0.617],"unskinnedWorld":[0.05,0.009,0.296],"hips":[-0.625,0.944,0.579]}}
+Batter 390x664 {"level":"mlb","view":[364,343],"batterPixels":5149,"aspect":1.061,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":-23.4,"viewHeightWhereHeEntersPx":394,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.542,0.978,0.643],"unskinnedWorld":[0.047,0.009,0.307],"hips":[-0.659,0.986,0.603]}}
+batter-390x664 {"viewport":[390,664],"frame":[364,343],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H36.4% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 412x780 {"level":"youth","view":[386,443],"batterPixels":8,"aspect":0.872,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":-1.2,"viewHeightWhereHeEntersPx":445,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.41,0.78,0.521],"unskinnedWorld":[0.06,0.007,0.253],"hips":[-0.503,0.787,0.489]}}
+Batter 412x780 {"level":"13u","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":4.5,"viewHeightWhereHeEntersPx":432,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.47,0.848,0.557],"unskinnedWorld":[0.041,0.008,0.266],"hips":[-0.571,0.855,0.522]}}
+Batter 412x780 {"level":"hs","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":-4.8,"viewHeightWhereHeEntersPx":454,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.514,0.936,0.617],"unskinnedWorld":[0.05,0.009,0.296],"hips":[-0.625,0.944,0.579]}}
+Batter 412x780 {"level":"mlb","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":11.7,"viewHeightWhereHeEntersPx":417,"skinnedVertex0":{"local":[0.561,0.932,-0.202],"world":[-0.542,0.978,0.643],"unskinnedWorld":[0.047,0.009,0.307],"hips":[-0.659,0.986,0.603]}}
+batter-412x780 {"viewport":[412,780],"frame":[386,443],"scroll":412,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H44.3% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+B-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Console errors: 0
+exit 0

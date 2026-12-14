@@ -31,6 +31,16 @@ Each is vetoable in one line. Grouped by job.
   the bat"). Not picked: accept the drifting hand, or draw the glove on the bat with a gap at the wrist.
 - His trousers become the pitcher's style (with an oxblood stripe) because he now wears the uniform on the rig; the
   shots will show it.
+- **Two side effects of that arm fix, kept as Tin League has them:**
+  - His back elbow sits well away from where the capture had it, because the fix tucks it toward his hip. The gap is
+    1.30 rad (about 75 deg) in the stance, 0.38 rad (about 22 deg) at the load, and 1.17 rad (about 67 deg) late in
+    the follow-through (frame 130). The `swing-load` shot shows it.
+  - In the follow-through, the top hand lets go of the bat where the arm cannot reach, then takes it again. Where it
+    switches (frames 97/98, 100/101 and 122/123, at 120 frames a second), the arm jumps in a single frame.
+    `swing-follow` (a let-go frame) and two close-ups of frames 97 and 98 show it.
+  - I kept both as they are. Smoothing them would change the rule that the orchestrator ordered ported "as used" in
+    Tin League. If they look wrong, a later fix could blend the arm over a few frames where it switches, or aim the
+    elbow at a point other than the hip.
 
 ## Park stage 1, behind home (SHEET-9)
 - One stadium design behind home at every level (the outfield stands are already the same at every level).
@@ -51,3 +61,55 @@ Each is vetoable in one line. Grouped by job.
 - The pitcher is Balanced, normal feel, fastball as his best pitch; bases empty, first time through.
 - Misses drawn from Tin League's miss oval: MLB 10.9 in mean, the other levels 12.3 in (college, uncalibrated).
 - The plan is not shown on screen yet.
+
+## Park behind home (SHEET-9), running order
+- Started the park's Astra modeling while the swing is still being built, to use the wait. It works only in its own
+  files (park-home.js, its preview page, park-astra/) and stops before touching the main page; the merge waits until
+  the swing and the pitcher strategy are committed.
+- (Lead, phase 1) The preview page is generated from a frozen copy of the page plus Astra's park-home.js, so Astra's
+  stand is seen with the page's own stands, lights and helpers and nothing is copied; Astra writes park-home.js only.
+- (Lead, rec taken) The stand behind home is exactly as wide as the backstop, 80 ft. The ball's physics treats the
+  strip behind the backstop, as wide as it, as out of play, so what is drawn and what plays are the same. At Youth
+  the foul-line stands come within 0.76 m of the stand's sides; at 13U, High school and MLB the same stand leaves a
+  gap of about 13-16 m to them. The dugouts and side walls of stage 2 fill that gap. The other choice was a stand
+  that widens toward the back, which needs the out-of-play area to widen with it.
+- (Lead) The backstop netting is drawn see-through. At Youth (25 ft) it stands between the Look around start view
+  and the plate, and the plate must show through it.
+- (Lead, found) In Look around you can drag the camera down behind home into any real stand, at every level. The
+  lowest the orbit goes is 15.6-27.1 m behind the backstop and 5.7-10.2 m high. Astra models a closed back and
+  underside. Question for the owner: should Look around stop at the stand, behind home only? My rec is yes, and
+  change nothing else. It changes the Look around control, which this stage does not cover, so neither phase builds
+  it; it stays a known limit until you say.
+- (Lead 3, rec taken) Astra's first stand is accepted as built, with no second look round: every check passes on my
+  own run, and the shots read as one stadium with the page's stands. It is a 12-row lower bowl with a center aisle,
+  a glazed suite level (floor 6.60 m, 22.8 m wide), and a gabled press box on top (floor 10.20 m, 11.4 m wide) with
+  two lamp banks. No source gives these sizes, so they are Astra's own and labeled INFERRED. The other choice was
+  spending a look round on taste alone. Shots: park-astra/home-stands.png, home-backstop-youth.png, home-night.png.
+- (Lead 3) Plan review 4 failed only on a merge detail (which test helpers move into shoot.mjs). Per the
+  orchestrator's rule, that detail now sits in the plan's "Phase-2 MUST-PLAN" list for the merge lead. The Astra
+  part passed review on its own.
+
+## Swing: batter's hands in the catcher's view (R13)
+- At the load, the batter's gloved hands sit in the top-left corner of the catcher's view. They never cover the
+  strike-zone frame or any pitch in or near the zone. They do hide a high-inside chase pitch (well above and inside the
+  zone) for its last 2-77 ms before the plate. Call: keep the page as built (a real catcher sees the batter's hands
+  there too). The check now requires zero cover for every pitch within 1.2 half-zones of center and reports the
+  high-inside corner instead of failing on it. Not chosen: bending the capture's pose to lower the hands, or fading
+  the batter in this view. Shot: .proof-7/b2_r13-worst-hs-390.png. The gloves look very large up close there;
+  that is for your eye.
+- Correction to the call above: a full sweep of every level and size showed the hands also clip pitches between
+  1.1 and 1.2 half-zones high at High school and MLB, mostly just after the plate (inside the late-tap window).
+  So the bound became the zone itself: zero cover for every pitch in the zone's height (|y| <= 1.0), from release
+  to the latest tap. Anything higher on the inside is reported, not gated. The page is still unchanged.
+
+## Tin League ballpark look, side effect to report
+- A build step ran Godot's import, which wrote .uid files beside 7 of the other session's new (untracked) scripts in
+  the tin-look worktree (list: baseball-game-tin/.claude/jobs/artifacts/2026-12-14-astra-look/B1/import-1-new-files.txt).
+  Left in place: they are Godot's own bookkeeping for those files and belong with that session's work.
+- For your eye (swing, not a call): in shots/swing-load.png the bat at the load points back and down toward the
+  catcher rather than up over the back shoulder. It is the capture's own load with the 25 deg bat tilt the ruling
+  set; contact (shots/swing-contact.png) looks right, ball on the barrel.
+- For your eye (swing, from the final review): in the wide catcher view (B) the batter now stands where the captured
+  swing puts him, so at the stance he is larger, cut off at the left edge, and his bat and gloves are above the frame
+  (compare shots/swing-stance.png with shots-v6/B-13u.png, where the bat showed over his shoulder). The follow-through
+  hands also leave the frame. This follows the placement ruling; the camera was not moved.

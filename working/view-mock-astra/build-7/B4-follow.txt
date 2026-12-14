@@ -1,0 +1,10 @@
+Follow fly {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1.5,"ms":-5},"kind":"in_play","exit_mph":78.3,"launch_deg":25,"spray_deg":-8,"carry_ft":233,"ruling":"caught","play_s":2.73,"hang_or_pickup_s":2.73} | Lineout to CF | frames 164 settled 0 | settled down none range none | from 0.5 s: down 18.71..19.67 range 23.88..24.76 | aim worst 0 heading worst 0.47 | cam max 46.01 m, wall+8 99.44 | ring 164
+follow-return {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow popup {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4,"ms":-5},"kind":"in_play","exit_mph":60.1,"launch_deg":55.2,"spray_deg":-8,"carry_ft":167,"ruling":"caught","play_s":4.2,"hang_or_pickup_s":4.2} | Popout to SS | frames 252 settled 0 | settled down none range none | from 0.5 s: down 20.53..21.02 range 22.06..22.76 | aim worst 0 heading worst 0.14 | cam max 28.47 m, wall+8 99.44 | ring 252
+Follow grounder {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2,"ms":-5},"kind":"in_play","exit_mph":76.2,"launch_deg":-12.6,"spray_deg":-8,"carry_ft":11,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.25} | Single to center field | frames 244 settled 49 | settled down 22.5..22.5 range 21..21 | from 0.5 s: down 19.38..22.5 range 21..23.98 | aim worst 0 heading worst 1.62 | cam max 18.19 m, wall+8 99.44 | ring 5
+follow-grounder {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow wall hold {"R":91.44,"farR":99.44000000036574,"farY":8.036352079666885,"farBearing":20.000000000000007,"near":[0,8.036352079666885,-10.598529817262978]}
+Follow: PASS
+Console errors: 0
+exit 0

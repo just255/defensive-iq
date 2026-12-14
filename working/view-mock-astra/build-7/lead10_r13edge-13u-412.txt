@@ -1,0 +1,12 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/.proof-7/lead10_r13edge.mjs:33
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+                                ^
+
+Error: TypeError: Cannot read properties of null (reading 'p')
+    at detail (<anonymous>:29:65)
+    at <anonymous>:40:3
+    at evaluate (file:///E:/dev/defensive-iq/working/view-mock-astra/.proof-7/lead10_r13edge.mjs:33:33)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/.proof-7/lead10_r13edge.mjs:57:15
+
+Node.js v24.12.0
+exit 1

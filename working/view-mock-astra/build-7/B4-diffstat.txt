@@ -1,0 +1,17 @@
+git diff --stat (vs HEAD e8bbdda; includes the job's earlier uncommitted work):
+ working/view-mock-astra/index.html | 332 +++++++++++------
+ working/view-mock-astra/shoot.mjs  | 715 ++++++++++++++++++++++++++++++++++---
+ 2 files changed, 906 insertions(+), 141 deletions(-)
+
+B4's own change (diff against the pre-edit copies in build-7/B4-orig/):
+77
+75
+2
+3
+
+before:
+ee79fe68ac168bda8e4864059b7680ccfb9d9be1334188f0163d01de63a8ca0c *build-7/B4-orig/index.html
+f6979ffd5b6a3c703c89ed8a433048ccbf22dc76f73550ac3d49b07c982f1de3 *build-7/B4-orig/shoot.mjs
+after:
+058825137e8aab49560db5dc1c4d20082811f30736331a956a525e1f2d76a6d9 *shoot.mjs
+b075c4e9b9faed57097193297a056b2c42fd3599231625cecd8614366864ac7c *index.html

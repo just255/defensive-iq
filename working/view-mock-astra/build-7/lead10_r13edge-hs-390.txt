@@ -1,0 +1,21 @@
+{"type":"Fastball","x":-1.2,"y":-1.19,"ms":500,"afterPlateMs":14.1,"alone":3979,"hidden":1942,"ball":[-0.262,1.049,0.462],"depthFromCamera":0.826,"caughtMs":504.5}
+{"type":"Fastball","x":-1.2,"y":-1.15,"ms":500,"afterPlateMs":14.1,"alone":3999,"hidden":1111,"ball":[-0.262,1.037,0.463],"depthFromCamera":0.827,"caughtMs":504.5}
+{"type":"Fastball","x":-1.2,"y":-1.1,"ms":500,"afterPlateMs":14.1,"alone":4029,"hidden":219,"ball":[-0.262,1.022,0.463],"depthFromCamera":0.828,"caughtMs":504.5}
+{"type":"Fastball","x":-1,"y":-1.19,"ms":500,"afterPlateMs":14.1,"alone":8943,"hidden":4044,"ball":[-0.218,1.049,0.462],"depthFromCamera":0.827,"caughtMs":504.5}
+{"type":"Fastball","x":-1,"y":-1.15,"ms":500,"afterPlateMs":14.1,"alone":8902,"hidden":2398,"ball":[-0.218,1.037,0.462],"depthFromCamera":0.827,"caughtMs":504.5}
+{"type":"Fastball","x":-1,"y":-1.1,"ms":500,"afterPlateMs":14.1,"alone":8860,"hidden":760,"ball":[-0.218,1.022,0.463],"depthFromCamera":0.828,"caughtMs":504.5}
+{"type":"Fastball","x":-0.8,"y":-1.19,"ms":500,"afterPlateMs":14.1,"alone":8845,"hidden":1356,"ball":[-0.174,1.049,0.462],"depthFromCamera":0.827,"caughtMs":504.5}
+{"type":"Fastball","x":-0.8,"y":-1.15,"ms":500,"afterPlateMs":14.1,"alone":8808,"hidden":456,"ball":[-0.174,1.037,0.462],"depthFromCamera":0.828,"caughtMs":504.5}
+{"type":"Changeup","x":-1.36,"y":-1.19,"ms":550,"afterPlateMs":-2.6,"alone":3289,"hidden":24,"ball":[-0.292,1.106,-0.075],"depthFromCamera":1.358,"caughtMs":573.8}
+{"type":"Changeup","x":-1.36,"y":-1.19,"ms":566.7,"afterPlateMs":14,"alone":1053,"hidden":70,"ball":[-0.301,1.04,0.404],"depthFromCamera":0.886,"caughtMs":573.8}
+{"type":"Changeup","x":-1.2,"y":-1.19,"ms":566.7,"afterPlateMs":14,"alone":5365,"hidden":1349,"ball":[-0.266,1.04,0.404],"depthFromCamera":0.886,"caughtMs":573.9}
+{"type":"Changeup","x":-1.2,"y":-1.15,"ms":566.7,"afterPlateMs":14.1,"alone":5373,"hidden":448,"ball":[-0.266,1.028,0.404],"depthFromCamera":0.886,"caughtMs":573.8}
+{"type":"Changeup","x":-1,"y":-1.19,"ms":566.7,"afterPlateMs":14,"alone":7738,"hidden":1482,"ball":[-0.222,1.04,0.403],"depthFromCamera":0.886,"caughtMs":573.9}
+{"type":"Changeup","x":-1,"y":-1.15,"ms":566.7,"afterPlateMs":14,"alone":7707,"hidden":464,"ball":[-0.222,1.028,0.404],"depthFromCamera":0.886,"caughtMs":573.8}
+{"type":"Curveball","x":-1.36,"y":-1.19,"ms":566.7,"afterPlateMs":-27.9,"alone":1509,"hidden":1,"ball":[-0.304,1.227,-0.745],"depthFromCamera":2.015,"caughtMs":617.4}
+{"type":"Curveball","x":-1.36,"y":-1.19,"ms":600,"afterPlateMs":5.5,"alone":4701,"hidden":877,"ball":[-0.292,1.07,0.146],"depthFromCamera":1.14,"caughtMs":617.4}
+{"type":"Curveball","x":-1.36,"y":-1.15,"ms":600,"afterPlateMs":5.5,"alone":4689,"hidden":256,"ball":[-0.292,1.058,0.147],"depthFromCamera":1.14,"caughtMs":617.4}
+{"type":"Curveball","x":-1.2,"y":-1.19,"ms":600,"afterPlateMs":5.5,"alone":4661,"hidden":159,"ball":[-0.257,1.07,0.146],"depthFromCamera":1.14,"caughtMs":617.4}
+box {"x0":0,"x1":232,"y0":715,"y1":954} buffer 728x958 camera [0,0.945,1.3] ball radius 0.036829999999999995
+worst {"type":"Fastball","x":-1,"y":-1.19,"ms":500,"afterPlateMs":14.1,"alone":8943,"hidden":4044,"ball":[-0.218,1.049,0.462],"depthFromCamera":0.827,"caughtMs":504.5}
+exit 0

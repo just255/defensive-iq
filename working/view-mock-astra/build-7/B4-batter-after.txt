@@ -1,0 +1,27 @@
+Batter 390x844 {"level":"youth","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":25.6,"viewHeightWhereHeEntersPx":420}
+Batter 390x844 {"level":"13u","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":31.8,"viewHeightWhereHeEntersPx":408}
+Batter 390x844 {"level":"hs","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":21.7,"viewHeightWhereHeEntersPx":428}
+Batter 390x844 {"level":"mlb","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":39.5,"viewHeightWhereHeEntersPx":394}
+batter-390 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 412x915 {"level":"youth","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":27.1,"viewHeightWhereHeEntersPx":445}
+Batter 412x915 {"level":"13u","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":33.7,"viewHeightWhereHeEntersPx":432}
+Batter 412x915 {"level":"hs","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":23,"viewHeightWhereHeEntersPx":454}
+Batter 412x915 {"level":"mlb","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":41.9,"viewHeightWhereHeEntersPx":417}
+batter-412 {"viewport":[412,915],"frame":[386,508],"scroll":412,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 390x750 {"level":"youth","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":3.9,"viewHeightWhereHeEntersPx":420}
+Batter 390x750 {"level":"13u","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":9.5,"viewHeightWhereHeEntersPx":408}
+Batter 390x750 {"level":"hs","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":0.4,"viewHeightWhereHeEntersPx":428}
+Batter 390x750 {"level":"mlb","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":16.4,"viewHeightWhereHeEntersPx":394}
+batter-390x750 {"viewport":[390,750],"frame":[364,429],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H45.5% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 390x664 {"level":"youth","view":[364,343],"batterPixels":8601,"aspect":1.061,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":-33.4,"viewHeightWhereHeEntersPx":420}
+Batter 390x664 {"level":"13u","view":[364,343],"batterPixels":7761,"aspect":1.061,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":-28.9,"viewHeightWhereHeEntersPx":408}
+Batter 390x664 {"level":"hs","view":[364,343],"batterPixels":9714,"aspect":1.061,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":-36.2,"viewHeightWhereHeEntersPx":428}
+Batter 390x664 {"level":"mlb","view":[364,343],"batterPixels":5149,"aspect":1.061,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":-23.4,"viewHeightWhereHeEntersPx":394}
+batter-390x664 {"viewport":[390,664],"frame":[364,343],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H36.4% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 412x780 {"level":"youth","view":[386,443],"batterPixels":8,"aspect":0.872,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":-1.2,"viewHeightWhereHeEntersPx":445}
+Batter 412x780 {"level":"13u","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":4.5,"viewHeightWhereHeEntersPx":432}
+Batter 412x780 {"level":"hs","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":-4.8,"viewHeightWhereHeEntersPx":454}
+Batter 412x780 {"level":"mlb","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":11.7,"viewHeightWhereHeEntersPx":417}
+batter-412x780 {"viewport":[412,780],"frame":[386,443],"scroll":412,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H44.3% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Console errors: 0
+exit 0

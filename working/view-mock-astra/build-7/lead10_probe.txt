@@ -1,0 +1,10 @@
+level  | R9 m  (plan) | R10 deg (plan) | ankles x, z (plan)            | toe m (plan) | R12 worst 0..92 | driven worst m | released frames | frame N
+youth  | 0.053 (0.053) | -42.0 (-42.0) | -0.455, 0.429 (-0.455, 0.43) | 0.025 (0.025) | 0.000 at 90 | 1.23e-7 at 98 (130 driven) | 97,101-122 | n=152 t=1.2667 clamped to 1.2667, released false, off-axis 0.0000 m  PASS
+13u    | 0.042 (0.042) | -42.0 (-42.0) | -0.518, 0.457 (-0.518, 0.458) | 0.027 (0.027) | 0.000 at 90 | 1.33e-7 at 98 (130 driven) | 97,101-122 | n=152 t=1.2667 clamped to 1.2667, released false, off-axis 0.0000 m  PASS
+hs     | 0.030 (0.030) | -42.0 (-42.0) | -0.567, 0.507 (-0.567, 0.507) | 0.029 (0.029) | 0.000 at 90 | 1.47e-7 at 98 (130 driven) | 97,101-122 | n=152 t=1.2667 clamped to 1.2667, released false, off-axis 0.0000 m  PASS
+mlb    | 0.039 (0.039) | -42.0 (-42.0) | -0.598, 0.527 (-0.598, 0.528) | 0.031 (0.031) | 0.000 at 90 | 1.54e-7 at 98 (130 driven) | 97,101-122 | n=152 t=1.2667 clamped to 1.2667, released false, off-axis 0.0000 m  PASS
+R9 ball: pitchAt(p, p.flightMs) vs p.crossing worst 0.00e+0 m
+poseBatter: mean 0.0288 ms over 600 calls  PASS (< 0.3)
+Console errors: 0
+B1 PROBE PASS
+exit 0

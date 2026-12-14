@@ -1,16 +1,20 @@
-// node shoot.mjs [physics A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing check owner sweep hit follow look look-test batter test]
+// node shoot.mjs [physics A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing swing-rig check owner sweep hit follow look look-test batter test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createServer } from 'node:http';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
-mkdirSync('shots', {recursive:true});
+// Every output file goes through here, so its folder exists on a fresh checkout.
+function writeOut(path,buf) {
+  mkdirSync(dirname(path),{recursive:true});
+  writeFileSync(path,buf);
+}
 const dir = mkdtempSync(resolve('.headless-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   ...process.argv.slice(2).filter(s=>s.startsWith('--')),
@@ -50,11 +54,11 @@ async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
   await call('Emulation.setTouchEmulationEnabled',{enabled:width<600});
 }
-async function shot(name) {
+async function shot(name,file='shots/'+name+'.png') {
   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
   console.log(name,await evaluate('JSON.stringify({viewport:[innerWidth,innerHeight],frame:[field.clientWidth,field.clientHeight],scroll:document.documentElement.scrollWidth,settings:[...document.querySelectorAll("output")].map(x=>x.textContent),readout:document.querySelector("#readout").innerText})'));
   const {data} = await call('Page.captureScreenshot',{format:'png',fromSurface:true});
-  writeFileSync('shots/'+name+'.png',Buffer.from(data,'base64'));
+  writeOut(file,Buffer.from(data,'base64'));
 }
 async function deliverySheet(detail=false) {
   const {THREE,delivery,renderer,scene,camera,baseball,RELEASE,pitchAt,throwPitch,PITCH_TYPES,L,rubber}=window.proof;
@@ -129,17 +133,24 @@ async function runTests(spec,page,baseUrl) {
   const testPage=baseUrl+'/proof/';
   if(spec==='swing') {
     await go(testPage+'?level=13u&seed=atbats');
+    await evaluate(RIG_INSTALL);
     // Two live at-bats with real-time rAF and pointer events. Measure the
     // feedback from the page after each pitch, including the first take.
     // The second at-bat's contact taps sit 1.2 in under the ball, to lift it.
+    const failed=[];
     for (let ab=0;ab<2;ab++) {
       let done=false;
       for (let n=0;n<8 && !done;n++) {
-        const log=await evaluate('('+playPitch.toString()+')('+n+','+ab+')');
+        const log=await evaluate('('+playPitch.toString()+')('+n+','+ab+','+MISS_EARLY_MS+')');
         console.log('At-bat '+(ab+1),JSON.stringify(log));
+        // R16 (plan-7): every swing, whatever its kind, whips the batter to the contact frame.
+        if(log.r16) {
+          printRow(log.r16);
+          if(!log.r16.pass) failed.push(log.r16.id);
+        }
         if(!ab && log.result.startsWith('Swinging strike')) await shot('swing-miss');
         if(!ab && n===2) await shot('swing-late');
-        if(!ab && log.quality) await shot('swing-contact');
+        if(!ab && log.quality) await shot('swing-live-contact');
         if(log.done) {
           done=true;
           await evaluate('action.click()');
@@ -148,6 +159,11 @@ async function runTests(spec,page,baseUrl) {
       }
       if(!done) throw Error('Incomplete at-bat '+(ab+1));
     }
+    if(failed.length) throw Error('swing failed: '+failed.join(' '));
+    return;
+  }
+  if(spec==='swing-rig') {
+    await swingRig(testPage);
     return;
   }
   if(spec==='physics') {
@@ -353,6 +369,7 @@ async function runTests(spec,page,baseUrl) {
       for(const key of ['youth','13u','hs','mlb']) {
         await go(testPage+'?level=13u');
         await evaluate(`level.value='${key}';level.dispatchEvent(new Event('change'))`);
+        await evaluate(PIX_INSTALL);
         console.log('Batter',w+'x'+h,JSON.stringify(await evaluate('('+batterCheck.toString()+')()')));
         if(key==='mlb') await shot(h===844||h===915?'batter-'+w:'batter-'+w+'x'+h);
       }
@@ -394,23 +411,14 @@ async function runTests(spec,page,baseUrl) {
   console.log('Desktop swing',await evaluate('result.innerText'));
   if(await evaluate('document.getElementById("aim-readout").hidden')) throw Error('Desktop mouse');
 }
-async function playPitch(number,ab=0) {
-  const {game,screen}=proof, $=id=>document.getElementById(id);
+async function playPitch(number,ab,missEarlyMs) {
+  const {game,screen,SWING_CONTACT}=proof, $=id=>document.getElementById(id);
+  const {tap,waitPhase:wait,logPoses,peakAfter}=rig;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
-  const tap=(x,y)=>{
-    const rect=field.getBoundingClientRect();
-    field.dispatchEvent(new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
-      clientX:rect.left+x,clientY:rect.top+y,bubbles:true,cancelable:true}));
-  };
-  const wait=phase=>new Promise(resolve=>{
-    const observer=new MutationObserver(()=>{
-      if(game.phase===phase) {observer.disconnect();resolve(performance.now())}
-    });
-    observer.observe(park,{attributes:true,attributeFilter:['data-phase']});
-  });
   const before=count.innerText;
   tap(188,280);
   check(!['windup','flight'].includes(game.phase),'View tap advanced pitch');
+  const poses=logPoses();
   const started=performance.now();
   action.click();
   tap(188,280);
@@ -418,17 +426,18 @@ async function playPitch(number,ab=0) {
   const p=game.pitch;
   await wait('flight');
   const end=wait('review');
+  let tapAt=null;
   if(number) {
-    // 1: a miss, 115 ms early. 2: a late tap, 40 ms after the plate (TL's
+    // 1: a miss, missEarlyMs early. 2: a late tap, 40 ms after the plate (TL's
     // window is 60 ms). Later: contact, 21 ms early, 2.35 in to the side.
     const aim=p.crossing.clone();
     const miss=number===1, late=number===2;
     aim.x+=(aim.x<0?1:-1)*(miss?11.7:late?.5:2.35)*.0254;
     if(ab && !miss && !late) aim.y-=1.2*.0254;
     const pos=screen(aim);
-    const when=p.releaseAt+p.flightMs+(miss?-115:late?40:-21);
+    const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21);
     await new Promise(resolve=>setTimeout(resolve,Math.max(0,when-performance.now())));
-    tap(pos.x,pos.y);
+    tapAt=tap(pos.x,pos.y);
     const swing=game.swing;
     check(swing,'Tap missed flight');
     tap(180,240);
@@ -441,7 +450,14 @@ async function playPitch(number,ab=0) {
     result:result.textContent,quality:quality.textContent,aim:game.swing?$('aim-readout').textContent:'–',
     contact:game.swing?game.swing.contact.kind+(game.swing.contact.contact?' '+game.swing.contact.exit_mph.toFixed(1)+' mph '+game.swing.contact.launch_deg.toFixed(1)+'°':''):'–',
     play:game.play?{ruling:game.play.ruling,seconds:+(game.play.t_end-game.play.t_contact).toFixed(2)}:null,
-    timing:$('timing-error').textContent,count:count.textContent,done:!!game.result.terminal,tally:game.tally};
+    timing:$('timing-error').textContent,count:count.textContent,done:!!game.result.terminal,tally:game.tally,r16:null};
+  // R16: the batter's largest clip time after the tap (a late tap's whip ends after review opens: wait for it).
+  if(tapAt!==null) {
+    const most=await peakAfter(poses.log,tapAt);
+    output.r16={id:'R16live',pass:most>=SWING_CONTACT,text:'pitch '+(number+1)+' ('+game.swing.contact.kind+
+      '): largest clip t after the tap '+most.toFixed(4)+' s, SWING_CONTACT '+SWING_CONTACT.toFixed(4)+' s'};
+  }
+  poses.restore();
   tap(180,240);
   check(game.phase==='review','Review tap advanced pitch');
   return output;
@@ -745,19 +761,8 @@ async function presetSnapshot() {
 // everything else hidden, and find how wide the view would have to be to show him.
 function batterCheck() {
   const {renderer,scene,camera,hitter,THREE}=proof;
-  const hidden=scene.children.filter(o=>o!==hitter.body&&o.visible);
-  const background=scene.background;
-  hidden.forEach(o=>o.visible=false);
-  scene.background=new THREE.Color(0);
   scene.overrideMaterial=new THREE.MeshBasicMaterial({color:0xffffff});
-  renderer.render(scene,camera);
-  const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight;
-  const pixels=new Uint8Array(w*h*4);
-  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-  let lit=0;
-  for(let i=0;i<pixels.length;i+=4) if(pixels[i]>8) lit++;
-  hidden.forEach(o=>o.visible=true);
-  scene.background=background;
+  const lit=pix.lit([hitter.body],8,false).count;
   scene.overrideMaterial=null;
   renderer.render(scene,camera);
   // In view when |x/-z| <= tan(vfov/2) * aspect and |y/-z| <= tan(vfov/2).
@@ -768,7 +773,8 @@ function batterCheck() {
     if(!o.isMesh) return;
     const pos=o.geometry.attributes.position;
     for(let i=0;i<pos.count;i++) {
-      p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      // Mesh.getVertexPosition is the attribute for a plain mesh and the bone-posed vertex for a skinned one.
+      o.getVertexPosition(i,p).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
       if(p.z>=0 || Math.abs(p.y/-p.z)>tanV) continue;
       need=Math.min(need,Math.abs(p.x/-p.z)/tanV);
     }
@@ -778,6 +784,633 @@ function batterCheck() {
     aspect:+camera.aspect.toFixed(3),aspectWhereHeEnters:+need.toFixed(3),
     nearestPointOutsideLeftEdgePx:+((need/camera.aspect-1)*view.width/2).toFixed(1),
     viewHeightWhereHeEntersPx:Math.round(view.width/need)};
+}
+
+// ==== swing-rig: plan-7's case table for the batter's motion-captured swing (SHEET-7) ====
+// playPitch's miss, and R16's swinging strike: a tap this long before the ball reaches the plate.
+const MISS_EARLY_MS=115;
+// R12i/R12r pose frame n right after frame (n + U_OFFSET_FRAMES) mod N, so three's mixer rewrites both arm bones
+// from the clip before the frame is read (the check's own offset).
+const U_OFFSET_FRAMES=60;
+// R14: one source for the clip's frame times and the bat's length, counted in index.html's code and comments (the
+// text before the embedded clips), with the count each must have: each pattern's matches in that text are counted.
+const R14_COUNTS=[[/81\s*\/\s*(?:120|SWING_HZ)/g,1],[/92\s*\/\s*(?:120|SWING_HZ)/g,1],[/\.675/g,0],[/\.7667/g,0],
+  [/\.842/g,1],[/1\.2667/g,0]];
+function printRow({id,pass,text}) {
+  console.log('['+(pass?'PASS':'FAIL')+'] '+id+' '+text);
+}
+async function swingRig(testPage) {
+  const url=testPage+'?level=hs&seed=rig', failed=[];
+  const report=rows=>rows.forEach(r=>{printRow(r);if(!r.pass)failed.push(r.id)});
+  // One page function per group of rows; a group that throws fails each of its rows with the message.
+  const group=async(ids,expression)=>{
+    let rows;
+    try { rows=await evaluate(expression); }
+    catch(e) { rows=ids.map(id=>({id,pass:false,text:'group threw: '+e.message.split('\n')[0]})); }
+    report(rows);
+    return rows;
+  };
+  const open=async(width,height)=>{
+    await changeSize(width,height,2);
+    await go(url);
+    await evaluate(RIG_INSTALL);
+  };
+  await open(390,844);
+  await group(['R1','R2','R3','R4','R5','R8','R12u-a','R12u-b','R12u-c'],'('+rigPure.toString()+')()');
+  await group(['R1live','R5live','R6','R3live','R7','R16pre','R16'],'('+rigLive.toString()+')('+MISS_EARLY_MS+')');
+  await open(390,844);
+  await group(['R9','R9g','R10','R11','R12','R12i','R12r','R12p','R15'],'('+rigLevels.toString()+')('+U_OFFSET_FRAMES+')');
+  // R13corner's worst frame for the shot: HS at 390x844, the shots' size.
+  let cornerWorst=null;
+  for(const [width,height] of [[390,844],[412,915]]) {
+    await open(width,height);
+    const rows=await group(['R13','R13corner','R13whip'],'('+rigView.toString()+')()');
+    if(width===390) cornerWorst=rows.find(r=>r.id==='R13corner'&&r.level==='hs')?.worst??null;
+  }
+  const parts=readFileSync('index.html','utf8').split('<script id="pitching-alt"');
+  const counts=R14_COUNTS.map(([re])=>(parts[0].match(re)||[]).length), expected=R14_COUNTS.map(([,n])=>n);
+  report([{id:'R14',pass:parts.length===2&&counts.join()===expected.join(),
+    text:'counts '+counts.join(', ')+' (expected '+expected.join(', ')+'; pitching-alt found '+(parts.length-1)+' time(s))'}]);
+  // The shots: HS, 390x844, view B unless named. The composed frames are plan-7's "Readings stated".
+  await open(390,844);
+  await evaluate('proof.selectCamera("B");proof.nextAtBat()');
+  await shot('swing-stance');
+  await evaluate('rig.startMiddle();proof.animatePitch(proof.game.pitch.windupAt+1000*proof.RELEASE+.01);cancelAnimationFrame(proof.game.frame)');
+  await shot('swing-load');
+  const compose=(view,whip,ball,clip,at)=>evaluate('('+rigCompose.toString()+')("'+view+'",'+whip+','+ball+','+clip+
+    ','+JSON.stringify(at)+')');
+  // The hands' close crops, per group of [clip, file, ball shown] frames: the first of rig's directions from which
+  // both hands are visible on every frame of the group (one direction per group, so its frames compare).
+  const crops=async(name,frames)=>{
+    const sight=[];
+    for(const [clip,,ball] of frames) {
+      await compose('B',null,ball,clip);
+      sight.push(await evaluate('rig.handsSight()'));
+    }
+    const seen=s=>'dir ('+s.dir.join(', ')+'), right '+(s.Right?'visible':'hidden')+', left '+(s.Left?'visible':'hidden');
+    const i=sight[0].findIndex((_,d)=>sight.every(s=>s[d].Right&&s[d].Left));
+    if(i<0) {
+      frames.forEach(([clip],n)=>sight[n].forEach(s=>console.log('crop '+name+' (clip '+clip+'): '+seen(s))));
+      console.log('[FAIL] crops '+name);
+      failed.push('crops-'+name);
+      return;
+    }
+    for(const [n,[clip,file,ball]] of frames.entries()) {
+      console.log('crop '+name+' (clip '+clip+'): '+seen(sight[n][i]));
+      await compose('B',null,ball,clip);
+      writeOut(file,Buffer.from(await evaluate('rig.handsCrop('+i+')'),'base64'));
+      console.log(file);
+    }
+  };
+  await compose('B',null,true,'proof.SWING_CONTACT');
+  await shot('swing-contact');
+  await compose('B',null,false,'1');
+  await shot('swing-follow');
+  await compose('B',null,true,null);
+  await shot('swing-hold');
+  await compose('A',null,true,'proof.SWING_CONTACT');
+  await shot('swing-contact-a');
+  for(const share of [.5,1]) {
+    await compose('A',share,true,null);
+    await shot('b2_whip-a-'+100*share,'.proof-7/b2_whip-a-'+100*share+'.png');
+  }
+  await crops('tophand',[['proof.SWING_CONTACT','.proof-7/b2_swing-tophand.png',true]]);
+  await crops('snap',[97,98].map(n=>[n+'/proof.SWING_HZ','.proof-7/b2_snap-'+n+'.png',false]));
+  await crops('follow',[['1','.proof-7/b2_follow-hands.png',false]]);
+  if(cornerWorst) {
+    await compose('A',null,true,null,cornerWorst);
+    await shot('b2_r13-corner','.proof-7/b2_r13-corner.png');
+  } else console.log('R13corner: no corner frame hides the ball at HS 390x844, no shot');
+  if(failed.length) throw Error('swing-rig failed: '+failed.join(' '));
+}
+// The page's lit-pixel counter (`window.pix`), installed once per page load, for batterCheck and rig.
+function installPix() {
+  if(window.pix) return;
+  const {THREE,renderer,scene,camera}=proof;
+  // A render of `shown` alone (each with its ancestors, its own subtree as it was) on black: the px whose red is above
+  // `threshold`, and with `withBox` their box in drawing-buffer px (origin bottom left; else null). Every visible
+  // flag and the background are put back afterwards.
+  const lit=(shown,threshold,withBox)=>{
+    const saved=new Map();
+    scene.traverse(o=>{saved.set(o,o.visible);o.visible=false});
+    for(const o of shown) {
+      o.traverse(c=>c.visible=saved.get(c));
+      for(let a=o;a;a=a.parent) a.visible=true;
+    }
+    const background=scene.background;
+    scene.background=new THREE.Color(0);
+    renderer.render(scene,camera);
+    const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight, px=new Uint8Array(w*h*4);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    saved.forEach((v,o)=>o.visible=v);
+    scene.background=background;
+    let count=0, box=null;
+    for(let i=0;i<px.length;i+=4) {
+      if(px[i]<=threshold) continue;
+      count++;
+      if(!withBox) continue;
+      const x=i/4%w, y=Math.floor(i/4/w);
+      box??={x0:x,x1:x,y0:y,y1:y};
+      box.x0=Math.min(box.x0,x);box.x1=Math.max(box.x1,x);box.y0=Math.min(box.y0,y);box.y1=Math.max(box.y1,y);
+    }
+    return {count,box};
+  };
+  window.pix={lit};
+}
+// Page helpers for the swing checks (`window.rig`), installed after each page load: the field tap (a player's
+// finger), the batter's pose-call log, the middle-of-the-zone pitch, the knuckles and the bat axis, the masked
+// pixel counts (window.pix, installed first by RIG_INSTALL), the hands' close crop, a check's rows, the exact
+// tolerance and the level switch.
+function rigHelpers() {
+  const {THREE,game,hitter,renderer,scene,delivery,throwPitch,startPitch,PITCH_TYPES,RELEASE,SWING_CONTACT}=proof;
+  const W=o=>o.getWorldPosition(new THREE.Vector3());
+  // A check's rows, and `row` that adds one.
+  const table=()=>{
+    const rows=[], row=(id,pass,text)=>rows.push({id,pass,text});
+    return {rows,row};
+  };
+  const EXACT=1e-9, near=(a,b)=>Math.abs(a-b)<=EXACT;
+  // The level select set to `key`, as a player's change.
+  const setLevel=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
+  // A touch at (x, y) CSS px in the field; returns the event's time stamp (the page's tap time).
+  const tap=(x,y)=>{
+    const rect=field.getBoundingClientRect();
+    const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
+      clientX:rect.left+x,clientY:rect.top+y,bubbles:true,cancelable:true});
+    field.dispatchEvent(e);
+    return e.timeStamp;
+  };
+  // Resolves with performance.now() when the game enters `phase`.
+  const waitPhase=(phase,ms=30000)=>new Promise((resolve,reject)=>{
+    const observer=new MutationObserver(()=>{
+      if(game.phase===phase) {observer.disconnect();clearTimeout(timer);resolve(performance.now())}
+    });
+    const timer=setTimeout(()=>{observer.disconnect();reject(Error('No '+phase+' phase'))},ms);
+    observer.observe(park,{attributes:true,attributeFilter:['data-phase']});
+  });
+  // Every hitter.pose call (the one animatePitch makes in its frame) as [performance.now(), clip t], until restore().
+  const logPoses=()=>{
+    const log=[], pose=hitter.pose;
+    hitter.pose=t=>{log.push([performance.now(),t]);pose(t)};
+    return {log,restore:()=>{hitter.pose=pose}};
+  };
+  // Waits on display frames, at most `ms`, for a logged pose at clip t >= `t` at or after `from`; returns it or null.
+  const untilPose=async(log,from,t,ms)=>{
+    const end=performance.now()+ms, find=()=>log.find(([at,c])=>at>=from&&c>=t);
+    while(!find() && performance.now()<end) await new Promise(requestAnimationFrame);
+    return find()??null;
+  };
+  // The largest clip t posed at or after `from`, once the contact pose has shown (or a second has passed).
+  const peakAfter=async(log,from)=>{
+    await untilPose(log,from,SWING_CONTACT,1000);
+    return Math.max(...log.filter(([at])=>at>=from).map(([,t])=>t));
+  };
+  // A pitch from startPitch, made the level's fastball down the middle before its release.
+  const startMiddle=()=>{
+    startPitch();
+    return Object.assign(game.pitch,{type:PITCH_TYPES[0],speed:proof.L.mph,x:0,y:0,inZone:true});
+  };
+  // The check's own pitch of `type` at the Count's (x, y), from the hand at the release frame (as selectLevel throws).
+  const throwAt=(x,y,type=PITCH_TYPES[0])=>{
+    delivery.pose(RELEASE);
+    return throwPitch({type,x,y,speed:proof.L.mph*type.speedRatio},delivery.inHand(RELEASE));
+  };
+  const knuckles=side=>W(hitter.bones[side+'HandPinky1']).add(W(hitter.bones[side+'HandIndex1'])).multiplyScalar(.5);
+  // A hand's knuckles to the bat's axis (batLine first brings the world matrices up to date).
+  const offAxis=side=>{
+    const {knob,dir}=hitter.batLine(), d=knuckles(side).sub(knob);
+    return d.addScaledVector(dir,-d.dot(dir)).length();
+  };
+  // Every mesh under `root` drawn with `material`; returns the undo.
+  const paint=(root,material)=>{
+    const old=new Map();
+    root.traverse(o=>{if(o.isMesh){old.set(o,o.material);o.material=material}});
+    return ()=>old.forEach((m,o)=>o.material=m);
+  };
+  // The px lit red above LIT_RED in a render of `shown` alone, and their box (pix.lit).
+  const LIT_RED=60;
+  const lit=shown=>pix.lit(shown,LIT_RED,true);
+  // The hands' close camera from CROP_DIRS[i] (tried in this order): at the hands' midpoint plus the direction,
+  // CLOSE_M body-scaled meters out, looking at the midpoint, its `up` as listed (-Z for the one from above).
+  const CROP_PX=80, CROP_RATIO=8, CLOSE_M=.9;
+  const CROP_DIRS=[{dir:[1,.3,0],up:[0,1,0]},{dir:[0,.3,-1],up:[0,1,0]},{dir:[-1,.3,0],up:[0,1,0]},
+    {dir:[0,1,.2],up:[0,0,-1]}];
+  const cropCamera=i=>{
+    hitter.body.updateMatrixWorld(true);
+    const at=knuckles('Left').add(knuckles('Right')).multiplyScalar(.5), crop=new THREE.PerspectiveCamera(35,1,.01,20);
+    crop.position.copy(at).addScaledVector(new THREE.Vector3(...CROP_DIRS[i].dir).normalize(),CLOSE_M*hitter.body.scale.x);
+    crop.up.set(...CROP_DIRS[i].up);
+    crop.lookAt(at);
+    crop.updateMatrixWorld();
+    return crop;
+  };
+  // Per direction, whether each hand is visible: the first mesh under hitter.body that a ray from the close camera to
+  // the hand's knuckles meets lies under that hand's bone. The skinned meshes are hit in the current pose (their
+  // bone matrices and bounds brought up to date; the bounds are put back).
+  const handsSight=()=>{
+    hitter.body.updateMatrixWorld(true);
+    const skinned=[];
+    hitter.body.traverse(o=>{
+      if(!o.isSkinnedMesh) return;
+      skinned.push([o,o.boundingSphere?.clone()??null,o.boundingBox?.clone()??null]);
+      o.skeleton.update();
+      o.computeBoundingSphere();
+      o.computeBoundingBox();
+    });
+    const ray=new THREE.Raycaster();
+    const sight=CROP_DIRS.map(({dir},i)=>{
+      const crop=cropCamera(i), seen={dir};
+      ray.camera=crop;
+      for(const side of ['Right','Left']) {
+        ray.set(crop.position,knuckles(side).sub(crop.position).normalize());
+        let o=ray.intersectObject(hitter.body,true).find(h=>h.object.isMesh)?.object;
+        while(o && o!==hitter.bones[side+'Hand']) o=o.parent;
+        seen[side]=!!o;
+      }
+      return seen;
+    });
+    skinned.forEach(([o,sphere,box])=>{o.boundingSphere=sphere;o.boundingBox=box});
+    return sight;
+  };
+  // The close crop from CROP_DIRS[i], CROP_PX * CROP_RATIO px square, as a PNG's base64; the buffer is put back.
+  const handsCrop=i=>{
+    const rect=renderer.domElement.getBoundingClientRect(), ratio=renderer.getPixelRatio(), crop=cropCamera(i);
+    renderer.setDrawingBufferSize(CROP_PX,CROP_PX,CROP_RATIO);
+    renderer.render(scene,crop);
+    const data=renderer.domElement.toDataURL().split(',')[1];
+    renderer.setDrawingBufferSize(rect.width,rect.height,ratio);
+    return data;
+  };
+  window.rig={tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,throwAt,knuckles,offAxis,paint,lit,handsSight,
+    handsCrop,W,table,EXACT,near,setLevel};
+}
+// The page expressions that install `window.pix`, and `window.pix` (when absent) then `window.rig`.
+const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+rigHelpers.toString()+')()';
+// swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.
+function rigPure() {
+  const {THREE,swingClipTime:f,elbowTarget,delivery,L,RELEASE,LOAD_START,LOAD_LEAD_S,SWING_LOAD,SWING_CONTACT,WHIP_S,
+    CONTACT_POSE_MS,DISPLAY_HZ,LATE_TAP_MS}=proof;
+  const {EXACT,near}=rig, {rows,row}=rig.table(), s=x=>x.toFixed(6);
+  const margin=1000*(RELEASE-LOAD_START-SWING_LOAD);
+  row('R1',margin>0&&near(f(RELEASE),SWING_LOAD),'load margin '+margin.toFixed(3)+' ms (LOAD_LEAD_S '+
+    (1000*LOAD_LEAD_S).toFixed(1)+' ms); f(RELEASE) '+s(f(RELEASE))+', SWING_LOAD '+s(SWING_LOAD));
+  row('R2',near(f(LOAD_START-.001),0)&&near(f(LOAD_START+.3),.3),
+    'f(LOAD_START-.001) '+s(f(LOAD_START-.001))+', f(LOAD_START+.3) '+s(f(LOAD_START+.3)));
+  // The taps of R3, R4 and R8: the release, 0.2 s after it, the middle fastball on time, the latest tap, one in the load.
+  const taps=[['release',RELEASE],['release+0.2',RELEASE+.2],['on time',RELEASE+L.fastballMs/1000],
+    ['latest',RELEASE+(L.fastballMs+LATE_TAP_MS)/1000],['in the load',LOAD_START+.3]];
+  // R3: on a DISPLAY_HZ frame grid at PHASES phases, the first frame that shows the contact pose after each tap
+  // (searched for at most 10 s of frames).
+  const PHASES=10, frame=1/DISPLAY_HZ;
+  let worst=-Infinity, worstAt='';
+  for(const [name,tap] of taps) for(let k=0;k<PHASES;k++) {
+    const first=Math.ceil(tap/frame-k/PHASES);
+    let n=first;
+    while(n<first+10*DISPLAY_HZ && f((n+k/PHASES)*frame,tap)<SWING_CONTACT) n++;
+    const ms=1000*((n+k/PHASES)*frame-tap);
+    if(ms>worst) {worst=ms;worstAt=name+', phase '+k}
+  }
+  row('R3',worst<=CONTACT_POSE_MS+1e-6,'worst tap to the contact pose '+worst.toFixed(3)+' ms ('+worstAt+
+    '; gate '+CONTACT_POSE_MS+' ms)');
+  let off=0;
+  for(const [,tap] of taps) off=Math.max(off,Math.abs(f(tap+WHIP_S+.2,tap)-f(tap+WHIP_S,tap)-.2));
+  row('R4',off<=EXACT,'f(tap+WHIP_S+0.2)-f(tap+WHIP_S) is off 0.2 s by at most '+off.toExponential(2)+' over '+
+    taps.length+' taps');
+  row('R5',near(f(RELEASE+2),SWING_LOAD),'f(RELEASE+2) '+s(f(RELEASE+2)));
+  // R8: f on a 1 ms grid from 0 to the pitcher's clip end, for every tap: never down, never up faster than the whip.
+  const most=SWING_CONTACT/WHIP_S*.001;
+  let steps=0, violations=0, firstBad='';
+  for(const [name,tap] of taps) {
+    let last=f(0,tap);
+    for(let i=1;i<=Math.ceil(1000*delivery.duration);i++) {
+      const now=f(i/1000,tap), step=now-last;
+      steps++;
+      if(step<-EXACT || step>most+EXACT) {violations++;firstBad||=name+' at '+i+' ms: '+step.toExponential(3)}
+      last=now;
+    }
+  }
+  row('R8',violations===0,violations+' violations in '+steps+' steps (largest step allowed '+most.toExponential(3)+
+    ' s)'+(firstBad?'; first '+firstBad:''));
+  // R12u: arm_ik.gd elbow_target's fallbacks and early return (shoulder at the origin, upper arm .3, forearm .25).
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z), O=V(0,0,0), show=e=>'('+e.toArray().map(x=>x.toFixed(4)).join(', ')+')';
+  const a=elbowTarget(O,V(0,0,-.4),V(0,0,-1),.3,.25);
+  row('R12u-a',a.x>.05&&Math.abs(a.y)<EXACT,'pole along the arm, the dir x UP fallback: elbow '+show(a));
+  const b=elbowTarget(O,V(0,.4,0),V(0,1,0),.3,.25);
+  row('R12u-b',b.z<-.05&&Math.abs(b.x)<EXACT,'arm and pole straight up, the dir x RIGHT fallback: elbow '+show(b));
+  const c=elbowTarget(O,O,V(0,0,-1),.3,.25);
+  row('R12u-c',c.distanceTo(V(0,-.3,0))<EXACT,'target on the shoulder: elbow '+show(c)+', expected (0, -0.3, 0)');
+  return rows;
+}
+// swing-rig live rows: real pitches (startPitch and the page's rAF loop), taps as a player's finger, every batter
+// pose call logged as [performance.now(), clip t].
+async function rigLive(missEarlyMs) {
+  const {game,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S}=proof;
+  const {tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,near}=rig, {rows,row}=rig.table();
+  const ms=x=>x.toFixed(1), clipT=e=>e?e[1].toFixed(6):'none';
+  const SLOW=4;  // the Slow x4 button
+  const {log,restore}=logPoses();
+  // A tap on the pitch's plate crossing `early` ms of pitch clock before it gets there; returns the tap's time.
+  const tapAhead=async(p,early)=>{
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,p.releaseAt+p.stretch*(p.flightMs-early)-performance.now())));
+    const pos=screen(p.crossing);
+    return tap(pos.x,pos.y);
+  };
+  // Wall ms from the tap to the first pose at the contact frame, and the gaps between the pose calls from the last
+  // one before the tap to the one after that pose.
+  const whipped=async tapAt=>{
+    const hit=await untilPose(log,tapAt,SWING_CONTACT,3000);
+    if(!hit) return null;
+    await untilPose(log,hit[0]+1e-6,0,1000);
+    const i=log.indexOf(hit), j=Math.max(0,log.findLastIndex(([at])=>at<tapAt));
+    const gaps=log.slice(j,i+2).map(([at],k,a)=>k?at-a[k-1][0]:0).slice(1);
+    return {ms:hit[0]-tapAt,gaps,text:ms(hit[0]-tapAt)+' wall ms (pose-call gaps '+gaps.map(ms).join(', ')+' ms)'};
+  };
+  try {
+    // R1live, R5live: an untouched pitch.
+    let p=startMiddle();
+    await waitPhase('review');
+    const released=log.find(([at])=>at>=p.releaseAt), last=log.at(-1);
+    row('R1live',!!released&&near(released[1],SWING_LOAD),'first pose call after the release: clip t '+clipT(released));
+    row('R5live',near(last[1],SWING_LOAD),'last pose call when review opens: clip t '+clipT(last));
+    // R6: nextAtBat poses the stance, and so does the next pitch's first frame.
+    let from=log.length;
+    nextAtBat();
+    const reset=log[from];
+    row('R6',!!reset&&near(reset[1],0),'nextAtBat: pose call clip t '+clipT(reset));
+    from=log.length;
+    p=startMiddle();
+    const first=log[from];
+    row('R6',!!first&&near(first[1],0),'startPitch: first frame pose call clip t '+clipT(first));
+    // R3live: that pitch tapped on time at 1x (reported).
+    await waitPhase('flight');
+    let tapAt=await tapAhead(p,0), swung=!!game.swing, w=await whipped(tapAt);
+    nextAtBat();
+    row('R3live',swung&&!!w,!swung?'the tap missed the pitch':w?'tap to the first contact pose '+w.text+', reported':
+      'no contact pose within 3 s');
+    // R7: Slow x4 through the Slow button, tapped on time: the whip takes SLOW * WHIP_S of wall time.
+    const slowButton=document.getElementById('slow');
+    slowButton.click();
+    p=startMiddle();
+    await waitPhase('flight');
+    tapAt=await tapAhead(p,0);
+    swung=!!game.swing;
+    w=await whipped(tapAt);
+    nextAtBat();
+    slowButton.click();
+    const want=SLOW*WHIP_S*1000, gap=w?Math.max(...w.gaps):NaN;
+    row('R7',p.stretch===SLOW&&swung&&!!w&&Math.abs(w.ms-want)<=gap,'stretch '+p.stretch+', '+(swung?'':'tap missed, ')+
+      (w?'tap to the first contact pose '+w.text+'; expected '+ms(want)+' +- '+ms(gap)+' ms':'no contact pose within 3 s')+
+      '; Slow back off: '+slowButton.getAttribute('aria-pressed'));
+    // R16: a swinging strike (playPitch's miss, missEarlyMs early) whips the same.
+    p=startMiddle();
+    await waitPhase('flight');
+    const review=waitPhase('review');
+    tapAt=await tapAhead(p,missEarlyMs);
+    const kind=game.swing?.contact.kind;
+    row('R16pre',kind==='swinging_strike','tapped '+missEarlyMs+' ms early: contact kind '+kind);
+    await review;
+    const most=await peakAfter(log,tapAt);
+    row('R16',most>=SWING_CONTACT,'largest pose-call clip t after the tap '+most.toFixed(4)+' s (SWING_CONTACT '+
+      SWING_CONTACT.toFixed(4)+' s)');
+    nextAtBat();
+  } finally {
+    restore();
+  }
+  return rows;
+}
+// swing-rig rows per level on the rig: R9 and R9g (the sweet spot to the ball), R10 (the bat's angle), R11 (the
+// bottom hand), R12, R12i, R12r, R12p (the top arm) and R15 (the swing ends before the pitcher's clip).
+function rigLevels(U_OFFSET_FRAMES) {
+  const {TL,hitter,delivery,pitchAt,LEVELS,PITCH_TYPES,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
+    LATE_TAP_MS,TOP_HAND_MAX_REACH}=proof;
+  const {throwAt,knuckles,offAxis,W,setLevel}=rig, B=hitter.bones, {rows,row}=rig.table();
+  const N=Math.round(hitter.duration*SWING_HZ), CONTACT_N=Math.round(SWING_CONTACT*SWING_HZ);
+  // Frame n's clip time t, and the time u posed before it.
+  const at=n=>[n/SWING_HZ,((n+U_OFFSET_FRAMES)%N)/SWING_HZ];
+  const armQ=()=>[B.RightArm.quaternion.clone(),B.RightForeArm.quaternion.clone()];
+  const apart=(a,b)=>Math.max(a[0].angleTo(b[0]),a[1].angleTo(b[1]));
+  const VBA_BAND_DEG=15, CELL=2/3, cells=[-CELL,0,CELL];
+  for(const key of Object.keys(LEVELS)) {
+    setLevel(key);
+    const L=proof.L;
+    // R9, R9g: the batter at the contact frame of his middle placement; each ball where the check's own pitch crosses.
+    const balls=cells.map(y=>cells.map(x=>{const p=throwAt(x,y);return pitchAt(p,p.flightMs)}));
+    hitter.pose(SWING_CONTACT);
+    const line=hitter.batLine(), cm=balls.map(r=>r.map(ball=>100*line.sweet.distanceTo(ball)));
+    row('R9',cm[1][1]<=10,key+': sweet spot to the middle ball '+(cm[1][1]/100).toFixed(3)+' m');
+    row('R9g',true,key+' cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: '+
+      cm.map(r=>r.map(d=>d.toFixed(1)).join(' ')).join(' | ')+' (reported)');
+    const vba=Math.asin(line.dir.y)*180/Math.PI;
+    row('R10',Math.abs(vba-TL.Launch.VBA_LEAGUE)<=VBA_BAND_DEG,key+': bat '+vba.toFixed(1)+' deg (VBA_LEAGUE '+
+      TL.Launch.VBA_LEAGUE+' +- '+VBA_BAND_DEG+')');
+    // R11: the bottom knuckles on the bat's axis.
+    const times=[0,.3,SWING_LOAD,(SWING_LOAD+SWING_CONTACT)/2,SWING_CONTACT,1,hitter.duration];
+    const bottom=times.map(t=>{hitter.pose(t);return offAxis('Left')});
+    row('R11',Math.max(...bottom)<=.005,key+': bottom knuckles to the bat axis at clip t '+
+      times.map(t=>t.toFixed(4)).join(' / ')+': '+bottom.map(d=>d.toFixed(4)).join(' ')+' m');
+    // R12: every frame in order; the top knuckles to the axis up to the contact frame, and the released frames.
+    let worst=0, worstN=0, reach=0;
+    const released=[];
+    for(let n=0;n<=N;n++) {
+      hitter.pose(n/SWING_HZ);
+      const d=offAxis('Right');
+      if(n<=CONTACT_N) {
+        if(d>worst) {worst=d;worstN=n}
+        reach=Math.max(reach,hitter.topHand.frac);
+      }
+      if(hitter.topHand.released) released.push(n+':'+d.toFixed(3));
+    }
+    row('R12',worst<=.05,key+': top knuckles to the bat axis, frames 0-'+CONTACT_N+', worst '+worst.toFixed(4)+
+      ' m at '+worstN+' (largest reach '+reach.toFixed(3)+', TOP_HAND_MAX_REACH '+TOP_HAND_MAX_REACH+
+      '); released frame:m '+(released.join(' ')||'none'));
+    // R12i: a pose repeated at the same clip time (the live hold) does not move the top arm.
+    let drift=0, driftN=0;
+    for(const n of [0,81,97,110,130]) {
+      const [t,u]=at(n);
+      hitter.pose(u);
+      hitter.pose(t);
+      const once=armQ();
+      hitter.pose(t);
+      const d=apart(once,armQ());
+      if(d>=drift) {drift=d;driftN=n}
+    }
+    row('R12i',drift<=.002,key+': a repeated pose turns the top arm at most '+drift.toExponential(2)+' rad (frame '+
+      driftN+')');
+    // R12r, R12p: every frame after another time, the clip's arm first (clipPose), then the IK'd one (pose).
+    // R12p's target is the capture's top grip along the bat, read on the clip at the load frame.
+    hitter.clipPose(SWING_CONTACT);
+    hitter.clipPose(SWING_LOAD);
+    const loadBat=hitter.batLine(), grip=knuckles('Right').sub(loadBat.knob).dot(loadBat.dir);
+    let releasedCount=0, drivenCount=0, worstReleased=0, worstDriven=0, hipMin=Infinity;
+    const bad=[], wrongSide=[];
+    for(let n=0;n<=N;n++) {
+      const [t,u]=at(n);
+      hitter.clipPose(u);
+      hitter.clipPose(t);
+      const clip=armQ();
+      hitter.pose(u);
+      hitter.pose(t);
+      if(hitter.topHand.released) {
+        releasedCount++;
+        const a=apart(clip,armQ());
+        worstReleased=Math.max(worstReleased,a);
+        if(a>.002) bad.push(n+' released arm '+a.toExponential(2)+' rad');
+        continue;
+      }
+      drivenCount++;
+      const d=offAxis('Right');
+      worstDriven=Math.max(worstDriven,d);
+      if(d>.001) bad.push(n+' driven '+d.toExponential(2)+' m');
+      // R12p: the elbow on the hip's side of the shoulder-to-target line.
+      const {knob,dir}=hitter.batLine(), shoulder=W(B.RightArm), elbow=W(B.RightForeArm);
+      const along=knob.addScaledVector(dir,grip).sub(shoulder).normalize();
+      const proj=shoulder.clone().addScaledVector(along,elbow.clone().sub(shoulder).dot(along));
+      const hips=W(B.Hips).sub(proj);
+      const side=elbow.sub(proj).dot(hips.addScaledVector(along,-hips.dot(along)));
+      hipMin=Math.min(hipMin,side);
+      if(side<=0) wrongSide.push(n);
+    }
+    row('R12r',!bad.length&&releasedCount>0,key+': '+releasedCount+' released, worst released vs clip '+
+      worstReleased.toExponential(2)+' rad; '+drivenCount+' driven, worst off the axis '+worstDriven.toExponential(2)+
+      ' m; violations '+bad.length+(bad.length?' ('+bad.slice(0,6).join(', ')+')':''));
+    row('R12p',!wrongSide.length&&drivenCount>0,key+': elbow on the hip side on '+(drivenCount-wrongSide.length)+' of '+
+      drivenCount+' driven frames, min '+hipMin.toExponential(3)+' m^2'+
+      (wrongSide.length?'; wrong side at '+wrongSide.slice(0,10).join(' '):''));
+    // R15: the latest tap on the level's slowest pitch; the swing's clip ends before the pitcher's.
+    const slowest=PITCH_TYPES.filter(t=>L.curves||t.kind!=='curveball').reduce((a,b)=>b.speedRatio<a.speedRatio?b:a);
+    const q=throwAt(0,0,slowest), end=RELEASE+(q.flightMs+LATE_TAP_MS)/1000+WHIP_S+hitter.duration-SWING_CONTACT;
+    row('R15',end<delivery.duration,key+': '+slowest.name+' '+q.speed.toFixed(1)+' mph tapped last, the swing ends at '+
+      end.toFixed(3)+' s of pitch clock, the pitcher\'s clip at '+delivery.duration.toFixed(3)+' s (margin '+
+      (delivery.duration-end).toFixed(3)+' s)');
+  }
+  setLevel('hs');
+  return rows;
+}
+// swing-rig R13 at this window size: view A, every level, the 3 types over two pitch sets (plan-7 R13), every
+// DISPLAY_HZ frame from the release to the last tap. The batter (posed at f(td), no tap) drawn black must hide none
+// of a GATED pitch's ball (white) and none of the zone frame (its own shader) on either set; the high-inside
+// corner's hidden ball px are reported (R13corner, with its worst frame for the shot). Also the whip frames of an
+// on-time middle tap, reported.
+function rigView() {
+  const {THREE,hitter,baseball,frame,camera,renderer,selectCamera,nextAtBat,swingClipTime:f,pitchAt,LEVELS,
+    PITCH_TYPES,TARGET,RELEASE,LATE_TAP_MS,DISPLAY_HZ,WHIP_S}=proof;
+  const {throwAt,paint,lit,setLevel}=rig, {rows,row}=rig.table(), size=innerWidth+'x'+innerHeight;
+  const black=new THREE.MeshBasicMaterial({color:0}), white=new THREE.MeshBasicMaterial({color:0xffffff});
+  const radius=baseball.geometry.parameters.radius*baseball.scale.x, EDGE_PX=2;
+  const boxText=b=>b?'x '+b.x0+'-'+b.x1+', y '+b.y0+'-'+b.y1:'none';
+  // The R13 ruling (OVERNIGHT-CALLS.md "Swing: batter's hands in the catcher's view (R13)"): every pitch at or inside
+  // |y| R13_GATE_Y is gated; the high-inside chase corner is reported (-maxX is the inside edge, negative y high).
+  const R13_GATE_Y=1;
+  const sets=[{gated:true,xs:[-TARGET.maxX,-1.2,-1,-.8,0,1,TARGET.maxX],ys:[-R13_GATE_Y,-.8,0,R13_GATE_Y]},
+    {gated:false,xs:[-TARGET.maxX,-1.2,-1,-.8],ys:[-1.1,-1.2,-1.4,-TARGET.maxY]}];
+  for(const key of Object.keys(LEVELS)) {
+    setLevel(key);
+    selectCamera('A');
+    camera.updateMatrixWorld();
+    const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight;
+    const focal=h/2/Math.tan(camera.fov*Math.PI/360);
+    const undoBall=paint(baseball,white);
+    // The batter at clip t: his mask's box (white, alone), the zone frame's lit px alone and with him black.
+    const masks=new Map();
+    let posed=null;
+    const poseAt=t=>{
+      if(t!==posed) {hitter.pose(t);posed=t}
+      if(!masks.has(t)) {
+        let undo=paint(hitter.body,white);
+        const {box}=lit([hitter.body]);
+        undo();
+        undo=paint(hitter.body,black);
+        const alone=lit([frame]).count, zone=alone-lit([frame,hitter.body]).count;
+        undo();
+        masks.set(t,{box,alone,zone});
+      }
+      return masks.get(t);
+    };
+    // The ball px he hides: lit px of the ball alone minus with him; null (0, no render) when the ball's screen
+    // circle misses his box or the ball is behind the camera, unless `always`.
+    const hidden=(m,always)=>{
+      const c=baseball.position.clone().applyMatrix4(camera.matrixWorldInverse);
+      if(!always) {
+        if(!m.box || c.z>=0) return null;
+        const ndc=baseball.position.clone().project(camera), r=radius*focal/-c.z+EDGE_PX;
+        const x=(ndc.x+1)/2*w, y=(ndc.y+1)/2*h;
+        if(x+r<m.box.x0 || x-r>m.box.x1 || y+r<m.box.y0 || y-r>m.box.y1) return null;
+      }
+      const undo=paint(hitter.body,black);
+      const alone=lit([baseball]).count, covered=alone-lit([baseball,hitter.body]).count;
+      undo();
+      return covered;
+    };
+    let pitches=0, gatedPitches=0, frames=0, rendered=0, ballWorst=0, zoneWorst=0, cornerWorst=null;
+    const errors=[], corner=new Map();
+    for(const {gated,xs,ys} of sets) for(const type of PITCH_TYPES) for(const x of xs) for(const y of ys) {
+      const p=throwAt(x,y,type);
+      pitches++;
+      if(gated) gatedPitches++;
+      for(let n=0;1000*n/DISPLAY_HZ<=p.flightMs+LATE_TAP_MS;n++) {
+        const ms=1000*n/DISPLAY_HZ, m=poseAt(f(RELEASE+ms/1000));
+        baseball.position.copy(pitchAt(p,ms));
+        frames++;
+        const covered=hidden(m,false);
+        if(covered!==null) rendered++;
+        zoneWorst=Math.max(zoneWorst,m.zone);
+        if(!covered) continue;
+        if(gated) {ballWorst=Math.max(ballWorst,covered);continue}
+        // A corner target's worst px (and its type) and its first and last hidden frame over the 3 types.
+        const target=x+','+y, at=ms-p.flightMs, c=corner.get(target);
+        if(!c) corner.set(target,{px:covered,type:type.name,first:at,last:at});
+        else {
+          if(covered>c.px) Object.assign(c,{px:covered,type:type.name});
+          c.first=Math.min(c.first,at);c.last=Math.max(c.last,at);
+        }
+        if(covered>(cornerWorst?.px??0)) cornerWorst={px:covered,type:PITCH_TYPES.indexOf(type),x,y,ms};
+      }
+      // The ball alone lights px at the plate: the visibility walk did not hide it.
+      baseball.position.copy(pitchAt(p,p.flightMs));
+      if(!lit([baseball]).count) errors.push(type.name+' at '+x+', '+y+': the ball alone lit 0 px');
+    }
+    const flight=poseAt(f(RELEASE));
+    // The whip after an on-time tap on the middle fastball, at 25/50/75/100 % (reported).
+    const mid=throwAt(0,0), tapTd=RELEASE+mid.flightMs/1000, whip=[];
+    for(const share of [.25,.5,.75,1]) {
+      const m=poseAt(f(tapTd+share*WHIP_S,tapTd));
+      baseball.position.copy(pitchAt(mid,mid.flightMs+1000*share*WHIP_S));
+      whip.push(100*share+'%: ball '+hidden(m,true)+' px, zone '+m.zone+' px');
+    }
+    undoBall();
+    const frameLit=[...new Set([...masks.values()].map(m=>m.alone))];
+    if(frameLit.length!==1 || !frameLit[0]) errors.push('the zone frame alone lit '+frameLit.join(' / ')+' px');
+    row('R13',!ballWorst&&!zoneWorst&&!errors.length,size+' '+key+': '+pitches+' pitches ('+gatedPitches+' gated |y| <= '+
+      R13_GATE_Y+'), '+frames+' frames ('+rendered+' rendered; batter box '+boxText(flight.box)+
+      '): gated ball px hidden worst '+ballWorst+', zone px hidden worst '+zoneWorst+' of '+frameLit.join(' / ')+
+      (errors.length?'; '+errors.join('; '):''));
+    const cornerText=[...corner].map(([target,c])=>target+': worst '+c.px+' px ('+c.type+'), hidden frames '+
+      c.first.toFixed(1)+'..'+c.last.toFixed(1)+' ms from the plate');
+    rows.push({id:'R13corner',pass:true,level:key,worst:cornerWorst,
+      text:size+' '+key+', reported: '+(cornerText.join('; ')||'none')});
+    row('R13whip',true,size+' '+key+', reported: '+whip.join('; '));
+  }
+  nextAtBat();
+  return rows;
+}
+// A composed frame (plan-7 "Readings stated"): the pitcher and the ball on a middle fastball's clock at its plate
+// crossing, the batter at f(td) (no tap); with `whip`, that share of the whip of an on-time tap later. `clip` poses
+// the batter at that clip time instead; `showBall` false hides the ball. `at` ({type, x, y, ms}: R13corner's worst
+// frame) composes that pitch of PITCH_TYPES[type] at `ms` after its release instead of the middle fastball's crossing.
+function rigCompose(view,whip,showBall,clip,at) {
+  const {hitter,baseball,pitchAt,swingClipTime:f,poseBatter,delivery,selectCamera,nextAtBat,render,PITCH_TYPES,RELEASE,
+    WHIP_S}=proof;
+  nextAtBat();
+  selectCamera(view);
+  const p=at?rig.throwAt(at.x,at.y,PITCH_TYPES[at.type]):rig.throwAt(0,0), tapTd=RELEASE+p.flightMs/1000;
+  const td=at?RELEASE+at.ms/1000:tapTd+(whip??0)*WHIP_S;
+  delivery.pose(td);
+  poseBatter(td);
+  if(whip!==null) hitter.pose(f(td,tapTd));
+  if(clip!==null) hitter.pose(clip);
+  baseball.visible=showBall;
+  baseball.position.copy(pitchAt(p,1000*(td-RELEASE)));
+  render();
 }
 
 
@@ -807,12 +1440,12 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync('index.html','utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,TARGET,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
-  const specs = requested.length ? requested : ['physics','A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','check','owner','sweep','hit','follow','look','look-test','batter','test'];
+  const specs = requested.length ? requested : ['physics','A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','look','look-test','batter','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     const desktop = spec.startsWith('desktop');
@@ -824,11 +1457,11 @@ try {
       const fn=spec==='glove-closeup'?gloveCloseup:deliverySheet;
       const data=await evaluate('('+fn.toString()+')('+detail+')');
       const file=(detail?'.proof-3/':'shots/')+spec+'.png';
-      writeFileSync(file,Buffer.from(data,'base64'));
+      writeOut(file,Buffer.from(data,'base64'));
       console.log(file);
       continue;
     }
-    if (['test','swing','check','owner','look','look-test','batter','sweep','hit','physics','follow'].includes(spec)) {
+    if (['test','swing','swing-rig','check','owner','look','look-test','batter','sweep','hit','physics','follow'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

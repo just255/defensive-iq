@@ -1,0 +1,22 @@
+rows before 20 after 20
+same 390x844 youth batterPixels 0 -> 0
+same 390x844 13u batterPixels 0 -> 0
+same 390x844 hs batterPixels 0 -> 0
+same 390x844 mlb batterPixels 0 -> 0
+same 412x915 youth batterPixels 0 -> 0
+same 412x915 13u batterPixels 0 -> 0
+same 412x915 hs batterPixels 0 -> 0
+same 412x915 mlb batterPixels 0 -> 0
+same 390x750 youth batterPixels 0 -> 0
+same 390x750 13u batterPixels 0 -> 0
+same 390x750 hs batterPixels 0 -> 0
+same 390x750 mlb batterPixels 0 -> 0
+same 390x664 youth batterPixels 8601 -> 8601
+same 390x664 13u batterPixels 7761 -> 7761
+same 390x664 hs batterPixels 9714 -> 9714
+same 390x664 mlb batterPixels 5149 -> 5149
+same 412x780 youth batterPixels 8 -> 8
+same 412x780 13u batterPixels 0 -> 0
+same 412x780 hs batterPixels 0 -> 0
+same 412x780 mlb batterPixels 0 -> 0
+rows compared 20 differ 0

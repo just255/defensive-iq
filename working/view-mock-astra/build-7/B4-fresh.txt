@@ -1,0 +1,17 @@
+renamed .proof-7 -> .proof-7-hold
+ls: cannot access 'E:/dev/defensive-iq/working/view-mock-astra/.proof-7': No such file or directory
+after run:
+total 4132
+drwxr-xr-x 1 just_ 197609      0 Dec 14 04:43 .
+drwxr-xr-x 1 just_ 197609      0 Dec 14 04:43 ..
+-rw-r--r-- 1 just_ 197609 368808 Dec 14 04:43 b2_follow-hands.png
+-rw-r--r-- 1 just_ 197609 753002 Dec 14 04:43 b2_r13-corner.png
+-rw-r--r-- 1 just_ 197609 529363 Dec 14 04:43 b2_snap-97.png
+-rw-r--r-- 1 just_ 197609 527130 Dec 14 04:43 b2_snap-98.png
+-rw-r--r-- 1 just_ 197609 537606 Dec 14 04:43 b2_swing-tophand.png
+-rw-r--r-- 1 just_ 197609 761893 Dec 14 04:43 b2_whip-a-100.png
+-rw-r--r-- 1 just_ 197609 720857 Dec 14 04:43 b2_whip-a-50.png
+deleted new .proof-7
+renamed .proof-7-hold -> .proof-7
+ls: cannot access 'E:/dev/defensive-iq/working/view-mock-astra/.proof-7-hold': No such file or directory
+E:/dev/defensive-iq/working/view-mock-astra/.proof-7

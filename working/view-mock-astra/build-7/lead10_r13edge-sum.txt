@@ -1,0 +1,41 @@
+== build-7/lead10_r13edge-hs-390.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.19  no           24 px    1%                        877 px          -27.9
+  -1.36  -1.15  no            0 px    0%                        256 px          +5.5
+  -1.20  -1.19  no            0 px    0%                       1942 px          +5.5
+  -1.20  -1.15  no            0 px    0%                       1111 px          +14.1
+  -1.20  -1.10  no            0 px    0%                        219 px          +14.1
+  -1.00  -1.19  no            0 px    0%                       4044 px          +14.0
+  -1.00  -1.15  no            0 px    0%                       2398 px          +14.0
+  -1.00  -1.10  no            0 px    0%                        760 px          +14.1
+  -0.80  -1.19  no            0 px    0%                       1356 px          +14.1
+  -0.80  -1.15  no            0 px    0%                        456 px          +14.1
+== build-7/lead10_r13edge-hs-412.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.19  no           28 px    1%                        983 px          -2.6
+  -1.36  -1.15  no            0 px    0%                        287 px          +5.5
+  -1.20  -1.19  no            0 px    0%                       2181 px          +5.5
+  -1.20  -1.15  no            0 px    0%                       1250 px          +14.1
+  -1.20  -1.10  no            0 px    0%                        247 px          +14.1
+  -1.00  -1.19  no            0 px    0%                       4560 px          +14.0
+  -1.00  -1.15  no            0 px    0%                       2703 px          +14.0
+  -1.00  -1.10  no            0 px    0%                        851 px          +14.1
+  -0.80  -1.19  no            0 px    0%                       1529 px          +14.1
+  -0.80  -1.15  no            0 px    0%                        506 px          +14.1
+== build-7/lead10_r13edge-mlb-390.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.19  no            0 px    0%                        221 px          +7.0
+  -1.20  -1.19  no            0 px    0%                        202 px          +14.3
+  -1.20  -1.15  no            0 px    0%                         23 px          +14.3
+  -1.00  -1.19  no            0 px    0%                        457 px          +14.3
+  -1.00  -1.15  no            0 px    0%                         46 px          +14.3
+  -0.80  -1.19  no            0 px    0%                          9 px          +14.3
+== build-7/lead10_r13edge-mlb-412.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.19  no            0 px    0%                        249 px          +7.0
+  -1.20  -1.19  no            0 px    0%                        226 px          +14.3
+  -1.20  -1.15  no            0 px    0%                         27 px          +14.3
+  -1.00  -1.19  no            0 px    0%                        509 px          +14.3
+  -1.00  -1.15  no            0 px    0%                         56 px          +14.3
+  -0.80  -1.19  no            0 px    0%                          8 px          +14.3
+  -0.80  -1.15  no            0 px    0%                          1 px          +14.3

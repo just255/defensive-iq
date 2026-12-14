@@ -1,0 +1,15 @@
+{"type":"Fastball","x":-1.36,"y":-1.67,"ms":516.7,"afterPlateMs":-20.8,"alone":3121,"hidden":753,"ball":[-0.289,1.059,-0.511],"depthFromCamera":1.58,"caughtMs":562.3}
+{"type":"Fastball","x":-1.36,"y":-1.67,"ms":533.3,"afterPlateMs":-4.1,"alone":5705,"hidden":5705,"ball":[-0.293,1.007,-0.101],"depthFromCamera":1.176,"caughtMs":562.3}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":566.7,"afterPlateMs":-45.8,"alone":1859,"hidden":350,"ball":[-0.277,1.156,-0.988],"depthFromCamera":2.048,"caughtMs":640.8}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":583.3,"afterPlateMs":-29.1,"alone":2724,"hidden":1153,"ball":[-0.283,1.099,-0.627],"depthFromCamera":1.693,"caughtMs":640.8}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":600,"afterPlateMs":-12.4,"alone":4375,"hidden":4239,"ball":[-0.289,1.04,-0.268],"depthFromCamera":1.339,"caughtMs":640.8}
+{"type":"Changeup","x":-1.36,"y":-1.67,"ms":616.7,"afterPlateMs":4.2,"alone":3561,"hidden":3561,"ball":[-0.295,0.978,0.091],"depthFromCamera":0.986,"caughtMs":640.8}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":583.3,"afterPlateMs":-76.8,"alone":1175,"hidden":310,"ball":[-0.306,1.301,-1.539],"depthFromCamera":2.585,"caughtMs":690.8}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":600,"afterPlateMs":-60.2,"alone":1542,"hidden":1194,"ball":[-0.303,1.24,-1.204],"depthFromCamera":2.256,"caughtMs":690.8}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":616.7,"afterPlateMs":-43.5,"alone":2112,"hidden":1874,"ball":[-0.301,1.175,-0.869],"depthFromCamera":1.928,"caughtMs":690.8}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":633.3,"afterPlateMs":-26.8,"alone":3058,"hidden":2711,"ball":[-0.298,1.108,-0.535],"depthFromCamera":1.601,"caughtMs":690.8}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":650,"afterPlateMs":-10.2,"alone":4855,"hidden":4855,"ball":[-0.295,1.038,-0.202],"depthFromCamera":1.274,"caughtMs":690.8}
+{"type":"Curveball","x":-1.36,"y":-1.67,"ms":666.7,"afterPlateMs":6.5,"alone":2685,"hidden":2685,"ball":[-0.292,0.965,0.13],"depthFromCamera":0.949,"caughtMs":690.8}
+box {"x0":0,"x1":270,"y0":712,"y1":1015} buffer 772x1016 camera [0,0.75,1.1] ball radius 0.036829999999999995
+worst {"type":"Fastball","x":-1.36,"y":-1.67,"ms":533.3333333333334,"afterPlateMs":-4.1,"alone":5705,"hidden":5705,"ball":[-0.293,1.007,-0.101],"depthFromCamera":1.176,"caughtMs":562.3}
+exit 0

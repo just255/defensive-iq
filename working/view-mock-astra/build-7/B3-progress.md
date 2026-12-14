@@ -1,0 +1,26 @@
+- batch start 2026-12-14T03:50:46; hashes ok; b3_mutants.py sha256 3c7a206fdb4b6c955ea1915b653d6cdb95b75640433150679b7c511da0ca44db
+- M0 control: PASS; swing-rig [PASS] 78 [FAIL] 0, errors 0, exit 0, 49.9 s; B-13u errors 0, exit 0; R19 4 of 4, exit 0
+- M1: KILLED ([FAIL] R1 found); [FAIL] ids R1 x1, R1live x1; [PASS] 76; errors None; exit 1; 52.8 s
+- M2: KILLED ([FAIL] R2 found); [FAIL] ids R2 x1; [PASS] 77; errors None; exit 1; 49.1 s
+- M3: KILLED ([FAIL] R3 found); [FAIL] ids R3 x1; [PASS] 77; errors None; exit 1; 48.7 s
+- M4: KILLED ([FAIL] R4 found); [FAIL] ids R4 x1; [PASS] 77; errors None; exit 1; 51.6 s
+- M5: KILLED ([FAIL] R5 found); [FAIL] ids R1 x1, R5 x1, R8 x1, R1live x1, R5live x1, R7 x1, R13 x5; [PASS] 67; errors None; exit 1; 73.5 s
+- M6a: KILLED ([FAIL] R6 found); [FAIL] ids R6 x1; [PASS] 77; errors None; exit 1; 49.8 s
+- M6b: KILLED ([FAIL] R6 found); [FAIL] ids R2 x1, R8 x1, R6 x2; [PASS] 74; errors None; exit 1; 49.9 s
+- M7: KILLED ([FAIL] R7 found); [FAIL] ids R7 x1; [PASS] 77; errors None; exit 1; 49.3 s
+- M8a: KILLED ([FAIL] R8 found); [FAIL] ids R8 x1; [PASS] 77; errors None; exit 1; 49.6 s
+- M8b: KILLED ([FAIL] R8 found); [FAIL] ids R8 x1; [PASS] 77; errors None; exit 1; 54.1 s
+- M9a: KILLED ([FAIL] R9 found); [FAIL] ids R9 x4, R10 x4; [PASS] 70; errors None; exit 1; 37.5 s
+- M9b: KILLED ([FAIL] R9 found); [FAIL] ids R9 x4; [PASS] 74; errors None; exit 1; 30.2 s
+- M10: KILLED ([FAIL] R10 found); [FAIL] ids R10 x4, R13 x8; [PASS] 66; errors None; exit 1; 345.4 s
+- M11: KILLED ([FAIL] R11 found); [FAIL] ids R11 x4, R12 x4, R13 x8; [PASS] 62; errors None; exit 1; 415.7 s
+- M12a: KILLED ([FAIL] R12 found); [FAIL] ids R12 x4, R12r x4, R13 x2; [PASS] 68; errors None; exit 1; 57.5 s
+- M12b: KILLED ([FAIL] R12r found); [FAIL] ids R12r x4; [PASS] 74; errors None; exit 1; 50.8 s
+- M12c: KILLED ([FAIL] R12p found); [FAIL] ids R12p x4; [PASS] 74; errors None; exit 1; 51.2 s
+- M13: KILLED ([FAIL] R13 found); [FAIL] ids R9 x4, R13 x8; [PASS] 66; errors None; exit 1; 502.8 s
+- M13b: not run (M13 killed)
+- M14: KILLED ([FAIL] R14 found); [FAIL] ids R14 x1; [PASS] 77; errors None; exit 1; 51.0 s
+- M16: KILLED ([FAIL] R16 found); [FAIL] ids R16 x1; [PASS] 77; errors None; exit 1; 52.2 s
+- M19: KILLED ([FAIL] R19 found); [FAIL] ids R19 x1; [PASS] 0; errors 0; exit 1; 3.7 s
+- M20: KILLED (loaded never true); [FAIL] ids none; [PASS] 0; errors None; exit 1; 1.2 s
+- batch end 2026-12-14T04:27:11

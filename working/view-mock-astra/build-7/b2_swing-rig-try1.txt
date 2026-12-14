@@ -1,0 +1,93 @@
+[PASS] R1 load margin 100.000 ms (LOAD_LEAD_S 100.0 ms); f(RELEASE) 0.675000, SWING_LOAD 0.675000
+[PASS] R2 f(LOAD_START-.001) 0.000000, f(LOAD_START+.3) 0.300000
+[PASS] R3 worst tap to the contact pose 49.070 ms (on time, phase 1; gate 50 ms)
+[PASS] R4 f(tap+WHIP_S+0.2)-f(tap+WHIP_S) is off 0.2 s by at most 2.78e-16 over 5 taps
+[PASS] R5 f(RELEASE+2) 0.675000
+[PASS] R8 0 violations in 19755 steps (largest step allowed 2.300e-2 s)
+[PASS] R12u-a pole along the arm, the dir x UP fallback: elbow (0.1873, 0.0000, -0.2344)
+[PASS] R12u-b arm and pole straight up, the dir x RIGHT fallback: elbow (0.0000, 0.2344, -0.1873)
+[PASS] R12u-c target on the shoulder: elbow (0.0000, -0.3000, 0.0000), expected (0, -0.3, 0)
+[PASS] R1live first pose call after the release: clip t 0.675000
+[PASS] R5live last pose call when review opens: clip t 0.675000
+[PASS] R6 nextAtBat: pose call clip t 0.000000
+[PASS] R6 startPitch: first frame pose call clip t 0.000000
+[PASS] R3live tap to the first contact pose 47.8 wall ms (pose-call gaps 37.8, 36.0, 145.5 ms), reported
+[PASS] R7 stretch 4, tap to the first contact pose 258.1 wall ms (pose-call gaps 42.8, 43.1, 43.5, 129.5, 41.3 ms); expected 133.3 +- 129.5 ms; Slow back off: false
+[PASS] R16pre tapped 115 ms early: contact kind swinging_strike
+[PASS] R16 largest pose-call clip t after the tap 0.9011 s (SWING_CONTACT 0.7667 s)
+[PASS] R9 youth: sweet spot to the middle ball 0.053 m
+[PASS] R9g youth cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 17.5 10.0 17.5 | 15.3 5.3 15.3 | 25.2 20.7 25.2 (reported)
+[PASS] R10 youth: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 youth: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 youth: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.010 101:0.011 102:0.017 103:0.017 104:0.028 105:0.040 106:0.056 107:0.069 108:0.081 109:0.090 110:0.096 111:0.099 112:0.101 113:0.102 114:0.104 115:0.103 116:0.102 117:0.101 118:0.101 119:0.102 120:0.105 121:0.110 122:0.116
+[PASS] R12i youth: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r youth: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.23e-7 m; violations 0
+[PASS] R12p youth: elbow on the hip side on 130 of 130 driven frames, min 1.988e-2 m^2
+[PASS] R15 youth: Changeup 52.8 mph tapped last, the swing ends at 2.788 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.162 s)
+[PASS] R9 13u: sweet spot to the middle ball 0.042 m
+[PASS] R9g 13u cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 19.2 12.8 19.2 | 15.0 4.2 15.0 | 25.6 21.2 25.6 (reported)
+[PASS] R10 13u: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 13u: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 13u: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.011 101:0.012 102:0.018 103:0.018 104:0.030 105:0.044 106:0.060 107:0.075 108:0.088 109:0.098 110:0.104 111:0.107 112:0.110 113:0.111 114:0.113 115:0.112 116:0.110 117:0.109 118:0.109 119:0.111 120:0.114 121:0.120 122:0.126
+[PASS] R12i 13u: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r 13u: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.33e-7 m; violations 0
+[PASS] R12p 13u: elbow on the hip side on 130 of 130 driven frames, min 2.347e-2 m^2
+[PASS] R15 13u: Curveball 53.3 mph tapped last, the swing ends at 2.931 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.019 s)
+[PASS] R9 hs: sweet spot to the middle ball 0.030 m
+[PASS] R9g hs cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 22.0 16.6 22.0 | 14.7 3.0 14.7 | 26.9 22.7 26.9 (reported)
+[PASS] R10 hs: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 hs: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 hs: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.012 101:0.014 102:0.020 103:0.020 104:0.033 105:0.048 106:0.067 107:0.083 108:0.097 109:0.108 110:0.115 111:0.119 112:0.121 113:0.123 114:0.124 115:0.124 116:0.122 117:0.121 118:0.121 119:0.122 120:0.126 121:0.132 122:0.139
+[PASS] R12i hs: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r hs: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.47e-7 m; violations 0
+[PASS] R12p hs: elbow on the hip side on 130 of 130 driven frames, min 2.863e-2 m^2
+[PASS] R15 hs: Curveball 66.8 mph tapped last, the swing ends at 2.771 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.179 s)
+[PASS] R9 mlb: sweet spot to the middle ball 0.039 m
+[PASS] R9g mlb cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 21.8 16.4 21.8 | 14.9 3.9 14.9 | 28.2 24.3 28.2 (reported)
+[PASS] R10 mlb: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 mlb: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 mlb: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.013 101:0.014 102:0.021 103:0.021 104:0.035 105:0.051 106:0.070 107:0.087 108:0.102 109:0.113 110:0.120 111:0.124 112:0.127 113:0.128 114:0.130 115:0.129 116:0.127 117:0.126 118:0.126 119:0.128 120:0.132 121:0.138 122:0.145
+[PASS] R12i mlb: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r mlb: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.54e-7 m; violations 0
+[PASS] R12p mlb: elbow on the hip side on 130 of 130 driven frames, min 3.123e-2 m^2
+[PASS] R15 mlb: Curveball 77.2 mph tapped last, the swing ends at 2.689 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.261 s)
+[FAIL] R13 390x844 youth: 27 pitches, 1089 frames (22 rendered; batter box x 0-255, y 797-957): ball px hidden worst 5078, zone px hidden worst 0 of 9830
+[PASS] R13whip 390x844 youth, reported: 25%: ball 0 px, zone 290 px; 50%: ball 0 px, zone 1366 px; 75%: ball 0 px, zone 1367 px; 100%: ball 0 px, zone 444 px
+[FAIL] R13 390x844 13u: 27 pitches, 1224 frames (17 rendered; batter box x 0-225, y 793-957): ball px hidden worst 5550, zone px hidden worst 0 of 8920
+[PASS] R13whip 390x844 13u, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 1981 px; 75%: ball 0 px, zone 618 px; 100%: ball 0 px, zone 283 px
+[FAIL] R13 390x844 hs: 27 pitches, 990 frames (12 rendered; batter box x 0-232, y 715-954): ball px hidden worst 4861, zone px hidden worst 0 of 8808
+[PASS] R13whip 390x844 hs, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2357 px; 75%: ball 0 px, zone 1082 px; 100%: ball 0 px, zone 327 px
+[FAIL] R13 390x844 mlb: 27 pitches, 873 frames (9 rendered; batter box x 0-220, y 735-957): ball px hidden worst 5502, zone px hidden worst 0 of 8292
+[PASS] R13whip 390x844 mlb, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2103 px; 75%: ball 0 px, zone 894 px; 100%: ball 0 px, zone 317 px
+[FAIL] R13 412x915 youth: 27 pitches, 1089 frames (31 rendered; batter box x 0-270, y 712-1015): ball px hidden worst 5705, zone px hidden worst 0 of 9816
+[PASS] R13whip 412x915 youth, reported: 25%: ball 0 px, zone 294 px; 50%: ball 0 px, zone 1312 px; 75%: ball 0 px, zone 1304 px; 100%: ball 0 px, zone 360 px
+[FAIL] R13 412x915 13u: 27 pitches, 1224 frames (17 rendered; batter box x 0-238, y 840-1015): ball px hidden worst 6242, zone px hidden worst 0 of 9605
+[PASS] R13whip 412x915 13u, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2089 px; 75%: ball 0 px, zone 708 px; 100%: ball 0 px, zone 321 px
+[FAIL] R13 412x915 hs: 27 pitches, 990 frames (12 rendered; batter box x 0-246, y 759-1012): ball px hidden worst 5466, zone px hidden worst 0 of 9275
+[PASS] R13whip 412x915 hs, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2474 px; 75%: ball 0 px, zone 1132 px; 100%: ball 0 px, zone 414 px
+[FAIL] R13 412x915 mlb: 27 pitches, 873 frames (9 rendered; batter box x 0-234, y 780-1015): ball px hidden worst 6186, zone px hidden worst 0 of 8781
+[PASS] R13whip 412x915 mlb, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2239 px; 75%: ball 0 px, zone 1036 px; 100%: ball 0 px, zone 392 px
+[PASS] R14 counts 1, 1, 0, 0, 1, 0 (expected 1, 1, 0, 0, 1, 0; pitching-alt found 1 time(s))
+swing-stance {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-load {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-contact {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+.proof-7/b2_swing-tophand.png
+swing-follow {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-hold {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-contact-a {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+b2_whip-a-50 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+b2_whip-a-100 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+.proof-7/b2_snap-97.png
+.proof-7/b2_snap-98.png
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:870
+  if(failed.length) throw Error('swing-rig failed: '+failed.join(' '));
+                          ^
+
+Error: swing-rig failed: R13 R13 R13 R13 R13 R13 R13 R13
+    at swingRig (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:870:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:162:5)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1375:7
+
+Node.js v24.12.0
+exit 1

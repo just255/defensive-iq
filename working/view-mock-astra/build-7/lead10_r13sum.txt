@@ -1,0 +1,41 @@
+== build-7/lead10_r13grid-13u-412.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.67  no         5587 px  100%                       6242 px          -55.9
+  -1.36  -1.40  no         2356 px   59%                       2898 px          -55.5
+  -1.20  -1.67  no         5523 px  100%                       7921 px          -55.9
+  -1.20  -1.40  no         1186 px   35%                       2116 px          -38.8
+  -1.10  -1.67  no         5362 px  100%                       8288 px          -39.2
+  -1.10  -1.40  no          841 px   28%                       1427 px          -38.8
+  -1.00  -1.67  no         5372 px  100%                      10003 px          -39.2
+  -1.00  -1.40  no          412 px   14%                       2312 px          -22.2
+  -0.80  -1.67  no         3208 px   58%                      10686 px          -5.9
+  -0.80  -1.40  no           31 px    1%                        846 px          -5.5
+== build-7/lead10_r13grid-mlb-390.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.67  no         3172 px  100%                       5502 px          -12.1
+  -1.36  -1.40  no          275 px   11%                       5005 px          -12.0
+  -1.36  -1.20  no            0 px    0%                        366 px          +7.0
+  -1.20  -1.67  no         3150 px  100%                       5455 px          -12.1
+  -1.20  -1.40  no          386 px   13%                       3580 px          -12.0
+  -1.20  -1.20  no            0 px    0%                        279 px          +14.3
+  -1.10  -1.67  no         2629 px   84%                       5443 px          -12.1
+  -1.10  -1.40  no          284 px    9%                       5346 px          -2.4
+  -1.10  -1.20  no            0 px    0%                        427 px          +14.3
+  -1.00  -1.67  no         1570 px   50%                       5407 px          -12.1
+  -1.00  -1.40  no           63 px    2%                       8570 px          -2.4
+  -1.00  -1.20  no            0 px    0%                        583 px          +14.3
+  -0.80  -1.67  no            0 px    0%                       4739 px          +4.6
+  -0.80  -1.40  no            0 px    0%                       1569 px          +4.6
+  -0.80  -1.20  no            0 px    0%                         19 px          +14.3
+== build-7/lead10_r13grid-youth-412.txt (targets with any hidden px; others 0)
+  x      y     in-zone  hidden-before-plate (max px, max share)  hidden-after-plate  first hidden ms vs plate
+  -1.36  -1.67  no         5705 px  100%                       3561 px          -76.8
+  -1.36  -1.40  no         2040 px   42%                        724 px          -59.8
+  -1.20  -1.67  no         5562 px   98%                       7730 px          -60.1
+  -1.20  -1.40  no         1111 px   23%                       2191 px          -43.2
+  -1.10  -1.67  no         4789 px   90%                       8758 px          -60.2
+  -1.10  -1.40  no          413 px    8%                       2249 px          -43.2
+  -1.00  -1.67  no         4213 px   86%                       8649 px          -60.2
+  -1.00  -1.40  no           96 px    3%                       4323 px          -26.5
+  -0.80  -1.67  no         3773 px   77%                      12696 px          -26.8
+  -0.80  -1.40  no           22 px    0%                       5428 px          -9.8
