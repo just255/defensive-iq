@@ -1,0 +1,25 @@
+page sha1[0:10] 2c5a5847dd N 20000
+P50 4 NORMAL, penalty halved         Youth  sweet-spot bat 46 mph  best 178.6 ft (EV 58.6) y -   FB 911 HR 0  0 / 0 / 0
+P50 4 NORMAL, penalty halved         13U    sweet-spot bat 54 mph  best 269.1 ft (EV 77.1) y -   FB 911 HR 0  0 / 0 / 0
+P50 4 NORMAL, penalty halved         HS     sweet-spot bat 65 mph  best 346.7 ft (EV 92.9) y -   FB 911 HR 0  0 / 0 / 0
+P50 4 NORMAL, penalty halved         MLB    sweet-spot bat 70 mph  best 393.9 ft (EV 103) y -   FB 911 HR 0  0 / 0 / 0
+P50 5 TL-sim POWER, penalty halved   Youth  sweet-spot bat 50 mph  best 203.6 ft (EV 64.1) y -   FB 973 HR 0  0 / 0 / 0
+P50 5 TL-sim POWER, penalty halved   13U    sweet-spot bat 58 mph  best 296.9 ft (EV 83.2) y -   FB 973 HR 0  0 / 0 / 0
+P50 5 TL-sim POWER, penalty halved   HS     sweet-spot bat 69 mph  best 373.7 ft (EV 99.2) y -   FB 973 HR 0  0 / 0 / 0
+P50 5 TL-sim POWER, penalty halved   MLB    sweet-spot bat 74 mph  best 419.7 ft (EV 108.8) y 7.21 CLEARS  FB 973 HR 108  11.1 / 2.7 / 1.2
+P99 4 NORMAL, penalty halved         Youth  sweet-spot bat 52 mph  best 211 ft (EV 65.6) y -   FB 911 HR 0  0 / 0 / 0
+P99 4 NORMAL, penalty halved         13U    sweet-spot bat 62 mph  best 316.5 ft (EV 87.1) y 5.29 CLEARS  FB 911 HR 92  10.1 / 2.3 / 1
+P99 4 NORMAL, penalty halved         HS     sweet-spot bat 70 mph  best 375.3 ft (EV 99.4) y -   FB 911 HR 0  0 / 0 / 0
+P99 4 NORMAL, penalty halved         MLB    sweet-spot bat 74 mph  best 415.8 ft (EV 107.7) y 5.72 CLEARS  FB 911 HR 75  8.2 / 1.9 / 0.8
+P99 5 TL-sim POWER, penalty halved   Youth  sweet-spot bat 56 mph  best 236.8 ft (EV 70.8) y 3.68 CLEARS  FB 973 HR 23  2.4 / 0.6 / 0.3
+P99 5 TL-sim POWER, penalty halved   13U    sweet-spot bat 66 mph  best 344.3 ft (EV 92.9) y 13.43 CLEARS  FB 973 HR 451  46.4 / 11.4 / 5
+P99 5 TL-sim POWER, penalty halved   HS     sweet-spot bat 74 mph  best 401.9 ft (EV 105.2) y 7.68 CLEARS  FB 973 HR 151  15.5 / 3.8 / 1.7
+P99 5 TL-sim POWER, penalty halved   MLB    sweet-spot bat 78 mph  best 441.4 ft (EV 114.1) y 13.63 CLEARS  FB 973 HR 364  37.4 / 9.2 / 4.1
+
+| power | candidate | bat mph (sweet spot) Youth/13U/HS/MLB | Youth | 13U | HS | MLB |
+|---|---|---|---|---|---|---|
+| 50 | 4 NORMAL, penalty halved | 46 / 54 / 65 / 70 | 179 ft; y -; 0 / 0 / 0 | 269 ft; y -; 0 / 0 / 0 | 347 ft; y -; 0 / 0 / 0 | 394 ft; y -; 0 / 0 / 0 |
+| 50 | 5 TL-sim POWER, penalty halved | 50 / 58 / 69 / 74 | 204 ft; y -; 0 / 0 / 0 | 297 ft; y -; 0 / 0 / 0 | 374 ft; y -; 0 / 0 / 0 | 420 ft; y 7.21 CLEARS; 11.1 / 2.7 / 1.2 |
+| 99 | 4 NORMAL, penalty halved | 52 / 62 / 70 / 74 | 211 ft; y -; 0 / 0 / 0 | 317 ft; y 5.29 CLEARS; 10.1 / 2.3 / 1 | 375 ft; y -; 0 / 0 / 0 | 416 ft; y 5.72 CLEARS; 8.2 / 1.9 / 0.8 |
+| 99 | 5 TL-sim POWER, penalty halved | 56 / 66 / 74 / 78 | 237 ft; y 3.68 CLEARS; 2.4 / 0.6 / 0.3 | 344 ft; y 13.43 CLEARS; 46.4 / 11.4 / 5 | 402 ft; y 7.68 CLEARS; 15.5 / 3.8 / 1.7 | 441 ft; y 13.63 CLEARS; 37.4 / 9.2 / 4.1 |
+

@@ -1,0 +1,16 @@
+done NORMAL P50 Youth 0s
+done NORMAL P50 13U 0s
+done NORMAL P50 HS 1s
+done NORMAL P50 MLB 1s
+done NORMAL P99 Youth 1s
+done NORMAL P99 13U 1s
+done NORMAL P99 HS 1s
+done NORMAL P99 MLB 2s
+done POWER P50 Youth 2s
+done POWER P50 13U 2s
+done POWER P50 HS 2s
+done POWER P50 MLB 2s
+done POWER P99 Youth 3s
+done POWER P99 13U 3s
+done POWER P99 HS 3s
+done POWER P99 MLB 3s

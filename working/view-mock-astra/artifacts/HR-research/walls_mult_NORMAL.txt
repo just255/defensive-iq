@@ -1,0 +1,13 @@
+page sha1[0:10] 2c5a5847dd swing NORMAL N 20000
+Youth: wall CF 225 ft, FB 911, BIP 3943, contacts 8951, sweet-spot bat 46.04 mph; at m=1.00: HR/FB 0.0% mean FB EV 55.8 mph
+  target 9.5%: m = 1.162 -> sweet-spot bat 53.5 mph, mean FB exit 62.2 mph (x1.116 of m=1), HR/FB 10.0%, where {"pull":59,"center":0,"oppo":32}
+  target 13.7%: m = 1.182 -> sweet-spot bat 54.4 mph, mean FB exit 63.0 mph (x1.129 of m=1), HR/FB 13.7%, where {"pull":77,"center":0,"oppo":48}
+13U: wall CF 300 ft, FB 911, BIP 3943, contacts 8951, sweet-spot bat 54.04 mph; at m=1.00: HR/FB 1.4% mean FB EV 70.5 mph
+  target 9.5%: m = 1.055 -> sweet-spot bat 57.0 mph, mean FB exit 73.1 mph (x1.037 of m=1), HR/FB 9.9%, where {"pull":59,"center":0,"oppo":31}
+  target 13.7%: m = 1.073 -> sweet-spot bat 58.0 mph, mean FB exit 73.9 mph (x1.049 of m=1), HR/FB 13.7%, where {"pull":77,"center":0,"oppo":48}
+HS: wall CF 380 ft, FB 911, BIP 3943, contacts 8951, sweet-spot bat 65.04 mph; at m=1.00: HR/FB 4.1% mean FB EV 81.6 mph
+  target 9.5%: m = 1.037 -> sweet-spot bat 67.5 mph, mean FB exit 83.7 mph (x1.026 of m=1), HR/FB 9.9%, where {"pull":56,"center":0,"oppo":34}
+  target 13.7%: m = 1.057 -> sweet-spot bat 68.8 mph, mean FB exit 84.9 mph (x1.040 of m=1), HR/FB 14.3%, where {"pull":82,"center":0,"oppo":48}
+MLB: wall CF 400 ft, FB 911, BIP 3943, contacts 8951, sweet-spot bat 70.04 mph; at m=1.00: HR/FB 17.8% mean FB EV 88.8 mph
+  target 9.5%: m = 0.958 -> sweet-spot bat 67.1 mph, mean FB exit 86.2 mph (x0.971 of m=1), HR/FB 10.0%, where {"pull":57,"center":0,"oppo":34}
+  target 13.7%: m = 0.981 -> sweet-spot bat 68.7 mph, mean FB exit 87.6 mph (x0.987 of m=1), HR/FB 13.9%, where {"pull":82,"center":0,"oppo":45}

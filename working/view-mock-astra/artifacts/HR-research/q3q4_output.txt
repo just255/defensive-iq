@@ -1,0 +1,64 @@
+page sha1[0:10] 2c5a5847dd
+
+### Q4 swing types (best over barrel point and undercut; carry = Flight.predict landing distance from plate back point)
+NORMAL (the Count today)           Youth   wall 225  carry  165.4 ft (74% of wall)  EV 56.7  LA 34.9  spin 239 rpm  apex 33.8 ft  y@wall null  clears false
+NORMAL (the Count today)           13U     wall 300  carry  252.6 ft (84% of wall)  EV 75.1  LA 33.2  spin 458 rpm  apex 51.6 ft  y@wall null  clears false
+NORMAL (the Count today)           HS      wall 380  carry  329.5 ft (87% of wall)  EV 90.9  LA 31.5  spin 689 rpm  apex 67.8 ft  y@wall null  clears false
+NORMAL (the Count today)           MLB     wall 400  carry  376.9 ft (94% of wall)  EV 100.1  LA 31.5  spin 908 rpm  apex 81.9 ft  y@wall null  clears false
+
+NORMAL, power rating 99 (+4 mph)   Youth   wall 225  carry  185.6 ft (82% of wall)  EV 61  LA 34.9  spin 301 rpm  apex 38.4 ft  y@wall null  clears false
+NORMAL, power rating 99 (+4 mph)   13U     wall 300  carry  275.6 ft (92% of wall)  EV 79.6  LA 33.2  spin 523 rpm  apex 57.4 ft  y@wall null  clears false
+NORMAL, power rating 99 (+4 mph)   HS      wall 380  carry  352.3 ft (93% of wall)  EV 95.5  LA 31.5  spin 752 rpm  apex 74.2 ft  y@wall null  clears false
+NORMAL, power rating 99 (+4 mph)   MLB     wall 400  carry    399 ft (100% of wall)  EV 104.7  LA 31.5  spin 970 rpm  apex 88.9 ft  y@wall null  clears false
+
+TL-sim POWER (+4 mph, attack 13)   Youth   wall 225  carry  192.3 ft (85% of wall)  EV 62.4  LA 35.5  spin 257 rpm  apex 40.8 ft  y@wall null  clears false
+TL-sim POWER (+4 mph, attack 13)   13U     wall 300  carry  283.8 ft (95% of wall)  EV 81.3  LA 33.9  spin 482 rpm  apex 60.8 ft  y@wall null  clears false
+TL-sim POWER (+4 mph, attack 13)   HS      wall 380  carry  360.6 ft (95% of wall)  EV 97.3  LA 32.2  spin 692 rpm  apex 78.2 ft  y@wall null  clears false
+TL-sim POWER (+4 mph, attack 13)   MLB     wall 400  carry  407.4 ft (102% of wall)  EV 106.7  LA 32.2  spin 897 rpm  apex 93.5 ft  y@wall 2.59  clears false
+
+TL-sim POWER + rating 99           Youth   wall 225  carry  213.7 ft (95% of wall)  EV 66.7  LA 35.5  spin 323 rpm  apex 46 ft  y@wall null  clears false
+TL-sim POWER + rating 99           13U     wall 300  carry  307.3 ft (102% of wall)  EV 86  LA 33.9  spin 550 rpm  apex 67.3 ft  y@wall 2.31  clears false
+TL-sim POWER + rating 99           HS      wall 380  carry  383.4 ft (101% of wall)  EV 102  LA 32.2  spin 758 rpm  apex 85.2 ft  y@wall 1.17  clears false
+TL-sim POWER + rating 99           MLB     wall 400  carry  429.2 ft (107% of wall)  EV 111.4  LA 32.2  spin 963 rpm  apex 101 ft  y@wall 9.81  clears true
+
+Tin-game POWER (x1.2 bat, attack 13) Youth   wall 225  carry  220.4 ft (98% of wall)  EV 68  LA 35.5  spin 344 rpm  apex 47.7 ft  y@wall null  clears false
+Tin-game POWER (x1.2 bat, attack 13) 13U     wall 300  carry  324.1 ft (108% of wall)  EV 89.4  LA 33.9  spin 599 rpm  apex 72.1 ft  y@wall 7.21  clears true
+Tin-game POWER (x1.2 bat, attack 13) HS      wall 380  carry  411.9 ft (108% of wall)  EV 108  LA 32.2  spin 841 rpm  apex 94.4 ft  y@wall 10.21  clears true
+Tin-game POWER (x1.2 bat, attack 13) MLB     wall 400  carry  462.2 ft (116% of wall)  EV 119.5  LA 30.6  spin 944 rpm  apex 104.9 ft  y@wall 18.38  clears true
+
+Tin-game POWER + trade (rating 64) Youth   wall 225  carry  226.6 ft (101% of wall)  EV 69.3  LA 35.5  spin 362 rpm  apex 49.3 ft  y@wall 0.49  clears false
+Tin-game POWER + trade (rating 64) 13U     wall 300  carry  330.8 ft (110% of wall)  EV 90.7  LA 33.9  spin 618 rpm  apex 74.1 ft  y@wall 9.02  clears true
+Tin-game POWER + trade (rating 64) HS      wall 380  carry  418.2 ft (110% of wall)  EV 109.3  LA 32.2  spin 860 rpm  apex 96.6 ft  y@wall 12.08  clears true
+Tin-game POWER + trade (rating 64) MLB     wall 400  carry  468.3 ft (117% of wall)  EV 120.9  LA 30.6  spin 962 rpm  apex 107.1 ft  y@wall 19.99  clears true
+
+### Q3 one-input swaps (MLB and HS; NORMAL swing). Swap = override at the best-carry contact, other inputs as the page has them
+HS   page as is (u_y fixed, LA re-scanned)          carry 334.7 ft @ LA 37.0  EV 90.9  spin 689  y@wall -
+HS   backspin forced 1500 rpm                       carry 341.6 ft @ LA 35.0  EV 90.9  spin 1500  y@wall -
+HS   backspin forced 2000 rpm                       carry 344.0 ft @ LA 34.0  EV 90.9  spin 2000  y@wall -
+HS   backspin forced 2500 rpm                       carry 345.7 ft @ LA 33.5  EV 90.9  spin 2500  y@wall -
+HS   exit speed 95 mph (page spin)                  carry 354.3 ft @ LA 36.5  EV 95.0  spin 745  y@wall -
+HS   exit speed 100 mph (page spin)                 carry 377.7 ft @ LA 35.5  EV 100.0  spin 813  y@wall -
+HS   exit speed 105 mph (page spin)                 carry 400.8 ft @ LA 35.0  EV 105.0  spin 881  y@wall 7.60
+HS   exit speed 110 mph (page spin)                 carry 423.5 ft @ LA 34.0  EV 110.0  spin 948  y@wall 14.65
+HS   exit 95 mph + backspin 2000 rpm                carry 363.8 ft @ LA 33.5  EV 95.0  spin 2000  y@wall -
+HS   exit 100 mph + backspin 2000 rpm               carry 387.3 ft @ LA 32.5  EV 100.0  spin 2000  y@wall 2.64
+HS   exit 105 mph + backspin 2000 rpm               carry 410.4 ft @ LA 32.0  EV 105.0  spin 2000  y@wall 10.26
+HS   exit 110 mph + backspin 2000 rpm               carry 433.0 ft @ LA 31.0  EV 110.0  spin 2000  y@wall 16.59
+HS   DRAG_K x0.9                                    carry 348.8 ft @ LA 37.5  EV 90.9  spin 689  y@wall -
+HS   DRAG_K x0.8                                    carry 364.6 ft @ LA 37.5  EV 90.9  spin 689  y@wall -
+HS   LIFT_K x1.25                                   carry 338.2 ft @ LA 36.0  EV 90.9  spin 689  y@wall -
+MLB  page as is (u_y fixed, LA re-scanned)          carry 379.6 ft @ LA 35.5  EV 100.1  spin 908  y@wall -
+MLB  backspin forced 1500 rpm                       carry 385.1 ft @ LA 33.5  EV 100.1  spin 1500  y@wall -
+MLB  backspin forced 2000 rpm                       carry 388.0 ft @ LA 32.5  EV 100.1  spin 2000  y@wall -
+MLB  backspin forced 2500 rpm                       carry 390.1 ft @ LA 32.0  EV 100.1  spin 2500  y@wall -
+MLB  exit speed 95 mph (page spin)                  carry 355.5 ft @ LA 36.0  EV 95.0  spin 839  y@wall -
+MLB  exit speed 100 mph (page spin)                 carry 378.9 ft @ LA 35.5  EV 100.0  spin 906  y@wall -
+MLB  exit speed 105 mph (page spin)                 carry 402.0 ft @ LA 34.5  EV 105.0  spin 974  y@wall 0.80
+MLB  exit speed 110 mph (page spin)                 carry 424.7 ft @ LA 34.0  EV 110.0  spin 1041  y@wall 9.00
+MLB  exit 95 mph + backspin 2000 rpm                carry 363.9 ft @ LA 33.5  EV 95.0  spin 2000  y@wall -
+MLB  exit 100 mph + backspin 2000 rpm               carry 387.4 ft @ LA 32.5  EV 100.0  spin 2000  y@wall -
+MLB  exit 105 mph + backspin 2000 rpm               carry 410.5 ft @ LA 32.0  EV 105.0  spin 2000  y@wall 3.80
+MLB  exit 110 mph + backspin 2000 rpm               carry 433.0 ft @ LA 31.0  EV 110.0  spin 2000  y@wall 11.12
+MLB  DRAG_K x0.9                                    carry 397.5 ft @ LA 35.5  EV 100.1  spin 908  y@wall -
+MLB  DRAG_K x0.8                                    carry 417.6 ft @ LA 35.5  EV 100.1  spin 908  y@wall 6.08
+MLB  LIFT_K x1.25                                   carry 384.5 ft @ LA 34.0  EV 100.1  spin 908  y@wall -
