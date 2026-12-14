@@ -1,4 +1,4 @@
-// node shoot.mjs [physics A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing check owner sweep hit look look-test batter test]
+// node shoot.mjs [physics A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing check owner sweep hit follow look look-test batter test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
@@ -128,7 +128,7 @@ function gloveCloseup() {
 async function runTests(spec,page,baseUrl) {
   const testPage=baseUrl+'/proof/';
   if(spec==='swing') {
-    await go(testPage+'?seed=atbats');
+    await go(testPage+'?level=13u&seed=atbats');
     // Two live at-bats with real-time rAF and pointer events. Measure the
     // feedback from the page after each pitch, including the first take.
     // The second at-bat's contact taps sit 1.2 in under the ball, to lift it.
@@ -165,7 +165,7 @@ async function runTests(spec,page,baseUrl) {
     // the ball's center, every half inch.
     for(const lvl of ['13u','mlb']) {
       for(let dy=4;dy>=-4.5;dy-=.5) {
-        await go(testPage+'?seed=sweep');
+        await go(testPage+'?level=13u&seed=sweep');
         const row=await evaluate(`(${hitCase.toString()})('${lvl}','A',0,0,0,0,${dy},0)`);
         row.result=await evaluate('proof.hitEnd()');
         row.label=await evaluate('quality.textContent');
@@ -179,7 +179,7 @@ async function runTests(spec,page,baseUrl) {
     // fastball; the frame is the first one 40% into the play where the ball is on screen.
     const cases=[['hit-flight',-1.5,0.45],['hit-popup',-4,0.2],['hit-grounder',2,0.3]];
     for(const [name,dy,share] of cases) {
-      await go(testPage+'?seed=shots');
+      await go(testPage+'?level=13u&seed=shots');
       const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,0,${dy},-5)`);
       let shown=false;
       for(let s=share*row.play_s;s<row.play_s && !shown;s+=.05) shown=await evaluate(`proof.hitAt(${s})`);
@@ -187,32 +187,100 @@ async function runTests(spec,page,baseUrl) {
       await shot(name);
     }
     // A hit, then its review: the result, the pitch path and the batted ball's trail.
-    await go(testPage+'?seed=shots');
+    await go(testPage+'?level=13u&seed=shots');
     const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,-1.6,-1,-12)`);
     console.log('hit-result',JSON.stringify(row),await evaluate('proof.hitEnd()'),await evaluate('quality.textContent'));
     await shot('hit-result');
     return;
   }
+  if(spec==='follow') {
+    // SHEET-6's ball follow, 13U, camera B, seeded. Expected values are the source's (at_bat_camera.gd), typed here
+    // as literals: 22.5 deg down, 21 m out, at most 8 m past the wall. "Settled": the ball's ground point has moved
+    // under 0.02 m a frame (1.2 m/s) for the last 60 frames.
+    const check=(ok,msg)=>{if(!ok)throw Error('Follow: '+msg)};
+    const fmt=x=>+x.toFixed(2), span=xs=>xs.length?fmt(Math.min(...xs))+'..'+fmt(Math.max(...xs)):'none';
+    const trace=async(name,lvl,dy,until)=>{
+      await go(testPage+'?level=13u&seed=follow');
+      await evaluate(`document.querySelector('[data-cam="B"]').click()`);
+      const presetB=await evaluate('('+presetSnapshot.toString()+')()');
+      const row=await evaluate(`(${hitCase.toString()})('${lvl}','B',0,0,0,0,${dy},-5)`);
+      const tr=await evaluate(`(${followTrace.toString()})(${until})`);
+      return {row,tr,presetB,R:(await evaluate(`proof.LEVELS['${lvl}'].wallFt`))*.3048};
+    };
+    for(const [name,dy,shotAt] of [['fly',-1.5,1.5],['popup',-4,null],['grounder',2,2]]) {
+      const {row,tr,presetB,R}=await trace(name,'13u',dy,Infinity);
+      const F=tr.frames;
+      check(row.kind==='in_play' && F.length>30,name+': no ball in play');
+      // Starts from where the camera was: no cut on the contact frame.
+      check(F[0].moved<1e-6,name+': cut at contact ('+F[0].moved+' m)');
+      // Aims at the ground under the ball, every frame.
+      const aim=Math.max(...F.map(f=>f.aimErr));
+      check(aim<0.5,name+': not aimed at the ground point (worst '+aim+' deg)');
+      // The latched heading: from 0.25 s on, the camera stays behind the ground point along the launch heading.
+      const head=Math.max(...F.filter(f=>f.s>=0.25).map(f=>f.heading));
+      check(head<3,name+': off the launch heading (worst '+head+' deg)');
+      // Never more than 8 m past the wall.
+      const camR=Math.max(...F.map(f=>f.camR));
+      check(camR<=R+8+1e-6,name+': past the wall hold ('+camR+' m, wall '+R+' m)');
+      // Settled frames: 22.5 deg down within 2, 21 m from the ground point within 1.
+      const settled=F.filter((f,i)=>i>=60 && F.slice(i-60,i+1).every((g,j,a)=>!j || Math.hypot(g.gx-a[j-1].gx,g.gz-a[j-1].gz)<0.02));
+      // A fly or popup is caught while still moving, so the play ends before it settles (reported, SHEET-6).
+      check(name!=='grounder' || settled.length>=30,name+': only '+settled.length+' settled frames');
+      for(const f of settled) {
+        check(Math.abs(f.down-22.5)<2,name+': look-down '+f.down+' at '+f.s+' s');
+        check(Math.abs(f.dist-21)<1,name+': range '+f.dist+' at '+f.s+' s');
+      }
+      // The ring: shown in the air before the first landing; a grounder's only at the very start.
+      const ring=F.filter(f=>f.ring).length;
+      check(name==='grounder' ? ring<F.length/10 : ring===F.length,name+': ring frames '+ring+' of '+F.length);
+      // Back on the chosen view (B) after the play, before the result card.
+      check(tr.phase==='review',name+': play did not end');
+      check(await evaluate('('+presetSnapshot.toString()+')()')===presetB,name+': not back on view B');
+      const flying=F.filter(f=>f.s>=0.5);
+      console.log('Follow '+name,JSON.stringify(row),'|',tr.result,'| frames',F.length,'settled',settled.length,
+        '| settled down',span(settled.map(f=>f.down)),'range',span(settled.map(f=>f.dist)),
+        '| from 0.5 s: down',span(flying.map(f=>f.down)),'range',span(flying.map(f=>f.dist)),
+        '| aim worst',fmt(aim),'heading worst',fmt(head),'| cam max',fmt(camR),'m, wall+8',fmt(R+8),'| ring',ring);
+      if(name==='fly') await shot('follow-return');
+      if(shotAt!==null) {
+        await trace(name,'13u',dy,shotAt);
+        await shot('follow-'+name);
+      }
+    }
+    // The wall hold, on the function itself (no tap reaches a wall in the Count): a ground point 40 m past the
+    // 13U wall at bearing 20 deg is held at wall + 8 m on that bearing, 21 sin 22.5 = 8.03635 m up; one 30 m out
+    // straight away sits 21 cos 22.5 = 19.40147 m behind it.
+    const hold=await evaluate(`(()=>{const {TL,followWant,LEVELS}=proof, L=LEVELS['13u'];
+      const park=TL.PlayCount.park_of({baseFt:L.baseFt,wallFt:L.wallFt,fenceH:3,tlSpots:false}), b=20*Math.PI/180;
+      const R=L.wallFt*.3048, dir=new TL.Vec3(Math.sin(b),0,-Math.cos(b));
+      const far=followWant(dir.mul(R+40),dir,park), near=followWant(new TL.Vec3(0,0,-30),new TL.Vec3(0,0,-1),park);
+      return {R,farR:Math.hypot(far.x,far.z),farY:far.y,farBearing:Math.atan2(far.x,-far.z)*180/Math.PI,near:[near.x,near.y,near.z]}})()`);
+    console.log('Follow wall hold',JSON.stringify(hold));
+    check(Math.abs(hold.farR-hold.R-8)<1e-6 && Math.abs(hold.farY-8.03635)<1e-4 && Math.abs(hold.farBearing-20)<1e-6,'wall hold');
+    check(Math.abs(hold.near[0])<1e-9 && Math.abs(hold.near[1]-8.03635)<1e-4 && Math.abs(hold.near[2]+30-19.40147)<1e-4,'orbit');
+    console.log('Follow: PASS');
+    return;
+  }
   if(spec==='check') {
-    await go(testPage);
+    await go(testPage+'?level=13u');
     console.log('Rules & geometry',JSON.stringify(await evaluate('('+testRules.toString()+')()')));
     return;
   }
   if(spec==='owner') {
-    await go(testPage);
+    await go(testPage+'?level=13u');
     console.log('Owner swing',JSON.stringify(await evaluate('('+ownerSwing.toString()+')()'),null,1));
     return;
   }
   if(spec==='look') {
     for(const [name,az] of [['home',0],['first',90],['center',180],['third',-90]]) {
-      await go(testPage);
+      await go(testPage+'?level=13u');
       console.log('look-'+name,await evaluate('('+lookSide.toString()+')('+az+')'));
       await shot('look-'+name);
     }
     return;
   }
   if(spec==='look-test') {
-    await go(testPage);
+    await go(testPage+'?level=13u');
     const state=()=>evaluate('('+lookState.toString()+')()');
     const snap=()=>evaluate('('+presetSnapshot.toString()+')()');
     const touch=async(type,points)=>call('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
@@ -283,7 +351,7 @@ async function runTests(spec,page,baseUrl) {
     for(const [w,h] of [[390,844],[412,915],[390,750],[390,664],[412,780]]) {
       await changeSize(w,h,2);
       for(const key of ['youth','13u','hs','mlb']) {
-        await go(testPage);
+        await go(testPage+'?level=13u');
         await evaluate(`level.value='${key}';level.dispatchEvent(new Event('change'))`);
         console.log('Batter',w+'x'+h,JSON.stringify(await evaluate('('+batterCheck.toString()+')()')));
         if(key==='mlb') await shot(h===844||h===915?'batter-'+w:'batter-'+w+'x'+h);
@@ -291,7 +359,7 @@ async function runTests(spec,page,baseUrl) {
     }
     return;
   }
-  await go(page);
+  await go(page+'?level=13u');
   console.log('File',await evaluate('('+testCameras.toString()+')()'));
   async function touch(x,y) {
     await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -308,14 +376,14 @@ async function runTests(spec,page,baseUrl) {
   if(await evaluate('park.dataset.phase!=="review" || document.getElementById("aim-readout").hidden')) throw Error('Phone touch');
   console.log('Touch B',await evaluate('result.innerText'));
   // The real-time clock is measured on the proof page, which can read the pitch's physics flight time.
-  await go(testPage);
+  await go(testPage+'?level=13u');
   for(const rate of [1,4]) {
     if(rate===4) await evaluate('slow.click()');
     const times=await evaluate('('+realClock.toString()+')('+rate+')');
     console.log('File x'+rate,times);
   }
   await changeSize(1280,900,1);
-  await go(baseUrl+'/demo/');
+  await go(baseUrl+'/demo/?level=13u');
   console.log('HTTP desktop',await evaluate('('+testCameras.toString()+')()'));
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -622,6 +690,32 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
     carry_ft:carry,ruling:play?.ruling??null,play_s:play?+(play.t_end-play.t_contact).toFixed(2):null,
     hang_or_pickup_s:play?+(play.t_ball-play.t_contact).toFixed(2):null};
 }
+// After `hitCase`: play the batted ball frame by frame at 60 fps of play time, up to `untilS` s after contact or the
+// play's end, and measure the camera each frame against the ball's ground point (the Count's frame; TL's frame for
+// distances from home). `dir`: the launch's horizontal heading, the one the follow must latch.
+function followTrace(untilS=Infinity) {
+  const {game,camera,baseball,toTL,THREE,animatePitch,landingRing}=proof;
+  const p=game.pitch, c=game.swing.contact;
+  const stop=()=>cancelAnimationFrame(game.frame);
+  const step=t=>{stop();animatePitch(t);stop()};
+  const deg=r=>r*180/Math.PI, flatR=q=>{const t=toTL(q);return Math.hypot(t.x,t.z)};
+  const dir=new THREE.Vector3(c.state.velocity.x,0,c.state.velocity.z).normalize();
+  const frames=[], before=camera.position.clone();
+  for(let n=0;n/60<=untilS;n++) {
+    step(p.releaseAt+1000*(c.t_contact+n/60));
+    if(game.phase==='review') break;
+    if(game.phase!=='play') continue;
+    camera.updateMatrixWorld();
+    const f=camera.getWorldDirection(new THREE.Vector3());
+    const g=new THREE.Vector3(baseball.position.x,0,baseball.position.z);
+    const toG=g.clone().sub(camera.position);
+    const off=toG.clone().setY(0).normalize();
+    frames.push({s:n/60,down:deg(Math.asin(-f.y)),dist:camera.position.distanceTo(g),aimErr:deg(f.angleTo(toG)),
+      heading:deg(off.angleTo(dir)),camR:flatR(camera.position),ballR:flatR(g),ballY:baseball.position.y,
+      gx:g.x,gz:g.z,ring:landingRing.visible,moved:camera.position.distanceTo(before)});
+  }
+  return {frames,phase:game.phase,result:result.textContent};
+}
 // The four look-around sides, from the default start distance and height.
 function lookSide(az) {
   const {orbit,camera,THREE}=proof;
@@ -713,19 +807,19 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync('index.html','utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
-  const specs = requested.length ? requested : ['physics','A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','check','owner','sweep','hit','look','look-test','batter','test'];
+  const specs = requested.length ? requested : ['physics','A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','check','owner','sweep','hit','follow','look','look-test','batter','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     const desktop = spec.startsWith('desktop');
     await changeSize(...(desktop?[1280,900,1]:[390,844,2]));
     const [cam,level,ball] = spec.replace('desktop-','').split('-');
     if(spec==='delivery-sheet' || spec==='glove-closeup' || spec.startsWith('detail')) {
-      await go(baseUrl+'/proof/');
+      await go(baseUrl+'/proof/?level=13u');
       const detail=spec.startsWith('detail') ? Number(spec.slice(-1)):0;
       const fn=spec==='glove-closeup'?gloveCloseup:deliverySheet;
       const data=await evaluate('('+fn.toString()+')('+detail+')');
@@ -734,7 +828,7 @@ try {
       console.log(file);
       continue;
     }
-    if (['test','swing','check','owner','look','look-test','batter','sweep','hit','physics'].includes(spec)) {
+    if (['test','swing','check','owner','look','look-test','batter','sweep','hit','physics','follow'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

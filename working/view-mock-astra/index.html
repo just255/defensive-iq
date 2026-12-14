@@ -313,8 +313,8 @@
     <label class="level"><span class="micro">Level</span>
       <select id="level">
         <option value="youth">Youth (50/70)</option>
-        <option value="13u" selected>13U (60'6")</option>
-        <option value="hs">High school</option>
+        <option value="13u">13U (60'6")</option>
+        <option value="hs" selected>High school</option>
         <option value="mlb">MLB</option>
       </select>
     </label>
@@ -3999,8 +3999,9 @@
 		} else if (play.ball.grounded_once || play._touched) {
 			phase = PHASES.GROUND;
 		}
-		return { ball: play.ball_pos, fielders: play.fielders.map((f) => f.pos), batter: play.runners[0].pos,
-			holder: play.holder, phase: phase };
+		// `vel`: the free ball's velocity (the page's landing ring flies it on, SHEET-6); zero before the first step.
+		return { ball: play.ball_pos, vel: play.ball !== null ? play.ball.vel : Vec3.ZERO,
+			fielders: play.fielders.map((f) => f.pos), batter: play.runners[0].pos, holder: play.holder, phase: phase };
 	}
 
 	// How the batter was put out, in words, or "".
@@ -4067,6 +4068,7 @@
 			const w = clampf(f - k, 0.0, 1.0);
 			return {
 				ball: a.ball.lerp(b.ball, w),
+				vel: a.vel.lerp(b.vel, w),
 				fielders: Defense.POSITIONS.map((position, j) => ({ position: position,
 					pos: a.fielders[j].lerp(b.fielders[j], w) })),
 				batter: a.batter.lerp(b.batter, w),
@@ -4185,7 +4187,7 @@ const HARD_HIT_MPH = 95;
 const $ = id => document.getElementById(id);
 const canvas = $('field');
 const query = new URLSearchParams(location.search);
-$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : '13u';
+$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : 'hs';
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -5403,7 +5405,7 @@ function placeFielders(level = L) {
   const spots = TL.Defense.place(TL.PlayCount.situation(), playField(level));
   fielders.forEach((player, i) => standAt(player, fromTL(spots[DRAWN[i]]), v(0, 0, PLATE_DEPTH)));
 }
-// One frame of the play at `t` (pitch clock, s): the ball and the fielders, each facing the ball.
+// One frame of the play at `t` (pitch clock, s): the ball and the fielders, each facing the ball. Returns the sample.
 function showPlay(play, t) {
   const s = play.sample(t);
   play.now = t;
@@ -5412,6 +5414,87 @@ function showPlay(play, t) {
   for (const [i, name] of DRAWN.entries()) {
     standAt(fielders[i], fromTL(s.fielders.find(f => f.position === name).pos), baseball.position);
   }
+  return s;
+}
+
+// ==== The ball follow (SHEET-6): Tin League's live camera "O", the original game's chase of the batted ball ====
+// Source: E:/dev/baseball-game-tin, scripts/game/at_bat_camera.gd (begin_follow, end_follow, tick_follow,
+// follow_want, the landing ring). The owner's rulings quoted there are the rules here:
+// - it starts at contact and MOVES from wherever the camera is (no cut), and ends at the play's end by going back to
+//   the chosen view (A, B or Look around) through selectCamera;
+// - the heading is LATCHED at contact from the ball's horizontal velocity and never re-read: a ball off the wall must
+//   not whip the camera round;
+// - it aims at the GROUND under the ball (its shadow), not at the ball and not at the predicted landing;
+// - it sits on an ORBIT behind that point along the heading, FOLLOW_ANGLE_DEG down at FOLLOW_RANGE, held at most
+//   FOLLOW_PAST_WALL past the fence (the level's own park, PlayCount.park_of) and still looking at the ball.
+// It runs on the play's clock, so Slow x4 slows it with the ball. The pose is worked out in Tin League's frame and
+// placed through fromTL. The field of view is left as the chosen view's: the source's follow never sets it.
+const FOLLOW_ANGLE_DEG = 22.5;   // at_bat_camera.gd:210, the look-down angle
+const FOLLOW_RANGE = 21.0;       // at_bat_camera.gd:215, m from the ground point
+const FOLLOW_EASE = 6.0;         // at_bat_camera.gd:219, per second
+const FOLLOW_PAST_WALL = 8.0;    // at_bat_camera.gd:252, m past the outfield wall
+// A ball this slow across the ground has no heading to latch, and is not followed (at_bat_ball.gd:542, m/s).
+const FOLLOW_MIN_SPEED = 4.0;
+// The landing ring: flat on the grass where the ball would come down if it stopped curving now (flown on WITHOUT
+// spin, so it starts on the no-curve spot and drifts as the ball curves); radius from the ball's height, RING_R_MAX
+// at RING_AT_HEIGHT m and up, RING_R_MIN on the ground; the FIRST landing only (at_bat_camera.gd:376-461).
+const RING_R_MIN = 0.9, RING_R_MAX = 5.0, RING_AT_HEIGHT = 20.0, RING_SEGMENTS = 48, RING_INNER = 0.86;
+const RING_OPACITY = 0.75, RING_LIFT = 0.05;
+const landingRing = mesh(scene, new THREE.RingGeometry(RING_INNER, 1, RING_SEGMENTS).rotateX(-PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: RING_OPACITY, side: THREE.DoubleSide,
+    depthWrite: false }));
+landingRing.visible = false;
+// `dir`: the latched heading (TL frame); `park`: the level's park the fence hold reads; `t`: the last frame's play time.
+const follow = { on: false, dir: null, park: null, t: 0 };
+
+// Hand the camera to the ball at contact. `velocity`: the ball's launch velocity (TL frame).
+function beginFollow(play, velocity) {
+  const flat = new TL.Vec3(velocity.x, 0, velocity.z);
+  if (flat.length() <= FOLLOW_MIN_SPEED) return;
+  Object.assign(follow, { on: true, dir: flat.normalized(), park: TL.PlayCount.park_of(playField()), t: play.t_contact });
+  syncOrbit();
+}
+// Give the camera back to the chosen view.
+function endFollow() {
+  if (!follow.on) return;
+  follow.on = false;
+  landingRing.visible = false;
+  selectCamera(preset);
+}
+// Where the camera wants to be for ground point `look` and heading `dir` (TL frame): on the orbit, held at the fence.
+function followWant(look, dir, park) {
+  const ang = TL.Builtins.deg_to_rad(FOLLOW_ANGLE_DEG);
+  let want = look.sub(dir.mul(FOLLOW_RANGE * cos(ang))).add(TL.Vec3.UP.mul(FOLLOW_RANGE * sin(ang)));
+  const flat = new TL.Vec2(want.x, want.z);
+  if (flat.length() > 0.01) {
+    const limit = TL.Launch.wall_at(TL.Field.bearing_of(want), park) + FOLLOW_PAST_WALL;
+    if (flat.length() > limit) {
+      const held = flat.normalized().mul(limit);
+      want = new TL.Vec3(held.x, want.y, held.y);
+    }
+  }
+  return want;
+}
+// One frame of the chase for play sample `s` at play time `t`: ease toward the orbit, look at the ground point.
+function tickFollow(s, t) {
+  if (!follow.on) return;
+  const dt = t - follow.t;
+  follow.t = t;
+  placeLandingRing(s);
+  const look = new TL.Vec3(s.ball.x, 0, s.ball.z);
+  camera.position.lerp(fromTL(followWant(look, follow.dir, follow.park)), TL.Builtins.clampf(FOLLOW_EASE * dt, 0, 1));
+  camera.lookAt(fromTL(look));
+}
+// The ring while the ball is in the air before its first landing; hidden otherwise.
+function placeLandingRing(s) {
+  landingRing.visible = s.phase === TL.PlayCount.PHASES.AIR;
+  if (!landingRing.visible) return;
+  // ZERO SPIN ON PURPOSE (the owner's ruling, at_bat_camera.gd:381-392, 420); the play's still air.
+  const air = TL.Air.still();
+  const at = fromTL(TL.Flight.predict(s.ball, s.vel, undefined, TL.Vec3.ZERO, air.density, air.wind).landing);
+  const r = mix(RING_R_MIN, RING_R_MAX, clamp(s.ball.y / RING_AT_HEIGHT));
+  landingRing.position.set(at.x, RING_LIFT, at.z);
+  landingRing.scale.set(r, 1, r);
 }
 // The field a ball went to, from where the play decided it: the three outfielders' thirds of the fair fan, which
 // runs from -FOUL_LINE_DEG to +FOUL_LINE_DEG, so center is the middle third either side of 0.
@@ -5715,6 +5798,7 @@ function animatePitch(now) {
     const {play}=game;
     if(game.phase==='flight' && play && elapsed>=1000*play.t_contact) {
       game.phase='play';
+      beginFollow(play,game.swing.contact.state.velocity);
       updateUI();
     }
     if(game.phase==='flight') {
@@ -5727,9 +5811,14 @@ function animatePitch(now) {
       if(elapsed>=pitch.flightMs+LATE_TAP_MS && !play) finishPitch();
     }
     if(game.phase==='play') {
-      // The batted ball and the fielders, on the pitch's clock, until Tin League's play is over.
-      showPlay(play,elapsed/1000);
-      if(elapsed/1000>=play.t_end) finishPitch();
+      // The batted ball, the fielders and the follow camera, on the pitch's clock, until Tin League's play is over;
+      // the camera is back on the chosen view before the result card.
+      const t=elapsed/1000;
+      tickFollow(showPlay(play,t),t);
+      if(t>=play.t_end) {
+        endFollow();
+        finishPitch();
+      }
     }
     // Complete the follow-through behind the feedback. A new pitch or
     // level can interrupt it immediately.
@@ -5744,6 +5833,8 @@ function animatePitch(now) {
 }
 function nextAtBat() {
   cancelAnimationFrame(game.frame);
+  // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
+  endFollow();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,outs:0,pitch:null,swing:null,result:null,play:null,frame:0});
   placeFielders();
   delivery.pose(0);
@@ -5828,10 +5919,14 @@ function lookAround() {
   orbit.update();
   cameraSettings();
 }
+// The orbit drags the camera only in Look around, and never while the follow owns it.
+function syncOrbit() {
+  orbit.enabled=preset==='L' && !follow.on;
+}
 function selectCamera(key) {
   preset=key;
   const look=key==='L';
-  orbit.enabled=look;
+  syncOrbit();
   $('park').dataset.look=String(look);
   controls.forEach(el=>el.disabled=look);
   document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',key===b.dataset.cam));
