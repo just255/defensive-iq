@@ -1,0 +1,29 @@
+A-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+[PASS] H-v8 A-13u takes 0 px
+B-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+[PASS] H-v8 B-13u takes 0 px
+A-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[PASS] H-v8 A-mlb takes 0 px
+B-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H23.3% × 24.0%\n        Ratio W:H0.74\n        Pitcher5.9%\n        Horizon35.8%\n      "}
+[PASS] H-v8 B-mlb takes 0 px
+A-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.750 m","-4.7°","53%"],"readout":"\n        Zone W × H65.9% × 53.0%\n        Ratio W:H0.95\n        Pitcher12.2%\n        Horizon40.8%\n      "}
+[PASS] H-v8 A-youth takes 0 px
+{"timestamp":1797264182057.105,"exceptionDetails":{"exceptionId":1,"text":"Uncaught","lineNumber":6717,"columnNumber":23,"scriptId":"7","url":"http://127.0.0.1:58583/proof/?level=13u","stackTrace":{"callFrames":[{"functionName":"","scriptId":"7","url":"http://127.0.0.1:58583/proof/?level=13u","lineNumber":6717,"columnNumber":23}]},"exception":{"type":"object","subtype":"error","className":"ReferenceError","description":"ReferenceError: home is not defined\n    at http://127.0.0.1:58583/proof/?level=13u:6718:24","objectId":"-7261004847180509745.1.1","preview":{"type":"object","subtype":"error","description":"ReferenceError: home is not defined\n    at http://127.0.0.1:58583/proof/?level=13u:6718:24","overflow":false,"properties":[{"name":"stack","type":"string","value":"ReferenceError: home is not defined\n    at http://127.0.0.1:58583/proof/?level=13u:6718:24"},{"name":"message","type":"string","value":"home is not defined"}]}},"executionContextId":1}}
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:47
+  throw Error(message+'\n'+log.slice(-1200));
+        ^
+
+Error: Scene did not load at http://127.0.0.1:58583/proof/?level=13u
+
+DevTools listening on ws://127.0.0.1:62049/devtools/browser/4241d66d-a8b6-4464-827c-5c5cec9f6aea
+[49272:22316:1214/080255.187:ERROR:chrome\browser\extensions\external_registry_loader_win.cc:147] Missing value path for key Software\Google\Chrome\Extensions\dngcpimnedloihjnnfngkgjoidhnaolf.
+[49272:22316:1214/080255.187:ERROR:chrome\browser\extensions\external_registry_loader_win.cc:147] Missing value path for key Software\Google\Chrome\Extensions\fcoeoabgfenejglbffodgkkbkcdhcgfn.
+
+    at until (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:47:9)
+    at async go (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:63:3)
+    at async open (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1879:5)
+    at async homeSpec (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1884:3)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:157:23)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1986:7
+
+Node.js v24.12.0

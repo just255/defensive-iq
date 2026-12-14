@@ -1,0 +1,8 @@
+2026-12-14T15:51:22Z step0 read sheet-B3 (md5 1e48227055bf7e0d44c3f313a4859326), shoot.mjs md5 af51dc6b043fe890d40114cd4423c69c
+2026-12-14T15:54:07Z step1 read plan sections, park-shoot, shoot.mjs, page anchors; saved base copy build-9/B3-shoot-base.mjs
+2026-12-14T15:54:39Z step2 edits 1,2,3,4,6 applied (sizes, PAGE_FILE, presetShot, pix.frame, backstop-check in physics list, home in lists)
+2026-12-14T15:56:17Z step3 home block written
+2026-12-14T15:56:45Z step4 wrapped long edited lines; checks C1-C4 run -> build-9/B3-checks.txt
+2026-12-14T15:57:10Z step5 C5 dry read -> build-9/B3-c5.txt (18 names, 0 missing; probe with home removed: 2 missing); self-review greps done
+2026-12-14T15:57:13Z step6 tracker T1 closed with proof build-9/B3-checks.txt; report final
+2026-12-14T15:57:15Z step7 B3.done written

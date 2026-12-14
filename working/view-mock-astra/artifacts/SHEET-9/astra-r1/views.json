@@ -1,0 +1,7 @@
+[
+  {"name":"dbg-front-youth","level":"youth","size":"phone","pos":[0,1.8,-4],"target":[0,3.7,10],"fov":54},
+  {"name":"home-entry","level":"13u","size":"desktop","pos":[18,7.3,65],"target":[0,6.3,40],"fov":46},
+  {"name":"home-soffit","level":"13u","size":"desktop","pos":[-28,-3.4,65],"target":[0,5.0,38],"fov":42},
+  {"name":"home-return","level":"13u","size":"desktop","pos":[28,14,19],"target":[0,7,33],"fov":44},
+  {"name":"lookfar-youth","level":"youth","size":"phone","pos":[0,8.96,56.02],"target":[0,0,-29.24],"fov":50}
+]

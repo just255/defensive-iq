@@ -1,0 +1,24 @@
+md5 4cd487258bf278c5836b140d794faefc
+C1 node --check exit 0
+C2 readPixels lines:
+935:    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+C2 parkPreview count: 0
+C2 park-shoot|park-preview count: 0
+C2 size literals:
+71:const PHONE=[390,844,2], DESKTOP=[1280,900,1];
+C2 'index.html' count: 1
+24:  const m=readFileSync('index-v7.html','utf8').match(new RegExp('^const '+name+' = ([\\s\\S]*?^[}\\]]);','m'));
+29:const PAGE_FILE=process.env.PAGE||'index.html';
+C3 covered += count: 1 (base: 0)
+1818:  for (const [a, b] of spans) { if (b > end) { covered += b - Math.max(a, end); end = b; } }
+  backstopFace starts at: 1780:function backstopFace(limit) {
+  backstopFace ends at: 1821
+C3 backstop-check.mjs lines:
+207:    for(const script of ['physics-check.mjs','play-check.mjs','pitch-check.mjs','backstop-check.mjs']) {
+C3 specs list:
+1960:  const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
+C4 new lines over 120: 0
+C4 new lines total: 264
+C4 typed lengths in new lines: 0
+C4 known-bad probe (must be 1): 1
+LF check: CR bytes 0, LF bytes 1995

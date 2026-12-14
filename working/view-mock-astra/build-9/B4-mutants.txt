@@ -1,0 +1,4 @@
+R8: written, "NET_H: BACKSTOP.netH," -> "NET_H: BACKSTOP.netH + 1,"
+R9: written, "netH: PARK_JSON.net_h });" -> "netH: PARK_JSON.net_h * 1.5 });"
+R10: written, "wallH: PARK_JSON.side_wall_h," -> "wallH: PARK_JSON.side_wall_h * 2,"
+3 of 3 written

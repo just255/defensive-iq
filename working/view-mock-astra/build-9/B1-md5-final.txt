@@ -1,0 +1,5 @@
+7af1eaa38704b1850503514d268f61a8 *index.html
+673eabfe83d863bb1f6a5624a2edac82 *tl-blocks.mjs
+53eed14e534fad23cc2912e820a2a8bf *pitch-check.mjs
+ed0fe956192e8f29fe12164b3c16206d *play-check.mjs
+af51dc6b043fe890d40114cd4423c69c *shoot.mjs

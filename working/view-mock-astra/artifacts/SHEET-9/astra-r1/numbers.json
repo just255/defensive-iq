@@ -1,0 +1,1297 @@
+{
+ "views": {
+  "A-youth": {
+   "name": "A-youth",
+   "base": {
+    "calls": 50,
+    "triangles": 80792,
+    "hash": -1450175557,
+    "camera": [
+     0,
+     0.75,
+     0.67
+    ]
+   },
+   "home": {
+    "calls": 52,
+    "triangles": 81752,
+    "hash": -1450175557,
+    "camera": [
+     0,
+     0.75,
+     0.67
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": -1450175557,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 6.95,
+   "patchSame": true,
+   "added": {
+    "calls": 2,
+    "triangles": 960
+   }
+  },
+  "B-youth": {
+   "name": "B-youth",
+   "base": {
+    "calls": 61,
+    "triangles": 99308,
+    "hash": 1743657560,
+    "camera": [
+     0,
+     0.94,
+     0.78
+    ]
+   },
+   "home": {
+    "calls": 63,
+    "triangles": 100268,
+    "hash": 1743657560,
+    "camera": [
+     0,
+     0.94,
+     0.78
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 1743657560,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": null,
+   "cameraClearance": 6.84,
+   "patchSame": true,
+   "added": {
+    "calls": 2,
+    "triangles": 960
+   }
+  },
+  "look-youth": {
+   "name": "look-youth",
+   "base": {
+    "calls": 63,
+    "triangles": 103088,
+    "hash": 1206978781,
+    "camera": [
+     0,
+     18.76,
+     22.32
+    ]
+   },
+   "home": {
+    "calls": 70,
+    "triangles": 113112,
+    "hash": -691902461,
+    "camera": [
+     0,
+     18.76,
+     22.32
+    ]
+   },
+   "pixels": 51500,
+   "hiddenHash": 1206978781,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 6.2
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 5.7,
+   "patchSame": true,
+   "added": {
+    "calls": 7,
+    "triangles": 10024
+   }
+  },
+  "home-backstop-youth": {
+   "name": "home-backstop-youth",
+   "base": {
+    "calls": 47,
+    "triangles": 72848,
+    "hash": 88108236,
+    "camera": [
+     0,
+     9,
+     -53.49
+    ]
+   },
+   "home": {
+    "calls": 55,
+    "triangles": 82960,
+    "hash": -766996122,
+    "camera": [
+     0,
+     9,
+     -53.49
+    ]
+   },
+   "pixels": 166633,
+   "hiddenHash": 88108236,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 81,
+    "meanChange": 12.6
+   },
+   "cameraClearance": 61.32,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "A-13u": {
+   "name": "A-13u",
+   "base": {
+    "calls": 49,
+    "triangles": 77264,
+    "hash": -1294180610,
+    "camera": [
+     0,
+     0.81,
+     0.87
+    ]
+   },
+   "home": {
+    "calls": 49,
+    "triangles": 77264,
+    "hash": -1294180610,
+    "camera": [
+     0,
+     0.81,
+     0.87
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": -1294180610,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 17.42,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "B-13u": {
+   "name": "B-13u",
+   "base": {
+    "calls": 62,
+    "triangles": 99560,
+    "hash": 1476030428,
+    "camera": [
+     0,
+     1.01,
+     0.91
+    ]
+   },
+   "home": {
+    "calls": 62,
+    "triangles": 99560,
+    "hash": 1476030428,
+    "camera": [
+     0,
+     1.01,
+     0.91
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 1476030428,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": null,
+   "cameraClearance": 17.38,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "look-13u": {
+   "name": "look-13u",
+   "base": {
+    "calls": 65,
+    "triangles": 103112,
+    "hash": 274704295,
+    "camera": [
+     0,
+     25.02,
+     29.9
+    ]
+   },
+   "home": {
+    "calls": 70,
+    "triangles": 104172,
+    "hash": 274704295,
+    "camera": [
+     0,
+     25.02,
+     29.9
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 274704295,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 12.55,
+   "patchSame": true,
+   "added": {
+    "calls": 5,
+    "triangles": 1060
+   }
+  },
+  "home-backstop-13u": {
+   "name": "home-backstop-13u",
+   "base": {
+    "calls": 49,
+    "triangles": 76388,
+    "hash": 97292742,
+    "camera": [
+     0,
+     9,
+     -71.32
+    ]
+   },
+   "home": {
+    "calls": 57,
+    "triangles": 86500,
+    "hash": 1265250371,
+    "camera": [
+     0,
+     9,
+     -71.32
+    ]
+   },
+   "pixels": 88947,
+   "hiddenHash": 97292742,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 89.81,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "A-hs": {
+   "name": "A-hs",
+   "base": {
+    "calls": 50,
+    "triangles": 80792,
+    "hash": -1937934570,
+    "camera": [
+     0,
+     0.94,
+     0.87
+    ]
+   },
+   "home": {
+    "calls": 50,
+    "triangles": 80792,
+    "hash": -1937934570,
+    "camera": [
+     0,
+     0.94,
+     0.87
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": -1937934570,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 17.42,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "B-hs": {
+   "name": "B-hs",
+   "base": {
+    "calls": 62,
+    "triangles": 99560,
+    "hash": 1803974344,
+    "camera": [
+     0,
+     1.14,
+     0.91
+    ]
+   },
+   "home": {
+    "calls": 62,
+    "triangles": 99560,
+    "hash": 1803974344,
+    "camera": [
+     0,
+     1.14,
+     0.91
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 1803974344,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 17.38,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "look-hs": {
+   "name": "look-hs",
+   "base": {
+    "calls": 65,
+    "triangles": 103112,
+    "hash": -1192050256,
+    "camera": [
+     0,
+     31.69,
+     37.99
+    ]
+   },
+   "home": {
+    "calls": 71,
+    "triangles": 108600,
+    "hash": -1192050256,
+    "camera": [
+     0,
+     31.69,
+     37.99
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": -1192050256,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 17.15,
+   "patchSame": true,
+   "added": {
+    "calls": 6,
+    "triangles": 5488
+   }
+  },
+  "home-backstop-hs": {
+   "name": "home-backstop-hs",
+   "base": {
+    "calls": 49,
+    "triangles": 76388,
+    "hash": -447590558,
+    "camera": [
+     0,
+     9,
+     -90.34
+    ]
+   },
+   "home": {
+    "calls": 57,
+    "triangles": 86500,
+    "hash": 1660770667,
+    "camera": [
+     0,
+     9,
+     -90.34
+    ]
+   },
+   "pixels": 61878,
+   "hiddenHash": -447590558,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 45,
+    "meanChange": 6.9
+   },
+   "cameraClearance": 108.82,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "A-mlb": {
+   "name": "A-mlb",
+   "base": {
+    "calls": 50,
+    "triangles": 80792,
+    "hash": 382819176,
+    "camera": [
+     0,
+     0.97,
+     0.87
+    ]
+   },
+   "home": {
+    "calls": 50,
+    "triangles": 80792,
+    "hash": 382819176,
+    "camera": [
+     0,
+     0.97,
+     0.87
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 382819176,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 17.42,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "B-mlb": {
+   "name": "B-mlb",
+   "base": {
+    "calls": 62,
+    "triangles": 99560,
+    "hash": 2089798952,
+    "camera": [
+     0,
+     1.17,
+     0.91
+    ]
+   },
+   "home": {
+    "calls": 62,
+    "triangles": 99560,
+    "hash": 2089798952,
+    "camera": [
+     0,
+     1.17,
+     0.91
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 2089798952,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 17.38,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "look-mlb": {
+   "name": "look-mlb",
+   "base": {
+    "calls": 65,
+    "triangles": 103112,
+    "hash": 1183992440,
+    "camera": [
+     0,
+     33.36,
+     40.02
+    ]
+   },
+   "home": {
+    "calls": 71,
+    "triangles": 108600,
+    "hash": 1183992440,
+    "camera": [
+     0,
+     33.36,
+     40.02
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": 1183992440,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 18.82,
+   "patchSame": true,
+   "added": {
+    "calls": 6,
+    "triangles": 5488
+   }
+  },
+  "home-backstop-mlb": {
+   "name": "home-backstop-mlb",
+   "base": {
+    "calls": 49,
+    "triangles": 76388,
+    "hash": -2011412799,
+    "camera": [
+     0,
+     9,
+     -95.1
+    ]
+   },
+   "home": {
+    "calls": 57,
+    "triangles": 86500,
+    "hash": 1786020712,
+    "camera": [
+     0,
+     9,
+     -95.1
+    ]
+   },
+   "pixels": 57064,
+   "hiddenHash": -2011412799,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 63,
+    "meanChange": 15.8
+   },
+   "cameraClearance": 113.58,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-stands": {
+   "name": "home-stands",
+   "base": {
+    "calls": 52,
+    "triangles": 79940,
+    "hash": 144955803,
+    "camera": [
+     0,
+     9,
+     -71.32
+    ]
+   },
+   "home": {
+    "calls": 60,
+    "triangles": 90052,
+    "hash": -694487330,
+    "camera": [
+     0,
+     9,
+     -71.32
+    ]
+   },
+   "pixels": 33028,
+   "hiddenHash": 144955803,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 9,
+    "meanChange": 1
+   },
+   "cameraClearance": 89.81,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-stands-youth": {
+   "name": "home-stands-youth",
+   "base": {
+    "calls": 47,
+    "triangles": 72848,
+    "hash": 1175848138,
+    "camera": [
+     0,
+     9,
+     -53.49
+    ]
+   },
+   "home": {
+    "calls": 55,
+    "triangles": 82960,
+    "hash": 1599971210,
+    "camera": [
+     0,
+     9,
+     -53.49
+    ]
+   },
+   "pixels": 61914,
+   "hiddenHash": 1175848138,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 81,
+    "meanChange": 13.4
+   },
+   "cameraClearance": 61.32,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-press-box": {
+   "name": "home-press-box",
+   "base": {
+    "calls": 10,
+    "triangles": 34958,
+    "hash": -564555776,
+    "camera": [
+     10,
+     14,
+     -14
+    ]
+   },
+   "home": {
+    "calls": 18,
+    "triangles": 45070,
+    "hash": -1222637018,
+    "camera": [
+     10,
+     14,
+     -14
+    ]
+   },
+   "pixels": 111506,
+   "hiddenHash": -564555776,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 33.16,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-night": {
+   "name": "home-night",
+   "base": {
+    "calls": 32,
+    "triangles": 69616,
+    "hash": 1749827004,
+    "camera": [
+     -30,
+     3,
+     -45
+    ]
+   },
+   "home": {
+    "calls": 40,
+    "triangles": 79728,
+    "hash": -66619313,
+    "camera": [
+     -30,
+     3,
+     -45
+    ]
+   },
+   "pixels": 26377,
+   "hiddenHash": 1749827004,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 27,
+    "meanChange": 12.1
+   },
+   "cameraClearance": 65.77,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "lookcf-13u": {
+   "name": "lookcf-13u",
+   "base": {
+    "calls": 61,
+    "triangles": 102576,
+    "hash": 1355865608,
+    "camera": [
+     0,
+     25.02,
+     -107.58
+    ]
+   },
+   "home": {
+    "calls": 69,
+    "triangles": 112688,
+    "hash": -778936555,
+    "camera": [
+     0,
+     25.02,
+     -107.58
+    ]
+   },
+   "pixels": 24498,
+   "hiddenHash": 1355865608,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 127.3,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "lookcf-mlb": {
+   "name": "lookcf-mlb",
+   "base": {
+    "calls": 61,
+    "triangles": 102576,
+    "hash": 1631072677,
+    "camera": [
+     0,
+     33.36,
+     -143.29
+    ]
+   },
+   "home": {
+    "calls": 69,
+    "triangles": 112688,
+    "hash": -1006027529,
+    "camera": [
+     0,
+     33.36,
+     -143.29
+    ]
+   },
+   "pixels": 15490,
+   "hiddenHash": 1631072677,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "cameraClearance": 163.86,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "lookfirst-13u": {
+   "name": "lookfirst-13u",
+   "base": {
+    "calls": 54,
+    "triangles": 93270,
+    "hash": -819215127,
+    "camera": [
+     68.74,
+     25.02,
+     -38.84
+    ]
+   },
+   "home": {
+    "calls": 54,
+    "triangles": 93270,
+    "hash": -819215127,
+    "camera": [
+     68.74,
+     25.02,
+     -38.84
+    ]
+   },
+   "pixels": 0,
+   "hiddenHash": -819215127,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 82.41,
+   "patchSame": true,
+   "added": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "looklow-13u": {
+   "name": "looklow-13u",
+   "base": {
+    "calls": 65,
+    "triangles": 103112,
+    "hash": 1578038036,
+    "camera": [
+     0,
+     7.65,
+     33.91
+    ]
+   },
+   "home": {
+    "calls": 73,
+    "triangles": 113224,
+    "hash": 740527522,
+    "camera": [
+     0,
+     7.65,
+     33.91
+    ]
+   },
+   "pixels": 251742,
+   "hiddenHash": 1578038036,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 2
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 0.8
+   },
+   "cameraClearance": 1.05,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "looklow-youth": {
+   "name": "looklow-youth",
+   "base": {
+    "calls": 63,
+    "triangles": 103088,
+    "hash": -1345533483,
+    "camera": [
+     0,
+     5.73,
+     25.33
+    ]
+   },
+   "home": {
+    "calls": 71,
+    "triangles": 113200,
+    "hash": 1521104669,
+    "camera": [
+     0,
+     5.73,
+     25.33
+    ]
+   },
+   "pixels": 410177,
+   "hiddenHash": -1345533483,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 1.6
+   },
+   "over15m": {
+    "solid": 0,
+    "meanChange": 1.3
+   },
+   "cameraClearance": 0.54,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "backstop-13u": {
+   "name": "backstop-13u",
+   "base": {
+    "calls": 19,
+    "triangles": 54224,
+    "hash": 915955902,
+    "camera": [
+     0,
+     1.7,
+     -12
+    ]
+   },
+   "home": {
+    "calls": 27,
+    "triangles": 64336,
+    "hash": -415714187,
+    "camera": [
+     0,
+     1.7,
+     -12
+    ]
+   },
+   "pixels": 63596,
+   "hiddenHash": 915955902,
+   "nets": 1,
+   "plate": {
+    "solid": 0,
+    "meanChange": 0
+   },
+   "over15m": {
+    "solid": 81,
+    "meanChange": 78.2
+   },
+   "cameraClearance": 30.29,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "side-13u": {
+   "name": "side-13u",
+   "base": {
+    "calls": 7,
+    "triangles": 11702,
+    "hash": 1764969246,
+    "camera": [
+     42,
+     16,
+     -8
+    ]
+   },
+   "home": {
+    "calls": 15,
+    "triangles": 21814,
+    "hash": -1152664121,
+    "camera": [
+     42,
+     16,
+     -8
+    ]
+   },
+   "pixels": 24228,
+   "hiddenHash": 1764969246,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 40.77,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "dbg-front-youth": {
+   "name": "dbg-front-youth",
+   "base": {
+    "calls": 16,
+    "triangles": 31592,
+    "hash": 438201129,
+    "camera": [
+     0,
+     1.8,
+     -4
+    ]
+   },
+   "home": {
+    "calls": 24,
+    "triangles": 41704,
+    "hash": 1101103949,
+    "camera": [
+     0,
+     1.8,
+     -4
+    ]
+   },
+   "pixels": 391094,
+   "hiddenHash": 438201129,
+   "nets": 1,
+   "plate": null,
+   "over15m": {
+    "solid": 81,
+    "meanChange": 16
+   },
+   "cameraClearance": 11.63,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-entry": {
+   "name": "home-entry",
+   "base": {
+    "calls": 63,
+    "triangles": 102570,
+    "hash": 1360116789,
+    "camera": [
+     18,
+     7.3,
+     65
+    ]
+   },
+   "home": {
+    "calls": 71,
+    "triangles": 112682,
+    "hash": 1165771600,
+    "camera": [
+     18,
+     7.3,
+     65
+    ]
+   },
+   "pixels": 188093,
+   "hiddenHash": 1360116789,
+   "nets": 1,
+   "plate": {
+    "solid": 81,
+    "meanChange": 40.5
+   },
+   "over15m": {
+    "solid": 81,
+    "meanChange": 21.9
+   },
+   "cameraClearance": 21.9,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-soffit": {
+   "name": "home-soffit",
+   "base": {
+    "calls": 57,
+    "triangles": 90928,
+    "hash": 1744087701,
+    "camera": [
+     -28,
+     -3.4,
+     65
+    ]
+   },
+   "home": {
+    "calls": 65,
+    "triangles": 101040,
+    "hash": 832556171,
+    "camera": [
+     -28,
+     -3.4,
+     65
+    ]
+   },
+   "pixels": 150916,
+   "hiddenHash": 1744087701,
+   "nets": 1,
+   "plate": {
+    "solid": 81,
+    "meanChange": 43.5
+   },
+   "over15m": {
+    "solid": 81,
+    "meanChange": 28
+   },
+   "cameraClearance": 25.4,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "home-return": {
+   "name": "home-return",
+   "base": {
+    "calls": 6,
+    "triangles": 8438,
+    "hash": 1170680188,
+    "camera": [
+     28,
+     14,
+     19
+    ]
+   },
+   "home": {
+    "calls": 14,
+    "triangles": 18550,
+    "hash": -1769169862,
+    "camera": [
+     28,
+     14,
+     19
+    ]
+   },
+   "pixels": 202282,
+   "hiddenHash": 1170680188,
+   "nets": 1,
+   "plate": null,
+   "over15m": null,
+   "cameraClearance": 17.17,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  },
+  "lookfar-youth": {
+   "name": "lookfar-youth",
+   "base": {
+    "calls": 71,
+    "triangles": 116172,
+    "hash": 46426594,
+    "camera": [
+     0,
+     8.96,
+     56.02
+    ]
+   },
+   "home": {
+    "calls": 79,
+    "triangles": 126284,
+    "hash": 1050287620,
+    "camera": [
+     0,
+     8.96,
+     56.02
+    ]
+   },
+   "pixels": 569995,
+   "hiddenHash": 46426594,
+   "nets": 1,
+   "plate": {
+    "solid": 81,
+    "meanChange": 46.4
+   },
+   "over15m": {
+    "solid": 81,
+    "meanChange": 38.1
+   },
+   "cameraClearance": 23.29,
+   "patchSame": true,
+   "added": {
+    "calls": 8,
+    "triangles": 10112
+   }
+  }
+ },
+ "fit": {
+  "parts": 827,
+  "halfWidth": 12.192,
+  "backstopParts": 76,
+  "minZ": 0,
+  "maxAbsX": 12.192,
+  "faceZ": 0,
+  "width": 24.384,
+  "faceCoverage": 1
+ },
+ "levels": {
+  "youth": {
+   "wall": 68.58,
+   "bz": 7.62
+  },
+  "13u": {
+   "wall": 91.44,
+   "bz": 18.288
+  },
+  "hs": {
+   "wall": 115.82400000000001,
+   "bz": 18.288
+  },
+  "mlb": {
+   "wall": 121.92,
+   "bz": 18.288
+  }
+ },
+ "checks": [
+  {
+   "id": "H1 footprint",
+   "pass": true,
+   "detail": "minZ 0 (>= -0.005), maxAbsX 12.192 (<= 12.192 + 0.005)"
+  },
+  {
+   "id": "H2 backstop face",
+   "pass": true,
+   "detail": "faceZ 0, width 24.384 (2 x 12.192), faceCoverage 1 (>= 0.99)"
+  },
+  {
+   "id": "H3 Look camera clear",
+   "pass": true,
+   "detail": "4 views"
+  },
+  {
+   "id": "H4 plate seen",
+   "pass": true,
+   "detail": "4 views"
+  },
+  {
+   "id": "H5 batting views",
+   "pass": true,
+   "detail": "8 views"
+  },
+  {
+   "id": "H5 patchSame",
+   "pass": true,
+   "detail": "32 views"
+  },
+  {
+   "id": "H6 perf",
+   "pass": true,
+   "detail": "32 views"
+  },
+  {
+   "id": "H7 console",
+   "pass": true,
+   "detail": "0 errors"
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+node --check shoot.mjs exit 0
+node --check play-check.mjs exit 0
+node --check pitch-check.mjs exit 0
+node --check tl-blocks.mjs exit 0

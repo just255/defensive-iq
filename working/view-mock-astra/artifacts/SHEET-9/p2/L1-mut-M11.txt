@@ -1,0 +1,57 @@
+A-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+[FAIL] H-v8 A-13u 695064 px, max delta 198 box {"x0":26,"x1":753,"y0":220,"y1":1177} (pass: <= 8 px, delta <= 1)
+B-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+[FAIL] H-v8 B-13u 566528 px, max delta 222 box {"x0":29,"x1":753,"y0":220,"y1":1177} (pass: <= 8 px, delta <= 1)
+A-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[FAIL] H-v8 A-mlb 705428 px, max delta 199 box {"x0":26,"x1":753,"y0":0,"y1":1545} (pass: <= 8 px, delta <= 1)
+B-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H23.3% × 24.0%\n        Ratio W:H0.74\n        Pitcher5.9%\n        Horizon35.8%\n      "}
+[FAIL] H-v8 B-mlb 611513 px, max delta 225 box {"x0":26,"x1":753,"y0":0,"y1":1545} (pass: <= 8 px, delta <= 1)
+A-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.750 m","-4.7°","53%"],"readout":"\n        Zone W × H65.9% × 53.0%\n        Ratio W:H0.95\n        Pitcher12.2%\n        Horizon40.8%\n      "}
+[FAIL] H-v8 A-youth 696310 px, max delta 148 box {"x0":26,"x1":753,"y0":220,"y1":1177} (pass: <= 8 px, delta <= 1)
+[FAIL] H-B1 youth faceZ -7.62 (table 7.62, physics 7.62, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[FAIL] H-B1 13u faceZ -18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[FAIL] H-B1 hs faceZ -18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[FAIL] H-B1 mlb faceZ -18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+A-youth calls 58 -> 65 tris 67148 -> 77172 pixels 697424
+B-youth calls 73 -> 80 tris 95132 -> 105156 pixels 697424
+home-look-youth calls 77 -> 85 tris 102080 -> 112192 pixels null
+home-look-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-youth calls 61 -> 69 tris 71840 -> 81952 pixels null
+home-backstop-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-13u calls 57 -> 65 tris 63620 -> 73732 pixels 696826
+B-13u calls 74 -> 82 tris 95276 -> 105388 pixels 567520
+home-look-13u calls 79 -> 87 tris 102104 -> 112216 pixels null
+home-look-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-13u calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-hs calls 58 -> 66 tris 67148 -> 77260 pixels 406213
+B-hs calls 75 -> 83 tris 95528 -> 105640 pixels 434805
+home-look-hs calls 79 -> 87 tris 102104 -> 112216 pixels null
+home-look-hs {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-hs calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-hs {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-mlb calls 58 -> 66 tris 67148 -> 77260 pixels 682787
+B-mlb calls 73 -> 81 tris 92252 -> 102364 pixels 568898
+home-look-mlb calls 79 -> 87 tris 102104 -> 112216 pixels null
+home-look-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-mlb calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-stands calls 66 -> 74 tris 78932 -> 89044 pixels null
+home-stands {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H33.2% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+home-press-box calls 11 -> 19 tris 35890 -> 46002 pixels null
+home-press-box {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H33.2% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+home-night calls 46 -> 54 tris 68608 -> 78720 pixels null
+home-night {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H27.9% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[FAIL] H-perf 19 views; most calls home-look-youth +8 calls +10112 tris; most tris home-look-youth +8 calls +10112 tris; over the bound: A-youth +7 calls +10024 tris, B-youth +7 calls +10024 tris, A-13u +8 calls +10112 tris, B-13u +8 calls +10112 tris, A-hs +8 calls +10112 tris, B-hs +8 calls +10112 tris, A-mlb +8 calls +10112 tris, B-mlb +8 calls +10112 tris
+[FAIL] H-AB 8 A/B views; changed: A-youth 697424 px, B-youth 697424 px, A-13u 696826 px, B-13u 567520 px, A-hs 406213 px, B-hs 434805 px, A-mlb 682787 px, B-mlb 568898 px
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1932
+  if(failed.length) throw Error('home failed: '+failed.join(' '));
+                          ^
+
+Error: home failed: H-v8 A-13u H-v8 B-13u H-v8 A-mlb H-v8 B-mlb H-v8 A-youth H-B1 youth H-B1 13u H-B1 hs H-B1 mlb H-perf H-AB
+    at homeSpec (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1932:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:157:23)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1986:7
+
+Node.js v24.12.0

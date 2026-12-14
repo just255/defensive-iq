@@ -1,0 +1,11 @@
+A-youth              calls 50 -> 52  tris 80792 -> 80818  pixels 9999  same true  plate null  over null  clear 6.95
+fit {"parts":3,"halfWidth":12.192,"backstopParts":3,"minZ":-20.5,"maxAbsX":12.192,"faceZ":-20.5,"width":24.384,"faceCoverage":1}
+[FAIL] H1 footprint: minZ -20.5 (>= -0.005), maxAbsX 12.192 (<= 12.192 + 0.005)
+[FAIL] H2 backstop face: faceZ -20.5, width 24.384 (2 x 12.192), faceCoverage 1 (>= 0.99)
+[FAIL] H3 Look camera clear: no view shot
+[FAIL] H4 plate seen: no view shot
+[FAIL] H5 batting views: A-youth pixels 9999
+[PASS] H5 patchSame: 1 views
+[PASS] H6 perf: 1 views
+[PASS] H7 console: 0 errors
+Console errors: 0

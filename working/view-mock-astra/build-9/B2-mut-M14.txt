@@ -1,0 +1,6 @@
+[FAIL] K0 levels read from the page | Error: pageLevels: LEVELS row youth has no backstopFt     at pageLevels (file:///E:/dev/defensive-iq/working/view-mock-astra/tl-blocks.mjs:54:11)     at file:///E:/dev/defensive-iq/working/view-mock-astra/backstop-check.mjs:147:31
+[PASS] K6 TL_PARK.foul_crossing equals index-v8's | 28392 steps, 8939 non-null, 9 edges with a non-null, 0 differ
+[PASS] K7 parkHome holds no retyped size or step | 0 hits
+[PASS] K7 bleachers reads STAND_STEP | "const step=STAND_STEP.rise, run=STAND_STEP.run" 1 (want 1), "step=.34, run=.81" 0 (want 0)
+[PASS] K8 the page's parkHome is park-home.js's | page md5 377745f98af3c33d76186d985d5dc927 425 lines, park-home.js md5 377745f98af3c33d76186d985d5dc927 425 lines
+BACKSTOP: FAIL K0 levels read from the page

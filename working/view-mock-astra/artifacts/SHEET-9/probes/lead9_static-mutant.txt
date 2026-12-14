@@ -1,0 +1,9 @@
+[FAIL] T10 stand step (STAND_STEP.rise/.run): 2 retyped literal(s) in lead9_static-mutant.js.txt
+  1: .81: const a=.81;
+  2: .34: const b = 0.34, c=1.340;
+[FAIL] T23 backstop sizes (BACKSTOP / PARK_JSON): 4 retyped literal(s) in lead9_static-mutant.js.txt
+  3: 12.192: x=12.192; y = 24.3840
+  3: 24.384: x=12.192; y = 24.3840
+  4: 1.2192: z=1.2192;w=7.3152
+  4: 7.3152: z=1.2192;w=7.3152
+rc 1

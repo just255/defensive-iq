@@ -13,7 +13,7 @@
 //        not being a home run.
 
 import { readFileSync } from "node:fs";
-import { checker, loadTL, mulberry32 } from "./tl-blocks.mjs";
+import { checker, loadTL, mulberry32, pageLevels } from "./tl-blocks.mjs";
 
 const TL_ROOT = "E:/dev/tin-league/";
 
@@ -386,13 +386,15 @@ function basesPlayCases() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// LEVELS: the Count's four fields, seven balls each.
+// LEVELS: the Count's four fields, seven balls each; each one's backstop distance is the page's (tl-blocks'
+// pageLevels, matched by label).
+const PAGE_BACKSTOP_FT = Object.fromEntries(Object.values(pageLevels()).map((l) => [l.label, l.backstopFt]));
 const LEVELS = [
 	["Youth", { baseFt: 70.0, wallFt: 225.0, fenceH: 3.0 }],
 	["13U", { baseFt: 90.0, wallFt: 300.0, fenceH: 3.0 }],
 	["HS", { baseFt: 90.0, wallFt: 380.0, fenceH: 3.0 }],
 	["MLB", { baseFt: 90.0, wallFt: 400.0, fenceH: 3.0, tlSpots: true }],
-];
+].map(([label, field]) => [label, { ...field, backstopFt: PAGE_BACKSTOP_FT[label] }]);
 // [name, exit mph, launch deg, spray deg]; spray + toward right field, the batter right-handed (pulled = -).
 const DEEP_FLY = "deep fly";
 const BALLS = [
@@ -436,6 +438,7 @@ function levelChecks() {
 	console.log("");
 	console.log("level  ball                  mph  deg  spray backspin  type        ruling              scoring   " +
 		"bases out_how                     fielder t_ball  t_end");
+	console.log("backstopFt read from the page: " + LEVELS.map(([l, f]) => l + " " + f.backstopFt).join(", "));
 	let sampleCalls = 0;
 	let sampleMs = 0.0;
 	for (const [level, field] of LEVELS) {

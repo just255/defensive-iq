@@ -1,0 +1,25 @@
+[PASS] K0 levels read from the page | 4 levels, fenceH 3: Youth backstopFt 25 D 7.6200, 13U backstopFt 60 D 18.2880, HS backstopFt 60 D 18.2880, MLB backstopFt 60 D 18.2880
+[PASS] K1 wall Youth | 22 mph, wall y 1.295 z 7.563000000030479 vs D-(R+clear) 7.563000000030479, 1 wall events, last stopped at z 6.228 (D 7.6200)
+[PASS] K1 wall 13U | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K1 wall HS | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K1 wall MLB | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K2 net Youth | 30 mph, crossing y 7.459, last out_of_play out_mode net at x 0.00 z 7.63 (D 7.6200, hw 12.192)
+[PASS] K2 net 13U | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K2 net HS | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K2 net MLB | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K3 13U nearest_in_field (0, D+1) -> (0, D) | got (0, 18.28800000007315), want (0, 18.28800000007315)
+[PASS] K3 13U nearest_in_field (hw-.192, D+5) -> (hw, D+5) | got (12.192, 23.28800000007315), want (12.192, 23.28800000007315)
+[PASS] K3 13U nearest_in_field (hw-.192, D+.1) -> (hw-.192, D) | got (12, 18.28800000007315), want (12, 18.28800000007315)
+[PASS] K3 13U nearest_in_field tie (hw-.5, D+.5) -> (hw-.5, D) | got (11.692, 18.28800000007315), want (11.692, 18.28800000007315)
+[PASS] K3 13U in_field (hw, D+5) true | got true
+[PASS] K3 13U in_field (0, D+1) false | got false
+[PASS] K4 sweep Youth | 504 flights, 232 with a wall event, 237 net outs, 0 resting in the strip, 0 beside it
+[PASS] K4 sweep 13U | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K4 sweep HS | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K4 sweep MLB | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K5 park_of needs backstopFt | threw: park_of: field.backstopFt must be a positive number of feet, got undefined
+[FAIL] K6 TL_PARK.foul_crossing equals index-v8's | 28392 steps, 8939 non-null, 9 edges with a non-null, 66 differ
+[PASS] K7 parkHome holds no retyped size or step | 0 hits
+[PASS] K7 bleachers reads STAND_STEP | "const step=STAND_STEP.rise, run=STAND_STEP.run" 1 (want 1), "step=.34, run=.81" 0 (want 0)
+[PASS] K8 the page's parkHome is park-home.js's | page md5 377745f98af3c33d76186d985d5dc927 425 lines, park-home.js md5 377745f98af3c33d76186d985d5dc927 425 lines
+BACKSTOP: FAIL K6 TL_PARK.foul_crossing equals index-v8's

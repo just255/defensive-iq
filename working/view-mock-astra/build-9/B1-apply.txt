@@ -1,0 +1,3 @@
+page: E:\dev\defensive-iq\working\view-mock-astra\index.html
+before md5 87f67b61c855fd443533b1e038cf5d37, 750194 chars
+after  md5 266aebd3b2a66c3ffc4c0e9abaf2ab01, 773634 chars

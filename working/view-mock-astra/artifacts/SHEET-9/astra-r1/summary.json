@@ -1,0 +1,22 @@
+{
+  "label": "sheet9-astra-r1",
+  "cli": "codex",
+  "model": "gpt-6.2-astra",
+  "effort": "xhigh",
+  "sandbox": "workspace-write",
+  "cwd": "E:\\dev\\defensive-iq\\working\\view-mock-astra",
+  "thread_id": "01a27458-0dea-7963-a973-ab7cc6b0e71a",
+  "exit_codes": [
+    0
+  ],
+  "output_tokens": 33451,
+  "input_tokens": 5284230,
+  "seconds": 985.7,
+  "usage_limit_waits": 0,
+  "usage_limit_wait_minutes": 0.0,
+  "failed": false,
+  "gave_up": false,
+  "ok": true,
+  "limit_reset": null,
+  "final_text_path": "E:\\dev\\defensive-iq\\working\\view-mock-astra\\run-9-1\\last.txt"
+}

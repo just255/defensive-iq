@@ -1,0 +1,2 @@
+EQUAL 4 lines vs 4: // Foul-wall edge k's normal out of the field (park.gd:274-276).
+EQUAL 22 lines vs 22: // The foul-wall edge step a->b crosses OUTWARD, {edge, t}, or null (park.gd:319-340).

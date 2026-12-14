@@ -1,0 +1,7 @@
+A-13u.png pixels 3 box x 110 727 y 573 586 max delta 1 size 780 1688
+B-13u.png pixels 0
+A-mlb.png pixels 113530 box x 26 753 y 607 1177 max delta 43 size 780 1688
+B-mlb.png pixels 297424 box x 26 753 y 220 1177 max delta 234 size 780 1688
+A-youth.png pixels 113122 box x 26 753 y 589 1177 max delta 24 size 780 1688
+camera.png pixels 180492 box x 26 753 y 0 1659 max delta 29 size 780 1688
+look-home.png pixels 3925 box x 333 423 y 1017 1115 max delta 201 size 780 1688

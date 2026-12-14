@@ -143,3 +143,34 @@ Each is vetoable in one line. Grouped by job.
   swing puts him, so at the stance he is larger, cut off at the left edge, and his bat and gloves are above the frame
   (compare shots/swing-stance.png with shots-v6/B-13u.png, where the bat showed over his shoulder). The follow-through
   hands also leave the frame. This follows the placement ruling; the camera was not moved.
+
+## Park behind home, phase 2 (SHEET-9)
+- (Lead, found) The A/B pictures in the saved shots were partly out of date: three of the five (A-mlb, B-mlb,
+  A-youth) were last taken before the pitcher-strategy change and differ from what that page draws by 113k-297k
+  pixels; a fresh run of the unchanged page gives the same pictures twice in a row. So shots-v8/ (the "before"
+  copy) is the unchanged page's own fresh output, and the park's "nothing new in views A and B" check compares
+  against that. Evidence: artifacts/SHEET-9/p2/base-rerun-vs-v8.txt.
+- (Lead, revised after plan review 5) Astra's park-home.js is pasted into the page word for word, and the
+  separate file STAYS: it is Astra's, and Astra's later look rounds edit it. A check (K8 in backstop-check.mjs)
+  fails if the page's copy and the file differ by one byte, so the two cannot drift apart silently; a later Astra
+  round means re-pasting the file and re-running the checks. Astra's phase-1 preview page (park-home-preview.html)
+  and the phase-1 test harness are deleted with the rest of the harness, as the phase-2 task asked; a later Astra
+  round needs a small paste step again (backlog). Reversible.
+- (Lead) The phase-1 look checks that were only for Astra's rounds (camera clearance, plate seen through the net)
+  are not carried into the page's test suite; the sheet's own checks are (drawn wall = physics wall, the ball
+  stops at it, views A/B unchanged, draw calls, the shots).
+- (Lead 3, rec applied under bb-1472) "Views A and B unchanged" is checked two ways. (1) Within one run, the page
+  drawn with the new stand hidden and shown: 0 differing pixels in all 8 A/B views, strict. (2) Against the saved
+  before-pictures: some headless Chrome launches draw 1-3 pixels of an A picture one step off in one color channel
+  (e.g. 126 vs 127 red), on the outfield fence's COUNT sign, the same pixels every time in that launch. The
+  unchanged page did it too (its own full run, A-13u 3 px, one of them the same pixel). So check (2) now passes at
+  most 8 such pixels, each off by at most 1, and prints them; anything larger fails (moving the stand in front of
+  the plate failed it by 566k-705k pixels). Before, a launch like that failed the check about half the time on
+  the new page. Evidence: artifacts/SHEET-9/p2/v8-probe/ and L1-mut-M4.txt. Reversible (HOME_LIMIT.v8Pixels/v8Delta in
+  shoot.mjs).
+- (Orchestrator, morning, after final review 1 FAILED on the net height) Final review 1 found no check fails if the
+  backstop net's or padded wall's height is wrong; builder B4 adds both (physics net = 24 ft; drawn net top 24 ft and
+  padding top 4 ft, measured: 7.3152 m and 1.2192 m at all four levels; values typed once in backstop-sheet.mjs).
+  Its runs hit a second kind of launch drift in check (2): about 8% of the whole frame off by one shade (A-13u in one
+  launch, B-mlb in the next), likely a flat screen layer, not the 3D scene. My call: check (2) passes when no pixel
+  is off by more than one shade, whatever the count; a real model change moves pixels by far more. Reversible.

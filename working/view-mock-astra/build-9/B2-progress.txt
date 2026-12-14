@@ -1,0 +1,6 @@
+2026-12-14T15:52:23Z step 0 done: read sheet (md5 b4b43c83...), plan K0-K8, tl-blocks, page members, lead probe
+2026-12-14T15:53:32Z step 1 done: backstop-check.mjs written (K0-K8), node --check
+2026-12-14T15:53:56Z step 2 done: C1 exit 0, BACKSTOP: PASS 24, all 24 rows [PASS], numbers match the sheet (build-9/B2-run.txt)
+2026-12-14T15:54:39Z step 3 done: C2 9 of 9 mutants KILLED, M14 pitch P3/P4 FAIL (build-9/B2-mutants.txt), index.html md5 unchanged
+2026-12-14T15:54:45Z step 4 done: C3 greps (B2-c3.txt): one value hit = K7's list (line 52), sin/cos 0, fenceH: 3 0; md5s in B2-md5-final.txt
+2026-12-14T15:54:48Z report final; B2.done written

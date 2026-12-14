@@ -1,0 +1,686 @@
+A-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+[PASS] H-v8 A-13u 0 px, max delta 0 (pass: <= 8 px, delta <= 1)
+B-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+[PASS] H-v8 B-13u 0 px, max delta 0 (pass: <= 8 px, delta <= 1)
+A-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[PASS] H-v8 A-mlb 0 px, max delta 0 (pass: <= 8 px, delta <= 1)
+B-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H23.3% × 24.0%\n        Ratio W:H0.74\n        Pitcher5.9%\n        Horizon35.8%\n      "}
+[PASS] H-v8 B-mlb 0 px, max delta 0 (pass: <= 8 px, delta <= 1)
+A-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.750 m","-4.7°","53%"],"readout":"\n        Zone W × H65.9% × 53.0%\n        Ratio W:H0.95\n        Pitcher12.2%\n        Horizon40.8%\n      "}
+[PASS] H-v8 A-youth 0 px, max delta 0 (pass: <= 8 px, delta <= 1)
+[PASS] H-B1 youth faceZ 7.62 (table 7.62, physics 7.62, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B1 13u faceZ 18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B1 hs faceZ 18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B1 mlb faceZ 18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+A-youth calls 58 -> 60 tris 67148 -> 68108 pixels 0
+B-youth calls 73 -> 75 tris 95132 -> 96092 pixels 0
+home-look-youth calls 77 -> 84 tris 102080 -> 112104 pixels null
+home-look-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-youth calls 61 -> 69 tris 71840 -> 81952 pixels null
+home-backstop-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-13u calls 57 -> 57 tris 63620 -> 63620 pixels 0
+B-13u calls 74 -> 74 tris 95276 -> 95276 pixels 0
+home-look-13u calls 79 -> 84 tris 102104 -> 103164 pixels null
+home-look-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-13u calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-hs calls 58 -> 58 tris 67148 -> 67148 pixels 0
+B-hs calls 75 -> 75 tris 95528 -> 95528 pixels 0
+home-look-hs calls 79 -> 85 tris 102104 -> 107592 pixels null
+home-look-hs {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-hs calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-hs {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-mlb calls 58 -> 58 tris 67148 -> 67148 pixels 0
+B-mlb calls 73 -> 73 tris 92252 -> 92252 pixels 0
+home-look-mlb calls 79 -> 85 tris 102104 -> 107592 pixels null
+home-look-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-mlb calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-stands calls 66 -> 74 tris 78932 -> 89044 pixels null
+home-stands {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H33.2% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+home-press-box calls 11 -> 19 tris 35890 -> 46002 pixels null
+home-press-box {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H33.2% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+home-night calls 46 -> 54 tris 68608 -> 78720 pixels null
+home-night {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H27.9% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[PASS] H-perf 19 views; most calls home-backstop-youth +8 calls +10112 tris; most tris home-backstop-youth +8 calls +10112 tris
+[PASS] H-AB 8 A/B views, 0 px
+launch_velocity: rows 65, passed 65, columns checked 4 (260 values), failures 0
+    worst abs 5.114e-5 (row 28 vz_mph: js -79.469049, csv -79.4691)
+    worst rel 6.525e-6 (row 49 vx_mph: js -7.377352, csv -7.3774)
+wall_at: rows 61, passed 61, columns checked 1 (61 values), failures 0
+    worst abs 6.738e-5 (row 46 wall_ft: js 342.666667, csv 342.6666)
+    worst rel 1.966e-7 (row 46 wall_ft: js 342.666667, csv 342.6666)
+flight: rows 140, passed 140, columns checked 3 (420 values), failures 0, one-step passes 0 (hang_s)
+    worst abs 5.825e-4 (row 122 distance_ft: js 392.410917, csv 392.4115)
+    worst rel 2.000e-4 (row 37 hang_s: js 0.166667, csv 0.1667)
+spin_of_contact: rows 153, passed 153, columns checked 1 (153 values), failures 0
+    worst abs 4.406e-4 (row 28 backspin_rpm: js 5242.290059, csv 5242.2905)
+    worst rel 3.460e-5 (row 145 backspin_rpm: js -0.553819, csv -0.5538)
+spin_of_pitch: rows 66, passed 66, columns checked 1 (66 values), failures 0
+    worst abs 4.959e-5 (row 17 spin_rpm: js 2461.531950, csv 2461.5319)
+    worst rel 4.309e-8 (row 53 spin_rpm: js 729.577769, csv 729.5778)
+pitch_movement: rows 83, passed 83, columns checked 4 (332 values), failures 0
+    worst abs 7.591e-5 (row 9 ride_in: js 21.124624, csv 21.1247)
+    worst rel 3.459e-4 (row 45 ride_in: js -0.047516, csv -0.0475)
+pitch_travel: rows 46, passed 46, columns checked 2 (92 values), failures 0
+    worst abs 5.000e-5 (row 29 travel_s: js 0.468750, csv 0.4688)
+    worst rel 1.091e-4 (row 34 travel_s: js 0.443548, csv 0.4435)
+bat: rows 111, passed 111, columns checked 6 (666 values), failures 0
+    worst abs 5.000e-5 (row 7 sweet_spot_in: js 24.281250, csv 24.2813)
+    worst rel 6.497e-3 (row 73 efficiency: js 0.003577, csv 0.0036)
+tolerance: |js - csv| <= max(0.001 * |csv|, 0.002); flight hang_s may also differ by one Flight.STEP (0.008333 s)
+contact perfect: 24/24 passed
+contact barrel: 8/8 passed
+contact spray: 8/8 passed
+contact offset_y: 6/6 passed
+contact plane: 4/4 passed
+contact power: 4/4 passed
+contact timing: 8/8 passed
+contact foul_bands: 8/8 passed
+contact inverse: 2/2 passed
+CONTACT: 72/72 passed
+PHYSICS: PASS 725/725
+[PASS] DATA park.json "poles" equals tl-play.js's copy
+[PASS] DATA park.json "pole_h" equals tl-play.js's copy
+[PASS] DATA park.json "home_circle" equals tl-play.js's copy
+[PASS] DATA park.json "mound" equals tl-play.js's copy
+[PASS] DATA park.json "infield_grass" equals tl-play.js's copy
+[PASS] DATA park.json "infield_skin" equals tl-play.js's copy
+[PASS] DATA park.json "warning_inner" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall_kind" equals tl-play.js's copy
+[PASS] DATA park.json "side_wall_h" equals tl-play.js's copy
+[PASS] DATA park.json "net_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_open_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_roof_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lip_d" equals tl-play.js's copy
+[PASS] DATA park.json "stands_aisle_d" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lips" equals tl-play.js's copy
+[PASS] DATA park.json "foul_track" equals tl-play.js's copy
+[PASS] DATA park.json "wall" equals TL.Park.FENCE (tl-physics.js) | 13 points
+[PASS] DATA park.json "wall_h" equals TL.Park.FENCE_H | 2.4384
+[PASS] DATA park.json "warning_track" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA park.json "fair_grass" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA defense.json "spots" equals tl-play.js's Defense.SPOTS
+[PASS] DATA every park.json key is embedded or built from TL.Park
+[PASS] DATA P stands at TL's release distance (defense_cases.gd:69) | z -16.520160 m
+[PASS] TL read_cases _fly_center: a routine fly to center is a standing catch by CF | caught by CF at 3.908 s, dive false, ready 3.908 s, fair true
+[PASS] TL read_cases _standing_ready K2: a standing catch has no get-up (ready_t == t) | ready - t 0.000000 s
+[PASS] TL read_cases _liners: LINER_2M is SS's standing catch | caught by SS at 1.225 s, dive false, ready 1.225 s, fair true
+[PASS] TL read_cases _liners: LINER_12M is NOT caught | fielded by CF at 3.925 s, dive false, ready 3.925 s, fair true
+[PASS] TL read_cases _dive: LINER_6M is SS's dive catch, ready 1.0 s later | caught by SS at 1.417 s, dive true, ready 2.417 s, fair true
+[PASS] TL read_cases _standing_beats_dive r1-14: 3B's dive loses to SS's LATER standing catch | 3B dive 1.650 s, SS standing 1.725 s; caught by SS at 1.725 s, dive false, ready 1.725 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -26.5 deg goes to the earlier pickup, 3B | 3B 1.308 s, SS 1.875 s; fielded by 3B at 1.308 s, dive false, ready 1.308 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -23.5 deg goes to the earlier pickup, SS | 3B 4.358 s, SS 1.783 s; fielded by SS at 1.783 s, dive false, ready 1.783 s, fair true
+[PASS] TL read_cases _two_candidates: the two grounders do NOT go to the same man | 3B, then SS
+[PASS] TL play_cases _determinism: one seed twice gives identical reactions and an identical ball result | 3B / 1.7
+[PASS] TL play_cases _determinism: two seeds give different reactions
+[PASS] TL play_cases _guard: a fair ball nobody reaches is an "error" 30 s after contact, not before or after | error at 30.0000 s: undecided 30.0 s after contact
+[PASS] TL play_cases _guard: the same ball with the fielders reacting is NOT an error | fielded by 3B
+[PASS] TL play_cases G4: an outfielder's reaction has the outfield's mean (0.63327 s) | REACT_OF_MEAN 0.6464
+[PASS] TL play_cases G4: everyone else's is the infield's mean (0.24738 s) | sheet 0.25
+[PASS] TL play_cases K4(c): the outfield's SD (0.14660 s) | REACT_OF_SD 0.1527
+[PASS] TL play_cases K4(c): the infield's SD (0.07983 s) | sheet 0.08
+[PASS] TL play_cases L3: reactions are drawn in make, in position order (1-9) | 200 of 200 seeds match
+[PASS] TL play_cases L3: they are NOT drawn RF first | 200 of 200 seeds differ
+[PASS] TL ruling_cases FAIR BALL lands foul beyond first base: foul | lands 163.8 ft at 52.4 deg, 6.4207 m past a line, 49.51 m along -> foul by - at 1.400 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FAIR BALL lands fair beyond third base: fair (fielded) | lands 179.0 ft at -40.9 deg, -3.8718 m past a line, 54.43 m along -> fielded by LF at 4.158 s, dive false, ready 4.158 s, fair true
+[PASS] TL ruling_cases FAIR TERRITORY lands on the third-base line, beyond the base: fair (fielded) | lands 178.6 ft at -45.0 deg, 0.0185 m past a line, 54.42 m along -> fielded by LF at 4.783 s, dive false, ready 4.783 s, fair true
+[PASS] TL ruling_cases FAIR BALL Comment: lands fair in front of first, rolls foul before the base: foul | lands 14.9 ft at 42.9 deg, -0.1686 m past a line, 4.55 m along -> foul by - at 1.817 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FOUL BALL / CATCH a foul pop past first base is caught: an out | lands 134.1 ft at 49.9 deg, 3.5106 m past a line, 40.71 m along -> caught by 1B at 3.200 s, dive false, ready 3.200 s, fair false
+[PASS] TL ruling_cases 5.05(a)(5) over the fence in flight: a home run | never lands -> home_run by - at 4.383 s, dive false, ready -1.450 s, fair true
+[PASS] TL ruling_cases 5.06(b)(4)(F) fair, then bounces over the wall: a ground-rule double | lands 363.4 ft at -14.6 deg, -56.0691 m past a line, 95.52 m along -> ground_rule_double by - at 4.758 s, dive false, ready -1.450 s, fair true
+[PASS] TL bases_play_cases PL-63 the play is in play and ends short of the 30 s guard (J2's checks not ported) | 438 steps
+[PASS] TL bases_play_cases PL-63 a grounder to short: the batter is out at first (base, force, 0), scored out, the SS throws to first | scoring out; throws [["SS",1]]
+[PASS] TL bases_play_cases PL-IS the ball still meets SC-IS's criteria (PR1: P pickup at sample 277) | P pickup at sample 277; 50.96 ft from home; -1.03 ft past the 3B line; J5a fielded
+[PASS] TL bases_play_cases PL-IS the play is in play and ends short of the 30 s guard | 460 steps
+[PASS] TL bases_play_cases PL-IS a slow roller near the third-base line, a speed-90 batter: safe at first, a single | scoring single; events [["safe","batter",1]]
+[PASS] PORT PL-IS's ball: the speed-90 batter is safe at first sooner than a speed-50 batter | speed 90 safe at 4.283 s, speed 50 single safe at 4.508 s
+[PASS] LEVEL Youth popup
+[PASS] LEVEL Youth high fly to center
+[PASS] LEVEL Youth liner up the middle
+[PASS] LEVEL Youth grounder to short
+[PASS] LEVEL Youth slow roller
+[PASS] LEVEL Youth deep fly
+[PASS] LEVEL Youth pulled foul
+[PASS] LEVEL 13U popup
+[PASS] LEVEL 13U high fly to center
+[PASS] LEVEL 13U liner up the middle
+[PASS] LEVEL 13U grounder to short
+[PASS] LEVEL 13U slow roller
+[PASS] LEVEL 13U deep fly
+[PASS] LEVEL 13U pulled foul
+[PASS] LEVEL HS popup
+[PASS] LEVEL HS high fly to center
+[PASS] LEVEL HS liner up the middle
+[PASS] LEVEL HS grounder to short
+[PASS] LEVEL HS slow roller
+[PASS] LEVEL HS deep fly
+[PASS] LEVEL HS pulled foul
+[PASS] LEVEL MLB popup
+[PASS] LEVEL MLB high fly to center
+[PASS] LEVEL MLB liner up the middle
+[PASS] LEVEL MLB grounder to short
+[PASS] LEVEL MLB slow roller
+[PASS] LEVEL MLB deep fly
+[PASS] LEVEL MLB pulled foul
+[PASS] LEVEL simulate with a seeded rng: one seed twice gives the same play | home_run by 
+PLAY: PASS 85
+[PASS] P0 loadTL loads tl-physics, tl-play, tl-pitching; TL.Pitch/PitchingPlans/PitchMiss present, Field.in_zone gone | present Pitch PitchingPlans PitchMiss; Field.in_zone absent true
+[PASS] P1 situation over 12 counts x every history (0-3 of the Count's kinds), D-T3's rows, family of every kind | inputs 496, failed 0, histories 40
+[PASS] P2 intent at all 12 counts | inputs 12, failed 0
+[PASS] P3 every aim's rings on AIM_RING and its x ring >= 0 (5 zones x the Count's kinds x their cells x 5 intents) | inputs 276, failed 0, zones DEFAULT youth 13u hs mlb, worst ring error 1.11e-15
+[PASS] P4 band names and middles, the to/from-rings round trip, each band edge in its band and just past it in the next | inputs 60, failed 0
+[PASS] P5 PitchRoles.weights on every WEIGHT_CASES row | inputs 38, failed 0, worst 0.00e+0
+[PASS] P6 draw order: choose takes randf, randf, randi; offset 16 randfn, 32 uniforms (5 situations x 2 lists) | inputs 30, failed 0, situations 5, lists 2
+[PASS] P7 the miss: 200000 offset draws per league - mean length, long axis, SD ratio, kurtosis | inputs 8, failed 0, pro: mean -0.100%, axis 125.087 deg, ratio 0.6325, kurtosis 0.583; college: mean -0.009%, axis 125.206 deg, ratio 0.6301, kurtosis 0.600
+[PASS] P8 in_zone on DEFAULT_ZONE at the grown edges written out from BALL_R_M (4 edges x 3 points x on/past) | inputs 24, failed 0
+[PASS] P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length | inputs 37, failed 0
+PITCH: PASS 10
+[PASS] K0 levels read from the page | 4 levels, fenceH 3: Youth backstopFt 25 D 7.6200, 13U backstopFt 60 D 18.2880, HS backstopFt 60 D 18.2880, MLB backstopFt 60 D 18.2880
+[PASS] K1 wall Youth | 22 mph, wall y 1.295 z 7.563000000030479 vs D-(R+clear) 7.563000000030479, 1 wall events, last stopped at z 6.228 (D 7.6200)
+[PASS] K1 wall 13U | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K1 wall HS | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K1 wall MLB | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K2 net Youth | 30 mph, crossing y 7.459, last out_of_play out_mode net at x 0.00 z 7.63 (D 7.6200, hw 12.192)
+[PASS] K2 net 13U | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K2 net HS | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K2 net MLB | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K3 13U nearest_in_field (0, D+1) -> (0, D) | got (0, 18.28800000007315), want (0, 18.28800000007315)
+[PASS] K3 13U nearest_in_field (hw-.192, D+5) -> (hw, D+5) | got (12.192, 23.28800000007315), want (12.192, 23.28800000007315)
+[PASS] K3 13U nearest_in_field (hw-.192, D+.1) -> (hw-.192, D) | got (12, 18.28800000007315), want (12, 18.28800000007315)
+[PASS] K3 13U nearest_in_field tie (hw-.5, D+.5) -> (hw-.5, D) | got (11.692, 18.28800000007315), want (11.692, 18.28800000007315)
+[PASS] K3 13U in_field (hw, D+5) true | got true
+[PASS] K3 13U in_field (0, D+1) false | got false
+[PASS] K4 sweep Youth | 504 flights, 232 with a wall event, 237 net outs, 0 resting in the strip, 0 beside it
+[PASS] K4 sweep 13U | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K4 sweep HS | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K4 sweep MLB | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K5 park_of needs backstopFt | threw: park_of: field.backstopFt must be a positive number of feet, got undefined
+[PASS] K6 TL_PARK.foul_crossing equals index-v8's | 28392 steps, 8939 non-null, 9 edges with a non-null, 0 differ
+[PASS] K7 parkHome holds no retyped size or step | 0 hits
+[PASS] K7 bleachers reads STAND_STEP | "const step=STAND_STEP.rise, run=STAND_STEP.run" 1 (want 1), "step=.34, run=.81" 0 (want 0)
+[PASS] K8 the page's parkHome is park-home.js's | page md5 377745f98af3c33d76186d985d5dc927 425 lines, park-home.js md5 377745f98af3c33d76186d985d5dc927 425 lines
+BACKSTOP: PASS 24
+[PASS] S1 youth: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 youth: inputs 210000, failed 0
+[PASS] S3 youth: 5 situations, worst kind share off by 0.65 points (POINTS 2); thrown off the list [four-seam, changeup]: none; % (expected): first_pitch four-seam 78.1 (77.5), first_pitch changeup 21.9 (22.5), even four-seam 72.3 (72.6), even changeup 27.7 (27.4), put_away four-seam 69.5 (69.1), put_away changeup 30.5 (30.9), behind four-seam 73.1 (73.0), behind changeup 26.9 (27.0), change_speeds four-seam 78.8 (78.9), change_speeds changeup 21.2 (21.1)
+[PASS] S4 youth: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 youth: along heart > edge > expand > waste, heart band % 27.3 > 14.3 > 9.7 > 3.5, waste band % 9.4 < 21.1 < 28.4 < 49.4; smallest step 4.63 (BAND_STEP_MIN 3); heart vs attack heart band % 27.3 vs 27.3 (POINTS 2)
+[PASS] S6 youth: mean |landing - aim| 12.302 in over 210000 pitches, expected 12.3 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 6.68e-16 m (EXACT 1e-9)
+[PASS] S7 youth: inputs 210000, failed 0
+Strategy tallies youth {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":7811,"changeup":2189}},"even":{"total":20000,"kinds":{"four-seam":14463,"changeup":5537}},"put_away":{"total":60000,"kinds":{"changeup":18301,"four-seam":41699}},"behind":{"total":60000,"kinds":{"four-seam":43849,"changeup":16151}},"change_speeds":{"total":60000,"kinds":{"four-seam":47300,"changeup":12700}}},"byIntent":{"heart":[8182,12450,6553,2815],"edge":[1430,3449,3011,2110],"waste":[701,3424,5993,9882],"attack":[30002,45531,23629,10838],"expand":[3870,11969,12809,11352]},"roles":{"0-0 none":{"main":7811,"pace":2189},"0-1 none":{"main":7214,"pace":2786},"0-2 none":{"pace":3144,"main":6856},"0-2 FF":{"pace":2945,"main":7055},"1-0 none":{"main":7355,"pace":2645},"1-1 none":{"main":7249,"pace":2751},"1-1 FF":{"main":7811,"pace":2189},"1-2 none":{"main":6918,"pace":3082},"1-2 FF":{"main":6956,"pace":3044},"2-0 none":{"pace":2644,"main":7356},"2-0 FF":{"main":7917,"pace":2083},"2-1 none":{"main":7281,"pace":2719},"2-1 FF":{"main":7881,"pace":2119},"2-2 none":{"main":6961,"pace":3039},"2-2 FF":{"main":6953,"pace":3047},"3-0 none":{"main":7307,"pace":2693},"3-0 FF":{"main":7877,"pace":2123},"3-1 none":{"main":7249,"pace":2751},"3-1 FF":{"main":7872,"pace":2128},"3-2 none":{"main":7301,"pace":2699},"3-2 FF":{"main":7942,"pace":2058}}}
+[PASS] S8 youth: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 youth: grown edges x 1.171376, y 1.160870 (Count units), points: inputs 24, failed 0
+[PASS] S11 youth: pitches four-seam first_pitch (want first_pitch), four-seam behind (want behind), four-seam change_speeds (want change_speeds); game.kinds [four-seam, four-seam, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+[PASS] S1 13u: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 13u: inputs 210000, failed 0
+[PASS] S3 13u: 5 situations, worst kind share off by 0.51 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch changeup 15.7 (16.0), first_pitch curveball 29.2 (29.0), even four-seam 44.5 (45.0), even changeup 17.2 (17.0), even curveball 38.3 (38.0), put_away four-seam 38.0 (38.0), put_away changeup 16.7 (17.0), put_away curveball 45.4 (45.0), behind four-seam 54.2 (54.0), behind changeup 20.1 (20.0), behind curveball 25.8 (26.0), change_speeds four-seam 56.0 (56.0), change_speeds changeup 15.1 (15.0), change_speeds curveball 28.9 (29.0)
+[PASS] S4 13u: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 13u: along heart > edge > expand > waste, heart band % 29.2 > 15.5 > 8.1 > 2.4, waste band % 7.9 < 19.3 < 31.4 < 56.8; smallest step 5.78 (BAND_STEP_MIN 3); heart vs attack heart band % 29.2 vs 29.4 (POINTS 2)
+[PASS] S6 13u: mean |landing - aim| 12.302 in over 210000 pitches, expected 12.3 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 5.55e-16 m (EXACT 1e-9)
+[PASS] S7 13u: inputs 210000, failed 0
+Strategy tallies 13u {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":5516,"curveball":2917,"changeup":1567}},"even":{"total":20000,"kinds":{"four-seam":8898,"curveball":7662,"changeup":3440}},"put_away":{"total":60000,"kinds":{"changeup":9996,"curveball":27215,"four-seam":22789}},"behind":{"total":60000,"kinds":{"four-seam":32493,"changeup":12035,"curveball":15472}},"change_speeds":{"total":60000,"kinds":{"curveball":17341,"four-seam":33612,"changeup":9047}}},"byIntent":{"heart":[8748,12791,6082,2379],"edge":[1547,3573,2949,1931],"waste":[470,2678,5502,11350],"attack":[32316,46219,22407,9058],"expand":[3251,11023,13154,12572]},"roles":{"0-0 none":{"main":5516,"out":2917,"pace":1567},"0-1 none":{"main":4448,"out":3821,"pace":1731},"0-2 none":{"pace":1741,"out":4511,"main":3748},"0-2 FF":{"out":4506,"main":3859,"pace":1635},"1-0 none":{"main":5499,"pace":1950,"out":2551},"1-1 none":{"main":4450,"pace":1709,"out":3841},"1-1 FF":{"out":2956,"main":5497,"pace":1547},"1-2 none":{"main":3791,"out":4547,"pace":1662},"1-2 FF":{"main":3860,"out":4471,"pace":1669},"2-0 none":{"pace":1966,"out":2685,"main":5349},"2-0 FF":{"main":5665,"out":2824,"pace":1511},"2-1 none":{"main":5431,"pace":2021,"out":2548},"2-1 FF":{"main":5541,"out":2950,"pace":1509},"2-2 none":{"main":3785,"out":4609,"pace":1606},"2-2 FF":{"main":3746,"pace":1683,"out":4571},"3-0 none":{"main":5470,"pace":1997,"out":2533},"3-0 FF":{"main":5647,"pace":1503,"out":2850},"3-1 none":{"main":5335,"out":2617,"pace":2048},"3-1 FF":{"main":5601,"out":2877,"pace":1522},"3-2 none":{"main":5409,"pace":2053,"out":2538},"3-2 FF":{"main":5661,"pace":1455,"out":2884}}}
+[PASS] S8 13u: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 13u: grown edges x 1.171376, y 1.145098 (Count units), points: inputs 24, failed 0
+[PASS] S11 13u: pitches four-seam first_pitch (want first_pitch), curveball behind (want behind), four-seam behind (want behind); game.kinds [four-seam, curveball, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+[PASS] S1 hs: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 hs: inputs 210000, failed 0
+[PASS] S3 hs: 5 situations, worst kind share off by 0.51 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch changeup 15.7 (16.0), first_pitch curveball 29.2 (29.0), even four-seam 44.5 (45.0), even changeup 17.2 (17.0), even curveball 38.3 (38.0), put_away four-seam 38.0 (38.0), put_away changeup 16.7 (17.0), put_away curveball 45.4 (45.0), behind four-seam 54.2 (54.0), behind changeup 20.1 (20.0), behind curveball 25.8 (26.0), change_speeds four-seam 56.0 (56.0), change_speeds changeup 15.1 (15.0), change_speeds curveball 28.9 (29.0)
+[PASS] S4 hs: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 hs: along heart > edge > expand > waste, heart band % 31.7 > 15.4 > 7.1 > 1.6, waste band % 6.3 < 16.5 < 29.3 < 57.1; smallest step 5.57 (BAND_STEP_MIN 3); heart vs attack heart band % 31.7 vs 32.1 (POINTS 2)
+[PASS] S6 hs: mean |landing - aim| 12.302 in over 210000 pitches, expected 12.3 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 6.66e-16 m (EXACT 1e-9)
+[PASS] S7 hs: inputs 210000, failed 0
+Strategy tallies hs {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":5516,"curveball":2917,"changeup":1567}},"even":{"total":20000,"kinds":{"four-seam":8898,"curveball":7662,"changeup":3440}},"put_away":{"total":60000,"kinds":{"changeup":9996,"curveball":27215,"four-seam":22789}},"behind":{"total":60000,"kinds":{"four-seam":32493,"changeup":12035,"curveball":15472}},"change_speeds":{"total":60000,"kinds":{"curveball":17341,"four-seam":33612,"changeup":9047}}},"byIntent":{"heart":[9520,13012,5587,1881],"edge":[1545,3781,3022,1652],"waste":[311,2453,5816,11420],"attack":[35308,47011,20482,7199],"expand":[2848,11324,14100,11728]},"roles":{"0-0 none":{"main":5516,"out":2917,"pace":1567},"0-1 none":{"main":4448,"out":3821,"pace":1731},"0-2 none":{"pace":1741,"out":4511,"main":3748},"0-2 FF":{"out":4506,"main":3859,"pace":1635},"1-0 none":{"main":5499,"pace":1950,"out":2551},"1-1 none":{"main":4450,"pace":1709,"out":3841},"1-1 FF":{"out":2956,"main":5497,"pace":1547},"1-2 none":{"main":3791,"out":4547,"pace":1662},"1-2 FF":{"main":3860,"out":4471,"pace":1669},"2-0 none":{"pace":1966,"out":2685,"main":5349},"2-0 FF":{"main":5665,"out":2824,"pace":1511},"2-1 none":{"main":5431,"pace":2021,"out":2548},"2-1 FF":{"main":5541,"out":2950,"pace":1509},"2-2 none":{"main":3785,"out":4609,"pace":1606},"2-2 FF":{"main":3746,"pace":1683,"out":4571},"3-0 none":{"main":5470,"pace":1997,"out":2533},"3-0 FF":{"main":5647,"pace":1503,"out":2850},"3-1 none":{"main":5335,"out":2617,"pace":2048},"3-1 FF":{"main":5601,"out":2877,"pace":1522},"3-2 none":{"main":5409,"pace":2053,"out":2538},"3-2 FF":{"main":5661,"pace":1455,"out":2884}}}
+[PASS] S8 hs: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 hs: grown edges x 1.171376, y 1.125424 (Count units), points: inputs 24, failed 0
+[PASS] S11 hs: pitches four-seam first_pitch (want first_pitch), curveball behind (want behind), four-seam behind (want behind); game.kinds [four-seam, curveball, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+[PASS] S1 mlb: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 mlb: inputs 210000, failed 0
+[PASS] S3 mlb: 5 situations, worst kind share off by 0.51 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch changeup 15.7 (16.0), first_pitch curveball 29.2 (29.0), even four-seam 44.5 (45.0), even changeup 17.2 (17.0), even curveball 38.3 (38.0), put_away four-seam 38.0 (38.0), put_away changeup 16.7 (17.0), put_away curveball 45.4 (45.0), behind four-seam 54.2 (54.0), behind changeup 20.1 (20.0), behind curveball 25.8 (26.0), change_speeds four-seam 56.0 (56.0), change_speeds changeup 15.1 (15.0), change_speeds curveball 28.9 (29.0)
+[PASS] S4 mlb: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 mlb: along heart > edge > expand > waste, heart band % 38.0 > 16.1 > 6.2 > 1.0, waste band % 3.4 < 12.2 < 25.4 < 56.6; smallest step 5.27 (BAND_STEP_MIN 3); heart vs attack heart band % 38.0 vs 38.3 (POINTS 2)
+[PASS] S6 mlb: mean |landing - aim| 10.902 in over 210000 pitches, expected 10.9 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 6.66e-16 m (EXACT 1e-9)
+[PASS] S7 mlb: inputs 210000, failed 0
+Strategy tallies mlb {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":5516,"curveball":2917,"changeup":1567}},"even":{"total":20000,"kinds":{"four-seam":8898,"curveball":7662,"changeup":3440}},"put_away":{"total":60000,"kinds":{"changeup":9996,"curveball":27215,"four-seam":22789}},"behind":{"total":60000,"kinds":{"four-seam":32493,"changeup":12035,"curveball":15472}},"change_speeds":{"total":60000,"kinds":{"curveball":17341,"four-seam":33612,"changeup":9047}}},"byIntent":{"heart":[11387,13215,4376,1022],"edge":[1610,4147,3021,1222],"waste":[191,2227,6259,11323],"attack":[42142,47771,16037,4050],"expand":[2489,12101,15260,10150]},"roles":{"0-0 none":{"main":5516,"out":2917,"pace":1567},"0-1 none":{"main":4448,"out":3821,"pace":1731},"0-2 none":{"pace":1741,"out":4511,"main":3748},"0-2 FF":{"out":4506,"main":3859,"pace":1635},"1-0 none":{"main":5499,"pace":1950,"out":2551},"1-1 none":{"main":4450,"pace":1709,"out":3841},"1-1 FF":{"out":2956,"main":5497,"pace":1547},"1-2 none":{"main":3791,"out":4547,"pace":1662},"1-2 FF":{"main":3860,"out":4471,"pace":1669},"2-0 none":{"pace":1966,"out":2685,"main":5349},"2-0 FF":{"main":5665,"out":2824,"pace":1511},"2-1 none":{"main":5431,"pace":2021,"out":2548},"2-1 FF":{"main":5541,"out":2950,"pace":1509},"2-2 none":{"main":3785,"out":4609,"pace":1606},"2-2 FF":{"main":3746,"pace":1683,"out":4571},"3-0 none":{"main":5470,"pace":1997,"out":2533},"3-0 FF":{"main":5647,"pace":1503,"out":2850},"3-1 none":{"main":5335,"out":2617,"pace":2048},"3-1 FF":{"main":5601,"out":2877,"pace":1522},"3-2 none":{"main":5409,"pace":2053,"out":2538},"3-2 FF":{"main":5661,"pace":1455,"out":2884}}}
+[PASS] S8 mlb: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 mlb: grown edges x 1.171376, y 1.121311 (Count units), points: inputs 24, failed 0
+[PASS] S11 mlb: pitches four-seam first_pitch (want first_pitch), curveball behind (want behind), four-seam behind (want behind); game.kinds [four-seam, curveball, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+level count | v7 mix % four-seam / changeup / curveball, zone (its chance of aiming in the zone, %) | new % four-seam / changeup / curveball, in call zone % (pooled over the count's histories)
+youth 0-0 | v7 65 / 20 / 15, zone 66 | new 78.1 / 21.9 / 0.0, in call zone 50.1 (10000 pitches)
+youth 0-1 | v7 49 / 25 / 26, zone 56 | new 72.1 / 27.9 / 0.0, in call zone 30.2 (10000 pitches)
+youth 0-2 | v7 30 / 29 / 41, zone 40 | new 69.6 / 30.4 / 0.0, in call zone 9.8 (20000 pitches)
+youth 1-0 | v7 73 / 16 / 11, zone 67 | new 73.5 / 26.4 / 0.0, in call zone 50.2 (10000 pitches)
+youth 1-1 | v7 56 / 23 / 21, zone 61 | new 75.3 / 24.7 / 0.0, in call zone 49.7 (20000 pitches)
+youth 1-2 | v7 35 / 27 / 38, zone 44 | new 69.4 / 30.6 / 0.0, in call zone 22.6 (20000 pitches)
+youth 2-0 | v7 83 / 12 / 5, zone 77 | new 76.4 / 23.6 / 0.0, in call zone 50.1 (20000 pitches)
+youth 2-1 | v7 72 / 18 / 10, zone 71 | new 75.8 / 24.2 / 0.0, in call zone 49.2 (20000 pitches)
+youth 2-2 | v7 43 / 26 / 31, zone 55 | new 69.6 / 30.4 / 0.0, in call zone 22.7 (20000 pitches)
+youth 3-0 | v7 91 / 7 / 2, zone 85 | new 75.9 / 24.1 / 0.0, in call zone 49.9 (20000 pitches)
+youth 3-1 | v7 85 / 11 / 4, zone 78 | new 75.6 / 24.4 / 0.0, in call zone 49.7 (20000 pitches)
+youth 3-2 | v7 61 / 22 / 17, zone 69 | new 76.2 / 23.8 / 0.0, in call zone 49.5 (20000 pitches)
+13u   0-0 | v7 65 / 20 / 15, zone 66 | new 55.2 / 15.7 / 29.2, in call zone 52.9 (10000 pitches)
+13u   0-1 | v7 49 / 25 / 26, zone 56 | new 44.5 / 17.3 / 38.2, in call zone 32.1 (10000 pitches)
+13u   0-2 | v7 30 / 29 / 41, zone 40 | new 38.0 / 16.9 / 45.1, in call zone 7.2 (20000 pitches)
+13u   1-0 | v7 73 / 16 / 11, zone 67 | new 55.0 / 19.5 / 25.5, in call zone 52.9 (10000 pitches)
+13u   1-1 | v7 56 / 23 / 21, zone 61 | new 49.7 / 16.3 / 34.0, in call zone 52.3 (20000 pitches)
+13u   1-2 | v7 35 / 27 / 38, zone 44 | new 38.3 / 16.7 / 45.1, in call zone 19.6 (20000 pitches)
+13u   2-0 | v7 83 / 12 / 5, zone 77 | new 55.1 / 17.4 / 27.5, in call zone 52.9 (20000 pitches)
+13u   2-1 | v7 72 / 18 / 10, zone 71 | new 54.9 / 17.6 / 27.5, in call zone 52.1 (20000 pitches)
+13u   2-2 | v7 43 / 26 / 31, zone 55 | new 37.7 / 16.4 / 45.9, in call zone 19.6 (20000 pitches)
+13u   3-0 | v7 91 / 7 / 2, zone 85 | new 55.6 / 17.5 / 26.9, in call zone 52.6 (20000 pitches)
+13u   3-1 | v7 85 / 11 / 4, zone 78 | new 54.7 / 17.9 / 27.5, in call zone 52.6 (20000 pitches)
+13u   3-2 | v7 61 / 22 / 17, zone 69 | new 55.4 / 17.5 / 27.1, in call zone 52.5 (20000 pitches)
+hs    0-0 | v7 65 / 20 / 15, zone 66 | new 55.2 / 15.7 / 29.2, in call zone 56.4 (10000 pitches)
+hs    0-1 | v7 49 / 25 / 26, zone 56 | new 44.5 / 17.3 / 38.2, in call zone 33.2 (10000 pitches)
+hs    0-2 | v7 30 / 29 / 41, zone 40 | new 38.0 / 16.9 / 45.1, in call zone 5.7 (20000 pitches)
+hs    1-0 | v7 73 / 16 / 11, zone 67 | new 55.0 / 19.5 / 25.5, in call zone 56.6 (10000 pitches)
+hs    1-1 | v7 56 / 23 / 21, zone 61 | new 49.7 / 16.3 / 34.0, in call zone 55.9 (20000 pitches)
+hs    1-2 | v7 35 / 27 / 38, zone 44 | new 38.3 / 16.7 / 45.1, in call zone 18.3 (20000 pitches)
+hs    2-0 | v7 83 / 12 / 5, zone 77 | new 55.1 / 17.4 / 27.5, in call zone 56.4 (20000 pitches)
+hs    2-1 | v7 72 / 18 / 10, zone 71 | new 54.9 / 17.6 / 27.5, in call zone 56.0 (20000 pitches)
+hs    2-2 | v7 43 / 26 / 31, zone 55 | new 37.7 / 16.4 / 45.9, in call zone 18.3 (20000 pitches)
+hs    3-0 | v7 91 / 7 / 2, zone 85 | new 55.6 / 17.5 / 26.9, in call zone 56.1 (20000 pitches)
+hs    3-1 | v7 85 / 11 / 4, zone 78 | new 54.7 / 17.9 / 27.5, in call zone 56.2 (20000 pitches)
+hs    3-2 | v7 61 / 22 / 17, zone 69 | new 55.4 / 17.5 / 27.1, in call zone 56.3 (20000 pitches)
+mlb   0-0 | v7 65 / 20 / 15, zone 66 | new 55.2 / 15.7 / 29.2, in call zone 64.3 (10000 pitches)
+mlb   0-1 | v7 49 / 25 / 26, zone 56 | new 44.5 / 17.3 / 38.2, in call zone 35.5 (10000 pitches)
+mlb   0-2 | v7 30 / 29 / 41, zone 40 | new 38.0 / 16.9 / 45.1, in call zone 4.2 (20000 pitches)
+mlb   1-0 | v7 73 / 16 / 11, zone 67 | new 55.0 / 19.5 / 25.5, in call zone 64.6 (10000 pitches)
+mlb   1-1 | v7 56 / 23 / 21, zone 61 | new 49.7 / 16.3 / 34.0, in call zone 63.9 (20000 pitches)
+mlb   1-2 | v7 35 / 27 / 38, zone 44 | new 38.3 / 16.7 / 45.1, in call zone 17.9 (20000 pitches)
+mlb   2-0 | v7 83 / 12 / 5, zone 77 | new 55.1 / 17.4 / 27.5, in call zone 64.3 (20000 pitches)
+mlb   2-1 | v7 72 / 18 / 10, zone 71 | new 54.9 / 17.6 / 27.5, in call zone 63.7 (20000 pitches)
+mlb   2-2 | v7 43 / 26 / 31, zone 55 | new 37.7 / 16.4 / 45.9, in call zone 17.8 (20000 pitches)
+mlb   3-0 | v7 91 / 7 / 2, zone 85 | new 55.6 / 17.5 / 26.9, in call zone 64.1 (20000 pitches)
+mlb   3-1 | v7 85 / 11 / 4, zone 78 | new 54.7 / 17.9 / 27.5, in call zone 63.7 (20000 pitches)
+mlb   3-2 | v7 61 / 22 / 17, zone 69 | new 55.4 / 17.5 / 27.1, in call zone 64.4 (20000 pitches)
+strategy-0-2-waste {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+strategy-0-2-waste {"number":1,"situation":"put_away","intent":"waste","role":"main","kind":"four-seam","x":1.600825496181111,"y":0.05095567620957531,"band":"chase"}
+strategy-1-2-expand {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+strategy-1-2-expand {"number":3,"situation":"put_away","intent":"expand","role":"main","kind":"four-seam","x":0.9387030689029341,"y":-0.4076959983658055,"band":"shadow"}
+strategy-3-0-attack {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+strategy-3-0-attack {"number":3,"situation":"behind","intent":"attack","role":"main","kind":"four-seam","x":0.44916161452590764,"y":0.45343218948771835,"band":"heart"}
+A-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+B-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+A-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+B-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H23.3% × 24.0%\n        Ratio W:H0.74\n        Pitcher5.9%\n        Horizon35.8%\n      "}
+A-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.750 m","-4.7°","53%"],"readout":"\n        Zone W × H65.9% × 53.0%\n        Ratio W:H0.95\n        Pitcher12.2%\n        Horizon40.8%\n      "}
+camera {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"Zone W × H\n60.6% × 54.0%\nRatio W:H\n0.85\nPitcher\n11.9%\nHorizon\n39.8%"}
+shots/glove-closeup.png
+shots/delivery-sheet.png
+At-bat 1 {"ballInMittOnScreen":false,"number":1,"reach":null,"tapped":null,"before":"0–0","pitch":"Fastball, 65 mph","inZone":false,"releaseAfter":1612,"flight":"614.14","reviewAfter":698,"result":"Ball 1","quality":"","aim":"–","contact":"–","play":null,"timing":"No swing","count":"1–0","done":false,"tally":{"atBats":0,"hits":0,"walks":0,"strikeouts":0},"r16":null}
+At-bat 1 {"ballInMittOnScreen":true,"number":2,"reach":true,"tapped":"miss","before":"1–0","pitch":"Fastball, 65 mph","inZone":true,"releaseAfter":1599,"flight":"613.69","reviewAfter":709,"result":"Swinging strike — way early","quality":"","aim":"Aim 11.7 in","contact":"swinging_strike","play":null,"timing":"115 ms early","count":"1–1","done":false,"tally":{"atBats":0,"hits":0,"walks":0,"strikeouts":0},"r16":{"id":"R16live","pass":true,"text":"pitch 2 (swinging_strike): largest clip t after the tap 0.9413 s, SWING_CONTACT 0.7667 s"}}
+[PASS] R16live pitch 2 (swinging_strike): largest clip t after the tap 0.9413 s, SWING_CONTACT 0.7667 s
+swing-miss {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+At-bat 1 {"ballInMittOnScreen":false,"number":3,"reach":true,"tapped":"late","before":"1–1","pitch":"Changeup, 57.2 mph","inZone":true,"releaseAfter":1619,"flight":"698.55","reviewAfter":2953,"result":"Foul ball","quality":"Ground ball · 71.9 mph · -18°","aim":"Aim 0.5 in","contact":"in_play 71.9 mph -18.1°","play":{"ruling":"foul","seconds":2.15},"timing":"47 ms late","count":"1–2","done":false,"tally":{"atBats":0,"hits":0,"walks":0,"strikeouts":0},"r16":{"id":"R16live","pass":true,"text":"pitch 3 (in_play): largest clip t after the tap 2.9352 s, SWING_CONTACT 0.7667 s"}}
+[PASS] R16live pitch 3 (in_play): largest clip t after the tap 2.9352 s, SWING_CONTACT 0.7667 s
+swing-late {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+swing-live-contact {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+At-bat 1 {"ballInMittOnScreen":true,"number":4,"reach":true,"tapped":"contact","before":"1–2","pitch":"Fastball, 65 mph","inZone":true,"releaseAfter":1601,"flight":"614.31","reviewAfter":2017,"result":"Caught on the fly by P","quality":"Ground ball · 80.6 mph · 6°","aim":"Aim 2.4 in","contact":"in_play 80.6 mph 6.2°","play":{"ruling":"caught","seconds":1.41},"timing":"16 ms early","count":"1–2","done":true,"tally":{"atBats":1,"hits":0,"walks":0,"strikeouts":0},"r16":{"id":"R16live","pass":true,"text":"pitch 4 (in_play): largest clip t after the tap 2.1498 s, SWING_CONTACT 0.7667 s"}}
+[PASS] R16live pitch 4 (in_play): largest clip t after the tap 2.1498 s, SWING_CONTACT 0.7667 s
+swing-live-contact {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+[PASS] TAPS at-bat 1: taps that ran {"miss":1,"late":1,"contact":1} (each at least once)
+At-bat 2 {"ballInMittOnScreen":false,"number":1,"reach":null,"tapped":null,"before":"0–0","pitch":"Fastball, 65 mph","inZone":false,"releaseAfter":1590,"flight":"614.44","reviewAfter":708,"result":"Ball 1","quality":"","aim":"–","contact":"–","play":null,"timing":"No swing","count":"1–0","done":false,"tally":{"atBats":1,"hits":0,"walks":0,"strikeouts":0},"r16":null}
+At-bat 2 {"ballInMittOnScreen":false,"number":2,"reach":true,"tapped":"miss","before":"1–0","pitch":"Curveball, 53.3 mph","inZone":true,"releaseAfter":1606,"flight":"753.22","reviewAfter":820,"result":"Swinging strike — way early","quality":"","aim":"Aim 11.7 in","contact":"swinging_strike","play":null,"timing":"114 ms early","count":"1–1","done":false,"tally":{"atBats":1,"hits":0,"walks":0,"strikeouts":0},"r16":{"id":"R16live","pass":true,"text":"pitch 2 (swinging_strike): largest clip t after the tap 0.9115 s, SWING_CONTACT 0.7667 s"}}
+[PASS] R16live pitch 2 (swinging_strike): largest clip t after the tap 0.9115 s, SWING_CONTACT 0.7667 s
+At-bat 2 {"ballInMittOnScreen":false,"number":3,"reach":true,"tapped":"late","before":"1–1","pitch":"Fastball, 65 mph","inZone":true,"releaseAfter":1612,"flight":"614.03","reviewAfter":2652,"result":"Foul ball","quality":"Line drive · 79.9 mph · 18°","aim":"Aim 0.5 in","contact":"in_play 79.9 mph 17.6°","play":{"ruling":"foul","seconds":1.96},"timing":"49 ms late","count":"1–2","done":false,"tally":{"atBats":1,"hits":0,"walks":0,"strikeouts":0},"r16":{"id":"R16live","pass":true,"text":"pitch 3 (in_play): largest clip t after the tap 2.7177 s, SWING_CONTACT 0.7667 s"}}
+[PASS] R16live pitch 3 (in_play): largest clip t after the tap 2.7177 s, SWING_CONTACT 0.7667 s
+At-bat 2 {"ballInMittOnScreen":true,"number":4,"reach":true,"tapped":"contact","before":"1–2","pitch":"Curveball, 53.3 mph","inZone":true,"releaseAfter":1617,"flight":"753.22","reviewAfter":4871,"result":"Flyout to CF","quality":"Fly ball · 69.1 mph · 40°","aim":"Aim 2.6 in","contact":"in_play 69.1 mph 40.4°","play":{"ruling":"caught","seconds":4.08},"timing":"17 ms early","count":"1–2","done":true,"tally":{"atBats":2,"hits":0,"walks":0,"strikeouts":0},"r16":{"id":"R16live","pass":true,"text":"pitch 4 (in_play): largest clip t after the tap 4.8661 s, SWING_CONTACT 0.7667 s"}}
+[PASS] R16live pitch 4 (in_play): largest clip t after the tap 4.8661 s, SWING_CONTACT 0.7667 s
+[PASS] TAPS at-bat 2: taps that ran {"miss":1,"late":1,"contact":1} (each at least once)
+[PASS] R1 load margin 100.000 ms (LOAD_LEAD_S 100.0 ms); f(RELEASE) 0.675000, SWING_LOAD 0.675000
+[PASS] R2 f(LOAD_START-.001) 0.000000, f(LOAD_START+.3) 0.300000
+[PASS] R3 worst tap to the contact pose 49.070 ms (on time, phase 1; gate 50 ms)
+[PASS] R4 f(tap+WHIP_S+0.2)-f(tap+WHIP_S) is off 0.2 s by at most 2.78e-16 over 5 taps
+[PASS] R5 f(RELEASE+2) 0.675000
+[PASS] R8 0 violations in 19755 steps (largest step allowed 2.300e-2 s)
+[PASS] R12u-a pole along the arm, the dir x UP fallback: elbow (0.1873, 0.0000, -0.2344)
+[PASS] R12u-b arm and pole straight up, the dir x RIGHT fallback: elbow (0.0000, 0.2344, -0.1873)
+[PASS] R12u-c target on the shoulder: elbow (0.0000, -0.3000, 0.0000), expected (0, -0.3, 0)
+[PASS] R1live first pose call after the release: clip t 0.675000
+[PASS] R5live last pose call when review opens: clip t 0.675000
+[PASS] R6 nextAtBat: pose call clip t 0.000000
+[PASS] R6 startPitch: first frame pose call clip t 0.000000
+[PASS] R3live tap to the first contact pose 143.0 wall ms (pose-call gaps 38.4, 114.5, 45.2 ms), reported
+[PASS] R7 stretch 4, tap to the first contact pose 141.9 wall ms (pose-call gaps 35.5, 38.6, 38.1, 39.7, 40.2 ms); expected 133.3 +- 40.2 ms; Slow back off: false
+[PASS] R16pre tapped 115 ms early: contact kind swinging_strike
+[PASS] R16 largest pose-call clip t after the tap 0.9049 s (SWING_CONTACT 0.7667 s)
+[PASS] R9 youth: sweet spot to the middle ball 0.053 m
+[PASS] R9g youth cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 17.5 10.0 17.5 | 15.3 5.3 15.3 | 25.2 20.7 25.2 (reported)
+[PASS] R10 youth: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 youth: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 youth: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.010 101:0.011 102:0.017 103:0.017 104:0.028 105:0.040 106:0.056 107:0.069 108:0.081 109:0.090 110:0.096 111:0.099 112:0.101 113:0.102 114:0.104 115:0.103 116:0.102 117:0.101 118:0.101 119:0.102 120:0.105 121:0.110 122:0.116
+[PASS] R12i youth: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r youth: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.23e-7 m; violations 0
+[PASS] R12p youth: elbow on the hip side on 130 of 130 driven frames, min 1.988e-2 m^2
+[PASS] R15 youth: Changeup 52.8 mph tapped last, the swing ends at 2.788 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.162 s)
+[PASS] R9 13u: sweet spot to the middle ball 0.042 m
+[PASS] R9g 13u cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 19.2 12.8 19.2 | 15.0 4.2 15.0 | 25.6 21.2 25.6 (reported)
+[PASS] R10 13u: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 13u: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 13u: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.011 101:0.012 102:0.018 103:0.018 104:0.030 105:0.044 106:0.060 107:0.075 108:0.088 109:0.098 110:0.104 111:0.107 112:0.110 113:0.111 114:0.113 115:0.112 116:0.110 117:0.109 118:0.109 119:0.111 120:0.114 121:0.120 122:0.126
+[PASS] R12i 13u: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r 13u: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.33e-7 m; violations 0
+[PASS] R12p 13u: elbow on the hip side on 130 of 130 driven frames, min 2.347e-2 m^2
+[PASS] R15 13u: Curveball 53.3 mph tapped last, the swing ends at 2.931 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.019 s)
+[PASS] R9 hs: sweet spot to the middle ball 0.030 m
+[PASS] R9g hs cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 22.0 16.6 22.0 | 14.7 3.0 14.7 | 26.9 22.7 26.9 (reported)
+[PASS] R10 hs: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 hs: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 hs: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.012 101:0.014 102:0.020 103:0.020 104:0.033 105:0.048 106:0.067 107:0.083 108:0.097 109:0.108 110:0.115 111:0.119 112:0.121 113:0.123 114:0.124 115:0.124 116:0.122 117:0.121 118:0.121 119:0.122 120:0.126 121:0.132 122:0.139
+[PASS] R12i hs: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r hs: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.47e-7 m; violations 0
+[PASS] R12p hs: elbow on the hip side on 130 of 130 driven frames, min 2.863e-2 m^2
+[PASS] R15 hs: Curveball 66.8 mph tapped last, the swing ends at 2.771 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.179 s)
+[PASS] R9 mlb: sweet spot to the middle ball 0.039 m
+[PASS] R9g mlb cm, rows y -2/3, 0, +2/3, columns x -2/3, 0, +2/3: 21.8 16.4 21.8 | 14.9 3.9 14.9 | 28.2 24.3 28.2 (reported)
+[PASS] R10 mlb: bat -42.0 deg (VBA_LEAGUE -32.2 +- 15)
+[PASS] R11 mlb: bottom knuckles to the bat axis at clip t 0.0000 / 0.3000 / 0.6750 / 0.7208 / 0.7667 / 1.0000 / 1.2667: 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 m
+[PASS] R12 mlb: top knuckles to the bat axis, frames 0-92, worst 0.0000 m at 90 (largest reach 0.945, TOP_HAND_MAX_REACH 0.97); released frame:m 97:0.013 101:0.014 102:0.021 103:0.021 104:0.035 105:0.051 106:0.070 107:0.087 108:0.102 109:0.113 110:0.120 111:0.124 112:0.127 113:0.128 114:0.130 115:0.129 116:0.127 117:0.126 118:0.126 119:0.128 120:0.132 121:0.138 122:0.145
+[PASS] R12i mlb: a repeated pose turns the top arm at most 1.00e-3 rad (frame 0)
+[PASS] R12r mlb: 23 released, worst released vs clip 7.69e-4 rad; 130 driven, worst off the axis 1.54e-7 m; violations 0
+[PASS] R12p mlb: elbow on the hip side on 130 of 130 driven frames, min 3.123e-2 m^2
+[PASS] R15 mlb: Curveball 77.2 mph tapped last, the swing ends at 2.689 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.261 s)
+[PASS] R13 390x844 youth: 132 pitches (84 gated |y| <= 1), 5324 frames (211 rendered; batter box x 0-255, y 797-957): gated ball px hidden worst 0, zone px hidden worst 0 of 9830
+[PASS] R13corner 390x844 youth, reported: -1.36,-1.4: worst 1803 px (Curveball), hidden frames -59.8..6.8 ms from the plate; -1.36,-1.67: worst 5078 px (Fastball), hidden frames -76.8..6.5 ms from the plate; -1.2,-1.4: worst 1941 px (Changeup), hidden frames -43.2..12.7 ms from the plate; -1.2,-1.67: worst 6875 px (Changeup), hidden frames -60.1..12.6 ms from the plate; -1,-1.4: worst 3847 px (Fastball), hidden frames -26.5..12.7 ms from the plate; -1,-1.67: worst 7702 px (Curveball), hidden frames -60.2..23.2 ms from the plate; -0.8,-1.4: worst 4829 px (Fastball), hidden frames -9.8..21.1 ms from the plate; -0.8,-1.67: worst 11292 px (Fastball), hidden frames -26.8..23.2 ms from the plate
+[PASS] R13whip 390x844 youth, reported: 25%: ball 0 px, zone 290 px; 50%: ball 0 px, zone 1366 px; 75%: ball 0 px, zone 1367 px; 100%: ball 0 px, zone 444 px
+[PASS] R13 390x844 13u: 132 pitches (84 gated |y| <= 1), 5984 frames (191 rendered; batter box x 0-225, y 793-957): gated ball px hidden worst 0, zone px hidden worst 0 of 8920
+[PASS] R13corner 390x844 13u, reported: -1.36,-1.4: worst 2580 px (Fastball), hidden frames -55.5..11.2 ms from the plate; -1.36,-1.67: worst 5550 px (Fastball), hidden frames -55.9..10.8 ms from the plate; -1.2,-1.4: worst 1879 px (Fastball), hidden frames -38.8..16.5 ms from the plate; -1.2,-1.67: worst 7050 px (Curveball), hidden frames -55.9..16.2 ms from the plate; -1,-1.4: worst 2057 px (Changeup), hidden frames -22.2..19.1 ms from the plate; -1,-1.67: worst 8895 px (Changeup), hidden frames -39.2..27.4 ms from the plate; -0.8,-1.4: worst 743 px (Changeup), hidden frames -5.5..16.4 ms from the plate; -0.8,-1.67: worst 9505 px (Changeup), hidden frames -5.9..49.5 ms from the plate
+[PASS] R13whip 390x844 13u, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 1981 px; 75%: ball 0 px, zone 618 px; 100%: ball 0 px, zone 283 px
+[PASS] R13 390x844 hs: 132 pitches (84 gated |y| <= 1), 4840 frames (198 rendered; batter box x 0-232, y 715-954): gated ball px hidden worst 0, zone px hidden worst 0 of 8808
+[PASS] R13corner 390x844 hs, reported: -1.36,-1.2: worst 1067 px (Curveball), hidden frames -27.9..14.0 ms from the plate; -1.36,-1.4: worst 4776 px (Curveball), hidden frames -28.0..14.0 ms from the plate; -1.36,-1.67: worst 4861 px (Curveball), hidden frames -44.8..13.9 ms from the plate; -1.2,-1.1: worst 219 px (Fastball), hidden frames 14.1..14.1 ms from the plate; -1.2,-1.2: worst 2146 px (Fastball), hidden frames 5.5..14.1 ms from the plate; -1.2,-1.4: worst 5371 px (Changeup), hidden frames -28.0..22.0 ms from the plate; -1.2,-1.67: worst 4852 px (Curveball), hidden frames -28.1..14.1 ms from the plate; -1,-1.1: worst 760 px (Fastball), hidden frames 14.1..14.1 ms from the plate; -1,-1.2: worst 4501 px (Fastball), hidden frames 14.0..14.1 ms from the plate; -1,-1.4: worst 9192 px (Fastball), hidden frames -11.3..14.1 ms from the plate; -1,-1.67: worst 5557 px (Changeup), hidden frames -11.5..14.1 ms from the plate; -0.8,-1.2: worst 1622 px (Fastball), hidden frames 14.0..14.1 ms from the plate; -0.8,-1.4: worst 6559 px (Changeup), hidden frames -2.7..14.1 ms from the plate; -0.8,-1.67: worst 7500 px (Changeup), hidden frames -11.5..14.0 ms from the plate
+[PASS] R13whip 390x844 hs, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2357 px; 75%: ball 0 px, zone 1082 px; 100%: ball 0 px, zone 327 px
+[PASS] R13 390x844 mlb: 132 pitches (84 gated |y| <= 1), 4268 frames (141 rendered; batter box x 0-220, y 735-957): gated ball px hidden worst 0, zone px hidden worst 0 of 8292
+[PASS] R13corner 390x844 mlb, reported: -1.36,-1.4: worst 5005 px (Changeup), hidden frames -12.0..7.0 ms from the plate; -1.36,-1.67: worst 5502 px (Changeup), hidden frames -12.1..7.0 ms from the plate; -1.2,-1.2: worst 279 px (Fastball), hidden frames 14.3..14.3 ms from the plate; -1.2,-1.4: worst 3580 px (Changeup), hidden frames -12.0..14.3 ms from the plate; -1.2,-1.67: worst 5455 px (Changeup), hidden frames -12.1..14.3 ms from the plate; -1,-1.2: worst 583 px (Fastball), hidden frames 14.3..14.3 ms from the plate; -1,-1.4: worst 8570 px (Fastball), hidden frames -2.4..57.0 ms from the plate; -1,-1.67: worst 5407 px (Changeup), hidden frames -12.1..54.6 ms from the plate; -0.8,-1.2: worst 19 px (Fastball), hidden frames 14.3..14.3 ms from the plate; -0.8,-1.4: worst 1569 px (Changeup), hidden frames 4.6..57.0 ms from the plate; -0.8,-1.67: worst 4739 px (Changeup), hidden frames 4.6..14.3 ms from the plate; -1.36,-1.2: worst 366 px (Changeup), hidden frames 7.0..7.0 ms from the plate
+[PASS] R13whip 390x844 mlb, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2103 px; 75%: ball 0 px, zone 894 px; 100%: ball 0 px, zone 317 px
+[PASS] R13 412x915 youth: 132 pitches (84 gated |y| <= 1), 5324 frames (503 rendered; batter box x 0-270, y 712-1015): gated ball px hidden worst 0, zone px hidden worst 0 of 9816
+[PASS] R13corner 412x915 youth, reported: -1.36,-1.4: worst 2040 px (Curveball), hidden frames -59.8..6.8 ms from the plate; -1.36,-1.67: worst 5705 px (Fastball), hidden frames -76.8..6.5 ms from the plate; -1.2,-1.4: worst 2191 px (Changeup), hidden frames -43.2..12.7 ms from the plate; -1.2,-1.67: worst 7730 px (Changeup), hidden frames -60.1..12.6 ms from the plate; -1,-1.4: worst 4323 px (Fastball), hidden frames -26.5..12.7 ms from the plate; -1,-1.67: worst 8649 px (Curveball), hidden frames -60.2..23.2 ms from the plate; -0.8,-1.4: worst 5428 px (Fastball), hidden frames -9.8..21.1 ms from the plate; -0.8,-1.67: worst 12696 px (Fastball), hidden frames -26.8..23.2 ms from the plate
+[PASS] R13whip 412x915 youth, reported: 25%: ball 0 px, zone 294 px; 50%: ball 0 px, zone 1312 px; 75%: ball 0 px, zone 1304 px; 100%: ball 0 px, zone 360 px
+[PASS] R13 412x915 13u: 132 pitches (84 gated |y| <= 1), 5984 frames (190 rendered; batter box x 0-238, y 840-1015): gated ball px hidden worst 0, zone px hidden worst 0 of 9605
+[PASS] R13corner 412x915 13u, reported: -1.36,-1.4: worst 2898 px (Fastball), hidden frames -55.5..11.2 ms from the plate; -1.36,-1.67: worst 6242 px (Fastball), hidden frames -55.9..10.8 ms from the plate; -1.2,-1.4: worst 2116 px (Fastball), hidden frames -38.8..16.5 ms from the plate; -1.2,-1.67: worst 7921 px (Curveball), hidden frames -55.9..16.2 ms from the plate; -1,-1.4: worst 2312 px (Changeup), hidden frames -22.2..16.5 ms from the plate; -1,-1.67: worst 10003 px (Changeup), hidden frames -39.2..18.9 ms from the plate; -0.8,-1.4: worst 846 px (Changeup), hidden frames -5.5..16.4 ms from the plate; -0.8,-1.67: worst 10686 px (Changeup), hidden frames -5.9..18.9 ms from the plate
+[PASS] R13whip 412x915 13u, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2089 px; 75%: ball 0 px, zone 708 px; 100%: ball 0 px, zone 321 px
+[PASS] R13 412x915 hs: 132 pitches (84 gated |y| <= 1), 4840 frames (197 rendered; batter box x 0-246, y 759-1012): gated ball px hidden worst 0, zone px hidden worst 0 of 9275
+[PASS] R13corner 412x915 hs, reported: -1.36,-1.2: worst 1201 px (Curveball), hidden frames -27.9..14.0 ms from the plate; -1.36,-1.4: worst 5371 px (Curveball), hidden frames -28.0..14.0 ms from the plate; -1.36,-1.67: worst 5466 px (Curveball), hidden frames -44.8..13.9 ms from the plate; -1.2,-1.1: worst 247 px (Fastball), hidden frames 14.1..14.1 ms from the plate; -1.2,-1.2: worst 2410 px (Fastball), hidden frames -11.2..14.1 ms from the plate; -1.2,-1.4: worst 6035 px (Changeup), hidden frames -28.0..22.0 ms from the plate; -1.2,-1.67: worst 5446 px (Curveball), hidden frames -28.1..14.1 ms from the plate; -1,-1.1: worst 851 px (Fastball), hidden frames 14.1..14.1 ms from the plate; -1,-1.2: worst 5058 px (Fastball), hidden frames 14.0..14.1 ms from the plate; -1,-1.4: worst 10332 px (Fastball), hidden frames -11.3..14.1 ms from the plate; -1,-1.67: worst 6239 px (Changeup), hidden frames -11.5..14.1 ms from the plate; -0.8,-1.2: worst 1827 px (Fastball), hidden frames 14.0..14.1 ms from the plate; -0.8,-1.4: worst 7376 px (Changeup), hidden frames -2.7..14.1 ms from the plate; -0.8,-1.67: worst 8434 px (Changeup), hidden frames -11.5..14.0 ms from the plate
+[PASS] R13whip 412x915 hs, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2474 px; 75%: ball 0 px, zone 1132 px; 100%: ball 0 px, zone 414 px
+[PASS] R13 412x915 mlb: 132 pitches (84 gated |y| <= 1), 4268 frames (138 rendered; batter box x 0-234, y 780-1015): gated ball px hidden worst 0, zone px hidden worst 0 of 8781
+[PASS] R13corner 412x915 mlb, reported: -1.36,-1.4: worst 5629 px (Changeup), hidden frames -12.0..7.0 ms from the plate; -1.36,-1.67: worst 6186 px (Changeup), hidden frames -12.1..7.0 ms from the plate; -1.2,-1.2: worst 305 px (Fastball), hidden frames 14.3..14.3 ms from the plate; -1.2,-1.4: worst 4033 px (Changeup), hidden frames -12.0..14.3 ms from the plate; -1.2,-1.67: worst 6127 px (Changeup), hidden frames -12.1..14.3 ms from the plate; -1,-1.2: worst 647 px (Fastball), hidden frames 14.3..14.3 ms from the plate; -1,-1.4: worst 9639 px (Fastball), hidden frames -2.4..14.3 ms from the plate; -1,-1.67: worst 6077 px (Changeup), hidden frames -12.1..57.0 ms from the plate; -0.8,-1.2: worst 17 px (Fastball), hidden frames 14.3..14.3 ms from the plate; -0.8,-1.4: worst 1766 px (Changeup), hidden frames 4.6..57.0 ms from the plate; -1.36,-1.2: worst 412 px (Changeup), hidden frames 7.0..7.0 ms from the plate; -0.8,-1.67: worst 5315 px (Changeup), hidden frames 4.6..6.9 ms from the plate
+[PASS] R13whip 412x915 mlb, reported: 25%: ball 0 px, zone 0 px; 50%: ball 0 px, zone 2239 px; 75%: ball 0 px, zone 1036 px; 100%: ball 0 px, zone 392 px
+[PASS] R14 counts 1, 1, 0, 0, 1, 0 (expected 1, 1, 0, 0, 1, 0; pitching-alt found 1 time(s))
+swing-stance {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-load {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-contact {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-follow {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-hold {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H24.1% × 24.0%\n        Ratio W:H0.76\n        Pitcher5.9%\n        Horizon35.4%\n      "}
+swing-contact-a {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+b2_whip-a-50 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+b2_whip-a-100 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+crop tophand (clip proof.SWING_CONTACT): dir (1, 0.3, 0), right visible, left visible
+.proof-7/b2_swing-tophand.png
+crop snap (clip 97/proof.SWING_HZ): dir (1, 0.3, 0), right visible, left visible
+.proof-7/b2_snap-97.png
+crop snap (clip 98/proof.SWING_HZ): dir (1, 0.3, 0), right visible, left visible
+.proof-7/b2_snap-98.png
+crop follow (clip 1): dir (1, 0.3, 0), right visible, left visible
+.proof-7/b2_follow-hands.png
+b2_r13-corner {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+Rules & geometry {"aimInches":[["youth","Fastball 60.0 mph, 537.1 ms to the plate, mitt after 561.9 ms","hand vs nominal release depth 9.7 cm","A 2.0000 in","B 2.0000 in"],["13u","Curveball 53.3 mph, 754.1 ms to the plate, mitt after 783.0 ms","hand vs nominal release depth 3.5 cm","A 2.0000 in","B 2.0000 in"],["hs","Fastball 81.5 mph, 485.9 ms to the plate, mitt after 504.5 ms","hand vs nominal release depth -0.0 cm","A 2.0000 in","B 2.0000 in"],["mlb","Curveball 77.2 mph, 512.1 ms to the plate, mitt after 531.9 ms","hand vs nominal release depth -23.1 cm","A 2.0000 in","B 2.0000 in"]],"contact13uMphDeg":{"low":[76.2,30.6],"mid":[80.9,9],"high":[76.2,-12.6]},"slow":"ok","walkAndKs":"ok","foul":"ok"}
+Owner swing [
+ {
+  "camera": "B",
+  "tap": "up-right (v4 check) 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 98.2,
+  "launch_deg": -15.8,
+  "spray_deg": -6.8,
+  "carry": "12 ft in the air, hang 0.07 s",
+  "result": "Groundout, SS to 1B",
+  "label": "Hard-hit ground ball · 98.2 mph · -16°",
+  "playSeconds": 3.65
+ },
+ {
+  "camera": "A",
+  "tap": "up-right (v4 check) 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 98.2,
+  "launch_deg": -15.8,
+  "spray_deg": -6.8,
+  "carry": "12 ft in the air, hang 0.07 s",
+  "result": "Groundout, SS to 1B",
+  "label": "Hard-hit ground ball · 98.2 mph · -16°",
+  "playSeconds": 3.62
+ },
+ {
+  "camera": "A",
+  "tap": "up 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 92.7,
+  "launch_deg": -23.8,
+  "spray_deg": -6.8,
+  "carry": "8 ft in the air, hang 0.05 s",
+  "result": "Groundout, SS to 1B",
+  "label": "Ground ball · 92.7 mph · -24°",
+  "playSeconds": 3.62
+ },
+ {
+  "camera": "A",
+  "tap": "down 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 102.7,
+  "launch_deg": 26.5,
+  "spray_deg": -6.8,
+  "carry": "370 ft in the air, hang 4.17 s",
+  "result": "Flyout to CF",
+  "label": "Barrel fly ball · 102.7 mph · 27°",
+  "playSeconds": 4.03
+ },
+ {
+  "camera": "A",
+  "tap": "left 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 105.6,
+  "launch_deg": 2,
+  "spray_deg": -6.8,
+  "carry": "70 ft in the air, hang 0.48 s",
+  "result": "Caught on the fly by P",
+  "label": "Hard-hit ground ball · 105.6 mph · 2°",
+  "playSeconds": 1.32
+ },
+ {
+  "camera": "A",
+  "tap": "right 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 105.2,
+  "launch_deg": 2,
+  "spray_deg": -6.8,
+  "carry": "70 ft in the air, hang 0.48 s",
+  "result": "Caught on the fly by P",
+  "label": "Hard-hit ground ball · 105.2 mph · 2°",
+  "playSeconds": 1.32
+ },
+ {
+  "camera": "A",
+  "tap": "down-right 2.3 in, 8 ms early",
+  "aim": "Aim 2.3 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 104.9,
+  "launch_deg": 19.2,
+  "spray_deg": -6.8,
+  "carry": "308 ft in the air, hang 2.91 s",
+  "result": "Lineout to CF",
+  "label": "Barrel line drive · 104.9 mph · 19°",
+  "playSeconds": 2.87
+ },
+ {
+  "camera": "A",
+  "tap": "none 2.3 in, 8 ms early",
+  "aim": "Aim 0.0 in",
+  "timing": "8 ms early",
+  "kind": "in_play",
+  "exit_mph": 106.2,
+  "launch_deg": 2,
+  "spray_deg": -6.8,
+  "carry": "71 ft in the air, hang 0.48 s",
+  "result": "Caught on the fly by P",
+  "label": "Hard-hit ground ball · 106.2 mph · 2°",
+  "playSeconds": 1.32
+ }
+]
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":4,"ms":0},"kind":"in_play","exit_mph":60,"launch_deg":-37.3,"spray_deg":0,"carry_ft":4,"ruling":"fielded","play_s":2.83,"hang_or_pickup_s":1.57,"result":"Groundout, P to 1B","label":"Ground ball · 60.0 mph · -37°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":3.5,"ms":0},"kind":"in_play","exit_mph":65.5,"launch_deg":-30.5,"spray_deg":0,"carry_ft":5,"ruling":"fielded","play_s":2.65,"hang_or_pickup_s":1.38,"result":"Groundout, P to 1B","label":"Ground ball · 65.5 mph · -31°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":3,"ms":0},"kind":"in_play","exit_mph":69.9,"launch_deg":-24.2,"spray_deg":0,"carry_ft":6,"ruling":"fielded","play_s":2.36,"hang_or_pickup_s":1.09,"result":"Groundout, P to 1B","label":"Ground ball · 69.9 mph · -24°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2.5,"ms":0},"kind":"in_play","exit_mph":73.4,"launch_deg":-18.3,"spray_deg":0,"carry_ft":7,"ruling":"fielded","play_s":1.97,"hang_or_pickup_s":0.7,"result":"Groundout, P to 1B","label":"Ground ball · 73.4 mph · -18°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2,"ms":0},"kind":"in_play","exit_mph":76.2,"launch_deg":-12.6,"spray_deg":0,"carry_ft":10,"ruling":"fielded","play_s":1.96,"hang_or_pickup_s":0.6,"result":"Groundout, P to 1B","label":"Ground ball · 76.2 mph · -13°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":1.5,"ms":0},"kind":"in_play","exit_mph":78.3,"launch_deg":-7,"spray_deg":0,"carry_ft":15,"ruling":"fielded","play_s":1.96,"hang_or_pickup_s":0.57,"result":"Groundout, P to 1B","label":"Ground ball · 78.3 mph · -7°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":1,"ms":0},"kind":"in_play","exit_mph":79.7,"launch_deg":-1.6,"spray_deg":0,"carry_ft":29,"ruling":"fielded","play_s":1.96,"hang_or_pickup_s":0.5,"result":"Groundout, P to 1B","label":"Ground ball · 79.7 mph · -2°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":0.5,"ms":0},"kind":"in_play","exit_mph":80.6,"launch_deg":3.7,"spray_deg":0,"carry_ft":63,"ruling":"caught","play_s":0.44,"hang_or_pickup_s":0.44,"result":"Caught on the fly by P","label":"Ground ball · 80.6 mph · 4°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":0,"ms":0},"kind":"in_play","exit_mph":80.9,"launch_deg":9,"spray_deg":0,"carry_ft":109,"ruling":"caught","play_s":0.44,"hang_or_pickup_s":0.44,"result":"Caught on the fly by P","label":"Ground ball · 80.9 mph · 9°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-0.5,"ms":0},"kind":"in_play","exit_mph":80.6,"launch_deg":14.3,"spray_deg":0,"carry_ft":156,"ruling":"caught","play_s":2.4,"hang_or_pickup_s":1.4,"result":"Lineout to 2B","label":"Line drive · 80.6 mph · 14°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1,"ms":0},"kind":"in_play","exit_mph":79.7,"launch_deg":19.6,"spray_deg":0,"carry_ft":198,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.36,"result":"Single to center field","label":"Line drive · 79.7 mph · 20°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":78.3,"launch_deg":25,"spray_deg":0,"carry_ft":232,"ruling":"caught","play_s":2.64,"hang_or_pickup_s":2.64,"result":"Flyout to CF","label":"Fly ball · 78.3 mph · 25°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-2,"ms":0},"kind":"in_play","exit_mph":76.2,"launch_deg":30.6,"spray_deg":0,"carry_ft":250,"ruling":"caught","play_s":3.26,"hang_or_pickup_s":3.26,"result":"Flyout to CF","label":"Fly ball · 76.2 mph · 31°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-2.5,"ms":0},"kind":"in_play","exit_mph":73.4,"launch_deg":36.3,"spray_deg":0,"carry_ft":250,"ruling":"caught","play_s":3.72,"hang_or_pickup_s":3.72,"result":"Flyout to CF","label":"Fly ball · 73.4 mph · 36°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-3,"ms":0},"kind":"in_play","exit_mph":69.9,"launch_deg":42.2,"spray_deg":0,"carry_ft":235,"ruling":"caught","play_s":4.03,"hang_or_pickup_s":4.03,"result":"Flyout to CF","label":"Fly ball · 69.9 mph · 42°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-3.5,"ms":0},"kind":"in_play","exit_mph":65.5,"launch_deg":48.5,"spray_deg":0,"carry_ft":206,"ruling":"caught","play_s":4.2,"hang_or_pickup_s":4.2,"result":"Flyout to CF","label":"Fly ball · 65.5 mph · 49°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4,"ms":0},"kind":"in_play","exit_mph":60,"launch_deg":55.3,"spray_deg":0,"carry_ft":166,"ruling":"caught","play_s":4.2,"hang_or_pickup_s":4.2,"result":"Popout to CF","label":"Popup · 60.0 mph · 55°"}
+Sweep {"level":"13u","cam":"A","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4.5,"ms":0},"kind":"foul","exit_mph":53.1,"launch_deg":62.9,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null,"result":"Foul ball","label":"Foul straight back"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":4,"ms":0},"kind":"in_play","exit_mph":79.2,"launch_deg":-37.3,"spray_deg":0,"carry_ft":5,"ruling":"fielded","play_s":3.77,"hang_or_pickup_s":2.34,"result":"Groundout, 2B to 1B","label":"Ground ball · 79.2 mph · -37°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":3.5,"ms":0},"kind":"in_play","exit_mph":86.5,"launch_deg":-30.5,"spray_deg":0,"carry_ft":5,"ruling":"fielded","play_s":3.54,"hang_or_pickup_s":2.05,"result":"Groundout, 2B to 1B","label":"Ground ball · 86.5 mph · -31°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":3,"ms":0},"kind":"in_play","exit_mph":92.3,"launch_deg":-24.2,"spray_deg":0,"carry_ft":7,"ruling":"fielded","play_s":3.38,"hang_or_pickup_s":1.83,"result":"Groundout, 2B to 1B","label":"Ground ball · 92.3 mph · -24°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":2.5,"ms":0},"kind":"in_play","exit_mph":97,"launch_deg":-18.3,"spray_deg":0,"carry_ft":9,"ruling":"fielded","play_s":3.32,"hang_or_pickup_s":1.73,"result":"Groundout, 2B to 1B","label":"Hard-hit ground ball · 97.0 mph · -18°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":2,"ms":0},"kind":"in_play","exit_mph":100.7,"launch_deg":-12.6,"spray_deg":0,"carry_ft":12,"ruling":"fielded","play_s":1.96,"hang_or_pickup_s":0.46,"result":"Groundout, P to 1B","label":"Hard-hit ground ball · 100.7 mph · -13°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":1.5,"ms":0},"kind":"in_play","exit_mph":103.4,"launch_deg":-7,"spray_deg":0,"carry_ft":18,"ruling":"fielded","play_s":1.96,"hang_or_pickup_s":0.43,"result":"Groundout, P to 1B","label":"Hard-hit ground ball · 103.4 mph · -7°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":1,"ms":0},"kind":"in_play","exit_mph":105.3,"launch_deg":-1.6,"spray_deg":0,"carry_ft":37,"ruling":"fielded","play_s":1.96,"hang_or_pickup_s":0.38,"result":"Groundout, P to 1B","label":"Hard-hit ground ball · 105.3 mph · -2°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":0.5,"ms":0},"kind":"in_play","exit_mph":106.5,"launch_deg":3.7,"spray_deg":0,"carry_ft":87,"ruling":"caught","play_s":0.34,"hang_or_pickup_s":0.34,"result":"Caught on the fly by P","label":"Hard-hit ground ball · 106.5 mph · 4°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":0,"ms":0},"kind":"in_play","exit_mph":106.8,"launch_deg":9,"spray_deg":0,"carry_ft":160,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":3.21,"result":"Single to center field","label":"Hard-hit ground ball · 106.8 mph · 9°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-0.5,"ms":0},"kind":"in_play","exit_mph":106.5,"launch_deg":14.3,"spray_deg":0,"carry_ft":238,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.67,"result":"Single to center field","label":"Hard-hit line drive · 106.5 mph · 14°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-1,"ms":0},"kind":"in_play","exit_mph":105.3,"launch_deg":19.6,"spray_deg":0,"carry_ft":313,"ruling":"caught","play_s":2.79,"hang_or_pickup_s":2.79,"result":"Lineout to CF","label":"Barrel line drive · 105.3 mph · 20°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":103.4,"launch_deg":25,"spray_deg":0,"carry_ft":361,"ruling":"caught","play_s":3.77,"hang_or_pickup_s":3.77,"result":"Flyout to CF","label":"Barrel fly ball · 103.4 mph · 25°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-2,"ms":0},"kind":"in_play","exit_mph":100.7,"launch_deg":30.6,"spray_deg":0,"carry_ft":377,"ruling":"caught","play_s":4.53,"hang_or_pickup_s":4.53,"result":"Flyout to CF","label":"Barrel fly ball · 100.7 mph · 31°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-2.5,"ms":0},"kind":"in_play","exit_mph":97,"launch_deg":36.3,"spray_deg":0,"carry_ft":368,"ruling":"caught","play_s":5.05,"hang_or_pickup_s":5.05,"result":"Flyout to CF","label":"Hard-hit fly ball · 97.0 mph · 36°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-3,"ms":0},"kind":"in_play","exit_mph":92.3,"launch_deg":42.2,"spray_deg":0,"carry_ft":339,"ruling":"caught","play_s":5.38,"hang_or_pickup_s":5.38,"result":"Flyout to CF","label":"Fly ball · 92.3 mph · 42°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-3.5,"ms":0},"kind":"in_play","exit_mph":86.5,"launch_deg":48.5,"spray_deg":0,"carry_ft":295,"ruling":"caught","play_s":5.53,"hang_or_pickup_s":5.53,"result":"Flyout to CF","label":"Fly ball · 86.5 mph · 49°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-4,"ms":0},"kind":"in_play","exit_mph":79.2,"launch_deg":55.3,"spray_deg":0,"carry_ft":237,"ruling":"caught","play_s":5.47,"hang_or_pickup_s":5.47,"result":"Popout to CF","label":"Popup · 79.2 mph · 55°"}
+Sweep {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":0,"dy":-4.5,"ms":0},"kind":"foul","exit_mph":70.1,"launch_deg":62.9,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null,"result":"Foul ball","label":"Foul straight back"}
+hit-flight {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1.5,"ms":-5},"kind":"in_play","exit_mph":78.3,"launch_deg":25,"spray_deg":-8,"carry_ft":233,"ruling":"caught","play_s":2.67,"hang_or_pickup_s":2.67} ball on screen: true
+hit-flight {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+hit-popup {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4,"ms":-5},"kind":"in_play","exit_mph":60.1,"launch_deg":55.2,"spray_deg":-8,"carry_ft":167,"ruling":"caught","play_s":4.2,"hang_or_pickup_s":4.2} ball on screen: true
+hit-popup {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+hit-grounder {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2,"ms":-5},"kind":"in_play","exit_mph":76.2,"launch_deg":-12.6,"spray_deg":-8,"carry_ft":11,"ruling":"fielded","play_s":3.72,"hang_or_pickup_s":2.13} ball on screen: true
+hit-grounder {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+hit-result {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":-1.6,"dy":-1,"ms":-12},"kind":"in_play","exit_mph":79.7,"launch_deg":19.4,"spray_deg":-19.2,"carry_ft":202,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.67} Single to left field Line drive · 79.7 mph · 19°
+hit-result {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow fly {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1.5,"ms":-5},"kind":"in_play","exit_mph":78.3,"launch_deg":25,"spray_deg":-8,"carry_ft":233,"ruling":"caught","play_s":2.73,"hang_or_pickup_s":2.73} | Lineout to CF | frames 164 settled 0 | settled down none range none | from 0.5 s: down 18.71..19.67 range 23.88..24.76 | aim worst 0 heading worst 0.47 | cam max 46.01 m, wall+8 99.44 | ring 164
+follow-return {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow popup {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4,"ms":-5},"kind":"in_play","exit_mph":60.1,"launch_deg":55.2,"spray_deg":-8,"carry_ft":167,"ruling":"caught","play_s":4.2,"hang_or_pickup_s":4.2} | Popout to SS | frames 252 settled 0 | settled down none range none | from 0.5 s: down 20.53..21.02 range 22.06..22.76 | aim worst 0 heading worst 0.14 | cam max 28.47 m, wall+8 99.44 | ring 252
+Follow grounder {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2,"ms":-5},"kind":"in_play","exit_mph":76.2,"launch_deg":-12.6,"spray_deg":-8,"carry_ft":11,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.25} | Single to center field | frames 244 settled 49 | settled down 22.5..22.5 range 21..21 | from 0.5 s: down 19.38..22.5 range 21..23.98 | aim worst 0 heading worst 1.62 | cam max 18.19 m, wall+8 99.44 | ring 5
+follow-grounder {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Follow wall hold {"R":91.44,"farR":99.44000000036574,"farY":8.036352079666885,"farBearing":20.000000000000007,"near":[0,8.036352079666885,-10.598529817262978]}
+Follow: PASS
+look-home camera at x 0.0 y 25.0 z 30.3 m, 73.2 m from the target
+look-home {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+look-first camera at x 68.7 y 25.0 z -38.4 m, 73.2 m from the target
+look-first {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+look-center camera at x 0.0 y 25.0 z -107.1 m, 73.2 m from the target
+look-center {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+look-third camera at x -68.7 y 25.0 z -38.4 m, 73.2 m from the target
+look-third {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+Look start {"distance":73.15,"y":25.02,"polar":70,"azimuth":0,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+After drag {"distance":73.15,"y":25.02,"polar":70,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+After pinch {"distance":12.19,"y":4.17,"polar":70,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":12.13,"polar":6,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":1.27,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":12.13,"polar":6,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":1.27,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":1.27,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Wheel 4000 {"distance":114.3,"y":11.95,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Wheel -9000 {"distance":12,"y":1.25,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Look test: ok (A and B restored exactly, no pitch or swing in look, Look disabled during a pitch)
+Batter 390x844 {"level":"youth","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":25.6,"viewHeightWhereHeEntersPx":420}
+Batter 390x844 {"level":"13u","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":31.8,"viewHeightWhereHeEntersPx":408}
+Batter 390x844 {"level":"hs","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":21.7,"viewHeightWhereHeEntersPx":428}
+Batter 390x844 {"level":"mlb","view":[364,479],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":39.5,"viewHeightWhereHeEntersPx":394}
+batter-390 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 412x915 {"level":"youth","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":27.1,"viewHeightWhereHeEntersPx":445}
+Batter 412x915 {"level":"13u","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":33.7,"viewHeightWhereHeEntersPx":432}
+Batter 412x915 {"level":"hs","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":23,"viewHeightWhereHeEntersPx":454}
+Batter 412x915 {"level":"mlb","view":[386,508],"batterPixels":0,"aspect":0.76,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":41.9,"viewHeightWhereHeEntersPx":417}
+batter-412 {"viewport":[412,915],"frame":[386,508],"scroll":412,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 390x750 {"level":"youth","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":3.9,"viewHeightWhereHeEntersPx":420}
+Batter 390x750 {"level":"13u","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":9.5,"viewHeightWhereHeEntersPx":408}
+Batter 390x750 {"level":"hs","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":0.4,"viewHeightWhereHeEntersPx":428}
+Batter 390x750 {"level":"mlb","view":[364,429],"batterPixels":0,"aspect":0.848,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":16.4,"viewHeightWhereHeEntersPx":394}
+batter-390x750 {"viewport":[390,750],"frame":[364,429],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H45.5% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 390x664 {"level":"youth","view":[364,343],"batterPixels":8601,"aspect":1.061,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":-33.4,"viewHeightWhereHeEntersPx":420}
+Batter 390x664 {"level":"13u","view":[364,343],"batterPixels":7761,"aspect":1.061,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":-28.9,"viewHeightWhereHeEntersPx":408}
+Batter 390x664 {"level":"hs","view":[364,343],"batterPixels":9714,"aspect":1.061,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":-36.2,"viewHeightWhereHeEntersPx":428}
+Batter 390x664 {"level":"mlb","view":[364,343],"batterPixels":5149,"aspect":1.061,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":-23.4,"viewHeightWhereHeEntersPx":394}
+batter-390x664 {"viewport":[390,664],"frame":[364,343],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H36.4% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Batter 412x780 {"level":"youth","view":[386,443],"batterPixels":8,"aspect":0.872,"aspectWhereHeEnters":0.867,"nearestPointOutsideLeftEdgePx":-1.2,"viewHeightWhereHeEntersPx":445}
+Batter 412x780 {"level":"13u","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.893,"nearestPointOutsideLeftEdgePx":4.5,"viewHeightWhereHeEntersPx":432}
+Batter 412x780 {"level":"hs","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.85,"nearestPointOutsideLeftEdgePx":-4.8,"viewHeightWhereHeEntersPx":454}
+Batter 412x780 {"level":"mlb","view":[386,443],"batterPixels":0,"aspect":0.872,"aspectWhereHeEnters":0.925,"nearestPointOutsideLeftEdgePx":11.7,"viewHeightWhereHeEntersPx":417}
+batter-412x780 {"viewport":[412,780],"frame":[386,443],"scroll":412,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H44.3% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+File {
+  'fastball-13u': '614 ms',
+  'A-13u': '60.6% × 54.0% / 0.85 / 11.9% / 39.8%',
+  'B-13u': '27.7% × 24.0% / 0.88 / 6.1% / 33.4%',
+  'fastball-hs': '486 ms',
+  'A-hs': '52.5% × 54.0% / 0.74 / 11.4% / 41.0%',
+  'B-hs': '24.1% × 24.0% / 0.76 / 5.9% / 35.4%',
+  'fastball-mlb': '419 ms',
+  'A-mlb': '50.8% × 54.0% / 0.71 / 11.5% / 41.3%',
+  'B-mlb': '23.3% × 24.0% / 0.74 / 5.9% / 35.8%',
+  'fastball-youth': '537 ms',
+  'A-youth': '65.9% × 53.0% / 0.95 / 12.2% / 40.8%',
+  'B-youth': '30.7% × 24.0% / 0.97 / 6.9% / 31.0%'
+}
+Touch B Swinging strike — way early
+File x1 {
+  releaseMs: 1597,
+  type: 'Curveball, 53.3 mph',
+  ms: 843,
+  expected: 814,
+  result: 'Called strike'
+}
+File x4 {
+  releaseMs: 6356,
+  type: 'Fastball, 94.2 mph',
+  ms: 1948,
+  expected: 1917,
+  result: 'Called strike'
+}
+HTTP desktop {
+  'fastball-13u': '614 ms',
+  'A-13u': '33.2% × 54.0% / 0.85 / 11.9% / 39.8%',
+  'B-13u': '15.2% × 24.0% / 0.88 / 6.1% / 33.4%',
+  'fastball-hs': '486 ms',
+  'A-hs': '28.8% × 54.0% / 0.74 / 11.4% / 41.0%',
+  'B-hs': '13.2% × 24.0% / 0.76 / 5.9% / 35.4%',
+  'fastball-mlb': '419 ms',
+  'A-mlb': '27.9% × 54.0% / 0.71 / 11.5% / 41.3%',
+  'B-mlb': '12.8% × 24.0% / 0.74 / 5.9% / 35.8%',
+  'fastball-youth': '537 ms',
+  'A-youth': '36.2% × 53.0% / 0.95 / 12.2% / 40.8%',
+  'B-youth': '16.8% × 24.0% / 0.97 / 6.9% / 31.0%'
+}
+Desktop swing Swinging strike — way early
+Console errors: 0
+
+real	4m26.564s
+user	0m0.015s
+sys	0m0.015s

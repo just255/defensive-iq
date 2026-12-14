@@ -1,0 +1,2 @@
+{"page":"C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/lead9_m10.html","steps":28392,"nonNull":8939,"edges":[0,1,2,3,4,5,6,7,8],"largestTDiffers":0,"differFromRecord":66}
+[FAIL] B6

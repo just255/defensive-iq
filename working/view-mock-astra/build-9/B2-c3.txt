@@ -1,0 +1,8 @@
+--- grep values
+52:const K7_SIZES = ["12.192", "1.2192", "7.3152", "24.384"];
+--- sin/cos count
+0
+--- fenceH: 3 count
+0
+--- node --check
+OK

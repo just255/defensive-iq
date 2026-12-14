@@ -1,0 +1,32 @@
+level  backstopZ  flank: |x| <= c + z (c)  look camera (x,y,z) group frame   lowest orbit (default dist)  turf ends at z
+youth     7.620   c =  12.95   (0.00, 18.76, 14.70)   (0.00, 5.73, 17.71)   14.45
+13u      18.288   c =  25.40   (0.00, 25.02, 11.61)   (0.00, 7.65, 15.62)   3.78
+hs       18.288   c =  27.30   (0.00, 31.69, 19.70)   (0.00, 9.69, 24.78)   3.78
+mlb      18.288   c =  27.78   (0.00, 33.36, 21.73)   (0.00, 10.20, 27.07)   3.78
+binding flank constant c (min over levels): 12.95 ; gap at the front corners (c - halfWidth 12.192) per level: [0.76, 13.21, 15.1, 15.59]
+
+baseline per view (calls, triangles):
+  A-youth           50   80792
+  look-youth        63  103088
+  cf-youth          47   72848
+  A-13u             49   77264
+  look-13u          65  103112
+  cf-13u            49   76388
+  A-hs              50   80792
+  look-hs           65  103112
+  cf-hs             49   76388
+  A-mlb             50   80792
+  look-mlb          65  103112
+  cf-mlb            49   76388
+  B-13u             62   99560
+  lookcf-13u        61  102576
+  lookcf-mlb        61  102576
+  lookfirst-13u     54   93270
+  looklow-13u       65  103112
+  looklow-youth     63  103088
+  wide-cf-13u       52   79940
+  wide-cf-youth     47   72848
+  backstop-13u      19   54224
+  side-13u           7   11702
+  pressbox-13u      10   34958
+  night-mlb         32   69616

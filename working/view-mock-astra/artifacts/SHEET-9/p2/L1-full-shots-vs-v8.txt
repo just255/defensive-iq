@@ -1,0 +1,36 @@
+A-13u.png pixels 2 box x 79 727 y 570 586 max delta 1 size 780 1688
+A-mlb.png pixels 2 box x 119 674 y 607 609 max delta 1 size 780 1688
+A-youth.png pixels 8 box x 68 735 y 576 591 max delta 1 size 780 1688
+B-13u.png pixels 0
+B-mlb.png pixels 1 box x 258 258 y 552 552 max delta 1 size 780 1688
+batter-390.png pixels 0
+batter-390x664.png pixels 0
+batter-390x750.png pixels 0
+batter-412.png pixels 0
+batter-412x780.png pixels 0
+camera.png pixels 3 box x 79 639 y 570 575 max delta 1 size 780 1688
+delivery-sheet.png pixels 0
+follow-fly.png pixels 1 box x 331 331 y 541 541 max delta 1 size 780 1688
+follow-grounder.png pixels 0
+follow-return.png pixels 0
+glove-closeup.png pixels 0
+hit-flight.png pixels 0
+hit-grounder.png pixels 0
+hit-popup.png pixels 1 box x 718 718 y 524 524 max delta 1 size 780 1688
+hit-result.png pixels 108982 box x 26 753 y 0 1573 max delta 1 size 780 1688
+look-center.png pixels 24498 box x 289 490 y 403 540 max delta 240 size 780 1688
+look-first.png pixels 0
+look-home.png pixels 0
+look-third.png pixels 0
+strategy-0-2-waste.png pixels 0
+strategy-1-2-expand.png pixels 0
+strategy-3-0-attack.png pixels 0
+swing-contact-a.png pixels 1 box x 675 675 y 605 605 max delta 1 size 780 1688
+swing-contact.png pixels 106868 box x 26 753 y 0 1545 max delta 1 size 780 1688
+swing-follow.png pixels 0
+swing-hold.png pixels 106868 box x 26 753 y 0 1545 max delta 1 size 780 1688
+swing-late.png pixels 2443 box x 110 654 y 566 1453 max delta 238 size 780 1688
+swing-live-contact.png pixels 9256 box x 48 660 y 436 1425 max delta 238 size 780 1688
+swing-load.png pixels 0
+swing-miss.png pixels 23690 box x 26 749 y 521 1425 max delta 238 size 780 1688
+swing-stance.png pixels 0

@@ -1,0 +1,11 @@
+look-youth           calls 63 -> 65  tris 103088 -> 103114  pixels 104832  same true  plate {"solid":0,"meanChange":78.1}  over {"solid":0,"meanChange":0}  clear 0
+fit {"parts":3,"halfWidth":12.192,"backstopParts":3,"minZ":0,"maxAbsX":12.192,"faceZ":0,"width":24.384,"faceCoverage":1}
+[PASS] H1 footprint: minZ 0 (>= -0.005), maxAbsX 12.192 (<= 12.192 + 0.005)
+[PASS] H2 backstop face: faceZ 0, width 24.384 (2 x 12.192), faceCoverage 1 (>= 0.99)
+[FAIL] H3 Look camera clear: look-youth clearance 0
+[FAIL] H4 plate seen: look-youth plate {"solid":0,"meanChange":78.1} over {"solid":0,"meanChange":0}
+[FAIL] H5 batting views: no view shot
+[PASS] H5 patchSame: 1 views
+[PASS] H6 perf: 1 views
+[PASS] H7 console: 0 errors
+Console errors: 0

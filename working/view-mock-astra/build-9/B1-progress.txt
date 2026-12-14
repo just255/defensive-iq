@@ -1,0 +1,15 @@
+2026-12-14T15:47:56Z step 1 done: apply-draw ran, 87f67b61... 750194 -> 266aebd3... 773634 chars, exit 0
+2026-12-14T15:48:09Z step 2 done: header + WALL_KIND.BACKSTOP edits; parkHome check:
+index.html lines 5142-5566 (425) md5 377745f98af3c33d76186d985d5dc927
+park-home.js lines 4-428 (425) md5 377745f98af3c33d76186d985d5dc927
+EQUAL
+2026-12-14T15:48:25Z step 3 done: WALL_KIND above ParkGeom (below its section header), TL_PARK spreads it
+2026-12-14T15:48:58Z step 4 done: ParkGeom.out_normal/foul_crossing added, TL_PARK delegates; B1-verbatim.mjs:
+EQUAL 4 lines vs 4: // Foul-wall edge k's normal out of the field (park.gd:274-276).
+EQUAL 22 lines vs 22: // The foul-wall edge step a->b crosses OUTWARD, {edge, t}, or null (park.gd:319-340).
+2026-12-14T15:49:34Z step 5 done: park_of backstop (D, wall, behind_backstop, members, in_field, nearest_in_field, out_normal/foul_crossing), 3 comments; longest edited line 119 (header), then 116, 116, 115
+2026-12-14T15:49:38Z step 6 done: playField passes backstopFt
+2026-12-14T15:49:53Z step 7 done: shoot.mjs wall-hold backstopFt + proof names
+2026-12-14T15:50:02Z step 8 done: base md5s matched; copies 673eabfe/53eed14e/ed0fe956
+2026-12-14T15:50:39Z checks done: C1-C6 pass (B1-physics/play/play-diff/pitch/c4/greps/c6.txt); parkHome still EQUAL; final md5s in B1-md5-final.txt
+2026-12-14T15:50:42Z B1.done written

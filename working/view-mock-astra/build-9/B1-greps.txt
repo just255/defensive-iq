@@ -1,0 +1,9 @@
+want 1 | grep -c SIDE: "side" index.html -> 1
+want 2 | grep -c \.\.\.WALL_KIND index.html -> 2
+want 0 | grep -c foul_crossing() { index.html -> 0
+want 0 | grep -c no foul wall index.html -> 0
+want 0 | grep -c TL_PARK.BACKSTOP index.html -> 0
+want 1 line | grep -n home,playField,selectLevel,FT,PLATE_DEPTH shoot.mjs -> 1709:      "window.proof={THREE,TL,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+want 1 | grep -c readPixels shoot.mjs -> 1
+want 0 | grep -c tlSpots tl-blocks.mjs -> 0
+want 0 | grep -c label: " pitch-check.mjs -> 0

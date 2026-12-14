@@ -1,0 +1,61 @@
+**Round 1 passes every requested check.** I replaced the stub in [park-home.js](E:/dev/defensive-iq/working/view-mock-astra/park-home.js) and inspected all 32 final PNGs. The stand peaks at **8 added draw calls and 10,112 triangles**. All eight batting views changed **0 pixels**, and the full run reported **0 console errors**.
+
+The [13U center-field view](E:/dev/defensive-iq/working/view-mock-astra/park-astra/home-stands.png) shows the full design. The [Youth low-orbit view](E:/dev/defensive-iq/working/view-mock-astra/park-astra/looklow-youth.png) shows why the bowl has a center aisle: the camera looks down it to the plate, batter, and mound.
+
+### Inferred dimensions
+
+| Element | Round 1 design |
+|---|---|
+| Lower bowl — **INFERRED** | 12 rows, using the shared rise and run |
+| Suite level — **INFERRED** | Floor at 6.60 m. Enclosure 22.8 m wide × 5.0 m deep × 3.25 m high |
+| Press box — **INFERRED** | Floor at 10.20 m. Centered enclosure 11.4 m wide × 4.6 m deep × 3.20 m high, under a shallow gabled roof |
+
+### Verification
+
+The padded face measured **24.384 m wide at z = 0**, with **100% coverage**. Default Look clearance was 5.70 m at Youth, 12.55 m at 13U, 17.15 m at HS, and 18.82 m at MLB. The plate and batter had zero solid occlusion in all four defaults. Youth’s mean pixel change at the plate through the net was 6.2 against the limit of 40.
+
+The sandbox blocked loopback and CDN access. The final `park-shoot.mjs` run used private headless Chrome over its DevTools pipe and supplied the frozen page’s four Three.js r170 modules from hash-verified upstream copies. Both preview pages used those same modules. [Full measurements](E:/dev/defensive-iq/working/view-mock-astra/park-astra/numbers.json) · [Measured geometry](E:/dev/defensive-iq/working/view-mock-astra/park-astra/geometry.json)
+
+```text
+[PASS] H1 footprint: minZ 0 (>= -0.005), maxAbsX 12.192 (<= 12.192 + 0.005)
+[PASS] H2 backstop face: faceZ 0, width 24.384 (2 x 12.192), faceCoverage 1 (>= 0.99)
+[PASS] H3 Look camera clear: 4 views
+[PASS] H4 plate seen: 4 views
+[PASS] H5 batting views: 8 views
+[PASS] H5 patchSame: 32 views
+[PASS] H6 perf: 32 views
+[PASS] H7 console: 0 errors
+Console errors: 0
+[PASS] T10 stand step (STAND_STEP.rise/.run): 0 retyped literal(s) in E:\dev\defensive-iq\working\view-mock-astra\park-home.js
+[PASS] T23 backstop sizes (BACKSTOP / PARK_JSON): 0 retyped literal(s) in E:\dev\defensive-iq\working\view-mock-astra\park-home.js
+```
+
+### Shots and rendering cost
+
+Each level cell gives **added draw calls / added triangles** for that PNG.
+
+| View | Youth | 13U | HS | MLB | What the shots show |
+|---|---:|---:|---:|---:|---|
+| `A-<level>` | 2 / 960 | 0 / 0 | 0 / 0 | 0 / 0 | Tight strike-zone view facing the pitcher. The stand stays out of frame. |
+| `B-<level>` | 2 / 960 | 0 / 0 | 0 / 0 | 0 / 0 | Wider batting view with the hitter at left and plate in the foreground. |
+| `look-<level>` | 7 / 10,024 | 5 / 1,060 | 6 / 5,488 | 6 / 5,488 | Elevated diamond view. Youth sees the plate through the net. The other three have a clear foreground. |
+| `home-backstop-<level>` | 8 / 10,112 | 8 / 10,112 | 8 / 10,112 | 8 / 10,112 | Phone view from center field. The bowl, warm suite windows, and centered press box fill more of the Youth frame and recede as field depth increases. |
+
+| View | Added calls / triangles | What the shot shows |
+|---|---:|---|
+| `home-stands` | 8 / 10,112 | The full 13U pavilion framed by the two foul-line stands. |
+| `home-stands-youth` | 8 / 10,112 | Closer center-field composition showing the split seating sections, stair aisles, and twin lamp banks. |
+| [home-press-box](E:/dev/defensive-iq/working/view-mock-astra/park-astra/home-press-box.png) | 8 / 10,112 | The press desks and monitors under the gable, above the suite glazing and balcony. |
+| `home-night` | 8 / 10,112 | An oblique field-level view with the lit pavilion beyond the infield and the foul-line crowd at right. |
+| `lookcf-13u` | 8 / 10,112 | The whole diamond looking back toward the pavilion centered behind home. |
+| `lookcf-mlb` | 8 / 10,112 | The same alignment across the deeper MLB outfield. |
+| `lookfirst-13u` | 0 / 0 | The first-base-side orbit shows the foul line, existing stands, and corner light tower. |
+| `looklow-13u` | 8 / 10,112 | The field and plate above the aisle rails in the foreground. |
+| `looklow-youth` | 8 / 10,112 | A view between the aisle rails, through the net to the batter and mound. |
+| `backstop-13u` | 8 / 10,112 | The hitter in front of the padded wall, cable spans, and occupied bowl. |
+| `side-13u` | 8 / 10,112 | The existing foul-line roof obscures much of the pavilion from this prescribed angle. The press roof and seating edge remain visible. |
+| `dbg-front-youth` | 8 / 10,112 | Close field-face detail of the fine diamond net, pad seams, and seated spectators. |
+| [home-entry](E:/dev/defensive-iq/working/view-mock-astra/park-astra/home-entry.png) | 8 / 10,112 | The rear entrance, doors, canopy, and glazed corners of both occupied floors. |
+| `home-soffit` | 8 / 10,112 | A below-grade angle showing the continuous foundation, closed side wall, and undersides of the eaves. |
+| [home-return](E:/dev/defensive-iq/working/view-mock-astra/park-astra/home-return.png) | 8 / 10,112 | A clear side view of the stepped bowl, concourse, balcony stairs, and suite depth. |
+| `lookfar-youth` | 8 / 10,112 | The rear entrance and both illuminated floors from the Youth orbit’s maximum distance and lowest angle. |

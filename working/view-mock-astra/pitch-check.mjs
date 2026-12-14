@@ -7,12 +7,11 @@
 // source literal written here with its citation - never read from the code under test. Each row runs over its whole
 // input set and prints how many inputs it checked and how many failed.
 
-import { readFileSync } from "node:fs";
-import { checker, loadTL, mulberry32 } from "./tl-blocks.mjs";
+import { argPage, checker, loadTL, mulberry32, pageLevels } from "./tl-blocks.mjs";
 import { tally } from "./input-tally.mjs";
 import * as C from "./strategy-cases.mjs";
 
-const PAGE = process.argv[2] ?? new URL("index.html", import.meta.url);
+const PAGE = argPage();
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching"];
 
 // P5's tolerance on a role-weight probability (plan-8 P5).
@@ -44,17 +43,7 @@ const BATS_RIGHT = true;
 // Degrees per radian, for P7's axis angles.
 const DEG = 180 / Math.PI;
 
-const { check, passed, failures } = checker();
-
-// Runs one row; an exception is that row's [FAIL], never a crash.
-function row(name, body) {
-	try {
-		const [ok, detail] = body();
-		check(name, ok, detail);
-	} catch (e) {
-		check(name, false, e && e.stack ? e.stack.split("\n").slice(0, 3).join(" ") : String(e));
-	}
-}
+const { row, passed, failures } = checker();
 
 // "b-s" as a count.
 function countOf(name) {
@@ -62,15 +51,21 @@ function countOf(name) {
 	return { balls, strikes };
 }
 
-// The Count's four zones read from the page's LEVELS text (bottom/top), each with tl-physics' plate half width, and
-// the keys the regex found.
+// The Count's four zones read from the page's LEVELS text (bottom/top, through tl-blocks' pageLevels), each with
+// tl-physics' plate half width, and the keys found (pageLevels' error instead, when it throws).
 function countZones() {
-	const page = readFileSync(PAGE, "utf8");
-	const zones = {};
-	for (const m of page.matchAll(/^\s*"?(\w+)"?:\s*\{ label: "[^"]+",.*zone: \[([\d.]+), ([\d.]+)\]/gm)) {
-		zones[m[1]] = { half_width: TL.Field.PLATE_HALF, bottom: Number(m[2]), top: Number(m[3]) };
+	let levels = {};
+	let error = "";
+	try {
+		levels = pageLevels(PAGE);
+	} catch (e) {
+		error = e.message;
 	}
-	const found = Object.keys(zones).sort().join();
+	const zones = {};
+	for (const [key, { zone: [bottom, top] }] of Object.entries(levels)) {
+		zones[key] = { half_width: TL.Field.PLATE_HALF, bottom, top };
+	}
+	const found = error || Object.keys(zones).sort().join();
 	return { zones, found, all: found === Object.keys(C.PITCH_LIST).sort().join() };
 }
 
@@ -111,8 +106,8 @@ if (TL) {
 	const Z = TL.AttackZones;
 	const { zones: COUNT_ZONES, found: ZONE_KEYS, all: ALL_ZONES } = countZones();
 	const ZONES = { DEFAULT: C.DEFAULT_ZONE, ...COUNT_ZONES };
-	// P3 and P4 fail unless the LEVELS regex found exactly the 4 levels of PITCH_LIST.
-	const expectAllZones = (t) => t.expect(ALL_ZONES, `the LEVELS regex found [${ZONE_KEYS}], want the keys of PITCH_LIST`);
+	// P3 and P4 fail unless pageLevels found exactly the 4 levels of PITCH_LIST.
+	const expectAllZones = (t) => t.expect(ALL_ZONES, `pageLevels found [${ZONE_KEYS}], want the keys of PITCH_LIST`);
 
 	row("P1 situation over 12 counts x every history (0-3 of the Count's kinds), D-T3's rows, family of every kind", () => {
 		const t = tally();

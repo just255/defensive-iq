@@ -1,0 +1,7 @@
+rows read: 4
+[PASS] Youth: backstopFt 25, D 7.620000 m (want 7.620000, diff 0)
+[PASS] 13U: backstopFt 60, D 18.288000 m (want 18.288000, diff 0)
+[PASS] HS: backstopFt 60, D 18.288000 m (want 18.288000, diff 0)
+[PASS] MLB: backstopFt 60, D 18.288000 m (want 18.288000, diff 0)
+[PASS] park_of without backstopFt throws: park_of: field.backstopFt must be a positive number of feet, got undefined
+C4: PASS

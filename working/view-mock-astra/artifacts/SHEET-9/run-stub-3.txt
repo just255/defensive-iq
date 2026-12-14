@@ -1,0 +1,37 @@
+A-youth              calls 50 -> 52  tris 80792 -> 80806  pixels 0  same true  plate null  over null  clear 6.95
+B-youth              calls 61 -> 63  tris 99308 -> 99322  pixels 0  same true  plate {"solid":0,"meanChange":0}  over null  clear 6.84
+look-youth           calls 63 -> 65  tris 103088 -> 103102  pixels 104832  same true  plate {"solid":0,"meanChange":78.1}  over {"solid":0,"meanChange":0}  clear 18.55
+home-backstop-youth  calls 47 -> 49  tris 72848 -> 72862  pixels 104274  same true  plate {"solid":0,"meanChange":0}  over {"solid":81,"meanChange":14.9}  clear 61.24
+A-13u                calls 49 -> 49  tris 77264 -> 77264  pixels 0  same true  plate null  over null  clear 17.42
+B-13u                calls 62 -> 62  tris 99560 -> 99560  pixels 0  same true  plate {"solid":0,"meanChange":0}  over null  clear 17.38
+look-13u             calls 65 -> 67  tris 103112 -> 103126  pixels 0  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 21.12
+home-backstop-13u    calls 49 -> 51  tris 76388 -> 76402  pixels 54954  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 89.73
+A-hs                 calls 50 -> 50  tris 80792 -> 80792  pixels 0  same true  plate null  over null  clear 17.42
+B-hs                 calls 62 -> 62  tris 99560 -> 99560  pixels 0  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 17.38
+look-hs              calls 65 -> 67  tris 103112 -> 103126  pixels 0  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 31.28
+home-backstop-hs     calls 49 -> 51  tris 76388 -> 76402  pixels 37303  same true  plate {"solid":0,"meanChange":0}  over {"solid":45,"meanChange":7.2}  clear 108.74
+A-mlb                calls 50 -> 50  tris 80792 -> 80792  pixels 0  same true  plate null  over null  clear 17.42
+B-mlb                calls 62 -> 62  tris 99560 -> 99560  pixels 0  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 17.38
+look-mlb             calls 65 -> 67  tris 103112 -> 103126  pixels 0  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 33.85
+home-backstop-mlb    calls 49 -> 51  tris 76388 -> 76402  pixels 34455  same true  plate {"solid":0,"meanChange":0}  over {"solid":63,"meanChange":12.4}  clear 113.5
+home-stands          calls 52 -> 54  tris 79940 -> 79954  pixels 20124  same true  plate {"solid":0,"meanChange":0}  over {"solid":9,"meanChange":1.1}  clear 89.73
+home-stands-youth    calls 47 -> 49  tris 72848 -> 72862  pixels 38333  same true  plate {"solid":0,"meanChange":0}  over {"solid":81,"meanChange":14.7}  clear 61.24
+home-press-box       calls 10 -> 12  tris 34958 -> 34972  pixels 49822  same true  plate null  over null  clear 33.07
+home-night           calls 32 -> 34  tris 69616 -> 69630  pixels 16142  same true  plate {"solid":0,"meanChange":0}  over {"solid":25,"meanChange":19.1}  clear 65.77
+lookcf-13u           calls 61 -> 63  tris 102576 -> 102590  pixels 12206  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 127.2
+lookcf-mlb           calls 61 -> 63  tris 102576 -> 102590  pixels 7296  same true  plate {"solid":0,"meanChange":0}  over {"solid":0,"meanChange":0}  clear 163.76
+lookfirst-13u        calls 54 -> 54  tris 93270 -> 93270  pixels 0  same true  plate null  over null  clear 82.38
+looklow-13u          calls 65 -> 67  tris 103112 -> 103126  pixels 342887  same true  plate {"solid":0,"meanChange":78.5}  over {"solid":0,"meanChange":67.3}  clear 15.53
+looklow-youth        calls 63 -> 65  tris 103088 -> 103102  pixels 309400  same true  plate {"solid":0,"meanChange":79.1}  over {"solid":0,"meanChange":67.5}  clear 17.61
+backstop-13u         calls 19 -> 21  tris 54224 -> 54238  pixels 57377  same true  plate {"solid":0,"meanChange":0}  over {"solid":45,"meanChange":84.7}  clear 30.29
+side-13u             calls 7 -> 9  tris 11702 -> 11716  pixels 11629  same true  plate null  over null  clear 40.75
+fit {"parts":2,"halfWidth":12.192,"backstopParts":2,"minZ":0,"maxAbsX":12.192,"faceZ":0,"width":24.384,"faceCoverage":1}
+[PASS] H1 footprint: minZ 0 (>= -0.005), maxAbsX 12.192 (<= 12.192 + 0.005)
+[PASS] H2 backstop face: faceZ 0, width 24.384 (2 x 12.192), faceCoverage 1 (>= 0.99)
+[PASS] H3 Look camera clear: 4 views
+[FAIL] H4 plate seen: look-youth plate {"solid":0,"meanChange":78.1} over {"solid":0,"meanChange":0}
+[PASS] H5 batting views: 8 views
+[PASS] H5 patchSame: 27 views
+[PASS] H6 perf: 27 views
+[PASS] H7 console: 0 errors
+Console errors: 0
