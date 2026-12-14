@@ -13,62 +13,23 @@
 //        not being a home run.
 
 import { readFileSync } from "node:fs";
-import vm from "node:vm";
+import { checker, loadTL, mulberry32 } from "./tl-blocks.mjs";
 
-const HERE = new URL(".", import.meta.url);
 const TL_ROOT = "E:/dev/tin-league/";
 
-// The one place the ports' sources are read: the page's own classic script blocks, `<script id="tl-physics">` and
-// `<script id="tl-play">` in index.html, so the checks test the code the page runs. `name` is "tl-physics.js" or
-// "tl-play.js" (the blocks' former file names).
-function loadSource(name) {
-	const id = name.replace(/\.js$/, "");
-	const page = readFileSync(new URL("index.html", HERE), "utf8");
-	const found = page.match(new RegExp(`<script id="${id}">\\n([\\s\\S]*?)\\n</script>`));
-	if (!found) {
-		throw new Error(`index.html has no <script id="${id}"> block`);
-	}
-	return found[1];
+// The ports' sources are the page's own classic script blocks, `<script id="tl-physics">` and `<script id="tl-play">`
+// in index.html, read by tl-blocks.mjs (the one place the ports' sources are read), so the checks test the code the
+// page runs.
+const TL = loadTL(["tl-physics", "tl-play"]);
+if (!TL || !TL.PlayCount) {
+	throw new Error("tl-play.js did not add TL.PlayCount");
 }
-
-function loadTL() {
-	const context = vm.createContext({ console });
-	vm.runInContext(loadSource("tl-physics.js"), context, { filename: "tl-physics.js" });
-	vm.runInContext(loadSource("tl-play.js"), context, { filename: "tl-play.js" });
-	if (!context.TL || !context.TL.PlayCount) {
-		throw new Error("tl-play.js did not add TL.PlayCount");
-	}
-	return context.TL;
-}
-
-const TL = loadTL();
 const { Vec2, Vec3, Field, Units, Launch, Flight, Air, Ball, Body, Defense, Read, Play, Bat, PlayCount, BallType } = TL;
 const M_TO_FT = Units.M_TO_FT;
 
-let passed = 0;
-const failures = [];
-function check(name, ok, detail = "") {
-	if (ok) {
-		passed += 1;
-	} else {
-		failures.push(name);
-	}
-	console.log(`${ok ? "[PASS]" : "[FAIL]"} ${name}${detail ? " | " + detail : ""}`);
-}
+const { check, passed, failures } = checker();
 
 // ---------------------------------------------------------------------------------------------------------------
-// A seeded uniform in [0, 1): mulberry32 (the page's own kind of generator; Godot's PCG is not reproduced).
-function mulberry32(seed) {
-	let a = seed >>> 0;
-	return function () {
-		a = (a + 0x6d2b79f5) >>> 0;
-		let t = a;
-		t = Math.imul(t ^ (t >>> 15), t | 1);
-		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
-
 // ---- tests/play/play_kit.gd, the parts the ported cases use ----
 // The sheet's pitch, swing and contact (play_kit.gd:21-26) and the contact time (play_kit.gd:30).
 const KIT = { pitch_ms: 38.0, attack_deg: 9.0, descent_deg: -6.0, spin_in: 0.0, off_y: 0.0, contact_y_m: 0.9 };
@@ -537,9 +498,9 @@ function main() {
 		}
 	}
 	if (failures.length === 0) {
-		console.log(`PLAY: PASS ${passed}`);
+		console.log(`PLAY: PASS ${passed()}`);
 	} else {
-		console.log(`PLAY: FAIL ${failures.length} of ${passed + failures.length}: ${failures.join("; ")}`);
+		console.log(`PLAY: FAIL ${failures.length} of ${passed() + failures.length}: ${failures.join("; ")}`);
 		process.exitCode = 1;
 	}
 }

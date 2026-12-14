@@ -1,0 +1,7 @@
+B3 progress (SHEET-8 fix round 1)
+14:44:52Z read sheet-B3-fix.md, plan-8.md, SHEET-8.md; premises (a)-(d) confirmed on the tree (pitch-check.mjs:136-138, :173, :18, :48-60; shoot.mjs:1454-1457, :1556, :1534 EXACT, :1536-1538); hashes abc63599/1288d5e1/558906d0 match
+14:44:52Z baseline: generator scratch copy reproduces strategy-cases.mjs prefix (f82c351a, EQUAL); node pitch-check PASS 9, physics 725/725, play 85
+14:48:14Z edits done: new input-tally.mjs (tally); strategy-cases.mjs + generator: situationAfter, AIM_TOL, aimRingError, AIM_CELLS; pitch-check.mjs uses them + P9; shoot.mjs uses them (sources into strategyRun), swing forces tapped pitches into the zone + TAPS row; proof gets clamp
+14:51:34Z runs (run1): pitch-check PASS 10, physics-check 725/725 CONTACT 72/72, play 85; shoot physics/strategy(40 PASS, 0 FAIL)/swing(TAPS 2 PASS)/check/swing-rig(78 PASS, 0 FAIL) all exit 0, 0 console errors; S3/S5/S6/S11 lines identical to lead's .proof-8/runs/strategy.log
+14:54:02Z mutants: G7, G8, G1 die on P9; MA dies on P1 and on S1 (all 4 levels; also S3, S11 youth); MB dies on P3 and S4 (all 4 levels); MS (miss tap off) and MF (no forcing) die on TAPS; all exit 1. Lines in build-8/B3-mutants.txt
+14:54:02Z generator: scratch copy of lead_make_cases.py (4e3ccfa1) reproduces strategy-cases.mjs up to the TL_CASES marker byte for byte (19708 bytes, sha256 914b35f1...); file sha256 0c28dfb6

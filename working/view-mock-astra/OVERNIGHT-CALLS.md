@@ -55,12 +55,42 @@ Each is vetoable in one line. Grouped by job.
   (Q7 B). The sheet said "about 232 ft" for those poles; the right figure for 25 deg is 257.1 ft (corrected).
 - The baseline tests in that worktree are not clean (7 exhibition failures) because of another session's
   uncommitted files there; recorded, not touched.
+- Ground colors (lead's calibration, step B2a2): grass light #52915D, grass dark #397455, dirt #BB7D4E. For your
+  eye: the dark grass moves from olive to teal, and the lawn outside the stands shares it (the lawn is in none of
+  the captures). The mound reads about 6% darker on screen than its target, still inside the 4/255 tolerance.
+- The lead's measuring rulings (mound height from the drawn mesh, color headroom per channel, and others) are in
+  that job's step sheet, `sheet-B2a2.md` section 1; none changes what you see beyond the colors above.
+- Lighting (lead's rulings R10-R11, step B2c): the scene's ambient light was about 2x too strong against Astra's
+  look; it is now matched by scaling the sky colors (measured ratios 0.99-1.01). Foot shadow (R12, step B6): Astra
+  changed the foot-shadow formula mid-job; the lead ports the current one onto Tin League's measured stance feet, or
+  skips it and reports.
 
 ## Pitcher strategy (SHEET-8)
 - Pitch roles from Tin League's practice table: fastball main, curveball out pitch, changeup change of pace.
 - The pitcher is Balanced, normal feel, fastball as his best pitch; bases empty, first time through.
 - Misses drawn from Tin League's miss oval: MLB 10.9 in mean, the other levels 12.3 in (college, uncalibrated).
 - The plan is not shown on screen yet.
+- Lead's calls (design stage, before plan review):
+  - Strikes are called the Tin League way: a strike when any part of the ball is over the zone.
+  - A pitch aimed under 3 in crosses at 3 in (Tin League's floor) and sinks up to 0.11 m into the dirt before the
+    mitt; no bounce yet. Tin League's "waste low" aim lands underground on every Count zone, so the floor is needed.
+  - My sheet asked for a "0-2 expand" pitch, but Tin League's rule makes 0-2 a waste pitch. The shots will show a 0-2
+    waste, a 1-2 expand and a 3-0 attack pitch instead.
+  - The batter's-hands check (R13) stays on the old pitch box. 35-44% of pitches now land outside that box; backlog P2.
+  - One strike rule, not two: the page's old in-zone test is deleted and the ported Tin League one (zone passed in)
+    takes over. Plan passed review at round 4 (rounds 1-3 FAIL, each on points the previous fix introduced).
+  - Pitch mix it produces (MLB, HS, 13U; four-seam / changeup / curve, %): put-away 38/17/45, change speeds
+    56/15/29, behind 54/20/26, first pitch 55/16/29, even 45/17/38. Youth (four-seam / changeup): 69-79% fastball.
+  - FOR YOUR FEEL (P2, built as-is, not changed): the ported pitcher is wild at two strikes. Share of pitches that
+    land in the called zone, measured over 210,000 pitches per level: 3-0 50-64%, 0-2 4-10%. Published MLB zone
+    rates (Pitcher List, by pitch type, PUBLISHED, season not checked): four-seam 62.8% at 3-0 and 36.3% at 0-2;
+    curveball 64.5% and 29.7%. So 3-0 matches and 0-2 is about a quarter of MLB's. In the live swing check, 6 of 14
+    swung-at pitches were out of tap reach, all at 1-2, 2-2 or 3-2. Two knobs drive it: the miss size (my call 4:
+    10.9 in MLB, 12.3 in other levels) and Tin League's waste/expand aim rings. Ask in the morning.
+  - Not ported: arm-slot tilt (the pitcher has no arm slot), times through the order (one batter), the rating-scale
+    piece (exactly 1.0 at the default rating, so it would be dead code).
+  - For reference only, not used: a published study (Kawamura et al., ISBS 2015) puts the mean miss at about 15.6 in
+    for age 13, 12.9 in for high school and 9.5 in for pros, read by eye off its charts.
 
 ## Park behind home (SHEET-9), running order
 - Started the park's Astra modeling while the swing is still being built, to use the wait. It works only in its own

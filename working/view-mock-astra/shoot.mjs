@@ -1,4 +1,4 @@
-// node shoot.mjs [physics A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing swing-rig check owner sweep hit follow look look-test batter test]
+// node shoot.mjs [physics strategy A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing swing-rig check owner sweep hit follow look look-test batter test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
@@ -8,12 +8,21 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createServer } from 'node:http';
+import * as CASES from './strategy-cases.mjs';
+import { tally } from './input-tally.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 // Every output file goes through here, so its folder exists on a fresh checkout.
 function writeOut(path,buf) {
   mkdirSync(dirname(path),{recursive:true});
   writeFileSync(path,buf);
+}
+// A value the kept v7 page (index-v7.html) defines and the page no longer has (SHEET-8): its `const NAME = ` literal,
+// up to the first line that starts with `};` or `];`, evaluated.
+function keptV7(name) {
+  const m=readFileSync('index-v7.html','utf8').match(new RegExp('^const '+name+' = ([\\s\\S]*?^[}\\]]);','m'));
+  if(!m) throw Error('index-v7.html has no const '+name);
+  return Function('return '+m[1])();
 }
 const dir = mkdtempSync(resolve('.headless-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
@@ -49,6 +58,7 @@ async function evaluate(expression) {
 async function go(url) {
   await call('Page.navigate',{url});
   await until(()=>evaluate('location.href==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
+  if(url.includes('/proof/')) await evaluate(KIT_INSTALL);
 }
 async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
@@ -140,9 +150,12 @@ async function runTests(spec,page,baseUrl) {
     const failed=[];
     for (let ab=0;ab<2;ab++) {
       let done=false;
+      // The taps that ran, by playPitch's kind: before SHEET-8 every at-bat ran a miss, a late tap and a contact.
+      const ran={miss:0,late:0,contact:0};
       for (let n=0;n<8 && !done;n++) {
         const log=await evaluate('('+playPitch.toString()+')('+n+','+ab+','+MISS_EARLY_MS+')');
         console.log('At-bat '+(ab+1),JSON.stringify(log));
+        if(log.tapped) ran[log.tapped]++;
         // R16 (plan-7): every swing, whatever its kind, whips the batter to the contact frame.
         if(log.r16) {
           printRow(log.r16);
@@ -157,6 +170,10 @@ async function runTests(spec,page,baseUrl) {
           if(await evaluate('park.dataset.phase!=="ready" || count.textContent!=="0–0"')) throw Error('Reset');
         }
       }
+      const taps={id:'TAPS',pass:Object.values(ran).every(k=>k>0),text:'at-bat '+(ab+1)+': taps that ran '+
+        JSON.stringify(ran)+' (each at least once)'};
+      printRow(taps);
+      if(!taps.pass) failed.push(taps.id);
       if(!done) throw Error('Incomplete at-bat '+(ab+1));
     }
     if(failed.length) throw Error('swing failed: '+failed.join(' '));
@@ -166,10 +183,14 @@ async function runTests(spec,page,baseUrl) {
     await swingRig(testPage);
     return;
   }
+  if(spec==='strategy') {
+    await strategySpec(testPage);
+    return;
+  }
   if(spec==='physics') {
     // Tin League's baseline CSVs and ported test cases against the physics section of index.html (the checks
-    // read the page's tl-physics and tl-play script blocks, so they test the code the page runs).
-    for(const script of ['physics-check.mjs','play-check.mjs']) {
+    // read the page's tl-physics, tl-play and tl-pitching script blocks, so they test the code the page runs).
+    for(const script of ['physics-check.mjs','play-check.mjs','pitch-check.mjs']) {
       const run=spawnSync(process.execPath,[script],{encoding:'utf8'});
       process.stdout.write(run.stdout.split('\n').filter(l=>/worst|PASS|FAIL|rows|passed|failed|CONTACT|PLAY|LEVEL|Sweep|\|/.test(l)).join('\n')+'\n');
       if(run.status!==0) throw Error(script+' failed:\n'+run.stdout.slice(-2000)+run.stderr.slice(-2000));
@@ -278,7 +299,9 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='check') {
-    await go(testPage+'?level=13u');
+    // testRules taps 2 in to +x of pitches 1-4 (one per level) and 7 in toward the middle of pitch 17 (slow).
+    // This seed puts every tap inside the drawn zone (.proof-8/lead_probe5.txt); `check` put the hs tap outside.
+    await go(testPage+'?level=13u&seed=check-94');
     console.log('Rules & geometry',JSON.stringify(await evaluate('('+testRules.toString()+')()')));
     return;
   }
@@ -424,28 +447,39 @@ async function playPitch(number,ab,missEarlyMs) {
   tap(188,280);
   check(!game.swing && game.phase==='windup' && action.disabled,'Windup');
   const p=game.pitch;
+  // 1: a miss, missEarlyMs early. 2: a late tap, 40 ms after the plate (TL's
+  // window is 60 ms). Later: contact, 21 ms early, 2.35 in to the side.
+  const miss=number===1, late=number===2, kind=number?miss?'miss':late?'late':'contact':null;
+  // Tin League's miss can carry a pitch out of the batter's reach (SHEET-8). A pitch to be tapped is held in the drawn
+  // zone before its release, as hitCase forces its pitch (x and y clamped to the zone's edges, the call made again),
+  // so every tap lands in the touch area: the zone and a margin around it.
+  if(kind) {
+    const x=proof.clamp(p.x,-1,1), y=proof.clamp(p.y,-1,1);
+    Object.assign(p,{x,y,inZone:proof.inCallZone({x,y},proof.L)});
+  }
   await wait('flight');
   const end=wait('review');
-  let tapAt=null;
-  if(number) {
-    // 1: a miss, missEarlyMs early. 2: a late tap, 40 ms after the plate (TL's
-    // window is 60 ms). Later: contact, 21 ms early, 2.35 in to the side.
+  let tapAt=null, reach=null;
+  if(kind) {
     const aim=p.crossing.clone();
-    const miss=number===1, late=number===2;
     aim.x+=(aim.x<0?1:-1)*(miss?11.7:late?.5:2.35)*.0254;
     if(ab && !miss && !late) aim.y-=1.2*.0254;
-    const pos=screen(aim);
-    const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21);
-    await new Promise(resolve=>setTimeout(resolve,Math.max(0,when-performance.now())));
-    tapAt=tap(pos.x,pos.y);
-    const swing=game.swing;
-    check(swing,'Tap missed flight');
-    tap(180,240);
-    check(game.swing===swing,'Second tap replaced swing');
+    // A tap outside the touch area would do nothing, so the pitch is then taken (and TAPS counts no tap).
+    reach=proof.inTouchArea(aim);
+    if(reach) {
+      const pos=screen(aim);
+      const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21);
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,when-performance.now())));
+      tapAt=tap(pos.x,pos.y);
+      const swing=game.swing;
+      check(swing,'Tap missed flight');
+      tap(180,240);
+      check(game.swing===swing,'Second tap replaced swing');
+    }
   }
   const review=await end;
   const ball=screen(proof.baseball.position), box=field.getBoundingClientRect();
-  const output={ballInMittOnScreen:ball.x>0&&ball.x<box.width&&ball.y>0&&ball.y<box.height,number:number+1,before,pitch:$('pitch-info').textContent,inZone:p.inZone,
+  const output={ballInMittOnScreen:ball.x>0&&ball.x<box.width&&ball.y>0&&ball.y<box.height,number:number+1,reach,tapped:tapAt===null?null:kind,before,pitch:$('pitch-info').textContent,inZone:p.inZone,
     releaseAfter:Math.round(p.releaseAt-started),flight:p.flightMs.toFixed(2),reviewAfter:Math.round(review-p.releaseAt),
     result:result.textContent,quality:quality.textContent,aim:game.swing?$('aim-readout').textContent:'–',
     contact:game.swing?game.swing.contact.kind+(game.swing.contact.contact?' '+game.swing.contact.exit_mph.toFixed(1)+' mph '+game.swing.contact.launch_deg.toFixed(1)+'°':''):'–',
@@ -525,14 +559,11 @@ function testCameras() {
   return frames;
 }
 function testRules() {
-  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,animatePitch,finishPitch,
-    CATCH_DEPTH,LATE_TAP_MS}=proof;
+  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS}=proof;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
   const tol=(a,b)=>Math.abs(a-b)<.0001;
   const choose=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
   const setCamera=cam=>document.querySelector('[data-cam="'+cam+'"]').click();
-  const stop=()=>cancelAnimationFrame(game.frame);
-  const step=ms=>{stop();animatePitch(ms);stop()};
   const tap=(x,y,stamp)=>{
     const box=field.getBoundingClientRect();
     const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
@@ -548,9 +579,9 @@ function testRules() {
     check(types.size===(key==='youth'?2:3)&&types.has('Fastball')&&types.has('Changeup'),'Pitch types');
     action.click();
     const p=game.pitch;
-    step(p.windupAt+1000*RELEASE-1);
+    kit.step(p.windupAt+1000*RELEASE-1);
     check(game.phase==='windup','Early release');
-    step(p.windupAt+1000*RELEASE+.01);
+    kit.step(p.windupAt+1000*RELEASE+.01);
     check(game.phase==='flight'&&baseball.position.distanceTo(delivery.inHand(RELEASE))<1e-6,'Hand release');
     check(tol(p.crossing.z,0)&&p.release.x<0,'Plate plane or handedness');
     // Tin League's solve aims the pitch at the Count's target; it must arrive there (1 mm).
@@ -583,29 +614,23 @@ function testRules() {
   choose('13u');
   // The count rules, fed Tin League contact results of each kind (contact.gd:61-81).
   const contact=(kind,hit=false,dt_ms=-12)=>({point:null,timingMs:dt_ms,aimIn:0,contact:{kind,contact:hit,dt_ms}});
-  const sim=(inZone,swing=null)=>{
-    action.click();stop();
-    Object.assign(game.pitch,{inZone});
-    game.swing=swing;game.play=null;
-    finishPitch();
-  };
-  for(let i=0;i<4;i++)sim(false);
+  for(let i=0;i<4;i++)kit.sim(false);
   check(game.result.text==='Walk'&&game.tally.walks===1&&game.tally.atBats===0,'Walk');
   action.click();
-  sim(true);sim(true);sim(true,contact('foul',true));
+  kit.sim(true);kit.sim(true);kit.sim(true,contact('foul',true));
   check(game.strikes===2&&game.result.text==='Foul ball','Two-strike foul');
-  sim(true);
+  kit.sim(true);
   check(game.result.text==='Strikeout looking'&&game.tally.strikeouts===1&&game.outs===1,'Called K');
   action.click();
-  sim(false,contact('swinging_strike'));sim(false,contact('swinging_strike',false,-90));
+  kit.sim(false,contact('swinging_strike'));kit.sim(false,contact('swinging_strike',false,-90));
   check(game.result.text==='Swinging strike — way early','Miss reason');
-  sim(false,contact('swinging_strike',true));
+  kit.sim(false,contact('swinging_strike',true));
   check(game.result.text.includes('Strikeout swinging (foul tip)')&&game.tally.strikeouts===2,'Foul tip K');
   // Tin League's contact on a real 13U fastball down the middle: the tap's height decides the launch.
   action.click();action.click();
   const q=game.pitch;
   Object.assign(q,{type:proof.PITCH_TYPES[0],speed:LEVELS['13u'].mph,x:0,y:0});
-  step(q.windupAt+1000*RELEASE+.01);
+  kit.step(q.windupAt+1000*RELEASE+.01);
   const at=(dy,dx=0,ms=0)=>{const pt=q.crossing.clone();pt.x+=dx*.0254;pt.y+=dy*.0254;return proof.swingAt(q,pt,q.flightMs+ms).contact};
   const low=at(-2), mid=at(0), high=at(2);
   check(low.kind==='in_play'&&mid.kind==='in_play'&&high.kind==='in_play','Contact at the plate');
@@ -613,25 +638,25 @@ function testRules() {
   check(at(0,7).kind==='swinging_strike'&&!at(0,7).contact,'Off the disc misses');
   check(at(0,0,61).kind==='swinging_strike'&&!at(0,0,61).contact,'61 ms late misses');
   const contactRows={low:[low.exit_mph,low.launch_deg].map(x=>+x.toFixed(1)),mid:[mid.exit_mph,mid.launch_deg].map(x=>+x.toFixed(1)),high:[high.exit_mph,high.launch_deg].map(x=>+x.toFixed(1))};
-  step(q.releaseAt+q.flightMs+LATE_TAP_MS+1);
+  kit.step(q.releaseAt+q.flightMs+LATE_TAP_MS+1);
   choose('13u');
   slow.click();
   action.click();
   const p=game.pitch;
-  step(p.windupAt+4000*RELEASE-1);
+  kit.step(p.windupAt+4000*RELEASE-1);
   check(game.phase==='windup','Slow clip');
-  step(p.windupAt+4000*RELEASE+.01);
+  kit.step(p.windupAt+4000*RELEASE+.01);
   setCamera('B');
   // 7 in wide: a miss, so the pitch flies on to the mitt.
   const wide=p.crossing.clone();wide.x+=(wide.x<0?1:-1)*7*.0254;
   const pos=screen(wide);
   tap(pos.x,pos.y,p.releaseAt+4*(p.flightMs+11));
   check(tol(game.swing.timingMs,11)&&Math.abs(game.swing.aimIn-7)<.001&&!game.swing.contact.contact,'Slow clock');
-  step(p.releaseAt+4*(p.flightMs+p.caughtMs)/2);
+  kit.step(p.releaseAt+4*(p.flightMs+p.caughtMs)/2);
   check(game.phase==='flight'&&baseball.visible&&baseball.position.z>0,'Slow flight past the plate');
-  step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)-1);
+  kit.step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)-1);
   check(game.phase==='flight'&&!baseball.visible,'Hidden in the mitt');
-  step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)+1);
+  kit.step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)+1);
   check(game.phase==='review','Review');
   return {aimInches:data,contact13uMphDeg:contactRows,slow:'ok',walkAndKs:'ok',foul:'ok'};
 }
@@ -640,9 +665,7 @@ function testRules() {
 // The owner did not say which way his tap was off, so every direction is run. Each row is a full pitch through
 // the page: the physics fastball from the hand, the tap event, Tin League's contact and the simulated play.
 function ownerSwing() {
-  const {game,RELEASE,screen,animatePitch,PITCH_TYPES,TL,toTL}=proof;
-  const stop=()=>cancelAnimationFrame(game.frame);
-  const step=ms=>{stop();animatePitch(ms);stop()};
+  const {game,RELEASE,screen,PITCH_TYPES,TL,toTL}=proof;
   const $=id=>document.getElementById(id);
   const rows=[], r=2.3*.0254, d=r*Math.SQRT1_2;
   const offsets=[['up-right (v4 check)',d,d],['up',0,r],['down',0,-r],['left',-r,0],['right',r,0],['down-right',d,-d],['none',0,0]];
@@ -653,7 +676,7 @@ function ownerSwing() {
     const p=game.pitch;
     // The owner's pitch: a 94.2 mph fastball in the zone (v4's worked check used x .3, y -.2).
     Object.assign(p,{type:PITCH_TYPES[0],speed:94.2,inZone:true,x:.3,y:-.2});
-    step(p.windupAt+1000*RELEASE+.01);
+    kit.step(p.windupAt+1000*RELEASE+.01);
     const aim=p.crossing.clone();aim.x+=dx;aim.y+=dy;
     const pos=screen(aim), box=field.getBoundingClientRect();
     const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
@@ -661,7 +684,7 @@ function ownerSwing() {
     Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs-8});
     field.dispatchEvent(e);
     const c=game.swing.contact, play=game.play;
-    step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.2)+1);
+    kit.step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.2)+1);
     let carry='';
     if(c.kind==='in_play') {
       const s=c.state, f=TL.Flight.predict(s.contact_at,s.velocity,12,s.spin);
@@ -677,15 +700,13 @@ function ownerSwing() {
 // at the Count's (x, y), a tap `dx`, `dy` inches from the crossing, `ms` from plate arrival. Stops after the tap and
 // returns a summary; `proof.hitAt(s)` then shows the play `s` seconds after contact, `proof.hitEnd()` the review.
 function hitCase(level,cam,type,x,y,dx,dy,ms) {
-  const {game,RELEASE,screen,animatePitch,PITCH_TYPES,TL,LEVELS}=proof;
-  const stop=()=>cancelAnimationFrame(game.frame);
-  const step=t=>{stop();animatePitch(t);stop()};
+  const {game,RELEASE,screen,PITCH_TYPES,TL,LEVELS}=proof;
   window.level.value=level;window.level.dispatchEvent(new Event('change'));
   document.querySelector('[data-cam="'+cam+'"]').click();
   action.click();
   const p=game.pitch;
-  Object.assign(p,{type:PITCH_TYPES[type],speed:LEVELS[level].mph*PITCH_TYPES[type].speedRatio,x,y,inZone:Math.max(Math.abs(x),Math.abs(y))<=1});
-  step(p.windupAt+1000*RELEASE+.01);
+  Object.assign(p,{type:PITCH_TYPES[type],speed:LEVELS[level].mph*PITCH_TYPES[type].speedRatio,x,y,inZone:proof.inCallZone({x,y},LEVELS[level])});
+  kit.step(p.windupAt+1000*RELEASE+.01);
   const aim=p.crossing.clone();aim.x+=dx*.0254;aim.y+=dy*.0254;
   const pos=screen(aim), box=field.getBoundingClientRect();
   const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
@@ -693,8 +714,8 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
   Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs+ms});
   field.dispatchEvent(e);
   const c=game.swing?.contact, play=game.play;
-  proof.hitAt=s=>{step(p.releaseAt+1000*(c.t_contact+s));return proof.onScreen()};
-  proof.hitEnd=()=>{step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.1)+1);return result.textContent};
+  proof.hitAt=s=>{kit.step(p.releaseAt+1000*(c.t_contact+s));return proof.onScreen()};
+  proof.hitEnd=()=>{kit.step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.1)+1);return result.textContent};
   proof.onScreen=()=>{const q=screen(proof.baseball.position),b=field.getBoundingClientRect();return q.x>4&&q.x<b.width-4&&q.y>4&&q.y<b.height-4};
   let carry=null;
   if(c?.kind==='in_play') {
@@ -710,15 +731,13 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
 // play's end, and measure the camera each frame against the ball's ground point (the Count's frame; TL's frame for
 // distances from home). `dir`: the launch's horizontal heading, the one the follow must latch.
 function followTrace(untilS=Infinity) {
-  const {game,camera,baseball,toTL,THREE,animatePitch,landingRing}=proof;
+  const {game,camera,baseball,toTL,THREE,landingRing}=proof;
   const p=game.pitch, c=game.swing.contact;
-  const stop=()=>cancelAnimationFrame(game.frame);
-  const step=t=>{stop();animatePitch(t);stop()};
   const deg=r=>r*180/Math.PI, flatR=q=>{const t=toTL(q);return Math.hypot(t.x,t.z)};
   const dir=new THREE.Vector3(c.state.velocity.x,0,c.state.velocity.z).normalize();
   const frames=[], before=camera.position.clone();
   for(let n=0;n/60<=untilS;n++) {
-    step(p.releaseAt+1000*(c.t_contact+n/60));
+    kit.step(p.releaseAt+1000*(c.t_contact+n/60));
     if(game.phase==='review') break;
     if(game.phase!=='play') continue;
     camera.updateMatrixWorld();
@@ -799,9 +818,13 @@ const R14_COUNTS=[[/81\s*\/\s*(?:120|SWING_HZ)/g,1],[/92\s*\/\s*(?:120|SWING_HZ)
 function printRow({id,pass,text}) {
   console.log('['+(pass?'PASS':'FAIL')+'] '+id+' '+text);
 }
+// Prints each row; a failed row's id, with `suffix`, goes into `failed`.
+function printRows(rows,failed,suffix='') {
+  for(const r of rows) {printRow(r);if(!r.pass)failed.push(r.id+suffix)}
+}
 async function swingRig(testPage) {
   const url=testPage+'?level=hs&seed=rig', failed=[];
-  const report=rows=>rows.forEach(r=>{printRow(r);if(!r.pass)failed.push(r.id)});
+  const report=rows=>printRows(rows,failed);
   // One page function per group of rows; a group that throws fails each of its rows with the message.
   const group=async(ids,expression)=>{
     let rows;
@@ -820,11 +843,12 @@ async function swingRig(testPage) {
   await group(['R1live','R5live','R6','R3live','R7','R16pre','R16'],'('+rigLive.toString()+')('+MISS_EARLY_MS+')');
   await open(390,844);
   await group(['R9','R9g','R10','R11','R12','R12i','R12r','R12p','R15'],'('+rigLevels.toString()+')('+U_OFFSET_FRAMES+')');
-  // R13corner's worst frame for the shot: HS at 390x844, the shots' size.
+  // R13corner's worst frame for the shot: HS at 390x844, the shots' size. R13 keeps v7's pitch box (call C4).
   let cornerWorst=null;
+  const box=keptV7('TARGET');
   for(const [width,height] of [[390,844],[412,915]]) {
     await open(width,height);
-    const rows=await group(['R13','R13corner','R13whip'],'('+rigView.toString()+')()');
+    const rows=await group(['R13','R13corner','R13whip'],'('+rigView.toString()+')('+JSON.stringify({maxX:box.maxX,maxY:box.maxY})+')');
     if(width===390) cornerWorst=rows.find(r=>r.id==='R13corner'&&r.level==='hs')?.worst??null;
   }
   const parts=readFileSync('index.html','utf8').split('<script id="pitching-alt"');
@@ -835,7 +859,7 @@ async function swingRig(testPage) {
   await open(390,844);
   await evaluate('proof.selectCamera("B");proof.nextAtBat()');
   await shot('swing-stance');
-  await evaluate('rig.startMiddle();proof.animatePitch(proof.game.pitch.windupAt+1000*proof.RELEASE+.01);cancelAnimationFrame(proof.game.frame)');
+  await evaluate('rig.startMiddle();kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01)');
   await shot('swing-load');
   const compose=(view,whip,ball,clip,at)=>evaluate('('+rigCompose.toString()+')("'+view+'",'+whip+','+ball+','+clip+
     ','+JSON.stringify(at)+')');
@@ -1046,6 +1070,21 @@ function rigHelpers() {
 }
 // The page expressions that install `window.pix`, and `window.pix` (when absent) then `window.rig`.
 const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+rigHelpers.toString()+')()';
+// The pitch clock under the check's control (`window.kit`), installed by `go` on every proof page: `stop` cancels the
+// page's frame loop, `step` runs one frame at pitch clock `ms` and stops again, and `sim` plays the next pitch with
+// no flight: the call (`inZone`) and the swing given, then the page's own result.
+function pageKit() {
+  const stop=()=>cancelAnimationFrame(proof.game.frame);
+  const step=ms=>{stop();proof.animatePitch(ms);stop()};
+  const sim=(inZone,swing=null)=>{
+    action.click();stop();
+    Object.assign(proof.game.pitch,{inZone});
+    proof.game.swing=swing;proof.game.play=null;
+    proof.finishPitch();
+  };
+  window.kit={stop,step,sim};
+}
+const KIT_INSTALL='('+pageKit.toString()+')()';
 // swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.
 function rigPure() {
   const {THREE,swingClipTime:f,elbowTarget,delivery,L,RELEASE,LOAD_START,LOAD_LEAD_S,SWING_LOAD,SWING_CONTACT,WHIP_S,
@@ -1181,7 +1220,7 @@ async function rigLive(missEarlyMs) {
 // swing-rig rows per level on the rig: R9 and R9g (the sweet spot to the ball), R10 (the bat's angle), R11 (the
 // bottom hand), R12, R12i, R12r, R12p (the top arm) and R15 (the swing ends before the pitcher's clip).
 function rigLevels(U_OFFSET_FRAMES) {
-  const {TL,hitter,delivery,pitchAt,LEVELS,PITCH_TYPES,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
+  const {TL,hitter,delivery,pitchAt,LEVELS,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
     LATE_TAP_MS,TOP_HAND_MAX_REACH}=proof;
   const {throwAt,knuckles,offAxis,W,setLevel}=rig, B=hitter.bones, {rows,row}=rig.table();
   const N=Math.round(hitter.duration*SWING_HZ), CONTACT_N=Math.round(SWING_CONTACT*SWING_HZ);
@@ -1277,7 +1316,7 @@ function rigLevels(U_OFFSET_FRAMES) {
       drivenCount+' driven frames, min '+hipMin.toExponential(3)+' m^2'+
       (wrongSide.length?'; wrong side at '+wrongSide.slice(0,10).join(' '):''));
     // R15: the latest tap on the level's slowest pitch; the swing's clip ends before the pitcher's.
-    const slowest=PITCH_TYPES.filter(t=>L.curves||t.kind!=='curveball').reduce((a,b)=>b.speedRatio<a.speedRatio?b:a);
+    const slowest=proof.pitchesOf(L).reduce((a,b)=>b.speedRatio<a.speedRatio?b:a);
     const q=throwAt(0,0,slowest), end=RELEASE+(q.flightMs+LATE_TAP_MS)/1000+WHIP_S+hitter.duration-SWING_CONTACT;
     row('R15',end<delivery.duration,key+': '+slowest.name+' '+q.speed.toFixed(1)+' mph tapped last, the swing ends at '+
       end.toFixed(3)+' s of pitch clock, the pitcher\'s clip at '+delivery.duration.toFixed(3)+' s (margin '+
@@ -1290,10 +1329,10 @@ function rigLevels(U_OFFSET_FRAMES) {
 // DISPLAY_HZ frame from the release to the last tap. The batter (posed at f(td), no tap) drawn black must hide none
 // of a GATED pitch's ball (white) and none of the zone frame (its own shader) on either set; the high-inside
 // corner's hidden ball px are reported (R13corner, with its worst frame for the shot). Also the whip frames of an
-// on-time middle tap, reported.
-function rigView() {
+// on-time middle tap, reported. `pitchBox`: v7's largest |x| and |y| of a pitch ({maxX, maxY}, Count units; call C4).
+function rigView(pitchBox) {
   const {THREE,hitter,baseball,frame,camera,renderer,selectCamera,nextAtBat,swingClipTime:f,pitchAt,LEVELS,
-    PITCH_TYPES,TARGET,RELEASE,LATE_TAP_MS,DISPLAY_HZ,WHIP_S}=proof;
+    PITCH_TYPES,RELEASE,LATE_TAP_MS,DISPLAY_HZ,WHIP_S}=proof;
   const {throwAt,paint,lit,setLevel}=rig, {rows,row}=rig.table(), size=innerWidth+'x'+innerHeight;
   const black=new THREE.MeshBasicMaterial({color:0}), white=new THREE.MeshBasicMaterial({color:0xffffff});
   const radius=baseball.geometry.parameters.radius*baseball.scale.x, EDGE_PX=2;
@@ -1301,8 +1340,8 @@ function rigView() {
   // The R13 ruling (OVERNIGHT-CALLS.md "Swing: batter's hands in the catcher's view (R13)"): every pitch at or inside
   // |y| R13_GATE_Y is gated; the high-inside chase corner is reported (-maxX is the inside edge, negative y high).
   const R13_GATE_Y=1;
-  const sets=[{gated:true,xs:[-TARGET.maxX,-1.2,-1,-.8,0,1,TARGET.maxX],ys:[-R13_GATE_Y,-.8,0,R13_GATE_Y]},
-    {gated:false,xs:[-TARGET.maxX,-1.2,-1,-.8],ys:[-1.1,-1.2,-1.4,-TARGET.maxY]}];
+  const sets=[{gated:true,xs:[-pitchBox.maxX,-1.2,-1,-.8,0,1,pitchBox.maxX],ys:[-R13_GATE_Y,-.8,0,R13_GATE_Y]},
+    {gated:false,xs:[-pitchBox.maxX,-1.2,-1,-.8],ys:[-1.1,-1.2,-1.4,-pitchBox.maxY]}];
   for(const key of Object.keys(LEVELS)) {
     setLevel(key);
     selectCamera('A');
@@ -1413,6 +1452,233 @@ function rigCompose(view,whip,showBall,clip,at) {
   render();
 }
 
+// ==== strategy: plan-8's browser rows S1-S11, Tin League's pitcher in the page (SHEET-8) ====
+// Every expected value comes from strategy-cases.mjs (CASES), passed into the page as JSON; the page functions below
+// run in the page and read only `proof`, `rig`, `kit` and their arguments.
+// S8: pitch numbers made twice, on a 1-1 count after this history (plan-8 S8).
+const S8_PITCHES=200, S8_KINDS=['four-seam'];
+// S9: how far inside and outside each grown edge a point lies, Count units (plan-8 S9).
+const S9_STEP=1e-6;
+// S11: the balls taken before the walk (plan-8 S11: three, then a fourth walks).
+const S11_BALLS=3;
+// The shots (call C3): [balls, strikes, the intent that count gives], and how many pitch numbers a shot may search.
+const STRATEGY_SHOTS=[[0,2,'waste'],[1,2,'expand'],[3,0,'attack']], SHOT_SEARCH_MAX=1000;
+// strategyRun's argument at level `key`, as JSON: every cell (a count and one of its histories, with the situation
+// and intent it must give) and the expected tables. kindShares is a node function, so its per-situation results go in.
+function strategyCases(key) {
+  const cells=CASES.COUNTS.flatMap((count,ci)=>{
+    const [b,s]=count.split('-').map(Number);
+    return CASES.histories(count).map(({name,kinds},h)=>({count,b,s,ci,h,history:name,kinds,
+      situation:CASES.situationAfter(count,kinds),intent:CASES.INTENT[count]}));
+  });
+  const situations=[...new Set(Object.values(CASES.SITUATION).flat())];
+  // The intents that aim as BAND_ORDER's first does (their AIM_RING rows are equal): S5 compares their heart bands.
+  const first=JSON.stringify(CASES.AIM_RING[CASES.BAND_ORDER[0]]);
+  const sameAims=Object.keys(CASES.AIM_RING).filter(i=>JSON.stringify(CASES.AIM_RING[i])===first);
+  return JSON.stringify({cells,n:CASES.N_PER_CELL,kinds:CASES.PITCH_LIST[key],
+    shares:Object.fromEntries(situations.map(s=>[s,CASES.kindShares(key,s)])),aimRing:CASES.AIM_RING,aimTol:CASES.AIM_TOL,
+    bands:Object.keys(CASES.BAND_MIDDLES),bandOrder:CASES.BAND_ORDER,bandStepMin:CASES.BAND_STEP_MIN,sameAims,
+    points:CASES.POINTS,missIn:CASES.LEAGUE_MISS_IN[CASES.LEVEL_LEAGUE[key]],missTol:CASES.MISS_TOL});
+}
+// S11 at level `key` from strategyAtBat's record: game.kinds holds the pitches' kinds in order, each pitch's situation
+// is SITUATION's for its count (i balls) after the kinds before it, and the next at-bat's first pitch starts afresh.
+function atBatRow(key,ab) {
+  const kinds=ab.pitches.map(p=>p.kind), want=kinds.map((_,i)=>CASES.situationAfter(i+'-0',kinds.slice(0,i)));
+  const first=CASES.situationAfter(CASES.COUNTS[0],[]);
+  const pass=ab.pitches.length===S11_BALLS&&JSON.stringify(ab.kinds)===JSON.stringify(kinds)&&
+    ab.pitches.every((p,i)=>p.situation===want[i])&&ab.next.situation===first&&ab.next.kinds===1;
+  return {id:'S11',pass,text:key+': pitches '+ab.pitches.map((p,i)=>p.kind+' '+p.situation+' (want '+want[i]+')').join(', ')+
+    '; game.kinds ['+ab.kinds.join(', ')+']; then '+ab.walk+'; the next at-bat\'s first pitch '+ab.next.situation+
+    ' (want '+first+'), game.kinds length '+ab.next.kinds+' (want 1)'};
+}
+// One line of the strategy table: v7's mix row for the count (kind %, then the chance of aiming in the zone) beside
+// the new kind % and in-call-zone %, pooled over the count's histories.
+function tableLine(key,count,v7,now,kindOrder) {
+  const pct=x=>(100*x/now.total).toFixed(1);
+  return key.padEnd(5)+' '+count+' | v7 '+kindOrder.map((_,i)=>v7[i]).join(' / ')+', zone '+Math.round(100*v7.at(-1))+
+    ' | new '+kindOrder.map(k=>pct(now.kinds[k]??0)).join(' / ')+', in call zone '+pct(now.inZone)+' ('+now.total+' pitches)';
+}
+// The `strategy` spec: per level (PITCH_LIST's order) S1-S9 and S11, printed; the table beside v7's mix, printed and
+// written; then the three shots at 13U, camera B. Throws at the end when any row failed.
+async function strategySpec(testPage) {
+  const failed=[], mix=keptV7('COUNT_MIX'), lines=[];
+  // The row tally and the AIM_RING reading go into the page as their sources: one home each, shared with
+  // pitch-check.mjs.
+  const tallySource=tally.toString();
+  let kindOrder=[];
+  for(const key of Object.keys(CASES.PITCH_LIST)) {
+    await go(testPage+'?level='+key+'&seed=strategy');
+    // rig's row table and its EXACT tolerance (S6).
+    await evaluate(RIG_INSTALL);
+    const level=JSON.stringify(key);
+    const run=await evaluate('('+strategyRun.toString()+')('+strategyCases(key)+','+level+','+tallySource+','+
+      CASES.aimRingError.toString()+')');
+    printRows(run.rows,failed,' '+key);
+    console.log('Strategy tallies '+key,JSON.stringify(run.tallies));
+    printRows([await evaluate('('+strategyRepeat.toString()+')('+level+','+S8_PITCHES+','+JSON.stringify(S8_KINDS)+','+
+      tallySource+')')],failed,' '+key);
+    printRows([await evaluate('('+strategyEdges.toString()+')('+level+','+CASES.BALL_R_M+','+S9_STEP+','+tallySource+')')],
+      failed,' '+key);
+    printRows([atBatRow(key,await evaluate('('+strategyAtBat.toString()+')('+S11_BALLS+')'))],failed,' '+key);
+    kindOrder=run.kindOrder;
+    lines.push(...CASES.COUNTS.map(count=>tableLine(key,count,mix[count],run.table[count],kindOrder)));
+  }
+  lines.unshift('level count | v7 mix % '+kindOrder.join(' / ')+', zone (its chance of aiming in the zone, %) | new % '+
+    kindOrder.join(' / ')+', in call zone % (pooled over the count\'s histories)');
+  console.log(lines.join('\n'));
+  writeOut('.proof-8/strategy-table.txt',lines.join('\n')+'\n');
+  for(const [b,s,intent] of STRATEGY_SHOTS) {
+    const name='strategy-'+b+'-'+s+'-'+intent;
+    await go(testPage+'?level=13u&cam=B&seed=strategy');
+    const info=await evaluate('('+strategyShot.toString()+')('+b+','+s+','+JSON.stringify(intent)+','+SHOT_SEARCH_MAX+')');
+    await shot(name);
+    console.log(name,JSON.stringify(info));
+  }
+  if(failed.length) throw Error('strategy failed: '+failed.join(', '));
+}
+// S1-S7 at level `key` (the page loaded at that level, seed `strategy`): every cell of `cases.cells`, pitches
+// i = 1..cases.n of each, made by the page's makePitch at number (countIndex * 2 + h) * cases.n + i, tallied per
+// cell, situation, intent and count. Returns the rows, the per-count tallies for the table, the kinds in PITCH_TYPES
+// order and the tallies. `tally` (input-tally.mjs) and `aimRingError` (strategy-cases.mjs) arrive as functions.
+function strategyRun(cases,key,tally,aimRingError) {
+  const {TL,LEVELS,PITCH_TYPES,makePitch,plateTarget,zoneOf}=proof;
+  const {AttackZones:Z,Pitch,PitchingPlans:P,Units,Vec2}=TL;
+  const {EXACT}=rig, {rows,row}=rig.table();
+  const L=LEVELS[key], zone=zoneOf(L), N=cases.n;
+  const said=(t,extra)=>key+': '+t.detail(extra);
+  const bump=(counts,name)=>{counts[name]=(counts[name]??0)+1};
+  const S1=tally(), S2=tally(), S4=tally(), S7=tally();
+  const bySituation={}, byIntent={}, byCount={}, roles={};
+  let missIn=0, pitches=0, residual=0;
+  for(const cell of cases.cells) {
+    const where=cell.count+' '+cell.history;
+    for(let i=1;i<=N;i++) {
+      const n=(cell.ci*2+cell.h)*N+i, p=makePitch(L,cell.b,cell.s,n,cell.kinds,0), kind=p.type.kind;
+      const intent=P.INTENT_NAMES[p.intent], at=where+' #'+n;
+      S1.expect(p.situation===cell.situation,at+' '+p.situation+', want '+cell.situation);
+      S2.expect(intent===cell.intent,at+' '+intent+', want '+cell.intent);
+      const sit=bySituation[cell.situation]??={total:0,kinds:{}};
+      sit.total++;bump(sit.kinds,kind);
+      bump(roles[where]??={},p.role);
+      // S4: the aim on AIM_RING for the pitch's own intent and kind, its x ring >= 0 (away from the batter).
+      const aimM=Pitch.zone_point(p.aim.x,p.aim.y,zone), r=Z.to_rings(new Vec2(...aimM),zone);
+      const want=cases.aimRing[intent]?.[kind];
+      S4.expect(!!want&&aimRingError(want,r)<=cases.aimTol,at+' '+intent+' '+kind+' rings '+r.join(', '));
+      // S5-S7: the landing (the plate target), its band, its call, and the miss from the aim measured on it.
+      const land=plateTarget(p,L);
+      (byIntent[cell.intent]??=cases.bands.map(()=>0))[Z.band_of(land,zone)]++;
+      S7.expect(p.inZone===Pitch.in_zone(land,zone),at+' inZone '+p.inZone);
+      const dx=land.x-aimM[0], dy=land.y-aimM[1];
+      missIn+=Math.hypot(dx,dy)*Units.M_TO_IN;
+      pitches++;
+      residual=Math.max(residual,Math.hypot(dx-p.miss[0],dy-p.miss[1]));
+      const c=byCount[cell.count]??={total:0,inZone:0,kinds:{}};
+      c.total++;c.inZone+=p.inZone;bump(c.kinds,kind);
+    }
+  }
+  row('S1',S1.ok(),said(S1,cases.cells.length+' cells x '+N+' pitches'));
+  row('S2',S2.ok(),said(S2));
+  // S3: per situation, each kind's share within POINTS of kindShares, and no kind off the level's list.
+  let worst=0;
+  const offList=[], shares=[];
+  for(const [sit,{total,kinds}] of Object.entries(bySituation)) {
+    for(const k of cases.kinds) {
+      const got=100*(kinds[k]??0)/total, want=100*cases.shares[sit][k];
+      worst=Math.max(worst,Math.abs(got-want));
+      shares.push(sit+' '+k+' '+got.toFixed(1)+' ('+want.toFixed(1)+')');
+    }
+    for(const k of Object.keys(kinds)) if(!cases.kinds.includes(k)) offList.push(sit+' '+k+' '+kinds[k]);
+  }
+  const situations=Object.keys(bySituation).length;
+  row('S3',situations===Object.keys(cases.shares).length&&worst<=cases.points&&!offList.length,key+': '+situations+
+    ' situations, worst kind share off by '+worst.toFixed(2)+' points (POINTS '+cases.points+'); thrown off the list ['+
+    cases.kinds.join(', ')+']: '+(offList.join(', ')||'none')+'; % (expected): '+shares.join(', '));
+  row('S4',S4.ok(),said(S4,'AIM_TOL '+cases.aimTol));
+  // S5: along BAND_ORDER the first band's share falls and the last band's rises, each step by at least bandStepMin
+  // points; the intents that aim alike (sameAims) land in the first band alike, within POINTS.
+  const share=(intent,band)=>{const b=byIntent[intent];return b?100*b[band]/b.reduce((a,x)=>a+x,0):NaN};
+  const H=0, W=cases.bands.length-1, f1=x=>x.toFixed(1);
+  const heart=cases.bandOrder.map(i=>share(i,H)), waste=cases.bandOrder.map(i=>share(i,W));
+  const steps=heart.slice(1).map((x,j)=>heart[j]-x).concat(waste.slice(1).map((x,j)=>x-waste[j]));
+  const same=cases.sameAims.map(i=>share(i,H)), spread=Math.max(...same)-Math.min(...same);
+  row('S5',same.length>1&&Math.min(...steps)>=cases.bandStepMin&&spread<=cases.points,key+': along '+
+    cases.bandOrder.join(' > ')+', '+cases.bands[H]+' band % '+heart.map(f1).join(' > ')+', '+cases.bands[W]+' band % '+
+    waste.map(f1).join(' < ')+'; smallest step '+Math.min(...steps).toFixed(2)+' (BAND_STEP_MIN '+cases.bandStepMin+'); '+
+    cases.sameAims.join(' vs ')+' '+cases.bands[H]+' band % '+same.map(f1).join(' vs ')+' (POINTS '+cases.points+')');
+  const mean=missIn/pitches;
+  row('S6',pitches>0&&Math.abs(mean/cases.missIn-1)<=cases.missTol&&residual<=EXACT,key+': mean |landing - aim| '+
+    mean.toFixed(3)+' in over '+pitches+' pitches, expected '+cases.missIn+' in ('+(100*(mean/cases.missIn-1)).toFixed(2)+
+    '%, MISS_TOL '+100*cases.missTol+'%); worst |landing - aim - miss| '+residual.toExponential(2)+' m (EXACT '+EXACT+')');
+  row('S7',S7.ok(),said(S7));
+  return {rows,table:byCount,kindOrder:PITCH_TYPES.map(t=>t.kind),tallies:{bySituation,byIntent,roles}};
+}
+// S8 at level `key`: makePitch on a 1-1 count after `kinds`, made twice for each number 1..`count`, gives the same
+// pitch (JSON). `tally` is input-tally.mjs's.
+function strategyRepeat(key,count,kinds,tally) {
+  const {LEVELS,makePitch}=proof, L=LEVELS[key], t=tally();
+  for(let n=1;n<=count;n++) {
+    const a=JSON.stringify(makePitch(L,1,1,n,kinds,0)), b=JSON.stringify(makePitch(L,1,1,n,kinds,0));
+    t.expect(a===b,'number '+n+', '+a.slice(0,160)+' then '+b.slice(0,160));
+  }
+  return {id:'S8',pass:t.ok(),text:key+': pitch numbers made twice: '+t.detail()};
+}
+// S9 at level `key`: the page's inCallZone on Tin League's call zone written out in Count units (x in plate half
+// widths, y in zone half heights): the drawn zone grown by `ballR` m on every side. Each edge's middle and both
+// corners, `step` inside it (a strike) and `step` outside it (a ball); a corner point lies `step` inside the other
+// edge. `tally` is input-tally.mjs's.
+function strategyEdges(key,ballR,step,tally) {
+  const {TL,LEVELS,inCallZone}=proof, L=LEVELS[key], t=tally();
+  const edge={x:1+ballR/TL.Field.PLATE_HALF,y:1+2*ballR/(L.zone[1]-L.zone[0])};
+  for(const [axis,other] of [['x','y'],['y','x']]) for(const sign of [-1,1]) for(const along of [-1,0,1]) {
+    for(const [off,strike] of [[-step,true],[step,false]]) {
+      const pt={[axis]:sign*(edge[axis]+off),[other]:along*(edge[other]-step)};
+      t.expect(inCallZone(pt,L)===strike,'('+pt.x+', '+pt.y+') called '+(strike?'a ball':'a strike'));
+    }
+  }
+  return {id:'S9',pass:t.ok(),text:key+': grown edges x '+edge.x.toFixed(6)+', y '+edge.y.toFixed(6)+
+    ' (Count units), points: '+t.detail()};
+}
+// S11's record: `balls` pitches through the page's own path (kit.sim, each a ball) with each one's kind and
+// situation and game.kinds after them; then the walk, the next at-bat (action twice) and its first pitch.
+function strategyAtBat(balls) {
+  const {game}=proof, pitches=[];
+  for(let i=0;i<balls;i++) {
+    kit.sim(false);
+    pitches.push({kind:game.pitch.type.kind,situation:game.pitch.situation});
+  }
+  const kinds=[...game.kinds];
+  kit.sim(false);
+  const walk=game.result.text;
+  action.click();
+  action.click();
+  kit.stop();
+  return {pitches,kinds,walk,next:{situation:game.pitch.situation,kinds:game.kinds.length}};
+}
+// A strategy shot at `b`-`s` (call C3): the first pitch number whose landing band is its aim's band, whose intent
+// must be `intent`; that pitch thrown through the page (an empty at-bat, game.pitchNumber one short of it), shown.
+function strategyShot(b,s,intent,searchMax) {
+  const {game,TL,L,RELEASE,makePitch,plateTarget,zoneOf}=proof;
+  const {AttackZones:Z,Pitch,PitchingPlans:P,Vec2}=TL, zone=zoneOf(L);
+  const bands=p=>[Z.band_of(plateTarget(p,L),zone),Z.band_of(new Vec2(...Pitch.zone_point(p.aim.x,p.aim.y,zone)),zone)];
+  let n=0, found=null;
+  while(!found && ++n<=searchMax) {
+    const q=makePitch(L,b,s,n,[],0), [land,aim]=bands(q);
+    if(land===aim) found=q;
+  }
+  if(!found) throw Error('strategy shot '+b+'-'+s+': no landing in its aim\'s band in '+searchMax+' pitches');
+  if(P.INTENT_NAMES[found.intent]!==intent) {
+    throw Error('strategy shot '+b+'-'+s+': intent '+P.INTENT_NAMES[found.intent]+', want '+intent);
+  }
+  Object.assign(game,{balls:b,strikes:s,kinds:[],pitchNumber:n-1});
+  action.click();
+  const p=game.pitch;
+  // Release first (throwPitch sets flightMs and releaseAt there), then the ball at the plate.
+  kit.step(p.windupAt+1000*RELEASE+.01);
+  kit.step(p.releaseAt+p.flightMs);
+  return {number:n,situation:p.situation,intent:P.INTENT_NAMES[p.intent],role:p.role,kind:p.type.kind,x:p.x,y:p.y,
+    band:Z.band_name(bands(p)[0])};
+}
+
 
 try {
   await until(()=>log.includes('DevTools listening'), 'Chrome failed to start');
@@ -1440,12 +1706,12 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync('index.html','utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,TARGET,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
-  const specs = requested.length ? requested : ['physics','A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','look','look-test','batter','test'];
+  const specs = requested.length ? requested : ['physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','look','look-test','batter','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     const desktop = spec.startsWith('desktop');
@@ -1461,7 +1727,7 @@ try {
       console.log(file);
       continue;
     }
-    if (['test','swing','swing-rig','check','owner','look','look-test','batter','sweep','hit','physics','follow'].includes(spec)) {
+    if (['test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit','physics','follow'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }
@@ -1477,7 +1743,8 @@ try {
   // Some headless builds exit before returning a reply to Browser.close.
   if (ws?.readyState===1) await Promise.race([call('Browser.close').catch(()=>{}),sleep(750)]);
   else chrome.kill();
-  if (chrome.exitCode==null) await Promise.race([once(chrome,'exit'),sleep(1200)]);
+  // Up to 5 s: after `check`, Chrome took 1992 ms to exit (SHEET-8), and its profile folder stays locked until then.
+  if (chrome.exitCode==null) await Promise.race([once(chrome,'exit'),sleep(5000)]);
   ws?.close();
   rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250});
 }

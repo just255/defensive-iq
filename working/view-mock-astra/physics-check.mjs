@@ -17,36 +17,20 @@
 // CONTACT: groups ported from TL's tests/batting/contact_cases.gd, with its own sheet numbers and tolerances.
 
 import { readFileSync } from "node:fs";
-import vm from "node:vm";
+import { loadTL } from "./tl-blocks.mjs";
 
-const HERE = new URL(".", import.meta.url);
 const BASELINE_DIR = "E:/dev/tin-league/tests/physics/baseline/";
 const REL_TOL = 1e-3;
 const ABS_TOL = 2e-3;
 // The CSV's inputs are lin() values written to 4 decimals (csv.gd:17); a generated input matches within half a unit.
 const INPUT_TOL = 5e-5;
 
-// The one place the port's source is read: the page's own classic script block `<script id="tl-physics">` in index.html, so the checks test the code the
-// page runs.
-function loadPhysicsSource() {
-	const page = readFileSync(new URL("index.html", HERE), "utf8");
-	const found = page.match(/<script id="tl-physics">\n([\s\S]*?)\n<\/script>/);
-	if (!found) {
-		throw new Error('index.html has no <script id="tl-physics"> block');
-	}
-	return found[1];
+// The port's source is the page's own classic script block `<script id="tl-physics">` in index.html, read by
+// tl-blocks.mjs (the one place the ports' sources are read), so the checks test the code the page runs.
+const TL = loadTL(["tl-physics"]);
+if (!TL) {
+	throw new Error("tl-physics.js did not set globalThis.TL");
 }
-
-function loadTL() {
-	const context = vm.createContext({ console });
-	vm.runInContext(loadPhysicsSource(), context, { filename: "tl-physics.js" });
-	if (!context.TL) {
-		throw new Error("tl-physics.js did not set globalThis.TL");
-	}
-	return context.TL;
-}
-
-const TL = loadTL();
 const { Vec2, Vec3, Units: U, Field, Arsenal, PitchPath, Spin, Bat, Swing, Contact, Launch, Flight } = TL;
 
 // ---- tests/physics/sweeps.gd ----

@@ -1,0 +1,48 @@
+B3 mutants (SHEET-8 fix round 1). Mirrors in the session scratchpad (C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/<id>/), each a copy of J's files with ONE exact-once change (b3_make_mutants.py, b3_make_mf.py). Clean tree: pitch-check PASS 10, strategy 40 PASS, swing TAPS 2 PASS.
+
+G7 (changeup cell [0.70,0.16]->[0.10,0.16]): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/G7: node pitch-check.mjs; mutated index.html sha256 e668d2e1b5a1171c86b09e9d7b28a3b8c9eb1a22037017c927d6243419c78298
+[FAIL] P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length | inputs 37, failed 4; first: changeup aim [[0.1,0.16],[-0.7,0.16],[0,0.02]], want [[0.7,0.16],
+exit 1
+
+G8 (four-seam loses [-0.92,0.38],[0.92,0.38]): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/G8: node pitch-check.mjs; mutated index.html sha256 9548f34372062e12b43670038bd54b2c7af66e78ba0c701f86fff8ba58f90e43
+[FAIL] P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length | inputs 37, failed 13; first: four-seam aim [[-0.88,0.82],[0.88,0.82],[0,0.95]], want [[-0.88,
+exit 1
+
+G1 (aims[rng.randi()*0]): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/G1: node pitch-check.mjs; mutated index.html sha256 e5b70ca3a806741f85e875c2b2fd1a577700dea66a1349a92f44184115d7cdc8
+[FAIL] P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length | inputs 37, failed 24; first: four-seam randi 1 drew [-0.88,0.82], want [0.88,0.82]; four-seam
+exit 1
+
+MA (situationAfter kinds.length>=2 -> >=3): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/MA: node pitch-check.mjs; mutated strategy-cases.mjs sha256 5f5aa3781d0d6361564e33e2c17614505b69d5573ad11c8721fc567e5a58e444
+[FAIL] P1 situation over 12 counts x every history (0-3 of the Count's kinds), D-T3's rows, family of every kind | inputs 496, failed 9, histories 40; first: 0-0 after [four-seam,four-seam] is change_
+exit 1
+
+MA (same): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/MA: node shoot.mjs strategy; mutated strategy-cases.mjs sha256 5f5aa3781d0d6361564e33e2c17614505b69d5573ad11c8721fc567e5a58e444
+[FAIL] S1 youth: inputs 210000, failed 20000, 21 cells x 10000 pitches; first: 1-1 FF #90001 change_speeds, want even; 1-1 FF #90002 change_speeds, want even; 1-1 FF #90003 change_speeds, want even
+[FAIL] S11 youth: pitches four-seam first_pitch (want first_pitch), four-seam behind (want behind), four-seam change_speeds (want behind); game.kinds [four-seam, four-seam, four-seam]; then Walk; the 
+[FAIL] S1 13u: inputs 210000, failed 20000, 21 cells x 10000 pitches; first: 1-1 FF #90001 change_speeds, want even; 1-1 FF #90002 change_speeds, want even; 1-1 FF #90003 change_speeds, want even
+[FAIL] S3 13u: 5 situations, worst kind share off by 2.98 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch ch
+[FAIL] S1 hs: inputs 210000, failed 20000, 21 cells x 10000 pitches; first: 1-1 FF #90001 change_speeds, want even; 1-1 FF #90002 change_speeds, want even; 1-1 FF #90003 change_speeds, want even
+[FAIL] S3 hs: 5 situations, worst kind share off by 2.98 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch cha
+[FAIL] S1 mlb: inputs 210000, failed 20000, 21 cells x 10000 pitches; first: 1-1 FF #90001 change_speeds, want even; 1-1 FF #90002 change_speeds, want even; 1-1 FF #90003 change_speeds, want even
+[FAIL] S3 mlb: 5 situations, worst kind share off by 2.98 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch ch
+exit 1
+
+MB (aimRingError along reads |y ring| only): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/MB: node pitch-check.mjs; mutated strategy-cases.mjs sha256 96c5d08555d6ab61fa15d2b60ee5c3ad69f356479ef461429bb7504427af4e17
+[FAIL] P3 every aim's rings on AIM_RING and its x ring >= 0 (5 zones x the Count's kinds x their cells x 5 intents) | inputs 276, failed 72, zones DEFAULT youth 13u hs mlb, worst ring error 7.37e-1; f
+exit 1
+
+MB (same): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/MB: node shoot.mjs strategy; mutated strategy-cases.mjs sha256 96c5d08555d6ab61fa15d2b60ee5c3ad69f356479ef461429bb7504427af4e17
+[FAIL] S4 youth: inputs 210000, failed 115128, AIM_TOL 1e-9; first: 0-0 none #1 heart four-seam rings 0.3333333333333333, 0.24461822401984015; 0-0 none #3 heart four-seam rings 0.3333333333333333, 0.2
+[FAIL] S4 13u: inputs 210000, failed 81813, AIM_TOL 1e-9; first: 0-0 none #1 heart four-seam rings 0.3333333333333333, 0.247987370196409; 0-0 none #3 heart four-seam rings 0.3333333333333333, 0.247987
+[FAIL] S4 hs: inputs 210000, failed 64454, AIM_TOL 1e-9; first: 0-0 none #1 heart four-seam rings 0.3333333333333333, 0.25232260889107877; 0-0 none #3 heart four-seam rings 0.3333333333333333, 0.25232
+[FAIL] S4 mlb: inputs 210000, failed 64454, AIM_TOL 1e-9; first: 0-0 none #1 heart four-seam rings 0.3333333333333333, 0.2532479668580692; 0-0 none #3 heart four-seam rings 0.3333333333333333, 0.25324
+exit 1
+
+MS (if(reach) -> if(reach&&!miss) (miss tap disabled)): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/MS: node shoot.mjs swing; mutated shoot.mjs sha256 016b1da6135afaf184faaa5947f704da229411d0ce8f7e0367f5eb1cf5117ef8
+[FAIL] TAPS at-bat 1: taps that ran {"miss":0,"late":1,"contact":1} (each at least once)
+[FAIL] TAPS at-bat 2: taps that ran {"miss":0,"late":1,"contact":1} (each at least once)
+exit 1
+
+MF (forcing of tapped pitches removed): in C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/b3_mut1/MF: node shoot.mjs swing; mutated shoot.mjs sha256 71ca3332c71e0fbe7181b5a14ceec92dca6bf38456e4e85b67d19a54e98db5c3
+[FAIL] TAPS at-bat 2: taps that ran {"miss":1,"late":1,"contact":0} (each at least once)
+exit 1
