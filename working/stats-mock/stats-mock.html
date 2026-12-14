@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141e">
+<title>Count | Stats panel mock</title>
+<link rel="icon" href="data:,">
+<!--
+  A layout MOCK of the player stats panel for the Count. Not wired into the game: every number comes from the seeded
+  synthetic data below. Style tokens and the fake game behind the panel are copied from
+  working/view-mock-astra/index.html (its :root, header, scoreboard, park, feedback, action and tally rules).
+  URL options for screenshots: ?open=0 (panel closed), ?type=four-seam|changeup|curveball,
+  ?metric=contact|whiff|exit|swings, ?scroll=zones|timing|spray|aim|log, ?reset=1 (empty state).
+-->
+<style>
+  /* ---- Copied from view-mock-astra/index.html so the panel reads as the same game. ---- */
+  :root {
+    color-scheme: dark;
+    --night: #0b141e;
+    --panel: #111e29;
+    --line: #2c3f4b;
+    --ink: #f5f5eb;
+    --muted: #afc1c7;
+    --amber: #ffc56e;
+    --mint: #9edcb7;
+    --blue: #a7c8f8;
+    --pink: #ffb8a6;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100svh;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% 0%, #1b303e, transparent 64%), var(--night);
+    color: var(--ink);
+    font: 15px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main {
+    width: min(100% - 24px, 706px);
+    margin-inline: auto;
+    padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+  }
+  h1, h2, h3, p { margin: 0; }
+  button, select { font: inherit; touch-action: manipulation; }
+  :is(button, select):focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+  .micro { font-size: .64rem; font-weight: 760; letter-spacing: .12em; text-transform: uppercase; }
+  .digits { font-variant-numeric: tabular-nums; }
+  header, .brand, .scoreboard, .count, .lights, .light-group, .situation { display: flex; align-items: center; }
+  header { justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+  .brand { gap: 8px; }
+  .brand-ball {
+    position: relative; overflow: hidden; width: 29px; height: 29px;
+    border: 1px solid #cd955b; border-radius: 50%;
+    background: radial-gradient(circle at 38% 28%, #ffe1a5, #f5ad60 83%);
+    transform: rotate(31deg);
+  }
+  .brand-ball::before, .brand-ball::after {
+    content: ""; position: absolute; top: -4px; width: 21px; height: 33px;
+    border: 2px dashed #6a4328; border-radius: 50%;
+  }
+  .brand-ball::before { left: -17px; }
+  .brand-ball::after { right: -17px; }
+  h1 { font-size: 1.9rem; line-height: 1; letter-spacing: -.065em; font-weight: 850; }
+  .scoreboard {
+    justify-content: space-between; gap: 6px; min-height: 38px; padding: 4px 10px; margin-bottom: 8px;
+    border: 1px solid var(--line); border-radius: 8px; background: #101d28; color: var(--muted);
+  }
+  .count { gap: 7px; white-space: nowrap; }
+  .count strong { color: var(--ink); font-size: .94rem; }
+  .lights { gap: clamp(7px, 2.5vw, 22px); }
+  .light-group { gap: 4px; }
+  .light-group i { width: 8px; height: 8px; border: 1px solid #617580; border-radius: 50%; background: #283a44; }
+  .situation { gap: 8px; white-space: nowrap; }
+  .situation span { font-size: .66rem; }
+  .situation strong { color: var(--ink); }
+  .park {
+    position: relative; height: clamp(340px, 57svh, 510px); overflow: hidden;
+    border: 1px solid #3b565f; border-radius: 12px; background: #17332e;
+  }
+  .feedback {
+    min-height: 68px; display: grid; align-items: center; margin-top: 8px; padding: 8px 11px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  }
+  .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
+  .guide { margin-top: 4px; color: var(--muted); font-size: .75rem; }
+  .action {
+    width: 100%; min-height: 48px; margin-top: 8px; padding: 0 13px;
+    border: 1px solid #f9d08b; border-radius: 8px; background: linear-gradient(#ffcf82, #f7b55f);
+    color: #231a14; font-size: 1rem; font-weight: 820; cursor: pointer;
+  }
+  .tally {
+    display: grid; grid-template-columns: repeat(4, 1fr); margin: 8px 0 0; padding: 5px 0;
+    border-block: 1px solid var(--line); color: var(--muted); text-align: center; font-size: .66rem;
+  }
+  .tally div { display: flex; flex-direction: column-reverse; }
+  .tally div + div { border-left: 1px solid var(--line); }
+  .tally dd { margin: 0; color: var(--ink); font-size: .87rem; font-weight: 780; }
+
+  /* ---- The fake game: a flat placeholder for the 3D park. ---- */
+  .fake-park {
+    background:
+      linear-gradient(transparent 52%, #0b1823 52% 53%, transparent 53%),
+      repeating-linear-gradient(90deg, #1c3b33 0 38px, #193630 38px 76px);
+  }
+  .fake-park::before {
+    content: ""; position: absolute; left: 50%; top: 46%; width: 92px; height: 116px;
+    transform: translate(-50%, -50%); border: 2px solid #f5f5ebb0; border-radius: 3px;
+  }
+  .fake-park span { position: absolute; inset: auto 0 12px; text-align: center; color: #d9e8e3a0; }
+  .game-tools { display: flex; align-items: center; gap: 6px; }
+  .stats-open {
+    min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid #44616a; border-radius: 8px; background: #172934; color: var(--ink);
+    font-size: .83rem; font-weight: 700; cursor: pointer;
+  }
+  .stats-open svg { width: 15px; height: 15px; }
+  .stats-open[aria-expanded="true"] { color: #c0f5d4; background: #214239; border-color: #508071; }
+  .fake-level {
+    min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px;
+    border: 1px solid #44616a; border-radius: 8px; background: #172934; font-size: .83rem; font-weight: 700;
+  }
+
+  /* ---- The stats panel: a sheet over the dimmed game, its top edge leaving the game's header in view. ---- */
+  .scrim { position: fixed; inset: 0; background: #03090fc4; z-index: 10; }
+  .stats-panel {
+    position: fixed; inset: 54px 0 0; z-index: 11; display: flex; flex-direction: column;
+    border: 1px solid #3b565f; border-bottom: 0; border-radius: 14px 14px 0 0;
+    background: radial-gradient(ellipse at 50% 0%, #1b303e, transparent 60%), var(--night);
+    box-shadow: 0 -8px 30px #000a;
+  }
+  .stats-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 8px 6px 14px; border-bottom: 1px solid var(--line);
+  }
+  .stats-head h2 { font-size: 1.25rem; letter-spacing: -.03em; font-weight: 850; line-height: 1.1; }
+  .stats-head p { color: var(--muted); font-size: .7rem; }
+  .close {
+    width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: 8px; background: #101d28; color: var(--ink); cursor: pointer;
+  }
+  .close svg { width: 16px; height: 16px; }
+  .chips { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: #0d1822; }
+  .chip {
+    flex: 1 1 auto; min-height: 36px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+    gap: 5px; border: 1px solid var(--line); border-radius: 18px; background: #101d28; color: var(--muted);
+    font-size: .76rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--type-color); }
+  .chip[aria-pressed="true"] { color: #c0f5d4; background: #214239; border-color: #508071; }
+  .stats-body { flex: 1; overflow-y: auto; padding: 4px 12px max(16px, env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  .stats-body section { margin-top: 12px; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 6px; }
+  .sec-head h3 { font-size: .72rem; font-weight: 780; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+  .sec-head span { color: var(--muted); font-size: .68rem; }
+  .card { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .card svg { display: block; width: 100%; height: auto; }
+  .card svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+  .card svg .lab { fill: var(--muted); }
+  .note { margin-top: 6px; color: var(--muted); font-size: .72rem; }
+  .habit { margin-top: 6px; font-size: .86rem; font-weight: 720; }
+  .habit small { display: block; color: var(--muted); font-size: .72rem; font-weight: 500; }
+
+  /* Summary row: the game's tally look, two rows of three. */
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; }
+  .summary div { display: flex; flex-direction: column-reverse; align-items: center; padding: 7px 2px; text-align: center; }
+  .summary div:nth-child(3n + 2), .summary div:nth-child(3n) { border-left: 1px solid var(--line); }
+  .summary div:nth-child(n + 4) { border-top: 1px solid var(--line); }
+  .summary dt { color: var(--muted); font-size: .66rem; }
+  .summary dd { margin: 0; font-size: 1.08rem; font-weight: 800; }
+  .summary dd small { margin-left: 2px; color: var(--muted); font-size: .66rem; font-weight: 650; }
+
+  /* The metric toggle: the game's camera-preset group. */
+  .segments { display: flex; margin-bottom: 8px; background: #101d28; border: 1px solid var(--line); border-radius: 8px; }
+  .segments button {
+    flex: 1 1 auto; min-height: 38px; padding: 0 4px; border: 1px solid transparent; border-radius: 7px;
+    background: none; color: var(--muted); font-size: .74rem; font-weight: 680; cursor: pointer; white-space: nowrap;
+  }
+  .segments [aria-pressed="true"] { color: #c0f5d4; background: #214239; border-color: #508071; }
+  .ramp { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: .68rem; }
+  .ramp i { flex: 1; height: 6px; border-radius: 4px; }
+
+  .key { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; color: var(--muted); font-size: .68rem; }
+  .key span { display: inline-flex; align-items: center; gap: 4px; }
+  .key i { width: 8px; height: 8px; border-radius: 2px; }
+  .key .dot { border-radius: 50%; }
+  .key .fair { background: var(--muted); }
+  .key .ring { border: 1.6px solid var(--muted); }
+  .key .cross { color: var(--pink); font-size: 1rem; line-height: 0; font-weight: 900; }
+  .aim-avg { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; border-top: 1px solid var(--line); }
+  .aim-avg div { padding-top: 6px; text-align: center; }
+  .aim-avg div + div { border-left: 1px solid var(--line); }
+  .aim-avg dt { color: var(--muted); font-size: .66rem; }
+  .aim-avg dd { margin: 1px 0 0; font-size: .9rem; font-weight: 760; }
+
+  /* Pitch log. */
+  .log { max-height: 392px; overflow-y: auto; padding: 0; overscroll-behavior: contain; }
+  .log-row {
+    display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 2px 8px;
+    padding: 7px 10px; border-bottom: 1px solid #22333e; font-size: .78rem;
+  }
+  .log-row:last-child { border-bottom: 0; }
+  .log-row .num { color: var(--muted); font-size: .7rem; }
+  .log-row .what { display: flex; align-items: center; gap: 5px; font-weight: 700; }
+  .log-row .what i { width: 7px; height: 7px; border-radius: 50%; background: var(--type-color); flex: none; }
+  .log-row .what span { color: var(--muted); font-weight: 500; }
+  .log-row .how { grid-column: 2; color: var(--muted); font-size: .7rem; }
+  .log-row .res { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-weight: 760; font-size: .76rem; }
+  .log-row .res small { display: block; color: var(--muted); font-weight: 500; font-size: .66rem; }
+  .log-head { position: sticky; top: 0; z-index: 1; padding: 6px 10px; background: #15242f; color: var(--muted); font-size: .66rem; border-bottom: 1px solid var(--line); }
+  .empty { padding: 18px 8px; color: var(--muted); text-align: center; font-size: .8rem; }
+
+  .reset {
+    width: 100%; min-height: 46px; margin-top: 16px; border: 1px solid #6b4a45; border-radius: 8px;
+    background: #2a1b1c; color: var(--pink); font-size: .9rem; font-weight: 760; cursor: pointer;
+  }
+  .reset + p { margin-top: 6px; color: #769091; font-size: .68rem; text-align: center; }
+</style>
+</head>
+<body>
+<!-- ---- The fake game behind the panel (layout copied from view-mock-astra; the 3D park is a flat placeholder). ---- -->
+<main aria-hidden="true" id="game">
+  <header>
+    <div class="brand"><span class="brand-ball"></span><h1>Count</h1></div>
+    <div class="game-tools">
+      <button class="stats-open" id="stats-open" type="button" aria-expanded="true" aria-controls="stats-panel">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="9" width="3" height="6" rx="1"/><rect x="6.5" y="5" width="3" height="10" rx="1"/><rect x="12" y="1" width="3" height="14" rx="1"/></svg>
+        Stats
+      </button>
+      <span class="fake-level">High school</span>
+    </div>
+  </header>
+  <section class="scoreboard digits">
+    <div class="count"><span class="micro">Count</span><strong>1–2</strong></div>
+    <div class="lights">
+      <div class="light-group"><span class="micro">B</span><i></i><i></i><i></i></div>
+      <div class="light-group"><span class="micro">S</span><i></i><i></i></div>
+    </div>
+    <div class="situation"><span>Bases empty</span><strong class="micro">1 out</strong></div>
+  </section>
+  <section class="park fake-park"><span class="micro">Game view (placeholder)</span></section>
+  <section class="feedback"><div><p class="result">Tap to aim and swing</p><p class="guide">Tap near the zone after release</p></div></section>
+  <button class="action" type="button">Ready</button>
+  <dl class="tally digits">
+    <div><dt>At-bats</dt><dd>3</dd></div><div><dt>Hits</dt><dd>1</dd></div>
+    <div><dt>Walks</dt><dd>0</dd></div><div><dt>Strikeouts</dt><dd>1</dd></div>
+  </dl>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="stats-panel" id="stats-panel" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+  <div class="stats-head">
+    <div><h2 id="stats-title">Your stats</h2><p class="digits" id="stats-sub"></p></div>
+    <button class="close" id="stats-close" type="button" aria-label="Close stats">
+      <svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>
+    </button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Pitch type filter"></div>
+  <div class="stats-body" id="stats-body">
+    <section id="sec-summary" aria-labelledby="h-summary">
+      <div class="sec-head"><h3 id="h-summary">Summary</h3><span id="summary-note"></span></div>
+      <dl class="card summary digits" id="summary"></dl>
+    </section>
+    <section id="sec-zones" aria-labelledby="h-zones">
+      <div class="sec-head"><h3 id="h-zones">Hot zones</h3><span>Catcher's view</span></div>
+      <div class="card">
+        <div class="segments" id="metrics" role="group" aria-label="Zone metric"></div>
+        <div id="zones"></div>
+        <div class="ramp" id="ramp"></div>
+        <p class="note" id="zone-note"></p>
+      </div>
+    </section>
+    <section id="sec-timing" aria-labelledby="h-timing">
+      <div class="sec-head"><h3 id="h-timing">Timing</h3><span id="timing-note"></span></div>
+      <div class="card">
+        <div id="histogram"></div>
+        <div class="key" id="result-key"></div>
+        <p class="habit" id="habit"></p>
+      </div>
+    </section>
+    <section id="sec-spray" aria-labelledby="h-spray">
+      <div class="sec-head"><h3 id="h-spray">Spray chart</h3><span id="spray-note"></span></div>
+      <div class="card">
+        <div id="spray"></div>
+        <div class="key" id="spray-key"></div>
+        <p class="note digits" id="spray-split"></p>
+      </div>
+    </section>
+    <section id="sec-aim" aria-labelledby="h-aim">
+      <div class="sec-head"><h3 id="h-aim">Aim</h3><span id="aim-note"></span></div>
+      <div class="card">
+        <div id="aim-map"></div>
+        <div class="key" id="aim-key"></div>
+        <dl class="aim-avg digits" id="aim-avg"></dl>
+      </div>
+    </section>
+    <section id="sec-log" aria-labelledby="h-log">
+      <div class="sec-head"><h3 id="h-log">Pitch log</h3><span id="log-note"></span></div>
+      <div class="card log digits" id="log"></div>
+    </section>
+    <button class="reset" id="reset" type="button">Reset stats</button>
+    <p>Mock only: clears this page's sample data.</p>
+  </div>
+</aside>
+
+<script>
+"use strict";
+// ======================================================================================================================
+// Constants. Game values are copied from view-mock-astra/index.html (cited); chart values are Tin League's
+// scripts/ui/swing_charts.gd (HEAD); the rest are this mock's own choices.
+// ======================================================================================================================
+
+// The strike zone, inches. Width: ZONE_WIDTH_IN = 17 (index.html:4738). Height: Field.ZONE_BOTTOM_FT 1.60 and
+// ZONE_TOP_FT 3.45, the Statcast averages (index.html:639-640), in inches.
+const IN_PER_FT = 12;
+const ZONE = { halfWidth: 17 / 2, bottom: 1.60 * IN_PER_FT, top: 3.45 * IN_PER_FT };
+const BALL_R_IN = 1.45;                 // BALL_R = 1.45 * IN (index.html:4748)
+const ON_TIME_MS = 8;                   // the game's "on time" label (index.html:4742)
+const CONTACT_WINDOW_MS = 60;           // Contact.TIMING_WINDOW 0.060 s: past it a swing misses (index.html:1389)
+const SPRAY_PER_MS = 1.6;               // Contact.SPRAY_PER_MS (index.html:1395)
+const SPRAY_PER_HALF_PLATE = 20.0;      // Contact.SPRAY_PER_HALF_PLATE (index.html:1396)
+const FOUL_SPRAY_DEG = 45.0;            // Contact.REPORT_FOUL_SPRAY (index.html:1402)
+
+// Tin League's histogram (swing_charts.gd): KEEP, BUCKET_MS, BUCKETS, SCALE_BUCKETS, and summary()'s 4-swing minimum.
+// Its summary leans past 6 ms; this panel uses the game's ON_TIME_MS instead, so "on time" has one rule here.
+const KEEP = 40;
+const BUCKET_MS = 15;
+const BUCKETS = 13;                     // odd, so one bucket is centered on dead-on
+const SCALE_BUCKETS = [3, 6, 9];
+const HABIT_MIN_SWINGS = 4;
+
+// Mock choices.
+const HARD_HIT_MPH = 95;                // Statcast's hard-hit line
+const CONSISTENT_SHARE = 0.7;           // "consistently early" when this share of swings is on the lean's side
+const MIN_CELL_SAMPLE = 3;              // a zone cell with a smaller sample is drawn gray, no value
+const TARGET_SWINGS = 120;
+const SEED = 20261214;
+const AIM_RANGE_IN = 8;                 // the miss map spans +/- this many inches each way
+const GROUNDER_DEG = 8;                 // a launch under this is a ground ball in the made-up carry
+const CARRY_DRAG = 0.62;                // the share of a vacuum arc's distance the made-up carry keeps
+const FT_PER_S_PER_MPH = 5280 / 3600;
+const G_FT_S2 = 32.174;
+// The spray chart's park: a mock fence, not the game's Park.radius_at (index.html:1269), which solves a real wall.
+const FENCE_LINE_FT = 330;              // at the foul poles
+const FENCE_CENTER_FT = 400;            // to straightaway center
+const INFIELD_FT = 95;                  // the dirt's arc (Tin's 29 m)
+const DISTANCE_ARCS_FT = [100, 200, 300];
+const CENTER_DEG = 15;                  // |spray| under this counts as "center" in the pull/center/oppo split
+
+const PITCH_TYPES = [
+  // Colors are the game's (its PITCH_TYPES, index.html:4779-4781, use the same --amber/--mint/--blue values);
+  // speeds are its Arsenal mph (index.html:617-624). Line numbers as read on 2026-12-14; that file is still changing.
+  // loc: plate x/z means and spreads (in); timing: this batter's mean/spread (ms); aim: mean tap-minus-ball (in).
+  { kind: "four-seam", name: "Four-seam", color: "var(--amber)", mph: 95.0, share: 0.5,
+    loc: { x: 1.5, z: 33.5, sx: 8, sz: 6.5 }, timing: { mean: 13, sd: 19 }, aim: { x: 0.3, z: -0.9 } },
+  { kind: "changeup", name: "Changeup", color: "var(--mint)", mph: 84.0, share: 0.25,
+    loc: { x: 4.5, z: 23.5, sx: 8, sz: 6 }, timing: { mean: -27, sd: 21 }, aim: { x: 0.9, z: 1.0 } },
+  { kind: "curveball", name: "Curveball", color: "var(--blue)", mph: 79.0, share: 0.25,
+    loc: { x: -1.5, z: 21.5, sx: 8, sz: 7 }, timing: { mean: -14, sd: 24 }, aim: { x: 0.2, z: 2.4 } },
+];
+const TYPE_BY_KIND = Object.fromEntries(PITCH_TYPES.map(t => [t.kind, t]));
+
+// What happened, in order from worst to best for the hitter; a histogram bar is colored by its best outcome.
+const OUTCOMES = [
+  { key: "whiff", label: "Whiff", color: "#f08a7a" },
+  { key: "foul", label: "Foul", color: "#8fa4ad" },
+  { key: "play", label: "In play", color: "#e9d8a6" },
+  { key: "hard", label: `Hard-hit ${HARD_HIT_MPH}+`, color: "#7fe3a6" },
+];
+const OUTCOME_RANK = Object.fromEntries(OUTCOMES.map((o, i) => [o.key, i]));
+const OUTCOME_COLOR = Object.fromEntries(OUTCOMES.map(o => [o.key, o.color]));
+
+const AXIS = "#4e6169";                 // chart baselines and zero lines (the game's timing-track gray)
+
+// Timing colors for the spray chart, keyed by msWay(): the game's timing track (index.html:171: #aa7770 early,
+// #86c8a1 on time, #7a9aba late), lightened to read as dots on the dark field.
+const TIMING_COLORS = { early: "#e0a094", "on time": "#8fdcb0", late: "#94b8e3" };
+
+// Heat ramp: cold, neutral, hot.
+const RAMP = [[58, 98, 146], [44, 63, 75], [214, 104, 78]];
+const SWINGS_RAMP = [[44, 63, 75], [255, 197, 110]];
+
+// ======================================================================================================================
+// Seeded synthetic data.
+// ======================================================================================================================
+
+function mulberry32(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gaussian(rand) {
+  return Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const rad = deg => (deg * Math.PI) / 180;
+
+function pickType(rand) {
+  let r = rand();
+  for (const t of PITCH_TYPES) { if ((r -= t.share) < 0) return t; }
+  return PITCH_TYPES[PITCH_TYPES.length - 1];
+}
+
+// The game's spray rule (Contact._spray, index.html:1470-1474) for a right-handed batter, deg, negative = left
+// field: each ms early pulls SPRAY_PER_MS, each plate half-width inside pulls SPRAY_PER_HALF_PLATE. Catcher's-view x is
+// negative inside for a righty, so both terms are signed the same way here.
+function sprayDeg(dtMs, x) {
+  return SPRAY_PER_MS * dtMs + SPRAY_PER_HALF_PLATE * (x / ZONE.halfWidth);
+}
+
+// A made-up carry, ft, only so the spray chart has a depth: grounders below GROUNDER_DEG roll a little past the
+// infield; anything in the air flies a damped vacuum arc (CARRY_DRAG of v^2 sin 2a / g).
+function carryFt(exitMph, launchDeg) {
+  if (launchDeg < GROUNDER_DEG) return 40 + exitMph * 1.1;
+  const v = exitMph * FT_PER_S_PER_MPH;
+  return clamp(CARRY_DRAG * v * v * Math.sin(rad(2 * launchDeg)) / G_FT_S2, 20, 470);
+}
+
+// The swing's outcome from its timing and aim, loosely shaped like the game's contact rule: past the timing window
+// it misses; closer to dead-on and to the ball it makes more and harder contact; the spray follows timing and
+// location; a tap above the ball tops it (low launch), a tap under it lifts it. A spray past the foul line is a foul,
+// and a far vertical miss can also foul straight back (no landing spot: `back`).
+function swingOutcome(rand, x, dtMs, aim) {
+  const miss = Math.hypot(aim.x, aim.z);
+  const off = Math.abs(dtMs) / CONTACT_WINDOW_MS;
+  const reach = miss / 4.5;
+  if (off > 1 || reach > 1 || rand() > (1 - off) * 0.7 + (1 - reach) * 0.7) return { result: "whiff" };
+  const exit = Math.round(clamp(68 + 42 * (1 - off) * Math.sqrt(1 - reach) + gaussian(rand) * 3.5, 48, 112));
+  if (Math.abs(aim.z) > 2.8 && rand() < 0.6) return { result: "foul", back: true, exit };
+  const spray = sprayDeg(dtMs, x);
+  const launch = clamp(14 - 9 * aim.z + gaussian(rand) * 5, -20, 60);
+  const landed = { exit, spray, distance: Math.round(carryFt(exit, launch)) };
+  return { result: Math.abs(spray) > FOUL_SPRAY_DEG ? "foul" : "play", ...landed };
+}
+
+function makePitch(rand, n) {
+  const type = pickType(rand);
+  const x = type.loc.x + gaussian(rand) * type.loc.sx;
+  const z = type.loc.z + gaussian(rand) * type.loc.sz;
+  const pitch = { n, type, mph: +(type.mph + gaussian(rand) * 1.2).toFixed(1), x, z, zone: zoneOf(x, z) };
+  pitch.inZone = pitch.zone <= 9;
+  if (rand() > (pitch.inZone ? 0.70 : 0.30)) return { ...pitch, swing: false, result: pitch.inZone ? "strike" : "ball" };
+  const dtMs = Math.round(type.timing.mean + gaussian(rand) * type.timing.sd);
+  const aim = { x: type.aim.x + gaussian(rand) * 1.6, z: type.aim.z + gaussian(rand) * 1.7 };
+  return { ...pitch, swing: true, dtMs, aim, ...swingOutcome(rand, x, dtMs, aim) };
+}
+
+function makeSession() {
+  const rand = mulberry32(SEED);
+  const pitches = [];
+  let swings = 0;
+  while (swings < TARGET_SWINGS) {
+    const p = makePitch(rand, pitches.length + 1);
+    pitches.push(p);
+    if (p.swing) swings++;
+  }
+  return pitches;
+}
+
+// ======================================================================================================================
+// Stats: pure functions of a list of pitches.
+// ======================================================================================================================
+
+// Statcast's 13 zones from the catcher's view: 1-9 inside the zone (rows top to bottom, left to right), 11/12 the
+// upper-left/right outside corners, 13/14 the lower ones, split at the zone's center.
+function zoneOf(x, z) {
+  const w = ZONE.halfWidth * 2, h = ZONE.top - ZONE.bottom;
+  if (Math.abs(x) <= ZONE.halfWidth && z >= ZONE.bottom && z <= ZONE.top) {
+    const col = Math.min(2, Math.floor((x + ZONE.halfWidth) / (w / 3)));
+    const row = Math.min(2, Math.floor((ZONE.top - z) / (h / 3)));
+    return row * 3 + col + 1;
+  }
+  const high = z > (ZONE.bottom + ZONE.top) / 2;
+  return (high ? 11 : 13) + (x > 0 ? 1 : 0);
+}
+
+const isContact = p => p.result === "foul" || p.result === "play";
+const outcomeKey = p => (p.result === "play" && p.exit >= HARD_HIT_MPH ? "hard" : p.result);
+const mean = xs => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const ratio = (a, b) => (b ? a / b : null);
+const aimMiss = p => Math.hypot(p.aim.x, p.aim.z);
+const inPlay = ps => ps.filter(p => p.result === "play");
+const swingsOf = ps => ps.filter(p => p.swing);
+
+function summarize(pitches) {
+  const swings = swingsOf(pitches);
+  const outside = pitches.filter(p => !p.inZone);
+  return {
+    pitches: pitches.length,
+    swings: swings.length,
+    contact: ratio(swings.filter(isContact).length, swings.length),
+    whiff: ratio(swings.filter(p => p.result === "whiff").length, swings.length),
+    chase: ratio(swingsOf(outside).length, outside.length),
+    timing: mean(swings.map(p => p.dtMs)),
+    aim: mean(swings.map(aimMiss)),
+  };
+}
+
+// Each metric: its label, its sample (the pitches its value is taken over, named by `n`), its value, its text, and
+// which way is hot. A cell whose sample is under MIN_CELL_SAMPLE is drawn gray.
+const METRICS = {
+  contact: { label: "Contact %", n: "swings", sample: swingsOf, value: ps => summarize(ps).contact, text: pctText,
+             hotIsHigh: true, range: [0.5, 0.95] },
+  whiff: { label: "Whiff %", n: "swings", sample: swingsOf, value: ps => summarize(ps).whiff, text: pctText,
+           hotIsHigh: false, range: [0.05, 0.5] },
+  exit: { label: "Avg exit speed", n: "balls in play", sample: inPlay, value: ps => mean(inPlay(ps).map(p => p.exit)),
+          text: v => v.toFixed(0), hotIsHigh: true, range: [75, 100] },
+  swings: { label: "Swings", n: "pitches", sample: ps => ps, value: ps => swingsOf(ps).length, text: v => String(v), count: true },
+};
+
+function histogram(swings) {
+  const mid = Math.floor(BUCKETS / 2);
+  const bars = Array.from({ length: BUCKETS }, () => ({ n: 0, best: -1 }));
+  for (const p of swings) {
+    const bar = bars[clamp(mid + Math.round(p.dtMs / BUCKET_MS), 0, BUCKETS - 1)];
+    bar.n++;
+    bar.best = Math.max(bar.best, OUTCOME_RANK[outcomeKey(p)]);
+  }
+  return bars;
+}
+
+// Tin's summary(): which way the mean leans (here past the game's ON_TIME_MS, the same rule as every "on time" label
+// in this panel), then the share of good contact. "Consistently" is added when most swings sit on the lean's side.
+function habit(swings) {
+  if (swings.length < HABIT_MIN_SWINGS) return null;
+  const avg = mean(swings.map(p => p.dtMs));
+  const sd = Math.sqrt(mean(swings.map(p => (p.dtMs - avg) ** 2)));
+  const hard = ratio(swings.filter(p => outcomeKey(p) === "hard").length, swings.length);
+  const way = msWay(avg);
+  if (way === "on time") return { head: `You are on time on average (${msSize(avg)} ms ${msSide(avg)})`, sd, hard };
+  const side = ratio(swings.filter(p => Math.sign(p.dtMs) === Math.sign(avg)).length, swings.length);
+  const how = side >= CONSISTENT_SHARE ? "consistently " : "";
+  return { head: `You are ${how}${way}: ${msSize(avg)} ms on average`, sd, hard };
+}
+
+// ======================================================================================================================
+// Formatting.
+// ======================================================================================================================
+
+function pctText(v) { return `${Math.round(v * 100)}%`; }
+function inText(v) { return `${v.toFixed(1)} in`; }
+function msSize(ms) { return Math.round(Math.abs(ms)); }
+function msSide(ms) { return ms < 0 ? "early" : "late"; }
+function msWay(ms) { return Math.abs(ms) < ON_TIME_MS ? "on time" : msSide(ms); }
+function msText(ms) { return `${msSize(ms)} ms ${msWay(ms)}`; }
+const DASH = "–";
+const orDash = (v, f) => (v === null ? DASH : f(v));
+
+function mix(a, b, t) { return a.map((c, i) => Math.round(c + (b[i] - c) * t)); }
+function rgb(c) { return `rgb(${c.join(",")})`; }
+function heatColor(t) { return rgb(t < 0.5 ? mix(RAMP[0], RAMP[1], t * 2) : mix(RAMP[1], RAMP[2], (t - 0.5) * 2)); }
+
+// ======================================================================================================================
+// Rendering: one function per section, each from the filtered list.
+// ======================================================================================================================
+
+const state = { kind: "all", metric: "contact", pitches: makeSession() };
+const $ = id => document.getElementById(id);
+
+function filtered() { return state.kind === "all" ? state.pitches : state.pitches.filter(p => p.type.kind === state.kind); }
+
+function renderChips() {
+  const chips = [{ kind: "all", name: "All" }, ...PITCH_TYPES];
+  $("chips").innerHTML = chips.map(t => `<button class="chip" type="button" data-kind="${t.kind}"
+    aria-pressed="${t.kind === state.kind}" ${t.color ? `style="--type-color:${t.color}"` : ""}>${t.color ? "<i></i>" : ""}${t.name}</button>`).join("");
+  $("metrics").innerHTML = Object.entries(METRICS).map(([key, m]) =>
+    `<button type="button" data-metric="${key}" aria-pressed="${key === state.metric}">${m.label}</button>`).join("");
+}
+
+function renderSummary(ps) {
+  const s = summarize(ps);
+  const timing = s.timing === null ? DASH : `${msSize(s.timing)}<small>ms ${msWay(s.timing)}</small>`;
+  const cells = [
+    ["Swings", `${s.swings}<small>/ ${s.pitches}</small>`],
+    ["Contact", orDash(s.contact, pctText)],
+    ["Whiff", orDash(s.whiff, pctText)],
+    ["Chase", orDash(s.chase, pctText)],
+    ["Avg timing", timing],
+    ["Avg aim miss", s.aim === null ? DASH : `${s.aim.toFixed(1)}<small>in</small>`],
+  ];
+  $("summary").innerHTML = cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  $("summary-note").textContent = `${s.pitches} pitches seen`;
+}
+
+// The 13-zone grid: the four outer corners are quadrants of a larger square, the 3x3 is drawn over them.
+// labelFromTop/Bottom: where an outer corner's label block (value, then "n" 14 px under it) sits in its 40 px strip.
+const ZG = { w: 344, cell: 64, pad: 40, labelFromTop: 18, labelFromBottom: 26 };
+ZG.size = ZG.cell * 3 + ZG.pad * 2;
+ZG.x0 = (ZG.w - ZG.size) / 2;
+
+function zoneCells() {
+  const { x0, pad, cell, size } = ZG;
+  const half = size / 2;
+  const outer = [11, 12, 13, 14].map((zone, i) => ({
+    zone, x: x0 + (i % 2) * half, y: Math.floor(i / 2) * half, w: half, h: half,
+    // The label sits in the corner's own strip, outside the 3x3.
+    lx: x0 + (i % 2 ? size - pad / 2 - 2 : pad / 2 + 2), ly: Math.floor(i / 2) ? size - ZG.labelFromBottom : ZG.labelFromTop,
+  }));
+  const inner = Array.from({ length: 9 }, (_, i) => ({
+    zone: i + 1, x: x0 + pad + (i % 3) * cell, y: pad + Math.floor(i / 3) * cell, w: cell, h: cell,
+  }));
+  inner.forEach(c => { c.lx = c.x + cell / 2; c.ly = c.y + cell / 2; });
+  return [...outer, ...inner];
+}
+
+function cellFill(m, v, max) {
+  if (v === null) return "#1a2a35";
+  if (m.count) return rgb(mix(SWINGS_RAMP[0], SWINGS_RAMP[1], max ? v / max : 0));
+  const t = clamp((v - m.range[0]) / (m.range[1] - m.range[0]), 0, 1);
+  return heatColor(m.hotIsHigh ? t : 1 - t);
+}
+
+function renderZones(ps) {
+  const m = METRICS[state.metric];
+  const cells = zoneCells().map(c => {
+    const here = ps.filter(p => p.zone === c.zone);
+    const n = m.sample(here).length;
+    return { ...c, n, v: n >= MIN_CELL_SAMPLE ? m.value(here) : null };
+  });
+  const max = Math.max(0, ...cells.map(c => c.v ?? 0));
+  const outerR = 10;
+  const rects = cells.map(c => {
+    const radius = c.zone > 9 ? `rx="${outerR}"` : "";
+    const zoneNum = c.zone <= 9 ? `<text x="${c.x + 5}" y="${c.y + 12}" font-size="9" fill="#ffffff80">${c.zone}</text>` : "";
+    const value = c.v === null ? DASH : m.text(c.v);
+    return `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" ${radius} fill="${cellFill(m, c.v, max)}"
+      stroke="#0b141e" stroke-width="2"/>${zoneNum}
+      <text x="${c.lx}" y="${c.ly + 2}" text-anchor="middle" font-size="${c.zone > 9 ? 14 : 17}" font-weight="800"
+        fill="${c.v === null ? "#6f858d" : "#f5f5eb"}" paint-order="stroke" stroke="#0b141e88" stroke-width="2">${value}</text>
+      <text x="${c.lx}" y="${c.ly + 16}" text-anchor="middle" font-size="9.5" fill="#d9e8e3b0">n ${c.n}</text>`;
+  });
+  // The strike zone's outline over the 3x3, and the zone's in/out sides.
+  const z = { x: ZG.x0 + ZG.pad, y: ZG.pad, s: ZG.cell * 3 };
+  const sides = `<text x="${ZG.x0 - 4}" y="${ZG.size / 2 + 4}" text-anchor="end" font-size="10" class="lab">in</text>
+    <text x="${ZG.x0 + ZG.size + 4}" y="${ZG.size / 2 + 4}" font-size="10" class="lab">out</text>`;
+  $("zones").innerHTML = `<svg viewBox="0 0 ${ZG.w} ${ZG.size}" role="img" aria-label="${m.label} by zone">
+    ${rects.join("")}<rect x="${z.x}" y="${z.y}" width="${z.s}" height="${z.s}" fill="none" style="stroke:var(--ink)" stroke-width="2"/>
+    ${sides}</svg>`;
+  const ends = m.count ? ["fewer", "more"] : m.hotIsHigh ? ["cold", "hot"] : ["cold (more whiffs)", "hot (fewer)"];
+  const bar = m.count ? `linear-gradient(90deg, ${rgb(SWINGS_RAMP[0])}, ${rgb(SWINGS_RAMP[1])})`
+    : `linear-gradient(90deg, ${rgb(RAMP[0])}, ${rgb(RAMP[1])}, ${rgb(RAMP[2])})`;
+  $("ramp").innerHTML = `<span>${ends[0]}</span><i style="background:${bar}"></i><span>${ends[1]}</span>`;
+  $("zone-note").textContent = `n = ${m.n}; gray = n under ${MIN_CELL_SAMPLE}. Right-handed batter: inside is on the left.`;
+}
+
+// Tin's histogram: BUCKETS bars of BUCKET_MS, the center bucket on dead-on, each bar colored by its best outcome.
+const HG = { w: 344, h: 168, top: 18, base: 128 };
+
+function renderHistogram(swings) {
+  const bars = histogram(swings);
+  const mid = Math.floor(BUCKETS / 2);
+  const bw = HG.w / BUCKETS;
+  const xAt = ms => HG.w / 2 + (ms / BUCKET_MS) * bw;
+  const peak = Math.max(1, ...bars.map(b => b.n));
+  const hMax = HG.base - HG.top - 12;
+  const parts = [];
+  // The on-time band (the game's ON_TIME_MS each way), then the contact window's edges.
+  parts.push(`<rect x="${xAt(-ON_TIME_MS)}" y="${HG.top}" width="${xAt(ON_TIME_MS) - xAt(-ON_TIME_MS)}"
+    height="${HG.base - HG.top}" style="fill:var(--mint)" fill-opacity=".18"/>`);
+  parts.push(`<text x="${HG.w / 2}" y="${HG.top - 6}" text-anchor="middle" font-size="10" style="fill:var(--mint)">on time</text>`);
+  for (const s of [-1, 1]) {
+    const x = xAt(s * CONTACT_WINDOW_MS);
+    parts.push(`<line x1="${x}" y1="${HG.top}" x2="${x}" y2="${HG.base}" stroke="${OUTCOME_COLOR.whiff}" stroke-dasharray="3 3" stroke-width="1"/>`);
+  }
+  parts.push(`<text x="${xAt(CONTACT_WINDOW_MS) + 4}" y="${HG.top + 8}" font-size="9.5" fill="${OUTCOME_COLOR.whiff}">no contact</text>`);
+  parts.push(`<text x="${xAt(-CONTACT_WINDOW_MS) - 4}" y="${HG.top + 8}" text-anchor="end" font-size="9.5" fill="${OUTCOME_COLOR.whiff}">no contact</text>`);
+  // Dead-on, under the bars; each bar's count is outlined in the card's color so a line never runs through it.
+  parts.push(`<line x1="${HG.w / 2}" y1="${HG.top}" x2="${HG.w / 2}" y2="${HG.base + 3}" style="stroke:var(--ink)" stroke-width="1"/>`);
+  bars.forEach((b, i) => {
+    if (!b.n) return;
+    const h = (b.n / peak) * hMax;
+    const x = i * bw + 1.5;
+    parts.push(`<rect x="${x}" y="${HG.base - h}" width="${bw - 3}" height="${h}" rx="2" fill="${OUTCOMES[b.best].color}"/>`);
+    parts.push(`<text x="${x + (bw - 3) / 2}" y="${HG.base - h - 3}" text-anchor="middle" font-size="10" font-weight="700"
+      fill="#d9e8e3" paint-order="stroke" stroke="#111e29" stroke-width="4">${b.n}</text>`);
+  });
+  // Baseline, a tick on every bucket edge, three bucket centers in signed ms.
+  parts.push(`<line x1="0" y1="${HG.base}" x2="${HG.w}" y2="${HG.base}" stroke="${AXIS}" stroke-width="1"/>`);
+  for (let i = 0; i <= BUCKETS; i++) {
+    parts.push(`<line x1="${i * bw}" y1="${HG.base}" x2="${i * bw}" y2="${HG.base + 4}" stroke="#617580" stroke-width="1"/>`);
+  }
+  for (const i of SCALE_BUCKETS) {
+    const ms = (i - mid) * BUCKET_MS;
+    parts.push(`<text x="${(i + 0.5) * bw}" y="${HG.base + 16}" text-anchor="middle" font-size="10" class="lab">${ms > 0 ? "+" : ""}${ms}</text>`);
+  }
+  parts.push(`<text x="2" y="${HG.base + 33}" font-size="11" font-weight="700" class="lab">◀ early</text>`);
+  parts.push(`<text x="${HG.w / 2}" y="${HG.base + 33}" text-anchor="middle" font-size="10" fill="#769091">ms</text>`);
+  parts.push(`<text x="${HG.w - 2}" y="${HG.base + 33}" text-anchor="end" font-size="11" font-weight="700" class="lab">late ▶</text>`);
+  $("histogram").innerHTML = `<svg viewBox="0 0 ${HG.w} ${HG.h}" role="img" aria-label="Timing histogram">${parts.join("")}</svg>`;
+}
+
+function renderTiming(ps) {
+  const recent = swingsOf(ps).slice(-KEEP);
+  $("timing-note").textContent = `Last ${recent.length} swings`;
+  renderHistogram(recent);
+  $("result-key").innerHTML = outcomeKeyHtml() + `<span>Bar color = best result in it</span>`;
+  const h = habit(recent);
+  $("habit").innerHTML = h === null ? "Swing a few more times to see your habit."
+    : `${h.head}<small>Spread ±${Math.round(h.sd)} ms · ${pctText(h.hard)} of swings hard-hit</small>`;
+}
+
+function outcomeKeyHtml() {
+  return OUTCOMES.map(o => `<span><i style="background:${o.color}"></i>${o.label}</span>`).join("");
+}
+
+// Tin's spray chart: home at the bottom, the field opening upward, every ball that landed (fair and foul) at its spray
+// angle and carry, colored by the swing's timing. Scaled by whichever of width or depth binds, so a long foul past a
+// line widens the view instead of leaving the card.
+const SG = { w: 344, h: 214, homeFromBottom: 22, top: 8, side: 6, maxShownDeg: 85, arcSteps: 24 };
+
+function fenceFt(deg) {
+  return FENCE_LINE_FT + (FENCE_CENTER_FT - FENCE_LINE_FT) * Math.cos(rad(2 * deg));
+}
+
+function renderSpray(ps) {
+  const balls = swingsOf(ps).filter(p => p.distance !== undefined);
+  const backs = swingsOf(ps).filter(p => p.back).length;
+  const shownDeg = p => clamp(p.spray, -SG.maxShownDeg, SG.maxShownDeg);
+  const lateral = (deg, d) => Math.abs(Math.sin(rad(deg)) * d);
+  const depth = (deg, d) => Math.cos(rad(deg)) * d;
+  const reach = Math.max(lateral(FOUL_SPRAY_DEG, fenceFt(FOUL_SPRAY_DEG)), ...balls.map(p => lateral(shownDeg(p), p.distance)));
+  const deep = Math.max(FENCE_CENTER_FT, ...balls.map(p => depth(shownDeg(p), p.distance)));
+  const homeY = SG.h - SG.homeFromBottom;
+  const k = Math.min((homeY - SG.top) / deep, (SG.w / 2 - SG.side) / reach);
+  const at = (deg, d) => [SG.w / 2 + Math.sin(rad(deg)) * d * k, homeY - depth(deg, d) * k];
+  const arc = (radiusAt, steps = SG.arcSteps) => Array.from({ length: steps + 1 }, (_, i) => {
+    const deg = -FOUL_SPRAY_DEG + (2 * FOUL_SPRAY_DEG * i) / steps;
+    return at(deg, radiusAt(deg)).join(" ");
+  });
+  const home = `${SG.w / 2} ${homeY}`;
+  const parts = [], distLabels = [];
+  // Grass to the fence, the infield dirt, distance arcs, foul lines, then the fence on top; the arcs' labels go over
+  // the dots so a cluster never hides them.
+  parts.push(`<path d="M${home} L${arc(fenceFt).join(" L")} Z" fill="#1c3b33"/>`);
+  parts.push(`<path d="M${home} L${arc(() => INFIELD_FT).join(" L")} Z" fill="#4a3d30"/>`);
+  for (const d of DISTANCE_ARCS_FT) {
+    parts.push(`<polyline points="${arc(() => d).join(" ")}" fill="none" stroke="#ffffff1f"/>`);
+    const [lx, ly] = at(0, d);
+    distLabels.push(`<text x="${lx + 3}" y="${ly - 3}" font-size="9.5" class="lab" paint-order="stroke"
+      stroke="#1c3b33" stroke-width="3">${d} ft</text>`);
+  }
+  for (const s of [-1, 1]) {
+    const [fx, fy] = at(s * FOUL_SPRAY_DEG, fenceFt(FOUL_SPRAY_DEG));
+    parts.push(`<line x1="${SG.w / 2}" y1="${homeY}" x2="${fx}" y2="${fy}" style="stroke:var(--ink)" stroke-opacity=".7"/>`);
+  }
+  parts.push(`<polyline points="${arc(fenceFt).join(" ")}" fill="none" style="stroke:var(--muted)" stroke-width="1.5"/>`);
+  // Fair balls filled, fouls as rings.
+  for (const p of balls) {
+    const [x, y] = at(shownDeg(p), p.distance);
+    const c = TIMING_COLORS[msWay(p.dtMs)];
+    parts.push(p.result === "foul"
+      ? `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="${c}" stroke-width="1.6"/>`
+      : `<circle cx="${x}" cy="${y}" r="3.6" fill="${c}" fill-opacity=".9"/>`);
+  }
+  parts.push(...distLabels);
+  parts.push(`<text x="${SG.side}" y="${SG.h - 6}" font-size="10.5" font-weight="700" class="lab">◀ pull / early</text>`);
+  parts.push(`<text x="${SG.w - SG.side}" y="${SG.h - 6}" text-anchor="end" font-size="10.5" font-weight="700" class="lab">oppo / late ▶</text>`);
+  $("spray").innerHTML = `<svg viewBox="0 0 ${SG.w} ${SG.h}" role="img" aria-label="Spray chart">${parts.join("")}</svg>`;
+
+  const fair = balls.filter(p => p.result === "play");
+  const fouls = balls.length - fair.length;
+  $("spray-note").textContent = `${fair.length} fair · ${fouls + backs} foul`;
+  $("spray-key").innerHTML = Object.entries(TIMING_COLORS)
+    .map(([way, c]) => `<span><i class="dot" style="background:${c}"></i>${way[0].toUpperCase()}${way.slice(1)}</span>`).join("")
+    + `<span><i class="dot fair"></i>Fair</span><span><i class="dot ring"></i>Foul</span>`;
+  const share = test => orDash(ratio(fair.filter(test).length, fair.length), pctText);
+  $("spray-split").textContent = `Fair balls: pull ${share(p => p.spray <= -CENTER_DEG)} · center `
+    + `${share(p => Math.abs(p.spray) < CENTER_DEG)} · oppo ${share(p => p.spray >= CENTER_DEG)}.`
+    + (backs ? ` ${backs} foul${backs > 1 ? "s" : ""} straight back not shown.` : "")
+    + " Fence and carry are mock shapes.";
+}
+
+// The miss map: each swing's tap minus where the ball crossed, catcher's view, in inches. The grid's top edge sits
+// `top` px down, under its "tap above ball" label; the plate bar sits `plateFromBottom` px above the bottom.
+const AG = { w: 344, h: 262, scale: 12.5, top: 20, plateFromBottom: 10 };
+
+// An average miss along one axis: its size and which way, or "0.0 in" when it rounds to nothing.
+function signedInText(v, positive, negative) {
+  if (v === null) return DASH;
+  return Math.abs(v) < 0.05 ? inText(0) : `${inText(Math.abs(v))} ${v > 0 ? positive : negative}`;
+}
+
+function renderAim(ps) {
+  const swings = swingsOf(ps);
+  const k = AG.scale, cx = AG.w / 2, cy = AG.top + AIM_RANGE_IN * k;
+  const px = v => cx + clamp(v, -AIM_RANGE_IN, AIM_RANGE_IN) * k;
+  const py = v => cy - clamp(v, -AIM_RANGE_IN, AIM_RANGE_IN) * k;
+  const parts = [];
+  // Inch grid every 2 in, the ball at the origin, then the taps.
+  for (let v = -AIM_RANGE_IN; v <= AIM_RANGE_IN; v += 2) {
+    const c = v === 0 ? AXIS : "#1f303b";
+    parts.push(`<line x1="${px(v)}" y1="${py(AIM_RANGE_IN)}" x2="${px(v)}" y2="${py(-AIM_RANGE_IN)}" stroke="${c}"/>`);
+    parts.push(`<line x1="${px(-AIM_RANGE_IN)}" y1="${py(v)}" x2="${px(AIM_RANGE_IN)}" y2="${py(v)}" stroke="${c}"/>`);
+  }
+  parts.push(`<circle cx="${cx}" cy="${cy}" r="${BALL_R_IN * k}" fill="#f5f5eb22" style="stroke:var(--ink)" stroke-width="1.5"/>`);
+  for (const p of swings) {
+    parts.push(`<circle cx="${px(p.aim.x)}" cy="${py(p.aim.z)}" r="3" fill="${OUTCOME_COLOR[outcomeKey(p)]}" fill-opacity=".85"/>`);
+  }
+  const avg = swings.length ? { x: mean(swings.map(p => p.aim.x)), z: mean(swings.map(p => p.aim.z)) } : null;
+  if (avg) {
+    const ax = px(avg.x), ay = py(avg.z);
+    parts.push(`<path d="M${ax - 7} ${ay}h14M${ax} ${ay - 7}v14" style="stroke:var(--pink)" stroke-width="3" stroke-linecap="round"/>`);
+  }
+  parts.push(`<text x="${cx}" y="${py(AIM_RANGE_IN) - 4}" text-anchor="middle" font-size="10" class="lab">tap above ball</text>`);
+  parts.push(`<text x="${cx}" y="${py(-AIM_RANGE_IN) + 12}" text-anchor="middle" font-size="10" class="lab">tap below ball</text>`);
+  parts.push(`<text x="${px(-AIM_RANGE_IN) - 4}" y="${cy + 4}" text-anchor="end" font-size="10" class="lab">in</text>`);
+  parts.push(`<text x="${px(AIM_RANGE_IN) + 4}" y="${cy + 4}" font-size="10" class="lab">out</text>`);
+  // The plate's width for scale.
+  const plateY = AG.h - AG.plateFromBottom;
+  parts.push(`<path d="M${px(-ZONE.halfWidth)} ${plateY - 4}v8M${px(ZONE.halfWidth)} ${plateY - 4}v8M${px(-ZONE.halfWidth)} ${plateY}H${px(ZONE.halfWidth)}"
+    style="stroke:var(--ink)" stroke-width="1.5"/>`);
+  parts.push(`<text x="${px(ZONE.halfWidth) + 6}" y="${plateY + 4}" font-size="10" class="lab">plate, ${ZONE.halfWidth * 2} in</text>`);
+  $("aim-map").innerHTML = `<svg viewBox="0 0 ${AG.w} ${AG.h}" role="img" aria-label="Aim miss map">${parts.join("")}</svg>`;
+  $("aim-note").textContent = `${swings.length} swings · ball at center`;
+  $("aim-key").innerHTML = outcomeKeyHtml() + `<span><b class="cross">+</b>Your average</span>`;
+  $("aim-avg").innerHTML = `<div><dt>Avg miss up/down</dt><dd>${signedInText(avg && avg.z, "above", "below")}</dd></div>
+    <div><dt>Avg miss in/out</dt><dd>${signedInText(avg && avg.x, "outside", "inside")}</dd></div>`;
+}
+
+function resultCell(p) {
+  if (!p.swing) return p.result === "ball" ? "Ball" : "Called strike";
+  if (p.result === "play") return `In play <small>${p.exit} mph</small>`;
+  return OUTCOMES[OUTCOME_RANK[p.result]].label;
+}
+
+function renderLog(ps) {
+  $("log-note").textContent = `${ps.length} pitches · newest first`;
+  if (!ps.length) { $("log").innerHTML = `<p class="empty">No pitches yet.</p>`; return; }
+  const rows = ps.slice().reverse().map(p => {
+    const how = p.swing ? `Swing · ${msText(p.dtMs)} · aim off ${inText(aimMiss(p))}` : "Take";
+    const color = p.swing ? OUTCOME_COLOR[outcomeKey(p)] : "var(--muted)";
+    return `<div class="log-row">
+      <span class="num">#${p.n}</span>
+      <span class="what" style="--type-color:${p.type.color}"><i></i>${p.type.name} <span>${p.mph.toFixed(0)} mph · zone ${p.zone}</span></span>
+      <span class="res" style="color:${color}">${resultCell(p)}</span>
+      <span class="how">${how}</span></div>`;
+  });
+  $("log").innerHTML = `<div class="log-head">#, pitch, zone · swing or take, timing, aim · result</div>${rows.join("")}`;
+}
+
+function render() {
+  const ps = filtered();
+  const swings = swingsOf(ps).length;
+  $("stats-sub").textContent = state.pitches.length ? `${swings} swings · sample data` : "No pitches yet";
+  renderChips();
+  renderSummary(ps);
+  renderZones(ps);
+  renderTiming(ps);
+  renderSpray(ps);
+  renderAim(ps);
+  renderLog(ps);
+}
+
+// ======================================================================================================================
+// Wiring (mock only).
+// ======================================================================================================================
+
+function setOpen(open) {
+  $("stats-panel").hidden = !open;
+  $("scrim").hidden = !open;
+  $("stats-open").setAttribute("aria-expanded", String(open));
+  $("game").setAttribute("aria-hidden", String(open));
+}
+
+$("chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-kind]");
+  if (b) { state.kind = b.dataset.kind; render(); }
+});
+$("metrics").addEventListener("click", e => {
+  const b = e.target.closest("[data-metric]");
+  if (b) { state.metric = b.dataset.metric; render(); }
+});
+$("stats-open").addEventListener("click", () => setOpen(true));
+$("stats-close").addEventListener("click", () => setOpen(false));
+$("scrim").addEventListener("click", () => setOpen(false));
+$("reset").addEventListener("click", () => { state.pitches = []; render(); });
+
+const params = new URLSearchParams(location.search);
+if (TYPE_BY_KIND[params.get("type")]) state.kind = params.get("type");
+if (METRICS[params.get("metric")]) state.metric = params.get("metric");
+if (params.get("reset") === "1") state.pitches = [];
+render();
+setOpen(params.get("open") !== "0");
+const target = params.get("scroll") && $(`sec-${params.get("scroll")}`);
+if (target) $("stats-body").scrollTop = target.offsetTop - $("stats-body").offsetTop - 4;
+</script>
+</body>
+</html>

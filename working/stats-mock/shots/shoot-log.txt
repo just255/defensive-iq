@@ -1,0 +1,9 @@
+1-top: 259908 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+2-timing-spray: 246990 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+3-spray-aim: 248770 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+4-log: 233080 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+5-curveball-whiff: 235132 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+6-changeup-spray: 215045 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+7-closed: 91259 bytes, layout {"w":390,"sw":390,"panel":0,"body":0,"bodyW":0}
+8-reset-empty: 205408 bytes, layout {"w":390,"sw":390,"panel":388,"body":388,"bodyW":388}
+shots written 8 of 8
