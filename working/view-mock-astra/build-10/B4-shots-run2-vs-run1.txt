@@ -1,0 +1,12 @@
+base build-10/B4-shots-run1 vs shots/
+swing-contact-a.png: 107493 px changed, max channel delta 5, size (780, 1688)
+swing-contact.png: 0 px changed, max channel delta 0, size (780, 1688)
+swing-follow.png: 0 px changed, max channel delta 0, size (780, 1688)
+swing-hold.png: 106975 px changed, max channel delta 5, size (780, 1688)
+swing-late.png: 2614 px changed, max channel delta 238, size (780, 1688)
+swing-live-contact.png: 3785 px changed, max channel delta 238, size (780, 1688)
+swing-load.png: 95683 px changed, max channel delta 5, size (780, 1688)
+swing-miss.png: 3233 px changed, max channel delta 238, size (780, 1688)
+swing-stance.png: 106975 px changed, max channel delta 5, size (780, 1688)
+A-mlb.png: 0 px changed, max channel delta 0, size (780, 1688)
+compared 10, skipped 0

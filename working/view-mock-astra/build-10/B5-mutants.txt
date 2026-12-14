@@ -1,0 +1,4 @@
+id | row | killed | FAIL line
+M15a | O14A | yes | FAIL O14A timing_miss: aimed on a pitch 5 in under the zone 30 ms late misses, NOT a timing miss: swinging_strike, timing_miss true
+M15b | O14D | yes | FAIL O14D timing_miss: aimed on a pitch 0.30 m across 64 ms late misses, a timing miss: swinging_strike, timing_miss false
+each: CONTACT: 93/94 passed, rc 1; index.html after: a93b960aaf20e4fb0563b56857758165df44c692fc5358ca090dffd886e98154

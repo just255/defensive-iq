@@ -1,0 +1,154 @@
+SHEET-10 B3 probe compare. Today = build-10/probe-results.txt (disc page), new = build-10/probe-results-oval.txt (oval page).
+Raw taps: today build-10/probe-run-2026-12-14T16-52-07-725Z.jsonl, new build-10/probe-run-2026-12-14T20-06-53-227Z.jsonl.
+Columns per side: swung contact in_play foul tip whiff:time whiff:dist. A row new in this job shows '-' for today.
+
+row	today: swung contact in_play foul tip whiff:time whiff:dist	new: swung contact in_play foul tip whiff:time whiff:dist
+ideal	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+time -80 ms	164 0 0 0 0 164 42	164 0 0 0 0 90 164
+time -61 ms	-	164 0 0 0 0 0 164
+time -60 ms	164 79 68 8 3 80 10	164 0 0 0 0 0 164
+time -59 ms	-	164 0 0 0 0 0 164
+time -53 ms	-	164 2 2 0 0 0 162
+time -52 ms	-	164 108 108 0 0 0 56
+time -45 ms	164 164 158 6 0 0 0	164 112 112 0 0 0 52
+time -30 ms	164 164 164 0 0 0 0	164 136 132 4 0 0 28
+time -20 ms	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+time -10 ms	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+time +10 ms	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+time +20 ms	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+time +30 ms	164 164 164 0 0 0 0	164 138 134 4 0 0 26
+time +45 ms	164 164 158 6 0 0 0	164 132 132 0 0 0 32
+time +52 ms	-	164 124 124 0 0 0 40
+time +53 ms	-	164 18 18 0 0 0 146
+time +59 ms	-	164 16 16 0 0 0 148
+time +60 ms	86 81 74 4 3 0 5	164 16 16 0 0 0 148
+time +61 ms	-	164 16 16 0 0 0 148
+time +80 ms	0 0 0 0 0 0 0	164 0 0 0 0 90 164
+time +89 ms	-	164 0 0 0 0 156 164
+time +91 ms	-	0 0 0 0 0 0 0
+pos 0.5 D right	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+pos 0.5 D left	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+pos 0.5 D up	172 172 172 0 0 0 0	172 140 134 6 0 0 32
+pos 0.5 D down	160 160 160 0 0 0 0	160 140 134 6 0 0 20
+pos 1 D right	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+pos 1 D left	164 164 164 0 0 0 0	164 140 134 6 0 0 24
+pos 1 D up	174 174 174 0 0 0 0	174 140 36 104 0 0 34
+pos 1 D down	155 155 155 0 0 0 0	155 140 28 112 0 0 15
+pos 2 D right	154 154 154 0 0 0 0	154 131 126 5 0 0 23
+pos 2 D left	168 168 168 0 0 0 0	168 138 134 4 0 0 30
+pos 2 D up	186 94 0 26 68 0 92	186 28 20 6 2 0 158
+pos 2 D down	133 22 0 0 22 0 111	133 31 23 6 2 0 102
+pos 3 D right	132 0 0 0 0 0 132	132 112 110 2 0 0 20
+pos 3 D left	170 0 0 0 0 0 170	170 130 130 0 0 0 40
+pos 3 D up	184 0 0 0 0 0 184	184 22 16 4 2 0 162
+pos 3 D down	120 0 0 0 0 0 120	120 18 10 6 2 0 102
+pos 4 D right	107 0 0 0 0 0 107	107 86 84 2 0 0 21
+pos 4 D left	162 0 0 0 0 0 162	162 106 106 0 0 0 56
+pos 4 D up	172 0 0 0 0 0 172	172 10 4 4 2 0 162
+pos 4 D down	100 0 0 0 0 0 100	100 0 0 0 0 0 100
+follow -80 ms	200 0 0 0 0 200 197	200 0 0 0 0 120 200
+follow -60 ms	200 6 0 5 1 105 193	200 0 0 0 0 0 200
+follow -45 ms	200 11 4 5 2 0 189	200 14 14 0 0 0 186
+follow -30 ms	200 26 8 16 2 0 174	200 20 20 0 0 0 180
+follow -20 ms	198 54 24 25 5 0 144	198 28 20 6 2 0 170
+follow -10 ms	192 131 98 30 3 0 61	192 68 37 27 4 0 124
+follow +10 ms	122 68 40 22 6 0 54	122 40 22 18 0 0 82
+follow +20 ms	74 2 0 2 0 0 72	74 0 0 0 0 0 74
+follow +30 ms	62 0 0 0 0 0 62	62 0 0 0 0 0 62
+follow +45 ms	62 0 0 0 0 0 62	62 0 0 0 0 0 62
+follow +60 ms	27 0 0 0 0 0 27	62 0 0 0 0 0 62
+follow +80 ms	0 0 0 0 0 0 0	62 0 0 0 0 34 62
+Rows of today missing from the new run: none
+
+Plan 'Predicted probe' (.proof-10/lead10_oracle_predicted.txt, the oracle on today's taps) beside the measured; 'oracle-new' =
+the same oracle on the new run's own taps (build-10/B3-oracle.txt). Edge rows have no predicted table row (plan:
+predicted by rule, graded tap by tap by the oracle --check).
+row	predicted: swung contact in_play foul tip	measured: swung contact in_play foul tip	oracle-new: swung contact in_play foul tip	verdict
+ideal	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+time -80 ms	164 0 0 0 0	164 0 0 0 0	164 0 0 0 0	same
+time -61 ms	- - - - -	164 0 0 0 0	164 0 0 0 0	no predicted row (edge row)
+time -60 ms	164 0 0 0 0	164 0 0 0 0	164 0 0 0 0	same
+time -59 ms	- - - - -	164 0 0 0 0	164 0 0 0 0	no predicted row (edge row)
+time -53 ms	- - - - -	164 2 2 0 0	164 2 2 0 0	no predicted row (edge row)
+time -52 ms	- - - - -	164 108 108 0 0	164 108 108 0 0	no predicted row (edge row)
+time -45 ms	164 112 112 0 0	164 112 112 0 0	164 112 112 0 0	same
+time -30 ms	164 136 132 4 0	164 136 132 4 0	164 136 132 4 0	same
+time -20 ms	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+time -10 ms	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+time +10 ms	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+time +20 ms	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+time +30 ms	164 138 134 4 0	164 138 134 4 0	164 138 134 4 0	same
+time +45 ms	164 132 132 0 0	164 132 132 0 0	164 132 132 0 0	same
+time +52 ms	- - - - -	164 124 124 0 0	164 124 124 0 0	no predicted row (edge row)
+time +53 ms	- - - - -	164 18 18 0 0	164 18 18 0 0	no predicted row (edge row)
+time +59 ms	- - - - -	164 16 16 0 0	164 16 16 0 0	no predicted row (edge row)
+time +60 ms	164 16 16 0 0	164 16 16 0 0	164 16 16 0 0	same
+time +61 ms	- - - - -	164 16 16 0 0	164 16 16 0 0	no predicted row (edge row)
+time +80 ms	164 0 0 0 0	164 0 0 0 0	164 0 0 0 0	same
+time +89 ms	- - - - -	164 0 0 0 0	164 0 0 0 0	no predicted row (edge row)
+time +91 ms	- - - - -	0 0 0 0 0	0 0 0 0 0	no predicted row (edge row)
+pos 0.5 D right	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+pos 0.5 D left	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+pos 0.5 D up	172 140 134 6 0	172 140 134 6 0	172 140 134 6 0	same
+pos 0.5 D down	160 140 134 6 0	160 140 134 6 0	160 140 134 6 0	same
+pos 1 D right	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+pos 1 D left	164 140 134 6 0	164 140 134 6 0	164 140 134 6 0	same
+pos 1 D up	174 140 36 104 0	174 140 36 104 0	174 140 36 104 0	same
+pos 1 D down	155 140 28 112 0	155 140 28 112 0	155 140 28 112 0	same
+pos 2 D right	154 131 126 5 0	154 131 126 5 0	154 131 126 5 0	same
+pos 2 D left	168 138 134 4 0	168 138 134 4 0	168 138 134 4 0	same
+pos 2 D up	186 28 20 6 2	186 28 20 6 2	186 28 20 6 2	same
+pos 2 D down	133 31 23 6 2	133 31 23 6 2	133 31 23 6 2	same
+pos 3 D right	132 112 110 2 0	132 112 110 2 0	132 112 110 2 0	same
+pos 3 D left	170 130 130 0 0	170 130 130 0 0	170 130 130 0 0	same
+pos 3 D up	184 22 16 4 2	184 22 16 4 2	184 22 16 4 2	same
+pos 3 D down	120 18 10 6 2	120 18 10 6 2	120 18 10 6 2	same
+pos 4 D right	107 85 83 2 0	107 86 84 2 0	107 86 84 2 0	DIFFERS: same swung count; a differing tap set, see below
+pos 4 D left	162 100 100 0 0	162 106 106 0 0	162 106 106 0 0	DIFFERS: same swung count; a differing tap set, see below
+pos 4 D up	172 10 4 4 2	172 10 4 4 2	172 10 4 4 2	same
+pos 4 D down	100 0 0 0 0	100 0 0 0 0	100 0 0 0 0	same
+follow -80 ms	200 0 0 0 0	200 0 0 0 0	200 0 0 0 0	same
+follow -60 ms	200 0 0 0 0	200 0 0 0 0	200 0 0 0 0	same
+follow -45 ms	200 14 14 0 0	200 14 14 0 0	200 14 14 0 0	same
+follow -30 ms	200 20 20 0 0	200 20 20 0 0	200 20 20 0 0	same
+follow -20 ms	198 28 20 6 2	198 28 20 6 2	198 28 20 6 2	same
+follow -10 ms	192 68 37 27 4	192 68 37 27 4	192 68 37 27 4	same
+follow +10 ms	122 40 22 18 0	122 40 22 18 0	122 40 22 18 0	same
+follow +20 ms	74 0 0 0 0	74 0 0 0 0	74 0 0 0 0	same
+follow +30 ms	62 0 0 0 0	62 0 0 0 0	62 0 0 0 0	same
+follow +45 ms	62 0 0 0 0	62 0 0 0 0	62 0 0 0 0	same
+follow +60 ms	27 0 0 0 0	62 0 0 0 0	62 0 0 0 0	DIFFERS: swung 27 predicted vs 62 measured; a differing tap set, see below
+follow +80 ms	0 0 0 0 0	62 0 0 0 0	62 0 0 0 0	DIFFERS: swung 0 predicted vs 62 measured; a differing tap set, see below
+
+Rows whose measured counts differ from the plan's predicted: 4 of 45 predicted rows: pos 4 D right, pos 4 D left, follow +60 ms, follow +80 ms
+Rows whose oracle-on-new counts differ from the measured: 0 (build-10/B3-oracle.txt per-tap line: per-tap check: 8347 swung taps, 0 disagree with the oracle)
+
+Why each differing row differs. The oracle grades tap by tap (0 disagree on the new taps), so a count
+that differs from the prediction is a differing tap set (the prediction ran on today's taps), not a
+disagreement. Oval from build-10/B3-oracle.txt's header: rx 0.168500 m, taper reach 1.7500 rx; td = the
+ball's distance in taper radii (hypot(off.x / taper reach, off.y)), a hit when td <= 1.
+pos 4 D right: same 107 swung taps; 107 of them at the same screen point in both runs; 24 within 1% of the taper edge (new read; oracle near-edge column: predicted 24, new 24).
+  Re-read with today's dt (slide 5.6167 mm per ms, from the new taps): the new read reproduces the page on 107 of 107 taps, and today's dt gives 85 contacts = predicted 85 (measured 86).
+  5 taps flip; their td is 0.99829..1.00136 in both runs (on the taper edge) and their dt differs between the runs by 0.1000..0.1000 ms (the stamp error):
+    youth/A/24: new in_play (td 0.99829, dt -0.0481 ms), today miss (td 1.00019, dt +0.0519 ms)
+    13u/A/24: new in_play (td 0.99855, dt -0.0341 ms), today miss (td 1.00046, dt +0.0659 ms)
+    hs/A/24: new swinging_strike (td 1.00037, dt +0.0610 ms), today contact (td 0.99846, dt -0.0390 ms)
+    hs/B/24: new swinging_strike (td 1.00037, dt +0.0610 ms), today contact (td 0.99846, dt -0.0390 ms)
+    mlb/A/13: new in_play (td 0.99946, dt +0.0133 ms), today miss (td 1.00136, dt +0.1133 ms)
+  -> EXPLAINED
+pos 4 D left: same 162 swung taps; 162 of them at the same screen point in both runs; 34 within 1% of the taper edge (new read; oracle near-edge column: predicted 34, new 34).
+  Re-read with today's dt (slide 5.6167 mm per ms, from the new taps): the new read reproduces the page on 162 of 162 taps, and today's dt gives 100 contacts = predicted 100 (measured 106).
+  6 taps flip; their td is 0.99822..1.00077 in both runs (on the taper edge) and their dt differs between the runs by 0.1000..0.1000 ms (the stamp error):
+    13u/A/22: new in_play (td 0.99853, dt +0.0355 ms), today miss (td 1.00043, dt -0.0645 ms)
+    13u/B/17: new in_play (td 0.99822, dt +0.0519 ms), today miss (td 1.00012, dt -0.0481 ms)
+    13u/B/18: new in_play (td 0.99886, dt +0.0179 ms), today miss (td 1.00077, dt -0.0821 ms)
+    hs/A/20: new in_play (td 0.99822, dt +0.0518 ms), today miss (td 1.00012, dt -0.0482 ms)
+    hs/B/20: new in_play (td 0.99822, dt +0.0518 ms), today miss (td 1.00012, dt -0.0482 ms)
+    mlb/B/20: new in_play (td 0.99875, dt +0.0241 ms), today miss (td 1.00065, dt -0.0759 ms)
+  -> EXPLAINED
+follow +60 ms: the new page swung at 62 taps (late gate 90 ms, index.html WINDOW_FOUL; 0 of them past it); today's page (late gate 60 ms, index-v9.html TIMING_WINDOW) had 27 of them at dt < 60 ms and 35 past it (today's dt +60.01..+60.11 ms); today swung at 27 of them (0 past the gate) and at 0 others = predicted swung 27. The predicted table keeps today's swung set for follow rows (its 'predicted from ideal point' column is 0 here); contact 0 predicted = 0 measured.
+  -> EXPLAINED
+follow +80 ms: the new page swung at 62 taps (late gate 90 ms, index.html WINDOW_FOUL; 0 of them past it); today's page (late gate 60 ms, index-v9.html TIMING_WINDOW) had 0 of them at dt < 60 ms and 62 past it (today's dt +79.91..+80.12 ms); today swung at 0 of them (0 past the gate) and at 0 others = predicted swung 0. The predicted table keeps today's swung set for follow rows (its 'predicted from ideal point' column is 0 here); contact 0 predicted = 0 measured.
+  -> EXPLAINED
+
+Differing rows explained: 4 of 4; unexplained: none

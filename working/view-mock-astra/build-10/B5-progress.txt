@@ -1,0 +1,11 @@
+2026-12-14T22:17:04Z step0 done: hashes match, 0 headless chrome
+2026-12-14T22:17:16Z step1 done: PATCH APPLIED, 4 sha256 match, node --check rc 0 x3, CR 0 x4
+2026-12-14T22:17:21Z step2 done: physics rc 0, CONTACT 94/94, PHYSICS PASS 725/725, O14A/O14D preconditions true
+2026-12-14T22:17:34Z step3 done: M15a KILLED by FAIL O14A, M15b KILLED by FAIL O14D, each 93/94; index.html unchanged
+2026-12-14T22:18:06Z step4 run 1: tests pass (slow ok, Console errors 0) but rc 1 from EPERM rmSync of .headless-9ZrrMl (shoot.mjs:2026); evidence B5-check-1.*; folder removed; retry once
+2026-12-14T22:18:33Z step4 run 2: same - tests pass (slow ok, Console errors 0), rc 1 from EPERM rmSync .headless-CVX2Hr at shoot.mjs:2026; folder removed; STOPPED (check failed twice); steps 5-8 not run, B5.done not written
+2026-12-14T22:19:33Z resume (run 2): 4 sha256 = step1 values, no headless chrome, no .headless-* folder; starting step5
+2026-12-14T22:20:17Z step5 done: swing rc 0, Console errors 0, 0 [FAIL], .err empty, watcher node exit 0; 9 swing-*.png copied to B5-shots-swing/
+2026-12-14T22:21:20Z step6 probe: rc 0, Page exceptions 0, .err empty, watcher node exit 0; Raw taps build-10/probe-run-2026-12-14T22-20-19-844Z.jsonl
+2026-12-14T22:22:06Z step6 done: sweep rc 0, Page exceptions 0, Raw taps build-10/probe-run-2026-12-14T22-21-21-116Z.jsonl; probe sha OK; oracle 47/0 and 36/0 disagree; compare 0 outcome diffs x2; sweep cells diff rc 0 (20 lines, empty); realized misses none
+2026-12-14T22:22:23Z step7 done: shots/ restored from B5-shots-before/ (47 files), before/after diff rc 0, swing-miss.png 0fcfe9ad...; no .headless-* folder; 0 headless chrome (141 chrome.exe checked)

@@ -1,0 +1,119 @@
+[PASS] DATA park.json "poles" equals tl-play.js's copy
+[PASS] DATA park.json "pole_h" equals tl-play.js's copy
+[PASS] DATA park.json "home_circle" equals tl-play.js's copy
+[PASS] DATA park.json "mound" equals tl-play.js's copy
+[PASS] DATA park.json "infield_grass" equals tl-play.js's copy
+[PASS] DATA park.json "infield_skin" equals tl-play.js's copy
+[PASS] DATA park.json "warning_inner" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall_kind" equals tl-play.js's copy
+[PASS] DATA park.json "side_wall_h" equals tl-play.js's copy
+[PASS] DATA park.json "net_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_open_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_roof_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lip_d" equals tl-play.js's copy
+[PASS] DATA park.json "stands_aisle_d" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lips" equals tl-play.js's copy
+[PASS] DATA park.json "foul_track" equals tl-play.js's copy
+[PASS] DATA park.json "wall" equals TL.Park.FENCE (tl-physics.js) | 13 points
+[PASS] DATA park.json "wall_h" equals TL.Park.FENCE_H | 2.4384
+[PASS] DATA park.json "warning_track" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA park.json "fair_grass" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA defense.json "spots" equals tl-play.js's Defense.SPOTS
+[PASS] DATA every park.json key is embedded or built from TL.Park
+[PASS] DATA P stands at TL's release distance (defense_cases.gd:69) | z -16.520160 m
+[PASS] TL read_cases _fly_center: a routine fly to center is a standing catch by CF | caught by CF at 3.908 s, dive false, ready 3.908 s, fair true
+[PASS] TL read_cases _standing_ready K2: a standing catch has no get-up (ready_t == t) | ready - t 0.000000 s
+[PASS] TL read_cases _liners: LINER_2M is SS's standing catch | caught by SS at 1.225 s, dive false, ready 1.225 s, fair true
+[PASS] TL read_cases _liners: LINER_12M is NOT caught | fielded by CF at 3.925 s, dive false, ready 3.925 s, fair true
+[PASS] TL read_cases _dive: LINER_6M is SS's dive catch, ready 1.0 s later | caught by SS at 1.417 s, dive true, ready 2.417 s, fair true
+[PASS] TL read_cases _standing_beats_dive r1-14: 3B's dive loses to SS's LATER standing catch | 3B dive 1.650 s, SS standing 1.725 s; caught by SS at 1.725 s, dive false, ready 1.725 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -26.5 deg goes to the earlier pickup, 3B | 3B 1.308 s, SS 1.875 s; fielded by 3B at 1.308 s, dive false, ready 1.308 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -23.5 deg goes to the earlier pickup, SS | 3B 4.358 s, SS 1.783 s; fielded by SS at 1.783 s, dive false, ready 1.783 s, fair true
+[PASS] TL read_cases _two_candidates: the two grounders do NOT go to the same man | 3B, then SS
+[PASS] TL play_cases _determinism: one seed twice gives identical reactions and an identical ball result | 3B / 1.7
+[PASS] TL play_cases _determinism: two seeds give different reactions
+[PASS] TL play_cases _guard: a fair ball nobody reaches is an "error" 30 s after contact, not before or after | error at 30.0000 s: undecided 30.0 s after contact
+[PASS] TL play_cases _guard: the same ball with the fielders reacting is NOT an error | fielded by 3B
+[PASS] TL play_cases G4: an outfielder's reaction has the outfield's mean (0.63327 s) | REACT_OF_MEAN 0.6464
+[PASS] TL play_cases G4: everyone else's is the infield's mean (0.24738 s) | sheet 0.25
+[PASS] TL play_cases K4(c): the outfield's SD (0.14660 s) | REACT_OF_SD 0.1527
+[PASS] TL play_cases K4(c): the infield's SD (0.07983 s) | sheet 0.08
+[PASS] TL play_cases L3: reactions are drawn in make, in position order (1-9) | 200 of 200 seeds match
+[PASS] TL play_cases L3: they are NOT drawn RF first | 200 of 200 seeds differ
+[PASS] TL ruling_cases FAIR BALL lands foul beyond first base: foul | lands 163.8 ft at 52.4 deg, 6.4207 m past a line, 49.51 m along -> foul by - at 1.400 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FAIR BALL lands fair beyond third base: fair (fielded) | lands 179.0 ft at -40.9 deg, -3.8718 m past a line, 54.43 m along -> fielded by LF at 4.158 s, dive false, ready 4.158 s, fair true
+[PASS] TL ruling_cases FAIR TERRITORY lands on the third-base line, beyond the base: fair (fielded) | lands 178.6 ft at -45.0 deg, 0.0185 m past a line, 54.42 m along -> fielded by LF at 4.783 s, dive false, ready 4.783 s, fair true
+[PASS] TL ruling_cases FAIR BALL Comment: lands fair in front of first, rolls foul before the base: foul | lands 14.9 ft at 42.9 deg, -0.1686 m past a line, 4.55 m along -> foul by - at 1.817 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FOUL BALL / CATCH a foul pop past first base is caught: an out | lands 134.1 ft at 49.9 deg, 3.5106 m past a line, 40.71 m along -> caught by 1B at 3.200 s, dive false, ready 3.200 s, fair false
+[PASS] TL ruling_cases 5.05(a)(5) over the fence in flight: a home run | never lands -> home_run by - at 4.383 s, dive false, ready -1.450 s, fair true
+[PASS] TL ruling_cases 5.06(b)(4)(F) fair, then bounces over the wall: a ground-rule double | lands 363.4 ft at -14.6 deg, -56.0691 m past a line, 95.52 m along -> ground_rule_double by - at 4.758 s, dive false, ready -1.450 s, fair true
+[PASS] TL bases_play_cases PL-63 the play is in play and ends short of the 30 s guard (J2's checks not ported) | 438 steps
+[PASS] TL bases_play_cases PL-63 a grounder to short: the batter is out at first (base, force, 0), scored out, the SS throws to first | scoring out; throws [["SS",1]]
+[PASS] TL bases_play_cases PL-IS the ball still meets SC-IS's criteria (PR1: P pickup at sample 277) | P pickup at sample 277; 50.96 ft from home; -1.03 ft past the 3B line; J5a fielded
+[PASS] TL bases_play_cases PL-IS the play is in play and ends short of the 30 s guard | 460 steps
+[PASS] TL bases_play_cases PL-IS a slow roller near the third-base line, a speed-90 batter: safe at first, a single | scoring single; events [["safe","batter",1]]
+[PASS] PORT PL-IS's ball: the speed-90 batter is safe at first sooner than a speed-50 batter | speed 90 safe at 4.283 s, speed 50 single safe at 4.508 s
+
+level  ball                  mph  deg  spray backspin  type        ruling              scoring   bases out_how                     fielder t_ball  t_end
+backstopFt read from the page: Youth 25, 13U 60, HS 60, MLB 60
+Youth  popup                   75   60     5      572  popup       caught              out           0 caught                      CF        5.27   5.27
+[PASS] LEVEL Youth popup
+Youth  high fly to center      95   32     0      628  fly_ball    home_run            home_run      4 -                           -         2.50   2.50
+[PASS] LEVEL Youth high fly to center
+Youth  liner up the middle    100   12     0      650  line_drive  fielded             single        1 -                           CF        2.44   3.32
+[PASS] LEVEL Youth liner up the middle
+Youth  grounder to short       90   -8   -20      940  ground_ball fielded             out           0 thrown out at first         SS        1.29   2.85
+[PASS] LEVEL Youth grounder to short
+Youth  slow roller             50  -10   -27     1048  ground_ball fielded             single        1 -                           3B        1.72   3.32
+[PASS] LEVEL Youth slow roller
+Youth  deep fly               112   28     0      701  fly_ball    home_run            home_run      4 -                           -         2.03   2.03
+[PASS] LEVEL Youth deep fly
+Youth  pulled foul             95   25   -55     1831  fly_ball    foul                -             0 -                           -         3.67   3.67
+[PASS] LEVEL Youth pulled foul
+13U    popup                   75   60     5      572  popup       caught              out           0 caught                      CF        5.27   5.27
+[PASS] LEVEL 13U popup
+13U    high fly to center      95   32     0      628  fly_ball    home_run            home_run      4 -                           -         3.63   3.63
+[PASS] LEVEL 13U high fly to center
+13U    liner up the middle    100   12     0      650  line_drive  caught              out           0 caught                      CF        1.97   1.97
+[PASS] LEVEL 13U liner up the middle
+13U    grounder to short       90   -8   -20      940  ground_ball fielded             out           0 thrown out at first         SS        1.88   3.65
+[PASS] LEVEL 13U grounder to short
+13U    slow roller             50  -10   -27     1048  ground_ball fielded             out           0 thrown out at first         P         1.83   3.34
+[PASS] LEVEL 13U slow roller
+13U    deep fly               112   28     0      701  fly_ball    home_run            home_run      4 -                           -         2.96   2.96
+[PASS] LEVEL 13U deep fly
+13U    pulled foul             95   25   -55     1831  fly_ball    foul                -             0 -                           -         3.67   3.67
+[PASS] LEVEL 13U pulled foul
+HS     popup                   75   60     5      572  popup       caught              out           0 caught                      CF        5.27   5.27
+[PASS] LEVEL HS popup
+HS     high fly to center      95   32     0      628  fly_ball    caught              out           0 caught                      CF        4.33   4.33
+[PASS] LEVEL HS high fly to center
+HS     liner up the middle    100   12     0      650  line_drive  fielded             single        1 -                           CF        2.61   4.06
+[PASS] LEVEL HS liner up the middle
+HS     grounder to short       90   -8   -20      940  ground_ball fielded             out           0 thrown out at first         SS        1.88   3.65
+[PASS] LEVEL HS grounder to short
+HS     slow roller             50  -10   -27     1048  ground_ball fielded             out           0 thrown out at first         P         1.83   3.34
+[PASS] LEVEL HS slow roller
+HS     deep fly               112   28     0      701  fly_ball    home_run            home_run      4 -                           -         4.10   4.10
+[PASS] LEVEL HS deep fly
+HS     pulled foul             95   25   -55     1831  fly_ball    foul                -             0 -                           -         3.67   3.67
+[PASS] LEVEL HS pulled foul
+MLB    popup                   75   60     5      572  popup       caught              out           0 caught                      SS        5.27   5.27
+[PASS] LEVEL MLB popup
+MLB    high fly to center      95   32     0      628  fly_ball    caught              out           0 caught                      CF        4.33   4.33
+[PASS] LEVEL MLB high fly to center
+MLB    liner up the middle    100   12     0      650  line_drive  fielded             single        1 -                           CF        2.77   4.06
+[PASS] LEVEL MLB liner up the middle
+MLB    grounder to short       90   -8   -20      940  ground_ball fielded             out           0 thrown out at first         SS        1.88   3.65
+[PASS] LEVEL MLB grounder to short
+MLB    slow roller             50  -10   -27     1048  ground_ball fielded             out           0 thrown out at first         P         1.83   3.34
+[PASS] LEVEL MLB slow roller
+MLB    deep fly               112   28     0      701  fly_ball    home_run            home_run      4 -                           -         4.42   4.42
+[PASS] LEVEL MLB deep fly
+MLB    pulled foul             95   25   -55     1831  fly_ball    foul                -             0 -                           -         3.67   3.67
+[PASS] LEVEL MLB pulled foul
+(t_ball: the catch / pickup / call, s after contact; t_end: the play over, s after contact; backspin: the spin's magnitude from TL's launch_state, rpm)
+sample(): 0.857 us per call over 56000 calls
+[PASS] LEVEL simulate with a seeded rng: one seed twice gives the same play | home_run by 
+PLAY: PASS 85

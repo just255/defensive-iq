@@ -1,0 +1,23 @@
+rx 0.168500 m ry 0.097730 m core_rx 0.082215 core_ry 0.0476847
+slide per ms 0.0056167 m; 20 ms -> 0.1123333 m
+O1 ASPECT  off (0, +-0.99): {'hit': True, 'onBarrel': True, 'dx': 0.0, 'dy': 0.99, 'td': 0.99, 'taper': 0.0}  (0, +-1.01): {'hit': False, 'onBarrel': False, 'dx': 0.0, 'dy': 1.01, 'td': 1.01, 'taper': 1.0}
+   mutant ASPECT 1.0 at (0, 1.01 ry): 0.5858 -> hit
+O2 TAPER   off (1.74, 0): {'hit': True, 'onBarrel': False, 'dx': 1.74, 'dy': 0.0, 'td': 0.994286, 'taper': 0.986667}  (1.76, 0): {'hit': False, 'onBarrel': False, 'dx': 1.76, 'dy': 0.0, 'td': 1.005714, 'taper': 1.0}
+O3 barrel  off (0.99, 0): {'hit': True, 'onBarrel': True, 'dx': 0.99, 'dy': 0.0, 'td': 0.565714, 'taper': 0.0}  (1.01, 0): {'hit': True, 'onBarrel': False, 'dx': 1.01, 'dy': 0.0, 'td': 0.577143, 'taper': 0.013333}
+   off (1.5, 0): {'hit': True, 'onBarrel': False, 'dx': 1.5, 'dy': 0.0, 'td': 0.857143, 'taper': 0.666667}
+O4 slide aim on ball, dt +20 ms: slide_m +0.1123333 {'hit': True, 'onBarrel': True, 'dx': -0.666667, 'dy': 0.0, 'td': 0.380952, 'taper': 0.0}
+O4 slide aim on ball, dt -20 ms: slide_m -0.1123333 {'hit': True, 'onBarrel': True, 'dx': 0.666667, 'dy': 0.0, 'td': 0.380952, 'taper': 0.0}
+O4 slide aim on ball, dt +52 ms: slide_m +0.2920667 {'hit': True, 'onBarrel': False, 'dx': -1.733333, 'dy': 0.0, 'td': 0.990476, 'taper': 0.977778}
+O4 slide aim on ball, dt -52 ms: slide_m -0.2920667 {'hit': True, 'onBarrel': False, 'dx': 1.733333, 'dy': 0.0, 'td': 0.990476, 'taper': 0.977778}
+O4 slide aim on ball, dt +53 ms: slide_m +0.2976833 {'hit': False, 'onBarrel': False, 'dx': -1.766667, 'dy': 0.0, 'td': 1.009524, 'taper': 1.0}
+O4 slide aim on ball, dt -53 ms: slide_m -0.2976833 {'hit': False, 'onBarrel': False, 'dx': 1.766667, 'dy': 0.0, 'td': 1.009524, 'taper': 1.0}
+O5 window ball x +0.30, dt +62 ms, aim x -0.04823 (inside plate True), window 63.00 ms -> contact; oval alone True
+O5 window ball x +0.30, dt +64 ms, aim x -0.05947 (inside plate True), window 63.00 ms -> MISS (window); oval alone True
+O5 window ball x +0.30, dt -62 ms, aim x +0.64823 (inside plate False), window 63.00 ms -> contact; oval alone True
+O5 window ball x +0.30, dt -64 ms, aim x +0.65947 (inside plate False), window 63.00 ms -> MISS (window); oval alone True
+O5 window ball x -0.30, dt +62 ms, aim x -0.64823 (inside plate False), window 63.00 ms -> contact; oval alone True
+O5 window ball x -0.30, dt +64 ms, aim x -0.65947 (inside plate False), window 63.00 ms -> MISS (window); oval alone True
+O5 window ball x -0.30, dt -62 ms, aim x +0.04823 (inside plate True), window 63.00 ms -> contact; oval alone True
+O5 window ball x -0.30, dt -64 ms, aim x +0.05947 (inside plate True), window 63.00 ms -> MISS (window); oval alone True
+O6 clamp y: ball 5 in below TL zone bottom (0.48768 m), aim on ball: {'hit': False, 'onBarrel': False, 'dx': 0.0, 'dy': -1.299499, 'td': 1.299499, 'taper': 1.0}  no clamp: {'hit': True, 'onBarrel': True, 'dx': 0.0, 'dy': 0.0, 'td': 0.0, 'taper': 0.0}
+O6 clamp x: ball x 0.40 m, aim on ball: {'hit': True, 'onBarrel': False, 'dx': 1.092582, 'dy': 0.0, 'td': 0.624332, 'taper': 0.123442}  no clamp: {'hit': True, 'onBarrel': True, 'dx': 0.0, 'dy': 0.0, 'td': 0.0, 'taper': 0.0}

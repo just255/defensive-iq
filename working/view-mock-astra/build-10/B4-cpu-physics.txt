@@ -1,0 +1,5 @@
+w1  48208 node    cores   0.02 affinity 0xF priority BelowNormal
+w1 tree 1 processes, total cores 0.02 of 28 logical; machine 3.1% over 5 s
+w2 tree 0 processes, total cores 0.00 of 28 logical; machine 3.2% over 5 s
+w2 no live process (run ended)
+CAP PASS: every sample affinity 0xF, every window total <= 4.5 cores

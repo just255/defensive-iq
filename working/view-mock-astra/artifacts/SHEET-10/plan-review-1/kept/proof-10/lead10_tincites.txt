@@ -1,0 +1,90 @@
+== at_bat.gd:2137-2137
+   2137: 	if p >= 1.0 + (Contact.WINDOW_FOUL / float(_pitch["travel"])):
+== hit_oval.gd:33-33
+   33: const ASPECT := 0.58
+== hit_oval.gd:47-47
+   47: const BARREL_HALF := 0.076
+== hit_oval.gd:55-55
+   55: const TAPER_X := 1.75
+== hit_oval.gd:57-58
+   57: const CORE_WORST := 0.26
+   58: const CORE_BEST := 0.52
+== hit_oval.gd:110-119
+   110: 	rx = maxf(0.02, reach + BARREL_HALF)
+   111: 	ry = rx * ASPECT
+   112: 	var f: float = lerpf(CORE_WORST, CORE_BEST, clampf(contact, 0.0, 1.0))
+   113: 	# ⚠️ THE CORE IS A FRACTION OF THE OUTER, NOT AN INDEPENDENT SIZE. A core that
+   114: 	# can exceed its own ring is a sweet spot you cannot miss, and the two would
+   115: 	# then have to be kept in step by hand forever.
+   116: 	core_rx = minf(rx * f, rx * 0.8)
+   117: 	core_ry = core_rx * ASPECT
+   118: 	# `sweet` widens the core a little without letting it swallow the ring.
+   119: 	core_rx = minf(core_rx + sweet * 0.15, rx * 0.8)
+== hitter.gd:94-95
+   94: const VISION_REACH_WORST := 0.070
+   95: const VISION_REACH_BEST := 0.115
+== hitter.gd:101-102
+   101: const CONTACT_SWEET_WORST := 0.06
+   102: const CONTACT_SWEET_BEST := 0.16
+== swing_types.gd:18-18
+   18: const SPEED := {CONTACT: 0.80, NORMAL: 1.00, POWER: 1.20}
+== swing_types.gd:64-64
+   64: const WINDOW := {CONTACT: 1.12, NORMAL: 1.00, POWER: 0.88}
+== oval_gate.gd:29-39
+   29: 	var was: Vector2 = oval.centre
+   30: 	# ⚠️ AND NOT CLAMPED AFTER THE SLIDE, WHICH WAS TRIED AND IS WRONG. Clamping
+   31: 	# the shifted centre truncates a timing error, and for a pitch IN the zone that
+   32: 	# truncation pulls the barrel back TOWARD the ball - so being late made contact
+   33: 	# easier. Measured: in-zone contact went to 95.8% against a real ~85%. The reach
+   34: 	# limit bounds where a hitter can AIM; it must not absorb his mistiming, or the
+   35: 	# two inputs stop being separable.
+   36: 	var shift: float = oval.slide(delta)
+   37: 	var r: Dictionary = oval.read(ball)
+   38: 	var centre: Vector2 = oval.centre
+   39: 	oval.centre = was
+== contact.gd:75-75
+   75: const WINDOW_FOUL := 0.090
+== contact.gd:88-88
+   88: const WINDOW_NARROW := 0.30
+== batted_ball.gd:103-103
+   103: const EV_FLOOR := 55.0
+== contact.gd:97-99
+   97: static func window_scale(contact_x: float) -> float:
+   98: 	var off: float = clampf(absf(contact_x) / PLATE_HALF, 0.0, 1.0)
+   99: 	return 1.0 - WINDOW_NARROW * off
+== contact.gd:109-110
+   109: static func window_for(base: float, t: int) -> float:
+   110: 	return base / SwingTypes.speed(t)
+== hit_oval.gd:194-195
+   194: ## The reference is an average hitter's radius, so he is unchanged.
+   195: const TIMING_RADIUS := 0.1685
+== hit_oval.gd:206-206
+   206: const TIMING_FULL := 0.030
+== hit_oval.gd:229-229
+   229: 	var shift := clampf(delta_s / TIMING_FULL, -3.0, 3.0) * TIMING_RADIUS
+== hit_oval.gd:244-245
+   244: ## lifts the +x end, but +x is the OUTSIDE of the plate and, for a right-handed
+   245: ## hitter, that is the end the barrel is on - and the barrel sits BELOW the
+== batted_ball.gd:284-284
+   284: ## +x first base): `SPRAY_PER_PLATE_HALF` per `PLATE_HALF` - inside for the right-handed batter (-x) is pulled to third,
+== batted_ball.gd:705-707
+   705: 		# `off.x` is the ball's offset from the oval's centre AFTER timing has
+   706: 		# slid the oval, so a LATE swing slides the oval toward the outside and
+   707: 		# leaves the ball on its inside edge - negative off.x - which this then
+== batted_ball.gd:364-367
+   364: ## ⚠️ IT IS EXACTLY `asin(off.y)`, AND THAT IS NOT A COINCIDENCE. The undercut is
+   365: ## `off.y * (BAT_R + BALL_R)` and the sine of this angle is `undercut / (BAT_R +
+   366: ## BALL_R)`, so the reach cancels. Which means the oval's vertical axis IS the
+   367: ## centreline angle, in disguise.
+== batted_ball.gd:562-562
+   562: 	return lerpf(mph, EV_FLOOR, clampf(taper, 0.0, 1.0))
+== aim_modes.gd:332-340
+   332: ## ⚠️ IT BITES VERTICALLY AND NOT HORIZONTALLY, WHICH IS THE OVAL'S SHAPE TALKING.
+   333: ## Swept by location, 40 swings a cell:
+   334: ##
+   335: ##     in the zone            82.5-85%
+   336: ##     1.3 in off the plate      82.5%
+   337: ##     4.2 in off the plate      85.0%
+   338: ##     3.3 in below              70.0%
+   339: ##     8.7 in below               0.0%
+   340: ##     3.2 in above              75.0%

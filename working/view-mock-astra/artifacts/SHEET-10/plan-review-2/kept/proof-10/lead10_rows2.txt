@@ -1,0 +1,14 @@
+crossing x: R 0.2000 L -0.1995 M 0.0000
+O2 (+1.74,0) want contact taper 0.986667	aim (-0.0932, 0.7696) inside true	contact true kind in_play offx 1.740000 offy 0.000000 taper 0.986667 onBarrel false exit 55.6335 u.x 1 slide 0.0000000 tm false
+O2 (+1.76,0) want miss	aim (-0.0966, 0.7696) inside true	contact false kind swinging_strike offx 1.760000 offy 0.000000 taper 1.000000 onBarrel false exit 0.0000 u.x 1 slide 0.0000000 tm false
+O2 (-1.74,0) want contact taper 0.986667	aim (0.0937, 0.7691) inside true	contact true kind in_play offx -1.740000 offy 0.000000 taper 0.986667 onBarrel false exit 55.6205 u.x -1 slide 0.0000000 tm false
+O2 (-1.76,0) want miss	aim (0.0970, 0.7691) inside true	contact false kind swinging_strike offx -1.760000 offy 0.000000 taper 1.000000 onBarrel false exit 0.0000 u.x -1 slide 0.0000000 tm false
+O3 (0.99,0) want onBarrel taper 0	aim (0.0332, 0.7696) inside true	contact true kind in_play offx 0.990000 offy 0.000000 taper 0.000000 onBarrel true exit 102.5931 u.x 0.99 slide 0.0000000 tm false
+O3 (1.01,0) want taper 0.013333	aim (0.0298, 0.7696) inside true	contact true kind in_play offx 1.010000 offy 0.000000 taper 0.013333 onBarrel false exit 101.8761 u.x 1 slide 0.0000000 tm false
+O3 (1.5,0) want taper 0.666667	aim (-0.0527, 0.7696) inside true	contact true kind in_play offx 1.500000 offy 0.000000 taper 0.666667 onBarrel false exit 70.8365 u.x 1 slide 0.0000000 tm false
+O7a (1.5,0) pre 102.5096 want exit 70.8365 u.x 1	aim (-0.0527, 0.7696) inside true	contact true kind in_play offx 1.500000 offy 0.000000 taper 0.666667 onBarrel false exit 70.8365 u.x 1 slide 0.0000000 tm false
+O7b (0.9,0.85) td 0.9935 taper 0.984772 pre 54.4231 want exit 54.4231 (literal lerp would give 54.9912)	aim (0.0484, 0.6865) inside true	contact true kind foul offx 0.900000 offy 0.850000 taper 0.984772 onBarrel false exit 54.4231 u.x 0.9 slide 0.0000000 tm false
+O7b (0.9,-0.85) td 0.9935 taper 0.984772 pre 54.4231 want exit 54.4231 (literal lerp would give 54.9912)	aim (0.0484, 0.8527) inside true	contact true kind foul offx 0.900000 offy -0.850000 taper 0.984772 onBarrel false exit 54.4231 u.x 0.9 slide 0.0000000 tm false
+O7b (0.95,0.8) td 0.9668 taper 0.922523 pre 61.7519 want exit 61.7519 (literal lerp would give 55.5231)	aim (0.0399, 0.6914) inside true	contact true kind foul offx 0.950000 offy 0.800000 taper 0.922523 onBarrel false exit 55.5231 u.x 0.95 slide 0.0000000 tm false
+O13 aim on ball dt -120 ms: slide_m -0.5055000 want -0.5055000 (no cap: -0.6740000) contact false
+O13 aim on ball dt 120 ms: slide_m 0.5055000 want 0.5055000 (no cap: 0.6740000) contact false

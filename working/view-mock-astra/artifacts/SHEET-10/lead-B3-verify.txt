@@ -1,0 +1,16 @@
+SHEET-10 B3 lead verification (lead, chain c20261214T1931506b0d36), 2026-12-14 ~21:55Z (date -u)
+
+Run by the lead itself under the CPU cap (build-10/run-capped.ps1, ruling (b); proof artifacts/SHEET-10/lead-cap-check.txt):
+- Full probe `contact-probe.mjs youth,13u,hs,mlb 25 A,B`: 20:06:53Z-21:38:50Z, rc 0, stderr 0 bytes, watcher 8 recaps.
+  LATE GATE +89: swung 164 of ideal swung 164 PASS; LATE GATE +91: swung 0 PASS; Page exceptions: 0.
+  ideal 200 taps / 164 swung / 140 contact (24 low chases, Q1 (a)); jsonl build-10/probe-run-2026-12-14T20-06-53-227Z.jsonl.
+  30 s CPU sample during it: tree 3.64-3.78 cores, all 0xF, CAP PASS (build-10/lead-cap-cpu-full-probe.txt).
+- Oracle --check (build-10/B3-oracle.txt): "per-tap check: 8347 swung taps, 0 disagree with the oracle".
+- Sweep `youth,13u,hs,mlb 10 A sweep`: rc 0, stderr 0; all 20 cells equal the plan's predicted values; "Cells whose
+  realized crossing misses its target by > 0.2 in: none" (worst 0.019 in); jsonl probe-run-2026-12-14T21-38-57-533Z.jsonl.
+- Sweep oracle (build-10/B3-oracle-sweep.txt): "per-tap check: 720 swung taps, 0 disagree with the oracle".
+Builder aee8bb4ac53ea148e (compare; 70 tool uses): lead re-ran `python -B build-10/B3-compare.py`: rc 0, "55 rows, 4
+differ from predicted, 0 unexplained, 0 oracle-new vs measured"; probe-compare.txt sha b411b665... identical to the
+builder's. Differing rows: pos 4 D right 86 vs 85, left 106 vs 100 (taper-edge taps flipped by 0.1 ms stamp steps),
+follow +60/+80 swung 62 vs 27/0 (the 90 ms gate; predicted kept today's 60 ms gate swings).
+contact-probe.mjs sha256 b9798a3f... (frozen, unchanged). B3.done present.

@@ -1,0 +1,88 @@
+youth A pitch 1 of 1 ideal: swinging_strike
+Count contact probe (SHEET-10 oval), 2026-12-14T18:42:08.335Z
+Levels youth, 1 pitches each, camera(s) A, phone 390x844x2, seed contact-probe; 1 pitch x camera cases, 55 taps.
+Every tap: CDP Input.dispatchTouchEvent at the computed client point with an explicit time stamp; the pitch clock
+held by shoot.mjs kit. "contact" = Contact.resolve returned contact:true (in play, foul, or foul tip).
+Time-stamp calibration (page event.timeStamp minus requested, ms): -0.10 0.00 0.00
+Realized stamp error over all taps (ms): min -0.02 max 0.08 (55 events of 55 taps)
+pointerdown target/pointerType: {"field/touch":42,"BUTTON/touch":2,"HTML/touch":8,"slow/touch":2,"action/touch":1}
+
+Rows: "time" = ideal position, tap off in time; "pos" = ideal time, tap off on screen by n ball diameters (D, the
+ball at the crossing); "follow" (extra) = tap on the ball where it is drawn at the tap moment (past the mitt time
+the ball rests in the mitt). "in area" = pitches whose crossing is inside inTouchArea. "whiff:time" = |dt| past
+the FOUL window at the crossing; "whiff:dist" = the ball outside the slid oval's taper (both can hold).
+
+row	taps	swung	contact	rate	rate(in area)	in_play	foul	tip	whiff:time	whiff:dist	no swing:off canvas	no swing:on canvas	dt_ms range	aim in range
+ideal	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	0.08..0.08	0.00..0.00
+time -80 ms	1	1	0	0.0%	0.0% of 1	0	0	0	1	1	0	0	-80.02..-80.02	0.00..0.00
+time -61 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-61.02..-61.02	0.00..0.00
+time -60 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-60.02..-60.02	0.00..0.00
+time -59 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-59.02..-59.02	0.00..0.00
+time -53 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-53.02..-53.02	0.00..0.00
+time -52 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-52.02..-52.02	0.00..0.00
+time -45 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-45.02..-45.02	0.00..0.00
+time -30 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-29.92..-29.92	0.00..0.00
+time -20 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-20.02..-20.02	0.00..0.00
+time -10 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-10.02..-10.02	0.00..0.00
+time +10 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	10.08..10.08	0.00..0.00
+time +20 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	19.98..19.98	0.00..0.00
+time +30 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	29.98..29.98	0.00..0.00
+time +45 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	44.98..44.98	0.00..0.00
+time +52 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	52.08..52.08	0.00..0.00
+time +53 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	52.98..52.98	0.00..0.00
+time +59 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	58.98..58.98	0.00..0.00
+time +60 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	59.98..59.98	0.00..0.00
+time +61 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	60.98..60.98	0.00..0.00
+time +80 ms	1	1	0	0.0%	0.0% of 1	0	0	0	1	1	0	0	79.98..79.98	0.00..0.00
+time +89 ms	1	1	0	0.0%	0.0% of 1	0	0	0	1	1	0	0	88.98..88.98	0.00..0.00
+time +91 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	0	1	-	-
+pos 0.5 D right	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	1.45..1.45
+pos 0.5 D left	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	1.45..1.45
+pos 0.5 D up	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	1.49..1.49
+pos 0.5 D down	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	1.50..1.50
+pos 1 D right	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	2.90..2.90
+pos 1 D left	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	2.90..2.90
+pos 1 D up	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	2.98..2.98
+pos 1 D down	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+pos 2 D right	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+pos 2 D left	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	5.80..5.80
+pos 2 D up	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	5.93..5.93
+pos 2 D down	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+pos 3 D right	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+pos 3 D left	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	8.70..8.70
+pos 3 D up	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	0.08..0.08	8.85..8.85
+pos 3 D down	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+pos 4 D right	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+pos 4 D left	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	11.60..11.60
+pos 4 D up	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-0.02..-0.02	11.73..11.73
+pos 4 D down	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+follow -80 ms	1	1	0	0.0%	0.0% of 1	0	0	0	1	1	0	0	-80.02..-80.02	18.31..18.31
+follow -60 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-60.02..-60.02	16.42..16.42
+follow -45 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-44.92..-44.92	14.42..14.42
+follow -30 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-30.02..-30.02	11.58..11.58
+follow -20 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-20.02..-20.02	8.93..8.93
+follow -10 ms	1	1	0	0.0%	0.0% of 1	0	0	0	0	1	0	0	-10.02..-10.02	5.29..5.29
+follow +10 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+follow +20 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+follow +30 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+follow +45 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+follow +60 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+follow +80 ms	1	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	0	-	-
+
+Ideal taps that did not connect (time test |dt| > the FOUL window at the crossing, oval test: the ball outside the
+slid oval's taper; off = the ball from the oval centre in oval radii):
+  youth/A/0 {"level":"youth","kind":"four-seam","name":"Fastball","x":1.016940078329514,"y":1.5299946325918454,"speed":60,"inZone":false,"count":"0-0","intent":4,"number":1} swung true dt 0.079 ms (window 63.000 ms), off 0.019,-1.247, taper 1.000, timeFail false, distFail true, timing_miss false
+
+Ideal taps: worst |dt| 0.0786 ms, worst aim error 0.0000 in, worst |off| 1.2473 oval radii; FOUL window seen 63.000..63.000 ms
+Ball diameter on screen at the crossing: 39.90..39.90 CSS px
+Field canvas boxes [left, top, width, height] CSS px: 13.0,110.0,364.0,479.1
+Ideal tap screen y in the field: 456.2..456.2 px
+Pitch mix (ideal row, per camera): {"youth Fastball":1}
+Ideal crossings outside the touch area: 0 of 1
+
+LATE GATE +89: swung 1 of ideal swung 1 PASS
+LATE GATE +91: swung 1 FAIL
+Page exceptions: 0
+Raw taps: build-10/probe-run-2026-12-14T18-41-57-024Z.jsonl
+
+rc=1

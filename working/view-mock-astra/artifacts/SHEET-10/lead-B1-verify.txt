@@ -1,0 +1,11 @@
+lead verification of B1, 2026-12-14T18:31:55Z
+contact oval: 34/34 passed
+CONTACT: 92/92 passed
+PHYSICS: PASS 725/725
+PLAY: PASS 85
+PITCH: PASS 10
+BACKSTOP: PASS 28
+12
+20815e2c33357e354f257483fb79bd49190efe27d564b5442d23570f7671ed2c *index.html
+4a29bc7e768b4adcb829aa3bf3896505be7f0bfb8d29a0909023f38842baf945 *physics-check.mjs
+note: swingAt keeps unused b (fixed in B2 step 0)

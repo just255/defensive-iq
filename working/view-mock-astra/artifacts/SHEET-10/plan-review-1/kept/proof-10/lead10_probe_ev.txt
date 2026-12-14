@@ -1,0 +1,13 @@
+youth	four-seam	60.0	61.9	57.2	55.5	24.9
+youth	changeup	52.8	60.9	57.0	54.3	24.8	EDGE BELOW 55
+youth	curveball	49.2	60.4	56.9	53.7	24.8	EDGE BELOW 55
+13u	four-seam	65.0	80.9	78.2	76.5	34.1
+13u	changeup	57.2	79.3	77.3	74.5	33.7
+13u	curveball	53.3	78.5	76.9	73.5	33.5
+hs	four-seam	81.5	97.0	93.2	91.0	40.6
+hs	changeup	71.7	95.0	92.1	88.5	40.2
+hs	curveball	66.8	94.0	91.6	87.3	39.9
+mlb	four-seam	94.2	106.9	102.5	101.6	44.7
+mlb	changeup	82.9	104.5	101.2	98.7	44.1
+mlb	curveball	77.2	103.3	100.5	97.2	43.8
+cols: level kind pitch_mph ev(u.x 0) ev(u.x +1 end) ev(u.x -1 handle) ev(+1)*cos(asin .9)

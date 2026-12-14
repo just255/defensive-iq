@@ -1,0 +1,7 @@
+Mon Dec 14 18:32:32 UTC 2026 B2 start; physics-check 4a29bc7e..., shoot 55963e2e..., index 20815e2c...
+Mon Dec 14 18:32:47 UTC 2026 step 0 done: physics-check swingAt b dropped (4 lines), CONTACT 92/92, PHYSICS PASS 725/725, sha 8bcb23b0..., CR 0/0
+Mon Dec 14 18:33:11 UTC 2026 step 1 done: base-patched check throws 'Error: Error: Miss reason' (rc=1); shots unchanged
+Mon Dec 14 18:33:46 UTC 2026 step 2 done: C1-C5 edited; check-spec comment wrapped to 2 lines (one-line text was 128 chars > 120)
+Mon Dec 14 18:34:08 UTC 2026 step 3 done: check rc=0, 'Rules & geometry' printed, Console errors: 0, shots unchanged
+Mon Dec 14 18:34:36 UTC 2026 step 4 done: M13a/M13b/M14 killed; index.html 20815e2c... unchanged; shots unchanged
+Mon Dec 14 18:34:40 UTC 2026 step 5: report final; writing B2.done

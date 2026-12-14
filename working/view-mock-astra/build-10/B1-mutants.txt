@@ -1,0 +1,12 @@
+M1	killed yes	rc 1	ran to end True	fails 15	killing line: FAIL O1 ASPECT: off (0, 1.01) does NOT contact: in_play, off.y 0.5857999999999998	other FAIL rows: FAIL O0 size; FAIL O10 timing_miss; FAIL O6 clamp; FAIL O7b taper exit; FAIL O9 the read on a miss; FAIL foul bands; FAIL off_y +0.4 exits at cos(asin(0.4)) of head-on; FAIL power
+M2	killed yes	rc 1	ran to end True	fails 9	killing line: FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1	other FAIL rows: FAIL O3 barrel edge; FAIL O4 slide; FAIL O6 clamp; FAIL O7a taper exit; FAIL O7b taper exit
+M3	killed yes	rc 1	ran to end True	fails 10	killing line: FAIL O4 slide: aimed on the ball 20 ms slides 0.1123333 m, off.x -0.666667: slide_m 0, off.x 0	other FAIL rows: FAIL O13 slide cap; FAIL O5 FOUL window
+M4	killed yes	rc 1	ran to end True	fails 2	killing line: FAIL O5 FOUL window: 64 ms at x 0.3 does NOT contact though the oval hits: in_play, oval hit true
+M5	killed yes	rc 1	ran to end True	fails 2	killing line: FAIL O5 FOUL window: 64 ms at x 0.3 does NOT contact though the oval hits: in_play, oval hit true
+M6	killed yes	rc 1	ran to end True	fails 2	killing line: FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: in_play, off.y 0 vs -1.2994957911455187
+M7	killed yes	rc 1	ran to end True	fails 1	killing line: FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 102.5096055659737 vs 70.8365351886579
+M8	killed yes	rc 1	ran to end True	fails 1	killing line: FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: foul, exit 54.991214420623905 vs 54.42307414639426, taper 0.9847717357071333
+M9	killed yes	rc 1	ran to end True	fails 8	killing line: FAIL O4 slide: aimed on the ball 20 ms slides 0.1123333 m, off.x -0.666667: slide_m -0.11233333333333345, off.x 0.6666666666666674	other FAIL rows: FAIL O13 slide cap; FAIL O5 FOUL window
+M10	killed yes	rc 1	ran to end True	fails 2	killing line: FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1.5, off.x 1.5	other FAIL rows: FAIL O7a taper exit
+M11	killed yes	rc 1	ran to end True	fails 2	killing line: FAIL O4 slide: aimed on the ball 53 ms does NOT contact, a timing miss: swinging_strike, timing_miss false, off.x -1.7666666666666666
+M12	killed yes	rc 1	ran to end True	fails 2	killing line: FAIL O13 slide cap: aimed on the ball -120 ms slides -0.5055 m: slide_m -0.674

@@ -1,0 +1,75 @@
+w1  45092 node    cores   0.01 affinity 0xF priority BelowNormal
+w1  51136 chrome  cores   0.15 affinity 0xF priority BelowNormal
+w1  48292 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1  24828 chrome  cores   3.52 affinity 0xF priority BelowNormal
+w1  49400 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1  47348 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1   4028 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1  50124 chrome  cores   0.03 affinity 0xF priority BelowNormal
+w1   5448 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1  19472 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1  51260 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w1 tree 11 processes, total cores 3.70 of 28 logical; machine 15.7% over 5 s
+w2  45092 node    cores   0.00 affinity 0xF priority BelowNormal
+w2  51136 chrome  cores   0.15 affinity 0xF priority BelowNormal
+w2  48292 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2  24828 chrome  cores   3.28 affinity 0xF priority BelowNormal
+w2  49400 chrome  cores   0.09 affinity 0xF priority BelowNormal
+w2  47348 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2   4028 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2  50124 chrome  cores   0.01 affinity 0xF priority BelowNormal
+w2   5448 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2  19472 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2  51260 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2  46460 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w2 tree 12 processes, total cores 3.53 of 28 logical; machine 16.8% over 5 s
+w3  45092 node    cores   0.00 affinity 0xF priority BelowNormal
+w3  51136 chrome  cores   0.02 affinity 0xF priority BelowNormal
+w3  48292 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3  24828 chrome  cores   3.52 affinity 0xF priority BelowNormal
+w3  49400 chrome  cores   0.01 affinity 0xF priority BelowNormal
+w3  47348 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3   4028 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3  50124 chrome  cores   0.05 affinity 0xF priority BelowNormal
+w3   5448 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3  19472 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3  51260 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3  46460 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w3 tree 12 processes, total cores 3.59 of 28 logical; machine 16.9% over 5 s
+w4  45092 node    cores   0.00 affinity 0xF priority BelowNormal
+w4  51136 chrome  cores   0.02 affinity 0xF priority BelowNormal
+w4  48292 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4  24828 chrome  cores   3.37 affinity 0xF priority BelowNormal
+w4  49400 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4  47348 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4   4028 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4  50124 chrome  cores   0.09 affinity 0xF priority BelowNormal
+w4   5448 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4  19472 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4  51260 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4  46460 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w4 tree 12 processes, total cores 3.49 of 28 logical; machine 15.4% over 5 s
+w5  45092 node    cores   0.00 affinity 0xF priority BelowNormal
+w5  51136 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  48292 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  24828 chrome  cores   2.29 affinity 0xF priority BelowNormal
+w5  49400 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  47348 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5   4028 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  50124 chrome  cores   0.14 affinity 0xF priority BelowNormal
+w5   5448 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  19472 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  51260 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5  46460 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w5 tree 12 processes, total cores 2.44 of 28 logical; machine 30.5% over 5 s
+w6  45092 node    cores   0.00 affinity 0xF priority BelowNormal
+w6  51136 chrome  cores   0.01 affinity 0xF priority BelowNormal
+w6  48292 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w6  24828 chrome  cores   2.32 affinity 0xF priority BelowNormal
+w6  49400 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w6  47348 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w6   4028 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w6  50124 chrome  cores   0.25 affinity 0xF priority BelowNormal
+w6  46460 chrome  cores   0.00 affinity 0xF priority BelowNormal
+w6 tree 9 processes, total cores 2.59 of 28 logical; machine 13.0% over 5 s
+CAP PASS: every sample affinity 0xF, every window total <= 4.5 cores

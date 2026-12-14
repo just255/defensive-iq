@@ -1,0 +1,40 @@
+B4 round 2 step 4: the 9 changed swing shots. Each cell is "changed px / max channel delta".
+run1-vs-committed: round 1 (new page, capped), B4-shots.txt.
+run2-vs-run1: second launch on the new page (capped) against round 1's outputs, B4-shots-run2-vs-run1.txt.
+v9-vs-committed: base page index-v9.html (PAGE env, capped) against B4-shots-before/, B4-shots-v9-vs-committed.txt.
+Noise rule: <= 3 px at max delta <= 1.
+
+| shot | run1-vs-committed | run2-vs-run1 | v9-vs-committed | verdict |
+|---|---|---|---|---|
+| swing-contact-a.png | 9938 / 146 | 107493 / 5 | 9938 / 146 | cap/launch noise |
+| swing-contact.png | 7789 / 80 | 0 / 0 | 7789 / 80 | cap/launch noise |
+| swing-follow.png | 8197 / 177 | 0 / 0 | 114772 / 177 | cap/launch noise |
+| swing-hold.png | 114382 / 80 | 106975 / 5 | 7826 / 80 | cap/launch noise |
+| swing-late.png | 15382 / 238 | 2614 / 238 | 12437 / 238 | cap/launch noise |
+| swing-live-contact.png | 20886 / 238 | 3785 / 238 | 16448 / 238 | cap/launch noise |
+| swing-load.png | 9267 / 80 | 95683 / 5 | 104546 / 80 | cap/launch noise |
+| swing-miss.png | 67813 / 238 | 3233 / 238 | 66335 / 238 | MOVED BY SHEET-10 (lead correction below) |
+| swing-stance.png | 8005 / 80 | 106975 / 5 | 8005 / 80 | cap/launch noise |
+| A-mlb.png (control) | 0 / 0 | 0 / 0 | 0 / 0 | unchanged |
+
+Verdict: 9 of 9 "cap/launch noise". The base page under the same cap moves every one of the 9 shots by thousands of
+px at the SAME max channel delta as round 1 (146, 80, 177, 238); none is within the noise rule on v9. Two launches of
+the new page also differ from each other (7 of 9 hashes; max delta 5 on a ~100k px wash, 238 on the timing shots).
+"moved by the new page": none. Every shot is restored from B4-shots-before/ in step 6.
+Page identity: shoot.mjs prints no page name in either log; the v9 logs differ from run 2 only in timing figures
+(R3/R7/R15/R16 ms values), so which page ran cannot be told from the logs. PAGE was exported by Git Bash to
+powershell, whose Start-Process child (node) inherits the environment; shoot.mjs:30 reads process.env.PAGE.
+
+LEAD CORRECTION (SHEET-10 final review 1, fix round; lead successor of a947f525):
+- swing-miss.png is MOVED BY SHEET-10, not noise. Its result line reads "Swinging strike - off target" on the new page
+  (B4-swing.txt:2) and "Swinging strike - way early" on v9 (B4-swing-v9.txt:2). The new page picks the phrase by
+  c.timing_miss (index.html:6840); v9 picked it by |dt_ms| > LATE_TAP_MS (index-v9.html:6735). The same text change
+  shows on at-bat 2 pitch 2 (B4-swing.txt vs B4-swing-v9.txt, "off target" against "way early").
+- The other 8 swing shots stay "cap/launch noise".
+- Direct new-vs-v9 compare (lead-swing-new-vs-v9.txt, B4-shots-run1 vs B4-shots-at-home-stop, which holds the v9
+  swing outputs): contact-a, contact, stance 0 px; follow, hold, load ~35-39k px at max delta 5 (launch wash);
+  late 4826/238, live-contact 10029/238, miss 5228/238 box (104, 517, 624, 1426). run2 vs the same folder: miss
+  4220/238. The timing shots also differ between two new-page launches at delta 238 (run2-vs-run1), so the pixel
+  count alone does not separate them; the result text does.
+- shots/swing-miss.png is now the new page's capture (copied from B4-shots-run1/swing-miss.png), sha256
+  0fcfe9ad5ab2d30296f95c9be3ebdcef7c4ba86a950f08d02cbaa1c65ca65c07 (was 43067e6d..., the v9-era file).

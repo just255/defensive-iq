@@ -1,0 +1,16 @@
+SHEET-10 final review 1 fix round, step 1 (swing-miss), lead successor of a947f525, 2026-12-14 ~22:15Z.
+
+Compare run: python -B build-10/lead-pxdiff-dirs.py B4-shots-run1 B4-shots-at-home-stop swing-*.png
+  -> build-10/lead-swing-new-vs-v9.txt
+  contact-a, contact, stance: 0 px; follow, hold, load: 39170/39170/35321 px at max delta 5 (launch wash);
+  late 4826/238, live-contact 10029/238, miss 5228/238 box (104, 517, 624, 1426).
+  (The reviewer expected 6 of 9 at 0 px and miss at 5,388 px; measured 3 of 9 at 0 px and miss 5228 px. run2 vs the
+  same folder: miss 4220/238, 3 of 9 at 0 px. The ruling does not rest on the count: see the text below.)
+Cause: result text "Swinging strike - off target" (new, build-10/B4-swing.txt:2) against "Swinging strike - way early"
+  (v9, build-10/B4-swing-v9.txt:2); index.html:6840 picks the phrase by c.timing_miss, index-v9.html:6735 by
+  |dt_ms| > LATE_TAP_MS.
+Applied:
+  shots/swing-miss.png <- build-10/B4-shots-run1/swing-miss.png, sha256
+  0fcfe9ad5ab2d30296f95c9be3ebdcef7c4ba86a950f08d02cbaa1c65ca65c07 (was 43067e6d...).
+  build-10/B4-shots-verdict.txt: swing-miss row -> MOVED BY SHEET-10, "LEAD CORRECTION" section appended.
+  artifacts/SHEET-10/lead-B4-verify.txt: "CORRECTION" paragraph appended.

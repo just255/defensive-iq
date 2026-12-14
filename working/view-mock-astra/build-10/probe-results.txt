@@ -1,0 +1,104 @@
+Count contact probe (build-10), 2026-12-14T17:24:11.312Z
+Levels youth,13u,hs,mlb, 25 pitches each, camera(s) A,B, phone 390x844x2, seed contact-probe; 200 pitch x camera cases, 9000 taps.
+Every tap: CDP Input.dispatchTouchEvent at the computed client point with an explicit time stamp; the pitch clock
+held by shoot.mjs kit. "contact" = Contact.resolve returned contact:true (in play, foul, or foul tip).
+Rows: "time" = ideal position, tap off in time; "pos" = ideal time, tap off on screen by n ball diameters (D, the
+ball at the crossing); "follow" (extra) = tap on the ball where it is drawn at the tap moment (past the mitt time
+the ball rests in the mitt). "in area" = pitches whose crossing is inside inTouchArea.
+Time-stamp calibration (page event.timeStamp minus requested, ms): 0.00 -0.10 -0.10 | -0.10 0.00 -0.10 | -0.10 0.00 -0.10 | 0.10 0.10 0.00 | 0.00 -0.10 0.00 | 0.10 0.10 0.00 | -0.10 -0.10 -0.10 | -0.10 -0.10 -0.10
+Realized stamp error over all taps (ms): min -0.14 max 0.14 (9000 events of 9000 taps)
+pointerdown target/pointerType: {"field/touch":8719,"BUTTON/touch":150,"HTML/touch":110,"slow/touch":4,"action/touch":1,"BODY/touch":7,"SECTION/touch":4,"MAIN/touch":1,"result/touch":4}
+
+row	taps	swung	contact	rate	rate(in area)	in_play	foul	tip	whiff:time	whiff:dist	no swing:off canvas	no swing:on canvas	dt_ms range	aim in range
+ideal	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	4	32	-0.12..0.14	0.00..0.00
+time -80 ms	200	164	0	0.0%	0.0% of 164	0	0	0	164	42	2	34	-80.11..-79.88	0.00..0.00
+time -60 ms	200	164	79	39.5%	48.2% of 164	68	8	3	80	10	2	34	-60.13..-59.88	0.00..0.00
+time -45 ms	200	164	164	82.0%	100.0% of 164	158	6	0	0	0	2	34	-45.14..-44.88	0.00..0.00
+time -30 ms	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-30.09..-29.88	0.00..0.00
+time -20 ms	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-20.12..-19.89	0.00..0.00
+time -10 ms	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-10.13..-9.89	0.00..0.00
+time +10 ms	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	9.86..10.14	0.00..0.00
+time +20 ms	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	19.87..20.12	0.00..0.00
+time +30 ms	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	29.87..30.11	0.00..0.00
+time +45 ms	200	164	164	82.0%	100.0% of 164	158	6	0	0	0	2	34	44.88..45.12	0.00..0.00
+time +60 ms	200	86	81	40.5%	49.4% of 164	74	4	3	0	5	2	112	59.90..60.00	0.00..0.00
+time +80 ms	200	0	0	0.0%	0.0% of 164	0	0	0	0	0	2	198	-	-
+pos 0.5 D right	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-0.13..0.12	1.45..1.45
+pos 0.5 D left	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-0.12..0.12	1.45..1.45
+pos 0.5 D up	200	172	172	86.0%	100.0% of 164	172	0	0	0	0	2	26	-0.13..0.12	1.39..1.65
+pos 0.5 D down	200	160	160	80.0%	97.6% of 164	160	0	0	0	0	2	38	-0.11..0.12	1.41..1.65
+pos 1 D right	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-0.13..0.11	2.90..2.90
+pos 1 D left	200	164	164	82.0%	100.0% of 164	164	0	0	0	0	2	34	-0.14..0.12	2.90..2.90
+pos 1 D up	200	174	174	87.0%	100.0% of 164	174	0	0	0	0	2	24	-0.13..0.12	2.75..3.31
+pos 1 D down	200	155	155	77.5%	94.5% of 164	155	0	0	0	0	3	42	-0.11..0.12	2.84..3.31
+pos 2 D right	200	154	154	77.0%	93.9% of 164	154	0	0	0	0	4	42	-0.10..0.14	5.80..5.80
+pos 2 D left	200	168	168	84.0%	100.0% of 164	168	0	0	0	0	2	30	-0.12..0.11	5.80..5.80
+pos 2 D up	200	186	94	47.0%	57.3% of 164	0	26	68	0	92	2	12	-0.13..0.12	5.41..6.59
+pos 2 D down	200	133	22	11.0%	13.4% of 164	0	0	22	0	111	5	62	-0.10..0.12	5.79..6.62
+pos 3 D right	200	132	0	0.0%	0.0% of 164	0	0	0	0	132	5	63	-0.14..0.09	8.70..8.70
+pos 3 D left	200	170	0	0.0%	0.0% of 164	0	0	0	0	170	0	30	-0.11..0.12	8.70..8.70
+pos 3 D up	200	184	0	0.0%	0.0% of 164	0	0	0	0	184	2	14	-0.14..0.14	8.14..9.81
+pos 3 D down	200	120	0	0.0%	0.0% of 164	0	0	0	0	120	5	75	-0.13..0.12	8.84..9.90
+pos 4 D right	200	107	0	0.0%	0.0% of 164	0	0	0	0	107	7	86	-0.14..0.12	11.60..11.60
+pos 4 D left	200	162	0	0.0%	0.0% of 164	0	0	0	0	162	0	38	-0.11..0.14	11.60..11.60
+pos 4 D up	200	172	0	0.0%	0.0% of 164	0	0	0	0	172	2	26	-0.13..0.11	10.82..12.90
+pos 4 D down	200	100	0	0.0%	0.0% of 164	0	0	0	0	100	4	96	-0.13..0.14	11.96..13.17
+follow -80 ms	200	200	0	0.0%	0.0% of 164	0	0	0	200	197	0	0	-80.13..-79.88	4.19..35.99
+follow -60 ms	200	200	6	3.0%	3.7% of 164	0	5	1	105	193	0	0	-60.10..-59.87	3.80..32.31
+follow -45 ms	200	200	11	5.5%	6.7% of 164	4	5	2	0	189	0	0	-45.14..-44.88	3.36..28.41
+follow -30 ms	200	200	26	13.0%	15.9% of 164	8	16	2	0	174	0	0	-30.13..-29.86	2.71..22.86
+follow -20 ms	200	198	54	27.0%	32.9% of 164	24	25	5	0	144	2	0	-20.12..-19.86	2.09..17.66
+follow -10 ms	200	192	131	65.5%	78.7% of 164	98	30	3	0	61	2	6	-10.13..-9.88	1.23..10.49
+follow +10 ms	200	122	68	34.0%	41.5% of 164	40	22	6	0	54	4	74	9.91..10.11	1.89..10.47
+follow +20 ms	200	74	2	1.0%	1.2% of 164	0	2	0	0	72	22	104	19.91..20.11	5.12..20.77
+follow +30 ms	200	62	0	0.0%	0.0% of 164	0	0	0	0	62	42	96	29.91..30.11	7.67..21.69
+follow +45 ms	200	62	0	0.0%	0.0% of 164	0	0	0	0	62	42	96	44.87..45.11	7.67..21.69
+follow +60 ms	200	27	0	0.0%	0.0% of 164	0	0	0	0	27	42	131	59.87..60.00	9.26..20.77
+follow +80 ms	200	0	0	0.0%	0.0% of 164	0	0	0	0	0	42	158	-	-
+
+Ideal taps that did not connect (time test |dt| > 60 ms, distance test |d| > reach):
+  youth/A/1 {"level":"youth","kind":"four-seam","name":"Fastball","x":2.4760824129209342,"y":0.04452705449809835,"speed":60,"inZone":false,"count":"1-0","intent":0,"number":2} swung false (no swing: event {"stamp":11771,"target":"HTML","type":"touch","primary":true,"button":0,"x":491.85772705078125,"y":382.6412048339844}, crossing in touch area false)
+  youth/A/3 {"level":"youth","kind":"changeup","name":"Changeup","x":0.5786894790971536,"y":2.0469185867028763,"speed":52.8,"inZone":false,"count":"2-1","intent":0,"number":4} swung false (no swing: event {"stamp":26588.900000095367,"target":"BUTTON","type":"touch","primary":true,"button":0,"x":262.0899658203125,"y":627.9674682617188}, crossing in touch area false)
+  youth/A/7 {"level":"youth","kind":"changeup","name":"Changeup","x":1.2863574277942937,"y":2.416847099616567,"speed":52.8,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":70884.7000002861,"target":"field","type":"touch","primary":true,"button":0,"x":259.0027160644531,"y":461.179443359375}, crossing in touch area false)
+  youth/A/14 {"level":"youth","kind":"changeup","name":"Changeup","x":1.462113032287707,"y":2.801047676036463,"speed":52.8,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":138629.09999990463,"target":"field","type":"touch","primary":true,"button":0,"x":267.74810791015625,"y":461.1788330078125}, crossing in touch area false)
+  youth/B/1 {"level":"youth","kind":"four-seam","name":"Fastball","x":2.4760824129209342,"y":0.04452705449809835,"speed":60,"inZone":false,"count":"1-0","intent":0,"number":2} swung false (no swing: event {"stamp":11488.5,"target":"field","type":"touch","primary":true,"button":0,"x":332.7748107910156,"y":345.04925537109375}, crossing in touch area false)
+  youth/B/3 {"level":"youth","kind":"changeup","name":"Changeup","x":0.5786894790971536,"y":2.0469185867028763,"speed":52.8,"inZone":false,"count":"2-1","intent":0,"number":4} swung false (no swing: event {"stamp":29885.300000190735,"target":"field","type":"touch","primary":true,"button":0,"x":224.16258239746094,"y":448.5196228027344}, crossing in touch area false)
+  youth/B/7 {"level":"youth","kind":"changeup","name":"Changeup","x":1.2863574277942937,"y":2.416847099616567,"speed":52.8,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":73530.60000038147,"target":"field","type":"touch","primary":true,"button":0,"x":259.0027160644531,"y":461.179443359375}, crossing in touch area false)
+  youth/B/14 {"level":"youth","kind":"changeup","name":"Changeup","x":1.462113032287707,"y":2.801047676036463,"speed":52.8,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":138447,"target":"field","type":"touch","primary":true,"button":0,"x":267.74810791015625,"y":461.1788330078125}, crossing in touch area false)
+  13u/A/1 {"level":"13u","kind":"four-seam","name":"Fastball","x":2.4760824129209342,"y":0.0501478090602534,"speed":65,"inZone":false,"count":"1-0","intent":0,"number":2} swung false (no swing: event {"stamp":11216.400000095367,"target":"HTML","type":"touch","primary":true,"button":0,"x":467.7118225097656,"y":383.06927490234375}, crossing in touch area false)
+  13u/A/3 {"level":"13u","kind":"changeup","name":"Changeup","x":0.5786894790971536,"y":1.8834268220434374,"speed":57.2,"inZone":false,"count":"2-1","intent":0,"number":4} swung false (no swing: event {"stamp":25444.5,"target":"BUTTON","type":"touch","primary":true,"button":0,"x":256.9266357421875,"y":612.9359130859375}, crossing in touch area false)
+  13u/A/7 {"level":"13u","kind":"curveball","name":"Curveball","x":0.11498179092537293,"y":2.2986511676860957,"speed":53.3,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":61983.40000009537,"target":"field","type":"touch","primary":true,"button":0,"x":200.23077392578125,"y":469.32830810546875}, crossing in touch area false)
+  13u/A/14 {"level":"13u","kind":"curveball","name":"Curveball","x":1.312113032287707,"y":2.6898338515884435,"speed":53.3,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":125990.5,"target":"field","type":"touch","primary":true,"button":0,"x":254.6884765625,"y":469.328369140625}, crossing in touch area false)
+  13u/B/1 {"level":"13u","kind":"four-seam","name":"Fastball","x":2.4760824129209342,"y":0.0501478090602534,"speed":65,"inZone":false,"count":"1-0","intent":0,"number":2} swung false (no swing: event {"stamp":11125.400000095367,"target":"field","type":"touch","primary":true,"button":0,"x":319.1268310546875,"y":354.3232421875}, crossing in touch area false)
+  13u/B/3 {"level":"13u","kind":"changeup","name":"Changeup","x":0.5786894790971536,"y":1.8834268220434374,"speed":57.2,"inZone":false,"count":"2-1","intent":0,"number":4} swung false (no swing: event {"stamp":28479.5,"target":"field","type":"touch","primary":true,"button":0,"x":221.75721740722656,"y":450.8328857421875}, crossing in touch area false)
+  13u/B/7 {"level":"13u","kind":"curveball","name":"Curveball","x":0.11498179092537293,"y":2.2986511676860957,"speed":53.3,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":66117.5,"target":"field","type":"touch","primary":true,"button":0,"x":200.23077392578125,"y":469.32830810546875}, crossing in touch area false)
+  13u/B/14 {"level":"13u","kind":"curveball","name":"Curveball","x":1.312113032287707,"y":2.6898338515884435,"speed":53.3,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":132215.10000038147,"target":"field","type":"touch","primary":true,"button":0,"x":254.6884765625,"y":469.328369140625}, crossing in touch area false)
+  hs/A/1 {"level":"hs","kind":"curveball","name":"Curveball","x":2.822508451640172,"y":1.0807244399904548,"speed":66.83,"inZone":false,"count":"0-1","intent":3,"number":2} swung false (no swing: event {"stamp":12764,"target":"field","type":"touch","primary":true,"button":0,"x":311.7283630371094,"y":417.6617126464844}, crossing in touch area false)
+  hs/A/3 {"level":"hs","kind":"curveball","name":"Curveball","x":0.7382309334741802,"y":3.1758814007605967,"speed":66.83,"inZone":false,"count":"1-2","intent":2,"number":4} swung false (no swing: event {"stamp":31017.400000095367,"target":"field","type":"touch","primary":true,"button":0,"x":223.832763671875,"y":475.14447021484375}, crossing in touch area false)
+  hs/A/7 {"level":"hs","kind":"curveball","name":"Curveball","x":0.11498179092537293,"y":2.122562873762557,"speed":66.83,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":69351.59999990463,"target":"field","type":"touch","primary":true,"button":0,"x":199.5348663330078,"y":468.4820861816406}, crossing in touch area false)
+  hs/A/14 {"level":"hs","kind":"curveball","name":"Curveball","x":1.312113032287707,"y":2.5510993180397277,"speed":66.83,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":136085,"target":"field","type":"touch","primary":true,"button":0,"x":246.23350524902344,"y":475.14776611328125}, crossing in touch area false)
+  hs/A/21 {"level":"hs","kind":"curveball","name":"Curveball","x":0.6301471443742758,"y":1.7319888274965485,"speed":66.83,"inZone":false,"count":"2-2","intent":2,"number":22} swung false (no swing: event {"stamp":201696.40000009537,"target":"field","type":"touch","primary":true,"button":0,"x":220.24899291992188,"y":450.0279541015625}, crossing in touch area false)
+  hs/B/1 {"level":"hs","kind":"curveball","name":"Curveball","x":2.822508451640172,"y":1.0807244399904548,"speed":66.83,"inZone":false,"count":"0-1","intent":3,"number":2} swung false (no swing: event {"stamp":10999.800000190735,"target":"field","type":"touch","primary":true,"button":0,"x":311.7283630371094,"y":417.6617126464844}, crossing in touch area false)
+  hs/B/3 {"level":"hs","kind":"curveball","name":"Curveball","x":0.7382309334741802,"y":3.1758814007605967,"speed":66.83,"inZone":false,"count":"1-2","intent":2,"number":4} swung false (no swing: event {"stamp":28602.200000286102,"target":"field","type":"touch","primary":true,"button":0,"x":223.832763671875,"y":475.14447021484375}, crossing in touch area false)
+  hs/B/7 {"level":"hs","kind":"curveball","name":"Curveball","x":0.11498179092537293,"y":2.122562873762557,"speed":66.83,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":66524.90000009537,"target":"field","type":"touch","primary":true,"button":0,"x":199.5348663330078,"y":468.4820861816406}, crossing in touch area false)
+  hs/B/14 {"level":"hs","kind":"curveball","name":"Curveball","x":1.312113032287707,"y":2.5510993180397277,"speed":66.83,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":132186.5,"target":"field","type":"touch","primary":true,"button":0,"x":246.23350524902344,"y":475.14776611328125}, crossing in touch area false)
+  hs/B/21 {"level":"hs","kind":"curveball","name":"Curveball","x":0.6301471443742758,"y":1.7319888274965485,"speed":66.83,"inZone":false,"count":"2-2","intent":2,"number":22} swung false (no swing: event {"stamp":197920.10000038147,"target":"field","type":"touch","primary":true,"button":0,"x":220.24899291992188,"y":450.0279541015625}, crossing in touch area false)
+  mlb/A/1 {"level":"mlb","kind":"curveball","name":"Curveball","x":2.5824278223120083,"y":1.0829986503503415,"speed":77.244,"inZone":false,"count":"0-1","intent":3,"number":2} swung false (no swing: event {"stamp":12276.800000190735,"target":"field","type":"touch","primary":true,"button":0,"x":298.2703857421875,"y":419.2957458496094}, crossing in touch area false)
+  mlb/A/3 {"level":"mlb","kind":"curveball","name":"Curveball","x":0.7168062743795579,"y":2.9832635774523166,"speed":77.244,"inZone":false,"count":"1-2","intent":2,"number":4} swung false (no swing: event {"stamp":30140.400000095367,"target":"field","type":"touch","primary":true,"button":0,"x":222.0384979248047,"y":475.9476013183594}, crossing in touch area false)
+  mlb/A/7 {"level":"mlb","kind":"curveball","name":"Curveball","x":0.1018944326086638,"y":1.9759831855480479,"speed":77.244,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":76789,"target":"field","type":"touch","primary":true,"button":0,"x":198.9080352783203,"y":462.93109130859375}, crossing in touch area false)
+  mlb/A/14 {"level":"mlb","kind":"curveball","name":"Curveball","x":1.225368459506993,"y":2.4477479738300443,"speed":77.244,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":146482.30000019073,"target":"field","type":"touch","primary":true,"button":0,"x":241.2115936279297,"y":475.9498596191406}, crossing in touch area false)
+  mlb/A/21 {"level":"mlb","kind":"curveball","name":"Curveball","x":0.6210247051772038,"y":1.7456688635164117,"speed":77.244,"inZone":false,"count":"2-2","intent":2,"number":22} swung false (no swing: event {"stamp":211696.90000009537,"target":"field","type":"touch","primary":true,"button":0,"x":219.02383422851562,"y":452.04791259765625}, crossing in touch area false)
+  mlb/B/1 {"level":"mlb","kind":"curveball","name":"Curveball","x":2.5824278223120083,"y":1.0829986503503415,"speed":77.244,"inZone":false,"count":"0-1","intent":3,"number":2} swung false (no swing: event {"stamp":10944.799999713898,"target":"field","type":"touch","primary":true,"button":0,"x":298.2703857421875,"y":419.2957458496094}, crossing in touch area false)
+  mlb/B/3 {"level":"mlb","kind":"curveball","name":"Curveball","x":0.7168062743795579,"y":2.9832635774523166,"speed":77.244,"inZone":false,"count":"1-2","intent":2,"number":4} swung false (no swing: event {"stamp":28772,"target":"field","type":"touch","primary":true,"button":0,"x":222.0384979248047,"y":475.9476013183594}, crossing in touch area false)
+  mlb/B/7 {"level":"mlb","kind":"curveball","name":"Curveball","x":0.1018944326086638,"y":1.9759831855480479,"speed":77.244,"inZone":false,"count":"0-1","intent":3,"number":8} swung false (no swing: event {"stamp":66020.89999961853,"target":"field","type":"touch","primary":true,"button":0,"x":198.9080352783203,"y":462.93109130859375}, crossing in touch area false)
+  mlb/B/14 {"level":"mlb","kind":"curveball","name":"Curveball","x":1.225368459506993,"y":2.4477479738300443,"speed":77.244,"inZone":false,"count":"1-2","intent":2,"number":15} swung false (no swing: event {"stamp":133152.59999990463,"target":"field","type":"touch","primary":true,"button":0,"x":241.2115936279297,"y":475.9498596191406}, crossing in touch area false)
+  mlb/B/21 {"level":"mlb","kind":"curveball","name":"Curveball","x":0.6210247051772038,"y":1.7456688635164117,"speed":77.244,"inZone":false,"count":"2-2","intent":2,"number":22} swung false (no swing: event {"stamp":199130.69999980927,"target":"field","type":"touch","primary":true,"button":0,"x":219.02383422851562,"y":452.04791259765625}, crossing in touch area false)
+
+Ideal taps: worst |dt| 0.1399 ms, worst aim error 0.0000 in, worst |u| 0.0020; reach seen 5.963 in
+Ball diameter on screen at the crossing: 12.86..40.90 CSS px
+Field canvas boxes [left, top, width, height] CSS px: 13.0,110.0,364.0,479.1
+Ideal tap screen y in the field: 149.6..518.0 px
+Pitch mix (ideal row, per camera): {"youth Fastball":32,"youth Changeup":18,"13u Fastball":18,"13u Curveball":22,"13u Changeup":10,"hs Fastball":16,"hs Curveball":26,"hs Changeup":8,"mlb Fastball":16,"mlb Curveball":26,"mlb Changeup":8}
+Ideal crossings outside the touch area: 36 of 200
+Page exceptions: 0
+Raw taps: build-10/probe-run-2026-12-14T16-52-07-725Z.jsonl

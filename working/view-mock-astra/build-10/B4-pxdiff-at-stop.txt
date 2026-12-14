@@ -1,0 +1,11 @@
+swing-contact-a.png: 9938 px changed, max channel delta 146, size (780, 1688)
+swing-contact.png: 7789 px changed, max channel delta 80, size (780, 1688)
+swing-follow.png: 8197 px changed, max channel delta 177, size (780, 1688)
+swing-hold.png: 114382 px changed, max channel delta 80, size (780, 1688)
+swing-late.png: 15382 px changed, max channel delta 238, size (780, 1688)
+swing-live-contact.png: 20886 px changed, max channel delta 238, size (780, 1688)
+swing-load.png: 9267 px changed, max channel delta 80, size (780, 1688)
+swing-miss.png: 67813 px changed, max channel delta 238, size (780, 1688)
+swing-stance.png: 8005 px changed, max channel delta 80, size (780, 1688)
+A-mlb.png: 0 px changed, max channel delta 0, size (780, 1688)
+compared 10, skipped 0

@@ -1,0 +1,10 @@
+A B4-shots-run1 vs B B4-shots-at-home-stop
+swing-contact-a.png: 0 px changed, max channel delta 0, box None
+swing-contact.png: 0 px changed, max channel delta 0, box None
+swing-follow.png: 39170 px changed, max channel delta 5, box (26, 0, 754, 1546)
+swing-hold.png: 39170 px changed, max channel delta 5, box (26, 0, 754, 1546)
+swing-late.png: 4826 px changed, max channel delta 228, box (135, 566, 649, 1450)
+swing-live-contact.png: 10029 px changed, max channel delta 238, box (48, 419, 636, 1426)
+swing-load.png: 35321 px changed, max channel delta 5, box (26, 0, 754, 1452)
+swing-miss.png: 5228 px changed, max channel delta 238, box (104, 517, 624, 1426)
+swing-stance.png: 0 px changed, max channel delta 0, box None

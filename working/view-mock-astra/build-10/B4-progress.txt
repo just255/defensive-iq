@@ -1,0 +1,15 @@
+step1 snapshot done 2026-12-14T21:46:28Z
+step2 physics rc0 2026-12-14T21:46:53Z
+step2 swing rc0 2026-12-14T21:47:40Z
+step2 swing-rig rc1 STOP 2026-12-14T21:49:05Z
+STOPPED after swing-rig cleanup throw; counts written, shots hashed read-only 2026-12-14T21:49:23Z
+step1 run1 copy done 2026-12-14T21:52:22Z
+step2 swing-2 rc0 2026-12-14T21:53:21Z
+step2 swing-rig-2 rc0, pxdiff done 2026-12-14T21:54:49Z
+step3 run2 copy done 2026-12-14T21:54:53Z
+step3 swing-v9 rc0 2026-12-14T21:55:42Z
+step3 swing-rig-v9 rc0, pxdiff done 2026-12-14T21:57:06Z
+step4 verdict written (9 cap/launch noise, 0 moved) 2026-12-14T21:57:26Z
+step5 check rc0 2026-12-14T21:57:42Z
+step5 home rc1 STOP (5 H-v8 FAIL rows); shots copied to B4-shots-at-home-stop, not restored 2026-12-14T21:58:34Z
+Mon Dec 14 22:00:34 UTC 2026 lead: home-v9 control (same H-v8 FAILs on base page under cap), restored all 47 shots from B4-shots-before (hash diff rc 0), wrote B4.done

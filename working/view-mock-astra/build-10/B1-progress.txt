@@ -1,0 +1,11 @@
+step 1 2026-12-14T18:24:26Z: copied index.html -> index-v9.html, shots -> shots-v9
+0369019b87b6b49122f1bd1d8cd8450b88ff3652a9557748d8fe7a30497925b6 *index.html
+0369019b87b6b49122f1bd1d8cd8450b88ff3652a9557748d8fe7a30497925b6 *index-v9.html
+step 2 2026-12-14T18:24:31Z: lead10_patch applied 10 edits; CR 0
+20815e2c33357e354f257483fb79bd49190efe27d564b5442d23570f7671ed2c *index.html
+step 3 start 2026-12-14T18:26:33Z: editing physics-check CONTACT section
+step 3 done 2026-12-14T18:29:23Z: physics-check CONTACT rewritten; CR 0; deleted-name grep empty
+step 4 done 2026-12-14T18:29:32Z: oval 34/34, CONTACT 92/92, PHYSICS PASS 725/725, PLAY PASS 85, PITCH PASS 10, BACKSTOP PASS 28
+step 5 done 2026-12-14T18:29:55Z: 12 mutants, 12 killed by the named row; index.html 20815e2c33357e35
+step 6 done 2026-12-14T18:29:59Z: one-home grep empty (0 bytes); contact-probe hits 116,117,122 (meet_offset x2, TIMING_WINDOW); same grep on index-v9.html fires
+step 7 2026-12-14T18:30:13Z: report final; writing B1.done

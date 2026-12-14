@@ -1,0 +1,14 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:59
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+                                ^
+
+Error: Error: Miss reason
+    at check (<anonymous>:3:37)
+    at testRules (<anonymous>:66:3)
+    at <anonymous>:102:3
+    at evaluate (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:59:33)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:320:51)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1998:7
+
+Node.js v24.12.0
+rc=1

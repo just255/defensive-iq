@@ -1,0 +1,59 @@
+oracle: rx 0.168500 m = 6.6339 in, ry 0.097730 m = 3.8476 in, taper edge 11.6093 in, slide 6.6339 in per 30 ms, ideal-aim taper edge 52.50 ms, FOUL window 90*k ms (k 0.70..1.00), late gate 90 ms
+row	taps	swung	contact	in_play	foul	tip	miss:oval	miss:window	no swing	near edge	(predicted from ideal point)
+ideal	2	1	0	0	0	0	1	0	1	0	0
+time -80 ms	2	1	0	0	0	0	0	1	1	0	0
+time -61 ms	2	1	0	0	0	0	1	0	1	0	0
+time -60 ms	2	1	0	0	0	0	1	0	1	0	0
+time -59 ms	2	1	0	0	0	0	1	0	1	0	0
+time -53 ms	2	1	0	0	0	0	1	0	1	0	0
+time -52 ms	2	1	0	0	0	0	1	0	1	0	0
+time -45 ms	2	1	0	0	0	0	1	0	1	0	0
+time -30 ms	2	1	0	0	0	0	1	0	1	0	0
+time -20 ms	2	1	0	0	0	0	1	0	1	0	0
+time -10 ms	2	1	0	0	0	0	1	0	1	0	0
+time +10 ms	2	1	0	0	0	0	1	0	1	0	0
+time +20 ms	2	1	0	0	0	0	1	0	1	0	0
+time +30 ms	2	1	0	0	0	0	1	0	1	0	0
+time +45 ms	2	1	0	0	0	0	1	0	1	0	0
+time +52 ms	2	1	0	0	0	0	1	0	1	0	0
+time +53 ms	2	1	0	0	0	0	1	0	1	0	0
+time +59 ms	2	1	0	0	0	0	1	0	1	0	0
+time +60 ms	2	1	0	0	0	0	1	0	1	0	0
+time +61 ms	2	1	0	0	0	0	1	0	1	0	0
+time +80 ms	2	1	0	0	0	0	0	1	1	0	0
+time +89 ms	2	1	0	0	0	0	0	1	1	0	0
+time +91 ms	2	0	0	0	0	0	0	0	2	0	0
+pos 0.5 D right	2	1	0	0	0	0	1	0	1	0	0
+pos 0.5 D left	2	1	0	0	0	0	1	0	1	0	0
+pos 0.5 D up	2	1	0	0	0	0	1	0	1	0	0
+pos 0.5 D down	2	1	0	0	0	0	1	0	1	0	0
+pos 1 D right	2	1	0	0	0	0	1	0	1	0	0
+pos 1 D left	2	1	0	0	0	0	1	0	1	0	0
+pos 1 D up	2	1	0	0	0	0	1	0	1	0	0
+pos 1 D down	2	0	0	0	0	0	0	0	2	0	0
+pos 2 D right	2	0	0	0	0	0	0	0	2	0	0
+pos 2 D left	2	1	0	0	0	0	1	0	1	0	0
+pos 2 D up	2	1	0	0	0	0	1	0	1	0	0
+pos 2 D down	2	0	0	0	0	0	0	0	2	0	0
+pos 3 D right	2	0	0	0	0	0	0	0	2	0	0
+pos 3 D left	2	2	0	0	0	0	2	0	0	0	0
+pos 3 D up	2	1	0	0	0	0	1	0	1	0	0
+pos 3 D down	2	0	0	0	0	0	0	0	2	0	0
+pos 4 D right	2	0	0	0	0	0	0	0	2	0	0
+pos 4 D left	2	2	0	0	0	0	2	0	0	0	0
+pos 4 D up	2	1	0	0	0	0	1	0	1	0	0
+pos 4 D down	2	0	0	0	0	0	0	0	2	0	0
+follow -80 ms	2	2	0	0	0	0	0	2	0	0	0
+follow -60 ms	2	2	0	0	0	0	2	0	0	0	0
+follow -45 ms	2	2	0	0	0	0	2	0	0	0	0
+follow -30 ms	2	2	0	0	0	0	2	0	0	0	0
+follow -20 ms	2	1	0	0	0	0	1	0	1	0	0
+follow -10 ms	2	1	0	0	0	0	1	0	1	0	0
+follow +10 ms	2	0	0	0	0	0	0	0	2	0	0
+follow +20 ms	2	0	0	0	0	0	0	0	2	0	0
+follow +30 ms	2	0	0	0	0	0	0	0	2	0	0
+follow +45 ms	2	0	0	0	0	0	0	0	2	0	0
+follow +60 ms	2	0	0	0	0	0	0	0	2	0	0
+follow +80 ms	2	0	0	0	0	0	0	0	2	0	0
+taps within 1% of the taper edge: 0
+per-tap check: 47 swung taps, 0 disagree with the oracle

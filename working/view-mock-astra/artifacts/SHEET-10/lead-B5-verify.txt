@@ -1,0 +1,29 @@
+SHEET-10 final review 1 fix round, B5 verified by the lead (successor of a947f525), 2026-12-14 ~22:24Z.
+Sheet build-10/sheet-B5.md; patch build-10/lead-b5-patch.py (rehearsed in build-10/lead-b5-proto/, same hashes).
+Builders: r1 aab78127 (steps 0-3; stopped at step 4 on cleanup EPERM, which the existing R-EPERM ruling covers and
+the sheet had omitted), r2 a38438fe (steps 5-8).
+
+Hashes (read by the lead, sha256sum): index.html a93b960aaf20e4fb..., shoot.mjs 7f963d5b5cd64f21...,
+  physics-check.mjs 1d423be84d00e20b..., contact-probe.mjs 28cb788b478f2e80... (= build-10/B5-probe-script.sha256,
+  sha256sum -c OK after the runs). All four LF only (0 CR).
+node physics-check.mjs (build-10/B5-physics.txt): contact oval 36/36, CONTACT 94/94, PHYSICS PASS 725/725 (PHYSICS
+  unmoved: contact rows are counted apart); O14A and O14D precondition lines true.
+Mutants (build-10/B5-mutants.txt, B5-mut-M15a/b.txt): M15a (zero-delta read from swing.aim, no clamp) killed by
+  "FAIL O14A ... timing_miss true"; M15b (`!read.hit && ` before the zero-delta read) killed by "FAIL O14D ...
+  timing_miss false"; each CONTACT 93/94, its own row the only FAIL.
+Capped runs (watch files: affinity 15 BelowNormal, watcher done ... node exit <rc>):
+  check: rc 1 x2 (B5-check-1.*, B5-check.*), only error EPERM rmSync at shoot.mjs:2026, 0 [FAIL], Rules & geometry
+    all ok (slow ok = the mid13 row), Console errors 0 -> PASS under R-EPERM ("cleanup EPERM under the CPU cap").
+  swing: rc 0, .err empty, 0 [FAIL], Console errors 0; at-bat 1 pitch 2 result "Swinging strike — off target"
+    (the reclassified swing-miss text).
+  smoke probe youth 2 A: rc 0, Page exceptions 0, LATE GATE +89 PASS, +91 PASS; jsonl
+    probe-run-2026-12-14T22-20-19-844Z.jsonl; oracle 47 swung taps 0 disagree (B5-oracle.txt); vs pre-fix
+    T20-04-32-761Z: 110 taps, 0 outcome differences, worst |dt_ms| 0.100 (B5-compare-probe.txt).
+  smoke sweep youth 2 A sweep: rc 0, Page exceptions 0; jsonl probe-run-2026-12-14T22-21-21-116Z.jsonl, 40 of 40
+    taps carry prep.crossingXY; oracle 36 swung 0 disagree (B5-oracle-sweep.txt); vs pre-fix T20-05-37-695Z: 40 taps,
+    0 outcome differences (B5-compare-sweep.txt); the 20 sweep cell lines identical to lead-cap-smoke-sweep.log
+    (B5-sweep-cells.diff 0 bytes); realized misses > 0.2 in: none.
+shots/: restored from B5-shots-before/ (47 files, diff rc 0); git status shows only " M shots/swing-miss.png"
+  (0fcfe9ad..., intended, step 1). No .headless-* folder in J.
+Code scan (lead): no `8.5 /`, no second `5.0 / U.M_TO_IN`, no `/ half`, no `zone[0]+...zone[1]` left in
+  physics-check.mjs, contact-probe.mjs, shoot.mjs; "disc radius" gone from index.html.

@@ -1,0 +1,31 @@
+SHEET-10 B4 lead verification (lead, chain c20261214T1931506b0d36), 2026-12-14 ~22:03Z (date -u)
+Every Chrome run through build-10/run-capped.ps1 (CPU cap ruling (b)); builders adc082c7c51991484 (r1, 29 tool uses,
+STOPPED: swing-rig cleanup EPERM + 9 swing shots) and aea195e7942a2fb0d (r2, 33 tool uses, STOPPED: home H-v8).
+
+Counts (build-10/B4-physics.txt lines 34, 35, 121, 132, 161, read by the lead):
+  CONTACT 92/92 (today 72: -14 disc/plane/timing rows, +34 oval rows, MUST-PLAN 3); PHYSICS 725/725; PLAY 85; PITCH 10;
+  BACKSTOP 28 (unmoved).
+Runs (rc / last line): physics 0 / Console errors: 0; swing 0 / 0; swing-2 0 / 0; check 0 / 0;
+  swing-rig 1 / Console errors: 0 - only error EPERM at shoot.mjs:2026 (profile cleanup; Chrome exits slower under
+  the cap), 0 [FAIL] -> PASS by lead ruling R-EPERM (build-10/sheet-B4-r2.md); swing-rig-2 0 / Console errors: 0.
+  home 1: [FAIL] H-v8 A-13u 9681/118, B-13u 8161/86, A-mlb 9575/103, B-mlb 7766/90, A-youth 9571/104 (pass needs
+  delta <= 1 vs shots-v8); H-B1 x4, H-B2 x4, H-perf, H-AB PASS.
+Base-page control under the same cap (lead, PAGE=index-v9.html shoot.mjs home, build-10/B4-home-v9.*): rc 1 with the
+  SAME five H-v8 FAILs (A-13u 9681/118, A-mlb 9575/103, B-mlb 7766/90, A-youth 9571/104 identical; B-13u 114774/86)
+  and the same PASS rows. New-page home shots vs base-page home shots: 15 of 16 at 0 px, B-13u 107009 px at delta 5
+  (the known whole-frame launch noise, NOTES-tests) (build-10/B4-shots-home-v9-vs-new.txt).
+  => H-v8 fails because SwiftShader renders differently under the 4-core cap, not because of SHEET-10's code.
+Swing shots (builder r2, build-10/B4-shots-verdict.txt): all 9 "cap/launch noise" - the base page under the cap moves
+  each by the same amounts (e.g. swing-contact-a 9938/146 and swing-stance 8005/80 identical on both pages); two
+  launches of the new page differ by up to 107493 px.
+Shots restored by the lead: all 47 shots/ files copied back from build-10/B4-shots-before/; hashes equal
+  (build-10/B4-shots-final.txt vs B4-shots-before.txt, diff rc 0); git status shows no shots/ change.
+No .headless-* folder left; no headless Chrome running.
+
+CORRECTION (final review 1 fix round, lead successor of a947f525): the "all 9 cap/launch noise" line above is wrong
+for swing-miss.png. It is MOVED BY SHEET-10: result text "off target" on the new page (build-10/B4-swing.txt:2)
+against "way early" on v9 (build-10/B4-swing-v9.txt:2), from index.html:6840 (phrase picked by c.timing_miss).
+The other 8 are cap/launch noise. shots/swing-miss.png now holds the new page's capture
+(build-10/B4-shots-run1/swing-miss.png), sha256 0fcfe9ad5ab2d30296f95c9be3ebdcef7c4ba86a950f08d02cbaa1c65ca65c07;
+so git status now shows " M shots/swing-miss.png" (intended). Pixel compare: build-10/lead-swing-new-vs-v9.txt;
+details in build-10/B4-shots-verdict.txt "LEAD CORRECTION".

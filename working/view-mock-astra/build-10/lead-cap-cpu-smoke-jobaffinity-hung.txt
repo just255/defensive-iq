@@ -1,0 +1,13 @@
+ 51960 node       cores   0.00 affinity 0xF priority BelowNormal
+ 52164 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 52004 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 42936 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 48140 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 47388 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 47072 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 43784 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 51280 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 30376 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 46808 chrome     cores   0.00 affinity 0xF priority BelowNormal
+ 13796 chrome     cores   0.00 affinity 0xF priority BelowNormal
+tree total cores 0.01 of 28 logical; machine 7.6% over 5 s

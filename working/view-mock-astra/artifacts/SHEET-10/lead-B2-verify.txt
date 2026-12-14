@@ -1,0 +1,22 @@
+SHEET-10 B2 lead verification (successor lead, chain c20261214T17434560bf1c), 2026-12-14 ~18:37Z (date -u)
+Builder ae65eddd770bcf7a8, 46 tool uses, B2.done: "B2 done Mon Dec 14 18:34:40 UTC 2026: check PASS, M13a/M13b/M14 killed"
+
+Lead re-runs (this agent, not the builder's claim):
+- node physics-check.mjs: rc 0; "CONTACT: 92/92 passed"; "PHYSICS: PASS 725/725"
+- node shoot.mjs check: rc 0; "Rules & geometry {...slow:ok, walkAndKs:ok, foul:ok}"; "Console errors: 0"
+  (that count also covers page exceptions, shoot.mjs:1972-1974); 0 lines matching Error|FAIL
+- shots/: live sha256 of all 47 files == build-10/B2-shots-after.txt == build-10/B2-shots-before.txt
+
+Mutants (build-10/B2-mutants.txt):
+M13a killed yes  Error: Late gate 90 ms
+M13b killed yes  Error: youthA late tap
+M14  killed yes  Error: Miss reason
+
+Hashes (sha256):
+shoot.mjs         d112c1584cade762bc051c95bbe974470f693a56c7ac8183822e5a5c380a1c39
+index.html        20815e2c33357e354f257483fb79bd49190efe27d564b5442d23570f7671ed2c (unchanged by B2)
+physics-check.mjs 8bcb23b0ebbb90a0009bd4c87ace0341c615ee3380b22093a2567f6998360619
+
+Departures from sheet-B2, accepted (diff read by predecessor lead a7272c36):
+- check-spec comment split over two lines (one line would be 128 chars, over the sheet's own 120 limit).
+- C2 says "by three" but lists four lines; B2 wrote all four as listed.

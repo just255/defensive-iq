@@ -1,0 +1,39 @@
+SHEET-10 CPU cap check (lead, chain c20261214T1931506b0d36), 2026-12-14, times by date -u
+
+19:58:56Z  Killed the B3-resume full probe on the orchestrator's P1 order: taskkill /T /F on node 43396 (8 processes:
+           node, browser 5736, crashpad, 2 utility, 2 renderers, gpu-process 49836 "--gpu-recent-crash-count=1").
+           Its log/jsonl had stopped growing at 19:53:21Z/19:53:27Z (builder's report), consistent with the other
+           session killing its renderer/GPU process about 19:55Z. Profile .headless-QH5h4G deleted.
+
+Try 1 - inherited cap (orchestrator's mechanism: Start-Process, then ProcessorAffinity 0xF + BelowNormal on node):
+  build-10/run-capped.ps1 (first version), `contact-probe.mjs youth 2 A`, capped pid 5444.
+  5 s sample (build-10/lead-cap-cpu-smoke-inherit-only.txt):
+    browser, utility, renderers: affinity 0xF, BelowNormal/Idle/Normal - inherited
+    gpu-process 47776 (parent 37428, --use-angle=swiftshader): affinity 0xFFFFFFF (all 28), priority AboveNormal,
+      14.76 logical cores over 5 s; machine 60.3%
+  => Chrome's GPU process resets its own affinity and priority; the inherited cap does NOT hold for it.
+  Killed at 20:00:03Z (taskkill /T /F 5444) after ~15 s; 93 taps in probe-run-2026-12-14T19-59-44-590Z.jsonl
+  (partial, not evidence). Log kept as build-10/lead-cap-smoke-probe-inherit-only.killed.log.
+
+Try 2 - Windows job object (affinity 0xF + priority class BELOW_NORMAL as job limits, no breakaway), node assigned
+  right after Start-Process: build-10/run-capped.ps1 (current version), capped pid 51960.
+  Every process in the tree (node + 11 chrome incl. gpu-process 42936): affinity 0xF, BelowNormal (job held).
+  But the run HUNG: three 5 s samples at 20:00:5x, 20:01:1x, 20:02:1x all "tree total cores 0.01"
+  (build-10/lead-cap-cpu-smoke-job.txt), stdout/stderr 0 bytes after 100 s, its jsonl
+  probe-run-2026-12-14T20-00-49-391Z.jsonl 0 rows (no tap ever sent). Killed 20:02:37Z (taskkill /T /F 51960).
+  Cause not traced (one informed retry used; per team rules this goes back to the orchestrator).
+
+No capped run completed, so "the cap changes no result" is NOT shown. No full probe rerun was started.
+No headless Chrome or node runs against J now (CIM query count 0 at 20:02:37Z); every .headless-* profile deleted.
+
+Ruling (b), orchestrator ~20:03Z: inherited cap + watcher re-applying 0xF/BelowNormal once a second
+(build-10/run-capped.ps1, current version). Try 3, `contact-probe.mjs youth 2 A`, capped pid 50872:
+  30 s proof (6 x 5 s windows, build-10/lead-cap-cpu-smoke-watcher.txt): tree totals 3.80 3.46 3.78 3.74 3.73 3.74
+  logical cores (9-12 processes), machine 18.3-23.6%; every sampled process affinity 0xF -> "CAP PASS".
+  Watcher log build-10/lead-cap-smoke-probe.watch.txt: 8 recaps, among them the gpu-process 2172 from
+  0xFFFFFFF/AboveNormal (once; it never reset again); node exit 0.
+  Smoke compare: build-10/lead-cap-compare.py (per tap by (key,row): swung kind contact timeFail distFail onBarrel
+  phase result) - probe 110 taps 0 outcome differences, sweep 40 taps 0 outcome differences; worst |dt_ms| 0.100 ms
+  (stamp jitter; the log diffs differ only in timestamps, stamp calibration, dt ranges by 0.1 ms, jsonl names).
+  Capped logs: build-10/lead-cap-smoke-probe.log, build-10/lead-cap-smoke-sweep.log; rc 0 both.
+=> cap (b) PASS; fallback (a) not needed.

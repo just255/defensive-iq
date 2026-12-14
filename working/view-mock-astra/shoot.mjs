@@ -314,7 +314,8 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='check') {
-    // testRules taps 2 in to +x of pitches 1-4 (one per level) and 7 in toward the middle of pitch 17 (slow).
+    // testRules taps 2 in to +x of pitches 1-4 (one per level) and 6 in vertically toward
+    // the zone's middle on pitch 17 (slow).
     // This seed puts every tap inside the drawn zone (.proof-8/lead_probe5.txt); `check` put the hs tap outside.
     await go(testPage+'?level=13u&seed=check-94');
     console.log('Rules & geometry',JSON.stringify(await evaluate('('+testRules.toString()+')()')));
@@ -574,9 +575,11 @@ function testCameras() {
   return frames;
 }
 function testRules() {
-  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS}=proof;
+  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS,plateTarget}=proof;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
   const tol=(a,b)=>Math.abs(a-b)<.0001;
+  // 90 = Tin's WINDOW_FOUL (contact.gd:75), the bare FOUL window (SHEET-10).
+  check(LATE_TAP_MS===90,'Late gate 90 ms');
   const choose=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
   const setCamera=cam=>document.querySelector('[data-cam="'+cam+'"]').click();
   const tap=(x,y,stamp)=>{
@@ -627,8 +630,10 @@ function testRules() {
     data.push(row);
   }
   choose('13u');
-  // The count rules, fed Tin League contact results of each kind (contact.gd:61-81).
-  const contact=(kind,hit=false,dt_ms=-12)=>({point:null,timingMs:dt_ms,aimIn:0,contact:{kind,contact:hit,dt_ms}});
+  // The count rules, fed Tin League contact results of each kind (contact.gd:61-81). A miss's reason reads
+  // `timing_miss` (SHEET-10 call 8 Q4).
+  const contact=(kind,hit=false,dt_ms=-12,timing_miss=false)=>
+    ({point:null,timingMs:dt_ms,aimIn:0,contact:{kind,contact:hit,dt_ms,timing_miss}});
   for(let i=0;i<4;i++)kit.sim(false);
   check(game.result.text==='Walk'&&game.tally.walks===1&&game.tally.atBats===0,'Walk');
   action.click();
@@ -637,8 +642,10 @@ function testRules() {
   kit.sim(true);
   check(game.result.text==='Strikeout looking'&&game.tally.strikeouts===1&&game.outs===1,'Called K');
   action.click();
-  kit.sim(false,contact('swinging_strike'));kit.sim(false,contact('swinging_strike',false,-90));
-  check(game.result.text==='Swinging strike — way early','Miss reason');
+  kit.sim(false,contact('swinging_strike'));
+  check(game.result.text==='Swinging strike — off target','Miss reason off target');
+  kit.sim(false,contact('swinging_strike',false,-40,true));
+  check(game.result.text==='Swinging strike — early','Miss reason');
   kit.sim(false,contact('swinging_strike',true));
   check(game.result.text.includes('Strikeout swinging (foul tip)')&&game.tally.strikeouts===2,'Foul tip K');
   // Tin League's contact on a real 13U fastball down the middle: the tap's height decides the launch.
@@ -650,8 +657,13 @@ function testRules() {
   const low=at(-2), mid=at(0), high=at(2);
   check(low.kind==='in_play'&&mid.kind==='in_play'&&high.kind==='in_play','Contact at the plate');
   check(low.launch_deg>mid.launch_deg&&mid.launch_deg>high.launch_deg,'Low tap lifts, high tap tops');
-  check(at(0,7).kind==='swinging_strike'&&!at(0,7).contact,'Off the disc misses');
-  check(at(0,0,61).kind==='swinging_strike'&&!at(0,0,61).contact,'61 ms late misses');
+  check(at(5,0).kind==='swinging_strike'&&!at(5,0).contact,'Off the oval misses (5 in above)');
+  check(at(-5,0).kind==='swinging_strike'&&!at(-5,0).contact,'Off the oval misses (5 in below)');
+  const side=at(0,7);
+  check(side.contact&&side.oval.taper>0&&side.exit_mph<mid.exit_mph,'7 in to the side: the taper connects, slower');
+  const late61=at(0,0,61);
+  check(late61.kind==='swinging_strike'&&!late61.contact&&late61.timing_miss===true,'61 ms late misses (the slide)');
+  check(at(0,0,52).contact,'52 ms late on the ball connects');
   const contactRows={low:[low.exit_mph,low.launch_deg].map(x=>+x.toFixed(1)),mid:[mid.exit_mph,mid.launch_deg].map(x=>+x.toFixed(1)),high:[high.exit_mph,high.launch_deg].map(x=>+x.toFixed(1))};
   kit.step(q.releaseAt+q.flightMs+LATE_TAP_MS+1);
   choose('13u');
@@ -662,11 +674,12 @@ function testRules() {
   check(game.phase==='windup','Slow clip');
   kit.step(p.windupAt+4000*RELEASE+.01);
   setCamera('B');
-  // 7 in wide: a miss, so the pitch flies on to the mitt.
-  const wide=p.crossing.clone();wide.x+=(wide.x<0?1:-1)*7*.0254;
+  // 6 in toward the zone's middle height: off the oval whatever the timing, so the pitch flies on to the mitt.
+  const mid13=plateTarget({x:0,y:0},LEVELS['13u']).y;
+  const wide=p.crossing.clone();wide.y+=(wide.y<mid13?1:-1)*6*.0254;
   const pos=screen(wide);
   tap(pos.x,pos.y,p.releaseAt+4*(p.flightMs+11));
-  check(tol(game.swing.timingMs,11)&&Math.abs(game.swing.aimIn-7)<.001&&!game.swing.contact.contact,'Slow clock');
+  check(tol(game.swing.timingMs,11)&&Math.abs(game.swing.aimIn-6)<.001&&!game.swing.contact.contact,'Slow clock');
   kit.step(p.releaseAt+4*(p.flightMs+p.caughtMs)/2);
   check(game.phase==='flight'&&baseball.visible&&baseball.position.z>0,'Slow flight past the plate');
   kit.step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)-1);
@@ -1971,7 +1984,7 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;

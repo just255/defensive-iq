@@ -1,0 +1,12 @@
+B4 counts, from build-10/B4-physics.txt (node shoot.mjs physics, capped, rc 0, Console errors: 0)
+
+| check | today (base 0ea0bd2) | now | why it moved |
+|---|---|---|---|
+| PHYSICS | 725 | 725 | did not move |
+| CONTACT | 72 | 92 | plan-10 MUST-PLAN 3: -14 rows (plane 4, power's 2 disc rows, timing 8), +34 new `oval` rows: 58 kept + 34 = 92 |
+| PLAY | 85 | 85 | did not move |
+| PITCH | 10 | 10 | did not move |
+| BACKSTOP | 28 | 28 | did not move |
+
+Source lines: B4-physics.txt:34 "CONTACT: 92/92 passed", :35 "PHYSICS: PASS 725/725", :121 "PLAY: PASS 85",
+:132 "PITCH: PASS 10", :161 "BACKSTOP: PASS 28".
