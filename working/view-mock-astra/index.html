@@ -149,7 +149,6 @@
   .legend.high { top: 42px; bottom: auto; }
   .legend i { display: inline-block; width: 8px; height: 8px; }
   .legend .plate-key { border-radius: 50%; background: var(--pitch-color); }
-  .legend .contact-key { border: 1px solid var(--ink); border-radius: 50%; }
   .legend .tap-key { width: 11px; height: 4px; border-radius: 4px; background: var(--pink); }
   .pitch-details {
     display: flex;
@@ -258,6 +257,9 @@
   }
   .park[data-phase="review"] .field-header { justify-content: space-between; }
   .park[data-phase="flight"] #field { cursor: crosshair; }
+  .park[data-look="true"] #field { cursor: grab; }
+  .presets button:disabled { cursor: default; opacity: .5; }
+  #adjustments input:disabled { cursor: default; opacity: .45; }
   .feedback { grid-template-columns: 1fr auto; gap: 6px; }
   .park[data-phase="review"] ~ .feedback { padding-block: 5px; row-gap: 1px; }
   .park[data-phase="review"] ~ :is(.action,.tally) { margin-top: 6px; }
@@ -334,7 +336,6 @@
     <div class="field-header micro"><span id="field-label">Catcher's view</span><span id="aim-readout" hidden></span></div>
     <div class="legend" id="legend" hidden>
       <span><i class="plate-key"></i>Plate crossing</span>
-      <span class="swing-key"><i class="contact-key"></i>Contact point</span>
       <span class="swing-key"><i class="tap-key"></i>Tap</span>
     </div>
   </section>
@@ -345,6 +346,7 @@
       <div class="presets" role="group" aria-label="Camera presets">
         <button data-cam="A" aria-pressed="true"><b>A</b> Strike-zone close</button>
         <button data-cam="B" aria-pressed="false"><b>B</b> Catcher wide</button>
+        <button data-cam="L" aria-pressed="false">Look around</button>
       </div>
     </div>
     <div class="digits" id="adjustments" hidden>
@@ -390,10 +392,10 @@
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 // === TUNING CONSTANTS: contact thresholds, pitch targets, and odds are placeholders to tune. ===
 // The recorded delivery replaces the 2D random 1000–1500 ms windup.
-const CONTACT_IN_FRONT_FT = 5.5;
 const ZONE_WIDTH_IN = 17;
 const SWING_MARGIN_ZONE_WIDTH = 0.5;
 const MPH_TO_FEET_PER_SECOND = 5280 / 3600;
@@ -406,6 +408,9 @@ const TIMING_BAR_RANGE_MS = 150;
 // ---- Real-world sizes (meters). Heights per level are planning values, not sourced (see research doc Q2).
 const FT = 0.3048, IN = 0.0254;
 const PLATE_W = ZONE_WIDTH_IN * IN, PLATE_DEPTH = 17 * IN, BALL_R = 1.45 * IN;
+// Where the (unmodeled) catcher's mitt stops the ball: 7 in behind the plate's
+// back point, 24 in behind its front edge. An estimate, not a sourced value.
+const CATCH_DEPTH = 24 * IN;
 const LEVELS = {
   youth: { label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84], pitcherH: 1.50, moundH: 6 * IN,  baseFt: 70, wallFt: 225, curves: false },
   "13u": { label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91], pitcherH: 1.63, moundH: 10 * IN, baseFt: 90, wallFt: 300, curves: true },
@@ -434,6 +439,8 @@ const TARGET = {
 const CONTACT_WINDOWS = {
   barrel: [24, 2.0], solid: [48, 3.6], weak: [69, 5.1], foul: [100, 6.4]
 };
+// Taps count until the widest timing window after the ball reaches the plate.
+const LATE_TAP_MS = Math.max(...Object.values(CONTACT_WINDOWS).map(([ms]) => ms));
 const CHASE_PENALTY = { scale: 1.13, perZoneUnit: 0.4 };
 const QUALITY_LABELS = { weak: "Weak contact", solid: "Solid contact", barrel: "Barrel" };
 const BATTED_BALL_ODDS = {
@@ -456,7 +463,8 @@ $('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level'
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .035, 400);
+const PRESET_NEAR = .035;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, PRESET_NEAR, 400);
 scene.background = new THREE.Color(0x081425);
 const {PI, sin, cos, abs} = Math;
 const mix = (a,b,f) => a + (b-a)*f;
@@ -1474,6 +1482,7 @@ const ui = {
   slow: $('slow'), park: $("park"), field: $("field"), level: $("level"), action: $("action"),
   actionLabel: $("action-label"), scoreboard: $("scoreboard"), count: $("count"),
   outs: $("outs"), fieldLabel: $("field-label"), aim: $("aim-readout"),
+  lookButton: document.querySelector('[data-cam="L"]'),
   legend: $("legend"), swingKeys: document.querySelectorAll(".swing-key"),
   result: $("result"), guide: $("guide"), pitchDetails: $("pitch-details"),
   pitchInfo: $("pitch-info"), quality: $("quality"), timing: $("timing"),
@@ -1537,12 +1546,12 @@ function makePitch(level, balls, strikes, number) {
   const feetPerSecond = speed * MPH_TO_FEET_PER_SECOND;
   return {
     type, x, y, edge, speed, inZone: edge <= 1, resultRoll: random(),
-    flightMs: 1000 * releaseFeet / feetPerSecond,
-    contactMs: 1000 * (releaseFeet - CONTACT_IN_FRONT_FT) / feetPerSecond
+    flightMs: 1000 * releaseFeet / feetPerSecond
   };
 }
 
 function advance() {
+  if (preset === "L") return;
   if (game.phase === "ready") startPitch();
   else if (game.phase === "review") {
     if (game.result.terminal) nextAtBat();
@@ -1642,13 +1651,17 @@ function updateUI() {
   ui.ballLights.forEach((light, index) => light.classList.toggle("on", index < balls));
   ui.strikeLights.forEach((light, index) => light.classList.toggle("on", index < strikes));
   for (const [stat, value] of Object.entries(tally)) ui[stat].textContent = value;
-  ui.action.disabled = ui.slow.disabled = underway;
+  const look = preset === "L";
+  ui.slow.disabled = ui.lookButton.disabled = underway;
+  ui.action.disabled = underway || look;
   ui.actionLabel.textContent = review ? (result.terminal ? "Next at-bat" : "Next pitch") : underway ? "Pitch in progress" : "Ready";
-  ui.fieldLabel.textContent = review ? "What happened" : "Catcher's view";
-  ui.result.textContent = review ? result.text : "Tap to aim and swing";
+  ui.fieldLabel.textContent = review ? "What happened" : look ? "Look around" : "Catcher's view";
+  ui.result.textContent = review ? result.text : look ? "Explore the park" : "Tap to aim and swing";
   ui.guide.hidden = review;
   if (underway) ui.guide.textContent = "Tap once after release to place the bat.";
-  if (phase === 'ready') {
+  if (look && phase === 'ready') {
+    ui.guide.innerHTML = 'Drag to look around <span>·</span> pinch or wheel to zoom <span>·</span> A or B to bat';
+  } else if (phase === 'ready') {
     const ms=1000*(L.rubberFt-L.extFt)/(L.mph*MPH_TO_FEET_PER_SECOND);
     ui.guide.innerHTML='Fastball <span>·</span> '+L.mph+' mph <span>·</span> '+Math.round(ms)+' ms';
   }
@@ -1715,10 +1728,22 @@ function drawSweetSpot(point) {
 
 // Time comes from the prototype's release distance, even though the
 // recorded stride scales with player height. Ease out that small depth
-// difference before contact, preserving both the exact hand position and
-// the exact contact and plate planes at their scheduled times.
-const CONTACT_Z = -CONTACT_IN_FRONT_FT * FT;
+// difference by the plate, preserving both the exact hand position at
+// release and the exact plate plane at the scheduled arrival. Past the
+// plate (progress > 1) the ball keeps its plate velocity until the mitt.
+function plateVelocity(pitch) {
+  const step=1e-3;
+  return pitchPoint(pitch,1).sub(pitchPoint(pitch,1-step)).divideScalar(step);
+}
+// The flight progress at which the ball reaches the mitt.
+function caughtProgress(pitch) {
+  return 1+CATCH_DEPTH/plateVelocity(pitch).z;
+}
 function pitchPoint(pitch, progress) {
+  if(progress>1) {
+    const past=Math.min(progress,caughtProgress(pitch))-1;
+    return pitchPoint(pitch,1).addScaledVector(plateVelocity(pitch),past);
+  }
   const p=clamp(progress);
   const projected=.56*p/(1-.44*p);
   const lateBreak=Math.pow(clamp((p-.52)/.48),2.4);
@@ -1726,7 +1751,7 @@ function pitchPoint(pitch, progress) {
   const halfHeight=(L.zone[1]-L.zone[0])/2;
   const from=pitch.release;
   const depth=(L.rubberFt-L.extFt)*FT;
-  const correction=Math.max(0,1-p*pitch.flightMs/pitch.contactMs);
+  const correction=1-p;
   return v(
     mix(from.x,pitch.x*PLATE_W/2,p)+(pitch.x<0?1:-1)*PLATE_W/2*bend*.81,
     mix(from.y,frame.position.y-pitch.y*halfHeight,p)+halfHeight*bend*1.06,
@@ -1739,7 +1764,7 @@ function screen(point) {
   return {x:(ndc.x+1)*viewWidth/2,y:(1-ndc.y)*viewHeight/2};
 }
 function drawReview(pitch,swing) {
-  const plate=screen(pitchPoint(pitch,1));
+  const plate=screen(pitch.crossing);
   // Keep low chase pitches and taps clear of the key.
   ui.legend.classList.toggle('high',plate.y>viewHeight-44 ||
     !!swing && screen(swing.point).y>viewHeight-44);
@@ -1753,16 +1778,11 @@ function drawReview(pitch,swing) {
   shape(ctx,path,null,pitch.type.color,1.55);
   ctx.restore();
   if (swing) {
-    const tap=screen(swing.point), contact=screen(pitch.contact);
-    ctx.save();
-    ctx.setLineDash([4,4]);
-    shape(ctx,[[tap.x,tap.y],[plate.x,plate.y]],null,pitch.type.color,1.65);
-    ctx.restore();
-    const error=[[tap.x,tap.y],[contact.x,contact.y]];
+    // Tap and crossing both lie on the plate plane; the line is the aim error.
+    const tap=screen(swing.point), error=[[tap.x,tap.y],[plate.x,plate.y]];
     shape(ctx,error,null,'#0c172a99',4);
     shape(ctx,error,null,'#fff3d8',2);
     drawSweetSpot(tap);
-    ellipse(ctx,contact.x,contact.y,5.4,5.4,'#182d31','#fff3d8',1.6);
   }
   ellipse(ctx,plate.x,plate.y,6.5,6.5,pitch.type.color,'#142430',2);
   ellipse(ctx,plate.x,plate.y,1.7,1.7,'#fff4d9');
@@ -1772,27 +1792,29 @@ function drawOverlay() {
   const {phase,pitch,swing}=game;
   if(phase==='review') drawReview(pitch,swing);
   if(phase==='flight') {
-    // A short release flash keeps the regulation-size ball easy to pick
-    // up, especially in the wide preset where it starts under 2 px.
-    const point=screen(baseball.position);
-    // Thin rim for contrast when the pitch passes over the cream jersey.
-    const r=screen(baseball.position.clone().add(v(BALL_R,0,0))).x-point.x;
-    ellipse(ctx,point.x,point.y,r+.6,r+.6,null,'#08191dbc',1.25);
-    const fade=1-clamp(pitch.progress/.19);
-    if(fade>0) {
-      ctx.save();
-      ctx.globalAlpha=fade;
-      ellipse(ctx,point.x,point.y,6.5,6.5,null,'#fff1bcbd',1.5);
-      ctx.restore();
+    if(baseball.visible) {
+      // A short release flash keeps the regulation-size ball easy to pick
+      // up, especially in the wide preset where it starts under 2 px.
+      const point=screen(baseball.position);
+      // Thin rim for contrast when the pitch passes over the cream jersey.
+      const r=screen(baseball.position.clone().add(v(BALL_R,0,0))).x-point.x;
+      ellipse(ctx,point.x,point.y,r+.6,r+.6,null,'#08191dbc',1.25);
+      const fade=1-clamp(pitch.progress/.19);
+      if(fade>0) {
+        ctx.save();
+        ctx.globalAlpha=fade;
+        ellipse(ctx,point.x,point.y,6.5,6.5,null,'#fff1bcbd',1.5);
+        ctx.restore();
+      }
     }
     if(swing) drawSweetSpot(screen(swing.point));
   }
 }
 function handlePointer(event) {
   const {phase,pitch,swing}=game;
-  if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing) return;
+  if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
   const time=pointerTime(event);
-  if(time<pitch.releaseAt || time>=pitch.releaseAt+pitch.flightMs*pitch.stretch) return;
+  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS)*pitch.stretch) return;
   const elapsed=(time-pitch.releaseAt)/pitch.stretch;
   const box=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
@@ -1800,13 +1822,12 @@ function handlePointer(event) {
     x: 2*(event.clientX-box.left)/box.width-1,
     y: 1-2*(event.clientY-box.top)/box.height
   },camera);
-  // Bound the touch area at the visible frame, but measure the swing at
-  // contact. A pixel covers different distances at those two depths.
-  const atZ=z=>ray.ray.at((z-ray.ray.origin.z)/ray.ray.direction.z,v());
-  const plate=atZ(0), margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
-  if (abs(plate.x)>PLATE_W/2+margin || plate.y<L.zone[0]-margin || plate.y>L.zone[1]+margin) return;
-  const point=atZ(CONTACT_Z);
-  game.swing={point,timingMs:elapsed-pitch.contactMs,aimIn:point.distanceTo(pitch.contact)/IN};
+  // Bound the touch area and judge the swing on the plate plane, where the
+  // zone is drawn and the pitch crosses, so an inch is an inch in every camera.
+  const point=ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
+  const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
+  if (abs(point.x)>PLATE_W/2+margin || point.y<L.zone[0]-margin || point.y>L.zone[1]+margin) return;
+  game.swing={point,timingMs:elapsed-pitch.flightMs,aimIn:point.distanceTo(pitch.crossing)/IN};
   drawOverlay();
 }
 let slow=false, viewWidth=0, viewHeight=0;
@@ -1833,7 +1854,7 @@ function animatePitch(now) {
       // displayed frame, even when rAF skips over the release instant.
       delivery.pose(RELEASE);
       pitch.release=delivery.inHand(RELEASE);
-      pitch.contact=pitchPoint(pitch,pitch.contactMs/pitch.flightMs);
+      pitch.crossing=pitchPoint(pitch,1);
       pitch.releaseAt=performance.now();
       now=pitch.releaseAt;
       game.phase='flight';
@@ -1843,13 +1864,13 @@ function animatePitch(now) {
     const clipTime=RELEASE+elapsed/1000;
     delivery.pose(clipTime);
     if(game.phase==='flight') {
-      pitch.progress=clamp(elapsed/pitch.flightMs);
+      // The ball flies on past the plate and is hidden once it reaches the
+      // mitt: that close to the camera it would fill the zone (owner, bb-1456).
+      pitch.progress=elapsed/pitch.flightMs;
       baseball.position.copy(pitchPoint(pitch,pitch.progress));
-      baseball.rotation.set(elapsed*.145,1.13,.34);
-      if(elapsed>=pitch.flightMs) {
-        baseball.visible=false;
-        finishPitch();
-      }
+      baseball.visible=pitch.progress<caughtProgress(pitch);
+      if(pitch.progress<=1) baseball.rotation.set(elapsed*.145,1.13,.34);
+      if(elapsed>=pitch.flightMs+LATE_TAP_MS) finishPitch();
     }
     // Complete the follow-through behind the feedback. A new pitch or
     // level can interrupt it immediately.
@@ -1876,13 +1897,22 @@ function nextAtBat() {
 // Exact pinhole fit. Project the two edges into the tilted camera's tangent
 // plane, then solve for the FOV giving the selected fraction of screen height.
 const controls = ['height','tilt','fill'].map($);
+const readouts = ['dimensions','ratio','pitcher','horizon'].map($);
 function cameraSettings() {
+  if(preset==='L') {
+    // The orbit owns the camera; the preset readout does not apply.
+    camera.updateProjectionMatrix();
+    readouts.forEach(el=>el.textContent='–');
+    render();
+    return;
+  }
   const [height,tilt,fill]=controls.map(el=>el.valueAsNumber);
   const rad=tilt*PI/180;
   const slope = y=>Math.tan(Math.atan2(y-height,back)-rad);
   camera.fov = 360/PI*Math.atan((slope(L.zone[1])-slope(L.zone[0]))*50/fill);
+  camera.near = PRESET_NEAR;
   camera.position.set(0,height,back);
-  camera.rotation.x=rad;
+  camera.rotation.set(rad,0,0);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   const pct=value=>(value*100).toFixed(1)+'%';
@@ -1916,8 +1946,37 @@ function resize() {
   camera.aspect=width/height;
   cameraSettings();
 }
+// Look around: one finger or the mouse orbits the park, pinch or the wheel
+// zooms. Distances scale with the level's center-field wall.
+const LOOK = {
+  fov: 50, near: .5, targetShare: .42, startShare: .8, startPolar: 70 * PI/180,
+  minDistance: 12, maxShare: 1.25, minPolar: 6 * PI/180, maxPolar: 84 * PI/180
+};
+const orbit = new OrbitControls(camera, canvas);
+Object.assign(orbit, {
+  enabled: false, enablePan: false, minDistance: LOOK.minDistance,
+  minPolarAngle: LOOK.minPolar, maxPolarAngle: LOOK.maxPolar
+});
+orbit.addEventListener('change', render);
+function lookAround() {
+  orbit.target.set(0,0,-LOOK.targetShare*wall);
+  orbit.maxDistance=LOOK.maxShare*wall;
+  camera.position.copy(orbit.target)
+    .add(new THREE.Vector3().setFromSphericalCoords(LOOK.startShare*wall,LOOK.startPolar,0));
+  camera.fov=LOOK.fov;
+  camera.near=LOOK.near;
+  orbit.update();
+  cameraSettings();
+}
 function selectCamera(key) {
   preset=key;
+  const look=key==='L';
+  orbit.enabled=look;
+  $('park').dataset.look=String(look);
+  controls.forEach(el=>el.disabled=look);
+  document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',key===b.dataset.cam));
+  updateUI();
+  if(look) return lookAround();
   const close=key==='A', youth=L===LEVELS.youth;
   $('park').dataset.wide=String(!close);
   // The shorter 50 ft field would otherwise put the Youth pitcher above 14%.
@@ -1925,7 +1984,6 @@ function selectCamera(key) {
   $('height').value=close ? L.zone[1]-(youth ? .09 : .095) : L.zone[1]+.10;
   $('tilt').value=close?-4.7:(youth?-16.5:-14.5);
   $('fill').value=close ? (youth ? 53 : 54) : 24;
-  document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',key===b.dataset.cam));
   cameraSettings();
 }
 function selectLevel() {
@@ -1994,8 +2052,7 @@ if(query.has('ball')) {
   const release=delivery.inHand(RELEASE);
   const flightMs=1000*(L.rubberFt-L.extFt)/(L.mph*MPH_TO_FEET_PER_SECOND);
   delivery.pose(RELEASE+f*flightMs/1000);
-  baseball.position.copy(pitchPoint({type:PITCH_TYPES[0],x:.28,y:-.15,release,flightMs,
-    contactMs:flightMs*(1-CONTACT_IN_FRONT_FT/(L.rubberFt-L.extFt))},f));
+  baseball.position.copy(pitchPoint({type:PITCH_TYPES[0],x:.28,y:-.15,release,flightMs},f));
 }
 resize();
 new ResizeObserver(resize).observe(canvas);

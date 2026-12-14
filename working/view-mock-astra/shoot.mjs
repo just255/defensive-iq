@@ -1,4 +1,4 @@
-// node shoot.mjs [A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing check test]
+// node shoot.mjs [A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing check owner look look-test batter test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn } from 'node:child_process';
@@ -135,8 +135,9 @@ async function runTests(spec,page,baseUrl) {
     // feedback from the page after each pitch, including the first take.
     for (let n=0;n<8;n++) {
       const log=await evaluate('('+playPitch.toString()+')('+n+')');
-      console.log(log);
+      console.log(JSON.stringify(log));
       if(log.result.startsWith('Swinging strike')) await shot('swing-miss');
+      if(n===2) await shot('swing-late');
       if(log.quality) await shot('swing-contact');
       if(log.done) {
         if(!log.quality) throw Error('At-bat ended without a fair ball');
@@ -149,7 +150,100 @@ async function runTests(spec,page,baseUrl) {
   }
   if(spec==='check') {
     await go(testPage);
-    console.log('Rules & geometry',await evaluate('('+testRules.toString()+')()'));
+    console.log('Rules & geometry',JSON.stringify(await evaluate('('+testRules.toString()+')()')));
+    return;
+  }
+  if(spec==='owner') {
+    await go(testPage);
+    console.log('Owner swing',JSON.stringify(await evaluate('('+ownerSwing.toString()+')()'),null,1));
+    return;
+  }
+  if(spec==='look') {
+    for(const [name,az] of [['home',0],['first',90],['center',180],['third',-90]]) {
+      await go(testPage);
+      console.log('look-'+name,await evaluate('('+lookSide.toString()+')('+az+')'));
+      await shot('look-'+name);
+    }
+    return;
+  }
+  if(spec==='look-test') {
+    await go(testPage);
+    const state=()=>evaluate('('+lookState.toString()+')()');
+    const snap=()=>evaluate('('+presetSnapshot.toString()+')()');
+    const touch=async(type,points)=>call('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+    const check=(v,msg)=>{if(!v)throw Error(msg)};
+    const presetA=await snap();
+    await evaluate(`document.querySelector('[data-cam="B"]').click()`);
+    const presetB=await snap();
+    await evaluate(`document.querySelector('[data-cam="L"]').click()`);
+    const start=await state();
+    console.log('Look start',JSON.stringify(start));
+    check(!start.ready,'Ready enabled in look');
+    await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
+    await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+    await evaluate('action.disabled=false;action.click();action.disabled=true');
+    check((await state()).phase==='ready','Pitch started in look');
+    // One-finger drag sideways orbits.
+    await touch('touchStart',[[120,300]]);
+    for(let x=140;x<=300;x+=20) await touch('touchMove',[[x,300]]);
+    await touch('touchEnd',[]);
+    const dragged=await state();
+    console.log('After drag',JSON.stringify(dragged));
+    check(Math.abs(dragged.azimuth-start.azimuth)>10&&Math.abs(dragged.distance-start.distance)<.01,'Drag orbit');
+    // Pinch out zooms in.
+    await touch('touchStart',[[170,300],[220,300]]);
+    for(let d=40;d<=150;d+=10) await touch('touchMove',[[195-d,300],[195+d,300]]);
+    await touch('touchEnd',[]);
+    const pinched=await state();
+    console.log('After pinch',JSON.stringify(pinched));
+    check(pinched.distance<dragged.distance-1,'Pinch zoom');
+    // Drag far down and up: the camera never goes under the ground or past the top limit.
+    const [top,bottom]=await evaluate('[field.getBoundingClientRect().top+8,field.getBoundingClientRect().bottom-8]');
+    for(const [y0,y1] of [[top,bottom],[bottom,top],[top,bottom],[bottom,top],[bottom,top]]) {
+      await touch('touchStart',[[195,y0]]);
+      for(let i=1;i<=10;i++) await touch('touchMove',[[195,y0+(y1-y0)*i/10]]);
+      await touch('touchEnd',[]);
+      const s=await state();
+      console.log('Vertical drag',JSON.stringify(s));
+      check(s.y>1&&s.polar>=5.9&&s.polar<=84.1,'Ground or top limit');
+    }
+    // The wheel zooms, within the limits.
+    await changeSize(1280,900,1);
+    for(const delta of [4000,-9000]) {
+      for(let i=0;i<40;i++) await call('Input.dispatchMouseEvent',{type:'mouseWheel',x:640,y:420,deltaX:0,deltaY:delta/14});
+      const s=await state();
+      console.log('Wheel '+delta,JSON.stringify(s));
+      check(s.distance<=s.max+.01&&s.distance>=s.min-.01,'Wheel limits');
+      check(delta>0?s.distance>s.max-1:s.distance<s.min+1,'Wheel reaches limit');
+    }
+    // A tap on the view in look mode never swings.
+    await call('Input.dispatchMouseEvent',{type:'mousePressed',x:640,y:420,button:'left',buttons:1,clickCount:1});
+    await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:640,y:420,button:'left',buttons:0,clickCount:1});
+    check(!(await state()).swing,'Look tap swung');
+    await changeSize(390,844,2);
+    await evaluate(`document.querySelector('[data-cam="A"]').click()`);
+    const backA=await snap();
+    if(backA!==presetA) console.log('A before',presetA,'\nA after ',backA);
+    check(backA===presetA,'Preset A not restored');
+    await evaluate(`document.querySelector('[data-cam="L"]').click();document.querySelector('[data-cam="B"]').click()`);
+    check(await snap()===presetB,'Preset B not restored');
+    await evaluate(`document.querySelector('[data-cam="A"]').click();action.click()`);
+    check(await evaluate(`document.querySelector('[data-cam="L"]').disabled`),'Look enabled during a pitch');
+    console.log('Look test: ok (A and B restored exactly, no pitch or swing in look, Look disabled during a pitch)');
+    return;
+  }
+  if(spec==='batter') {
+    // 390x844 and 412x915 as asked; the shorter heights are the same phones with
+    // the browser's toolbars showing (assumed heights, not measured on a device).
+    for(const [w,h] of [[390,844],[412,915],[390,750],[390,664],[412,780]]) {
+      await changeSize(w,h,2);
+      for(const key of ['youth','13u','hs','mlb']) {
+        await go(testPage);
+        await evaluate(`level.value='${key}';level.dispatchEvent(new Event('change'))`);
+        console.log('Batter',w+'x'+h,JSON.stringify(await evaluate('('+batterCheck.toString()+')()')));
+        if(key==='mlb') await shot(h===844||h===915?'batter-'+w:'batter-'+w+'x'+h);
+      }
+    }
     return;
   }
   await go(page);
@@ -210,11 +304,13 @@ async function playPitch(number) {
   await wait('flight');
   const end=wait('review');
   if(number) {
-    const aim=p.contact.clone();
-    const miss=number===1;
-    aim.x+=(aim.x<0?1:-1)*(miss?11.7:2.35)*.0254;
+    // 1: a miss, 115 ms early. 2: a late tap, 70 ms after the plate, always
+    // a foul even on a chase. Later: contact, 21 ms early.
+    const aim=p.crossing.clone();
+    const miss=number===1, late=number===2;
+    aim.x+=(aim.x<0?1:-1)*(miss?11.7:late?.5:2.35)*.0254;
     const pos=screen(aim);
-    const when=p.releaseAt+p.contactMs-(miss?115:21);
+    const when=p.releaseAt+p.flightMs+(miss?-115:late?70:-21);
     await new Promise(resolve=>setTimeout(resolve,Math.max(0,when-performance.now())));
     tap(pos.x,pos.y);
     const swing=game.swing;
@@ -223,7 +319,8 @@ async function playPitch(number) {
     check(game.swing===swing,'Second tap replaced swing');
   }
   const review=await end;
-  const output={number:number+1,before,pitch:$('pitch-info').textContent,inZone:p.inZone,
+  const ball=screen(proof.baseball.position), box=field.getBoundingClientRect();
+  const output={ballInMittOnScreen:ball.x>0&&ball.x<box.width&&ball.y>0&&ball.y<box.height,number:number+1,before,pitch:$('pitch-info').textContent,inZone:p.inZone,
     releaseAfter:Math.round(p.releaseAt-started),flight:p.flightMs.toFixed(2),reviewAfter:Math.round(review-p.releaseAt),
     result:result.textContent,quality:quality.textContent,aim:game.swing?$('aim-readout').textContent:'–',
     timing:$('timing-error').textContent,count:count.textContent,done:!!game.result.terminal,tally:game.tally};
@@ -247,7 +344,8 @@ async function realClock(rate) {
     if(phase()==='review')end=performance.now();
   }
   const speed={'Fastball':1,'Changeup':.88,'Curveball':.82}[$('pitch-info').textContent.split(',')[0]];
-  const expected=(rate===4?391.28:582.17)/speed*rate;
+  // Review opens once the late-tap window (100 ms) after the plate has passed.
+  const expected=((rate===4?391.28:582.17)/speed+100)*rate;
   if(!end || !start || Math.abs(start-t-1000*95/60*rate)>300 || Math.abs(end-start-expected)>260 ||
     $('timing-error').textContent!=='No swing') throw Error(JSON.stringify({t,start,end,expected}));
   return {releaseMs:Math.round(start-t),type:$('pitch-info').textContent,ms:Math.round(end-start),expected:Math.round(expected),result:result.textContent};
@@ -288,7 +386,8 @@ function testCameras() {
   return frames;
 }
 function testRules() {
-  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchPoint,animatePitch,finishPitch,contactQuality}=proof;
+  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchPoint,animatePitch,finishPitch,contactQuality,
+    CATCH_DEPTH,LATE_TAP_MS}=proof;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
   const tol=(a,b)=>Math.abs(a-b)<.0001;
   const choose=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
@@ -314,23 +413,30 @@ function testRules() {
     check(game.phase==='windup','Early release');
     step(p.windupAt+1000*RELEASE+.01);
     check(game.phase==='flight'&&baseball.position.distanceTo(delivery.inHand(RELEASE))<1e-6,'Hand release');
-    check(tol(p.contact.z,-5.5*.3048)&&p.release.x<0,'Depth or handedness');
+    check(tol(p.crossing.z,0)&&p.release.x<0,'Plate plane or handedness');
     const atPlate=pitchPoint(p,1);
     check(tol(atPlate.z,0)&&tol(atPlate.x,p.x*17*.0254/2)&&tol(atPlate.y,
       levelData.zone[0]+(1-p.y)*(levelData.zone[1]-levelData.zone[0])/2),'Plate target');
-    const row=[key];
+    // Past the plate the ball carries on toward the camera and stops in the mitt.
+    const past=pitchPoint(p,1.01), caught=pitchPoint(p,3);
+    check(past.z>0&&past.z<CATCH_DEPTH&&tol(caught.z,CATCH_DEPTH)&&tol(pitchPoint(p,5).z,CATCH_DEPTH),'Past the plate');
+    const row=[key,'mitt after '+(p.flightMs*(caught.z/(past.z/.01))).toFixed(1)+' ms',
+      'hand vs nominal release depth '+((p.release.z+(levelData.rubberFt-levelData.extFt)*.3048)*100).toFixed(1)+' cm'];
     for(const cam of ['A','B']) {
       setCamera(cam);
       game.swing=null;
-      const aim=p.contact.clone();aim.x+=.0254*2;
+      const aim=p.crossing.clone();aim.x+=.0254*2;
       const pos=screen(aim);
       tap(pos.x,pos.y,p.releaseAt-1);
-      tap(pos.x,pos.y,p.releaseAt+p.flightMs);
+      tap(pos.x,pos.y,p.releaseAt+p.flightMs+LATE_TAP_MS);
       tap(1,1,p.releaseAt+50);
-      check(!game.swing,'Outside flight/zone');
-      tap(pos.x,pos.y,p.releaseAt+p.contactMs-14);
+      check(!game.swing,'Outside flight/zone/late window');
+      tap(pos.x,pos.y,p.releaseAt+p.flightMs-14);
       check(game.swing&&tol(game.swing.aimIn,2)&&tol(game.swing.timingMs,-14),key+cam+' aim');
-      row.push(game.swing.aimIn.toFixed(4));
+      row.push(cam+' '+game.swing.aimIn.toFixed(4)+' in');
+      game.swing=null;
+      tap(pos.x,pos.y,p.releaseAt+p.flightMs+LATE_TAP_MS-1);
+      check(game.swing&&tol(game.swing.aimIn,2)&&tol(game.swing.timingMs,LATE_TAP_MS-1),key+cam+' late tap');
     }
     data.push(row);
   }
@@ -362,14 +468,104 @@ function testRules() {
   check(game.phase==='windup','Slow clip');
   step(p.windupAt+4000*RELEASE+.01);
   setCamera('B');
-  const pos=screen(p.contact);
-  tap(pos.x,pos.y,p.releaseAt+4*(p.contactMs-11));
-  check(tol(game.swing.timingMs,-11)&&game.swing.aimIn<.0001,'Slow clock');
-  step(p.releaseAt+4*p.flightMs-1);
-  check(game.phase==='flight','Slow flight');
-  step(p.releaseAt+4*p.flightMs+1);
+  const pos=screen(p.crossing);
+  tap(pos.x,pos.y,p.releaseAt+4*(p.flightMs+11));
+  check(tol(game.swing.timingMs,11)&&game.swing.aimIn<.0001,'Slow clock');
+  step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)-1);
+  check(game.phase==='flight'&&baseball.visible&&baseball.position.z>0,'Slow flight past the plate');
+  step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)+1);
   check(game.phase==='review','Review');
   return {aimInches:data,cases,slow:'ok',walkAndKs:'ok',foul:'ok'};
+}
+// Worked check: the owner's phone swing. MLB fastball at 94.2 mph, tap about
+// 2.3 in from the crossing, about 8 ms before the ball reaches the plate.
+function ownerSwing() {
+  const {game,RELEASE,screen,animatePitch,PITCH_TYPES}=proof;
+  const stop=()=>cancelAnimationFrame(game.frame);
+  const step=ms=>{stop();animatePitch(ms);stop()};
+  const $=id=>document.getElementById(id);
+  const rows=[];
+  for(const [cam,inZone,edge,x,y] of [['A',true,.6,.3,-.2],['B',true,.6,.3,-.2],['A',false,1.3,1.3,.2],['A',false,1.67,.2,1.67]]) {
+    level.value='mlb';level.dispatchEvent(new Event('change'));
+    document.querySelector('[data-cam="'+cam+'"]').click();
+    action.click();
+    const p=game.pitch;
+    Object.assign(p,{type:PITCH_TYPES[0],speed:94.2,flightMs:1000*(60.5-6.44)/(94.2*5280/3600),inZone,edge,x,y});
+    step(p.windupAt+1000*RELEASE+.01);
+    const aim=p.crossing.clone();aim.x+=2.3*.0254*Math.SQRT1_2;aim.y+=2.3*.0254*Math.SQRT1_2;
+    const pos=screen(aim), box=field.getBoundingClientRect();
+    const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
+      clientX:box.left+pos.x,clientY:box.top+pos.y,cancelable:true});
+    Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs-8});
+    field.dispatchEvent(e);
+    step(p.releaseAt+p.flightMs+200);
+    rows.push({camera:cam,pitch:inZone?'in zone':'chase, edge '+edge,aim:$('aim-readout').textContent,
+      timing:$('timing-error').textContent,result:result.textContent,quality:quality.textContent});
+  }
+  return rows;
+}
+// The four look-around sides, from the default start distance and height.
+function lookSide(az) {
+  const {orbit,camera,THREE}=proof;
+  document.querySelector('[data-cam="L"]').click();
+  const r=camera.position.distanceTo(orbit.target);
+  const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
+  camera.position.copy(orbit.target).add(new THREE.Vector3().setFromSphericalCoords(r,s.phi,az*Math.PI/180));
+  orbit.update();
+  const p=camera.position;
+  return 'camera at x '+p.x.toFixed(1)+' y '+p.y.toFixed(1)+' z '+p.z.toFixed(1)+' m, '+r.toFixed(1)+' m from the target';
+}
+function lookState() {
+  const {orbit,camera,game}=proof;
+  const s=camera.position.clone().sub(orbit.target);
+  return {distance:+s.length().toFixed(2),y:+camera.position.y.toFixed(2),
+    polar:+(Math.acos(s.y/s.length())*180/Math.PI).toFixed(1),azimuth:+(Math.atan2(s.x,s.z)*180/Math.PI).toFixed(1),
+    min:orbit.minDistance,max:+orbit.maxDistance.toFixed(2),phase:game.phase,ready:!action.disabled,swing:!!game.swing};
+}
+async function presetSnapshot() {
+  const {camera}=proof;
+  for(let i=0;i<3;i++) await new Promise(requestAnimationFrame);
+  camera.updateMatrixWorld();
+  return JSON.stringify([camera.matrixWorld.elements.map(x=>+x.toFixed(9)),camera.fov.toFixed(9),camera.near,camera.aspect,
+    [...document.querySelectorAll('output')].map(x=>x.textContent)]);
+}
+// Is any part of the batter inside camera A? Count his pixels in a render with
+// everything else hidden, and find how wide the view would have to be to show him.
+function batterCheck() {
+  const {renderer,scene,camera,hitter,THREE}=proof;
+  const hidden=scene.children.filter(o=>o!==hitter.body&&o.visible);
+  const background=scene.background;
+  hidden.forEach(o=>o.visible=false);
+  scene.background=new THREE.Color(0);
+  scene.overrideMaterial=new THREE.MeshBasicMaterial({color:0xffffff});
+  renderer.render(scene,camera);
+  const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight;
+  const pixels=new Uint8Array(w*h*4);
+  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+  let lit=0;
+  for(let i=0;i<pixels.length;i+=4) if(pixels[i]>8) lit++;
+  hidden.forEach(o=>o.visible=true);
+  scene.background=background;
+  scene.overrideMaterial=null;
+  renderer.render(scene,camera);
+  // In view when |x/-z| <= tan(vfov/2) * aspect and |y/-z| <= tan(vfov/2).
+  const tanV=Math.tan(camera.fov*Math.PI/360), p=new THREE.Vector3();
+  let need=Infinity;
+  hitter.body.updateMatrixWorld(true);
+  hitter.body.traverse(o=>{
+    if(!o.isMesh) return;
+    const pos=o.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++) {
+      p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      if(p.z>=0 || Math.abs(p.y/-p.z)>tanV) continue;
+      need=Math.min(need,Math.abs(p.x/-p.z)/tanV);
+    }
+  });
+  const view=field.getBoundingClientRect();
+  return {level:level.value,view:[Math.round(view.width),Math.round(view.height)],batterPixels:lit,
+    aspect:+camera.aspect.toFixed(3),aspectWhereHeEnters:+need.toFixed(3),
+    nearestPointOutsideLeftEdgePx:+((need/camera.aspect-1)*view.width/2).toFixed(1),
+    viewHeightWhereHeEntersPx:Math.round(view.width/need)};
 }
 
 
@@ -399,12 +595,12 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync('index.html','utf8');
     res.end(req.url==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchPoint,makePitch,screen,LEVELS,contactQuality,animatePitch,finishPitch,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchPoint,makePitch,screen,LEVELS,contactQuality,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,orbit,hitter,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
-  const specs = requested.length ? requested : ['A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','check','test'];
+  const specs = requested.length ? requested : ['A-13u','B-13u','A-mlb','B-mlb','A-youth','camera','glove-closeup','delivery-sheet','swing','check','owner','look','look-test','batter','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     const desktop = spec.startsWith('desktop');
@@ -420,7 +616,7 @@ try {
       console.log(file);
       continue;
     }
-    if (spec==='test' || spec==='swing' || spec==='check') {
+    if (['test','swing','check','owner','look','look-test','batter'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }
