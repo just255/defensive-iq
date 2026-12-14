@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141e">
+<title>Count | Catcher's view</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b141e;
+    --panel: #111e29;
+    --line: #2c3f4b;
+    --ink: #f5f5eb;
+    --muted: #afc1c7;
+    --amber: #ffc56e;
+    --mint: #9edcb7;
+    --blue: #a7c8f8;
+    --pink: #ffb8a6;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    min-height: 100svh;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% 0%, #1b303e, transparent 64%), var(--night);
+    color: var(--ink);
+    font: 15px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  main {
+    width: min(100% - 24px, 706px);
+    margin-inline: auto;
+    padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+  }
+  h1, p { margin: 0; }
+  button, select { font: inherit; touch-action: manipulation; }
+  :is(button, select):focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+  .micro { font-size: .64rem; font-weight: 760; letter-spacing: .12em; text-transform: uppercase; }
+  .digits { font-variant-numeric: tabular-nums; }
+  header, .brand, .level, .scoreboard, .count, .lights, .light-group, .situation {
+    display: flex;
+    align-items: center;
+  }
+  header { justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+  .brand { gap: 8px; }
+  .brand-ball {
+    position: relative;
+    overflow: hidden;
+    width: 29px;
+    height: 29px;
+    border: 1px solid #cd955b;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 28%, #ffe1a5, #f5ad60 83%);
+    transform: rotate(31deg);
+  }
+  .brand-ball::before, .brand-ball::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    width: 21px;
+    height: 33px;
+    border: 2px dashed #6a4328;
+    border-radius: 50%;
+  }
+  .brand-ball::before { left: -17px; }
+  .brand-ball::after { right: -17px; }
+  h1 { font-size: 1.9rem; line-height: 1; letter-spacing: -.065em; font-weight: 850; }
+  .level { gap: 7px; color: var(--muted); }
+  select {
+    min-height: 44px;
+    width: 123px;
+    padding: 0 6px 0 9px;
+    border: 1px solid #44616a;
+    border-radius: 8px;
+    background: #172934;
+    color: var(--ink);
+    font-size: .83rem;
+    font-weight: 700;
+  }
+  .scoreboard {
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 38px;
+    padding: 4px 10px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #101d28;
+    color: var(--muted);
+  }
+  .count { gap: 7px; white-space: nowrap; }
+  .count strong { color: var(--ink); font-size: .94rem; }
+  .lights { gap: clamp(7px, 2.5vw, 22px); }
+  .light-group { gap: 4px; }
+  .light-group span { margin-right: 1px; }
+  .light-group i {
+    width: 8px;
+    height: 8px;
+    border: 1px solid #617580;
+    border-radius: 50%;
+    background: #283a44;
+  }
+  .balls i.on { background: var(--mint); border-color: var(--mint); box-shadow: 0 0 7px #9edcb759; }
+  .strikes i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 7px #ffc56e66; }
+  .situation { gap: 8px; white-space: nowrap; }
+  .situation span { font-size: .66rem; }
+  .situation strong { color: var(--ink); white-space: nowrap; }
+  .park {
+    position: relative;
+    height: clamp(340px, 57svh, 510px);
+    overflow: hidden;
+    border: 1px solid #3b565f;
+    border-radius: 12px;
+    background: #17332e;
+    isolation: isolate;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; user-select: none; }
+  .field-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    position: absolute;
+    inset: 10px 10px auto;
+    pointer-events: none;
+  }
+  .field-header span {
+    padding: 5px 8px;
+    border: 1px solid #a4c4bb38;
+    border-radius: 5px;
+    background: #0b1823e8;
+    color: #d9e8e3;
+  }
+  .feedback {
+    min-height: 68px;
+    display: grid;
+    align-items: center;
+    margin-top: 8px;
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
+  .guide { margin-top: 4px; color: var(--muted); font-size: .77rem; }
+  .action {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 0 13px;
+    border: 1px solid #f9d08b;
+    border-radius: 8px;
+    background: linear-gradient(#ffcf82, #f7b55f);
+    color: #231a14;
+    font-size: 1rem;
+    font-weight: 820;
+    cursor: pointer;
+  }
+  .action:hover:enabled { background: #ffda9b; }
+  .action:active:enabled { background: #edaa55; }
+  .action:disabled { border-color: var(--line); background: #162632; color: #a8bdc3; cursor: default; }
+  #action-label { grid-column: 2; }
+  .action kbd {
+    grid-column: 3;
+    justify-self: end;
+    padding: 2px 5px;
+    border: 1px solid #42301968;
+    border-radius: 4px;
+    font: 650 .64rem/1.2 system-ui, sans-serif;
+  }
+  .action:disabled kbd { visibility: hidden; }
+  .tally {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 8px 0 0;
+    padding: 5px 0;
+    border-block: 1px solid var(--line);
+    color: var(--muted);
+    text-align: center;
+    font-size: .66rem;
+  }
+  .tally div { display: flex; flex-direction: column-reverse; }
+  .tally div + div { border-left: 1px solid var(--line); }
+  .tally dd { margin: 0; color: var(--ink); font-size: .87rem; font-weight: 780; }
+  @media (min-width: 620px) { main { padding-top: 19px; } }
+  @media (max-width: 359px) { .situation span { display: none; } }
+  @media (pointer: coarse) { .action kbd { display: none; } }
+
+  .park::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 46%, transparent 46%, #05132221 79%, #030e1d75 118%);
+  }
+  .field-header { z-index: 1; }
+  .park[data-wide="true"] .field-header { justify-content: flex-end; }
+  @media (min-width: 620px) {
+    .park[data-wide="false"] .field-header { justify-content: center; }
+  }
+  .park[data-phase="ready"] canvas { cursor: pointer; }
+  .feedback { grid-template-columns: 1fr auto; gap: 6px; }
+  .guide { font-size: .75rem; }
+  .guide span { padding-inline: 4px; color: #769091; }
+  .camera-bar, .presets, #slow, #camera-toggle { display: flex; align-items: center; }
+  .camera-bar { margin-top: 8px; gap: 5px; }
+  .camera-bar button, #slow {
+    min-height: 42px; font-weight: 660; font-size: .78rem; border-radius: 7px;
+    border: 1px solid transparent; color: var(--muted); background: none; cursor: pointer;
+  }
+  .presets { flex: 1; background: #101d28; border: 1px solid var(--line); border-radius: 8px; }
+  .presets button { flex: 1 1 auto; padding: 0 4px; }
+  .presets b { margin-right: 3px; font-weight: 850; }
+  .presets [aria-pressed="true"] { color: #c0f5d4; background: #214239; border-color: #508071; }
+  #camera-toggle { color: var(--ink); padding: 0 5px 0 2px; gap: 5px; }
+  #camera-toggle::after {
+    content: ""; width: 6px; height: 6px; margin: -3px 1px 0;
+    border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg);
+  }
+  #camera-toggle[aria-expanded=true]::after { margin-top: 3px; transform: rotate(225deg); }
+  #adjustments { padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-top: 6px; }
+  #adjustments label { display: grid; align-items: center; grid-template-columns: 66px 1fr 60px; gap: 5px; min-height: 36px; font-size: .8rem; }
+  input[type=range] { accent-color: var(--mint); margin: 0; width: 100%; cursor: pointer; height: 32px; }
+  output { text-align: right; color: var(--mint); font-weight: 700; }
+  #readout { display: flex; align-items: center; justify-content: space-between; margin: 5px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+  #readout dt { color: var(--muted); font-size: .68rem; }
+  #readout dd { margin: 2px 0 0; font-size: .81rem; font-weight: 720; }
+  #slow { gap: 7px; padding: 0; }
+  #slow::before { content: ""; width: 31px; height: 18px; border-radius: 15px; background: radial-gradient(circle at 9px, #f0f3e8 6px, transparent 7px) #415764; }
+  #slow[aria-pressed=true] { color: var(--mint); }
+  #slow[aria-pressed=true]::before { background: radial-gradient(circle at 22px, #16342e 6px, transparent 7px) var(--mint); }
+  #slow:disabled { cursor: default; opacity: .7; }
+  @media (max-width: 369px) {
+    .camera-bar button, #slow { font-size: .7rem; }
+    #readout dd, .guide { font-size: .69rem; }
+    .camera-bar { gap: 2px; }
+  }
+  @media (min-height: 900px) { .camera-bar { gap: 10px; } }
+  @media (max-height: 770px) { .park { height: clamp(305px, 100svh - 319px, 440px); } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="brand-ball" aria-hidden="true"></span><h1>Count</h1></div>
+    <label class="level"><span class="micro">Level</span>
+      <select id="level">
+        <option value="youth">Youth (50/70)</option>
+        <option value="13u" selected>13U (60'6")</option>
+        <option value="hs">High school</option>
+        <option value="mlb">MLB</option>
+      </select>
+    </label>
+  </header>
+
+  <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
+    <div class="count"><span class="micro">Count</span><strong id="count">0–0</strong></div>
+    <div class="lights" aria-hidden="true">
+      <div class="light-group balls"><span class="micro">B</span><i></i><i></i><i></i></div>
+      <div class="light-group strikes"><span class="micro">S</span><i></i><i></i></div>
+    </div>
+    <div class="situation"><span>Bases empty</span><strong class="micro" id="outs">0 outs</strong></div>
+  </section>
+
+  <section class="park" id="park" data-phase="ready" aria-label="Catcher's view">
+
+    <canvas id="field" role="img" aria-label="Night game from behind the plate. Tap to preview one fastball."></canvas>
+    <div class="field-header micro"><span id="field-label">Catcher's view</span></div>
+  </section>
+
+  <section aria-label="Camera">
+    <div class="camera-bar">
+      <button id="camera-toggle" aria-expanded="false" aria-controls="adjustments">Camera</button>
+      <div class="presets" role="group" aria-label="Camera presets">
+        <button data-cam="A" aria-pressed="true"><b>A</b> Strike-zone close</button>
+        <button data-cam="B" aria-pressed="false"><b>B</b> Catcher wide</button>
+      </div>
+    </div>
+    <div class="digits" id="adjustments" hidden>
+      <label>Height <input id="height" type="range" min="0.35" max="1.75" step=".005"><output for="height"></output></label>
+      <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
+      <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
+      <dl id="readout">
+        <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
+        <div><dt>Ratio W:H</dt><dd id="ratio"></dd></div>
+        <div><dt>Pitcher</dt><dd id="pitcher"></dd></div>
+        <div title="Grass meets the center-field wall"><dt>Horizon</dt><dd id="horizon"></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="feedback" aria-label="Pitch preview">
+    <div>
+      <p class="result" id="result">Tap to aim and swing</p>
+      <p class="guide digits" id="guide"></p>
+    </div>
+    <button id="slow" aria-pressed="false">Slow x4</button>
+  </section>
+
+  <button class="action" id="action" type="button"><span id="action-label">Ready</span><kbd aria-hidden="true">Space</kbd></button>
+
+  <dl class="tally digits" aria-label="Session tally">
+    <div><dt>At-bats</dt><dd id="at-bats">0</dd></div>
+    <div><dt>Hits</dt><dd id="hits">0</dd></div>
+    <div><dt>Walks</dt><dd id="walks">0</dd></div>
+    <div><dt>Strikeouts</dt><dd id="strikeouts">0</dd></div>
+  </dl>
+</main>
+<script type="module">
+import * as THREE from "three";
+
+// ---- Real-world sizes (meters). Heights per level are planning values, not sourced (see research doc Q2).
+const FT = 0.3048, IN = 0.0254, MPH = 0.44704;
+const PLATE_W = 17 * IN, PLATE_DEPTH = 17 * IN, BALL_R = 1.45 * IN;
+const LEVELS = {
+  youth: { label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84], pitcherH: 1.50, moundH: 6 * IN,  baseFt: 70, wallFt: 225 },
+  "13u": { label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91], pitcherH: 1.63, moundH: 10 * IN, baseFt: 90, wallFt: 300 },
+  hs:    { label: "HS",    rubberFt: 60.5, extFt: 5.5,  mph: 81.5, zone: [0.45, 1.04], pitcherH: 1.80, moundH: 10 * IN, baseFt: 90, wallFt: 380 },
+  mlb:   { label: "MLB",   rubberFt: 60.5, extFt: 6.44, mph: 94.2, zone: [0.46, 1.07], pitcherH: 1.88, moundH: 10 * IN, baseFt: 90, wallFt: 400 }
+};
+
+const $ = id => document.getElementById(id);
+const canvas = $('field');
+const query = new URLSearchParams(location.search);
+$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : '13u';
+let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(44, 1, .035, 400);
+scene.background = new THREE.Color(0x081425);
+const {PI, sin, cos, abs} = Math;
+const mix = (a,b,f) => a + (b-a)*f;
+const v = (x,y,z) => new THREE.Vector3(x,y,z);
+const put = (parent, node, x=0,y=0,z=0) => {
+  parent.add(node);
+  node.position.set(x,y,z);
+  return node;
+};
+const group = (parent,...xyz) => put(parent,new THREE.Group(),...xyz);
+const mesh = (parent, geo, mat, ...xyz) => put(parent,new THREE.Mesh(geo,mat),...xyz);
+const plain = color => new THREE.MeshBasicMaterial({color});
+const matte = color => new THREE.MeshLambertMaterial({color});
+const cube = new THREE.BoxGeometry();
+function block(parent, material, w,h,d, ...xyz) {
+  const node = mesh(parent,cube,material,...xyz);
+  node.scale.set(w,h,d);
+  return node;
+}
+function randomStream(seed) {
+  return () => (seed = (Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
+}
+function paint(w,h,draw) {
+  const c = document.createElement('canvas');
+  c.width=w; c.height=h;
+  draw(c.getContext('2d'), w,h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
+// All dimensions in meters. Front of the plate is the origin, +X is first base,
+// -Z is center field. Distances to the rubber, bases and fence start at the rear point.
+let back, rubber, wall;
+const diamond = group(scene);
+const sky = group(scene);
+const zone = group(scene);
+
+// The distant stadium wraps around the actual outfield, so changing the lens or
+// rotating the camera also changes the perspective of every tier and light bank.
+function panorama(radius, height, texture) {
+  const positions=[], uv=[], faces=[];
+  for (let i=0; i<=112; i++) {
+    const f=i/112, angle=(f-.5)*1.92, x=radius*sin(angle), z=-radius*cos(angle);
+    positions.push(x,0,z, x,height,z);
+    uv.push(f,0, f,1);
+    const k=i*2;
+    if (i) faces.push(k-2,k,k-1, k-1,k,k+1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(faces);
+  return mesh(sky, geo, new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+}
+function nightPark(g,w,h) {
+  const rand = randomStream(3212);
+  g.translate(w/2,h);
+  g.scale(1,-1);
+  const rect = (x,y,dx,dy,c) => { g.fillStyle=c;g.fillRect(x,y,dx,dy); };
+  const line = (x,y,a,b,c,t=1) => {
+    g.strokeStyle=c;g.lineWidth=t;
+    g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke();
+  };
+  const poly = (points,c) => {
+    g.beginPath();
+    for (const p of points) g.lineTo(...p);
+    g.closePath();g.fillStyle=c;g.fill();
+  };
+  function glow(x,y,r,colors,stretch=1) {
+    g.save();g.translate(x,y);g.scale(1,stretch);
+    const gr = g.createRadialGradient(0,0,0,0,0,r);
+    for (const [stop,c] of colors) gr.addColorStop(stop,c);
+    rect(-r,-r,r*2,r*2,gr);
+    g.restore();
+  }
+  const dusk=g.createLinearGradient(0,10,0,630);
+  for (const [p,c] of [[0,'#92a597'],[.14,'#526f78'],[.32,'#294b61'],[.72,'#102439'],[1,'#081425']]) dusk.addColorStop(p,c);
+  rect(-w/2,0,w,h,dusk);
+  for(let i=0;i<730;i++) {
+    const x=(rand()-.5)*w,y=100+rand()*880,r=.45+rand()*1.8;
+    g.globalAlpha=.09+rand()*.42;
+    rect(x,y,r,r,'#fff7dc');
+    if (rand()<.09) glow(x,y,6,[[0,'#c0e9ff88'],[1,'#c0e9ff00']]);
+  }
+  g.globalAlpha=1;
+  for(let i=0;i<140;i++) {
+    glow((rand()-.5)*w,135+rand()*185,20+rand()*205,
+      [[0,i%2?'#a4c0c50e':'#07172c12'],[1,'#66869900']],.025+rand()*.085);
+  }
+  // Layers of distant hills and a few lit windows in the gaps between decks.
+  for (let k=0;k<2;k++) {
+    let y=100;
+    for(let x=-w/2;x<w/2;x+=3) {
+      const target=95-k*15+13*cos(x*.012+2*k)+10*sin(.027*x+k)+22*sin(.004*x);
+      y+=.13*(target-y)+rand()*3-1.5;
+      rect(x,0,3.2,y,k?'#294553':'#3c5c69');
+    }
+  }
+  for(let x=-w/2;x<w/2;) {
+    const a=10+18*rand(), b=75+48*rand()+10*cos(.018*x);
+    rect(x,0,a,b,'#253f50');
+    if(rand()>.6) rect(x+2,b,a/2,6,'#253f50');
+    for(let i=2;i<a-3;i+=5) for(let j=68;j<b-2;j+=6)
+      if(rand()>.7) rect(x+i,j,2.6,2,rand()>.4?'#fcd18589':'#add4db88');
+    x+=a+rand()*8;
+  }
+  const towers=[];
+  for (const side of [-1,1]) {
+    for (const [offset,y] of [[304,283],[708,367],[1140,400]]) {
+      const x=offset*side;
+      towers.push([x,y]);
+      poly([[x-10,0],[x-5,y],[x+5,y],[x+10,0]],'#233946');
+      for(let j=68;j<y-15;j+=12) {
+        line(x-6,j,x+6,j+10,'#799298',2);
+        line(x+6,j,x-6,j+10,'#0d202e',2);
+      }
+      line(x-5,0,x-5,y,'#779295',2);
+      line(x+5,0,x+5,y,'#88a0a5',2);
+      for(const s of [-1,1]) line(x,y-56,x+35*s,y-16,'#38525e',4);
+      rect(x-58,y-23,116,46,'#182f40');
+      rect(x-61,y-24,122,4,'#4e6570');
+      rect(x-60,y+22,120,2,'#9ab1b3');
+      for(let k=-5;k<=5;k++) for(let j=-1;j<=1;j++) {
+        rect(x+k*10-4,y+j*13-5,8,10,'#b5d9e1');
+        rect(x+k*10-3.7,y+j*13-4,7.4,8,rand()>.26?'#fffce4':'#ffdfaa');
+      }
+      glow(x,y,233,[[0,'#ffffe595'],[.22,'#ffffda51'],[.6,'#aedcde1a'],[1,'#99d2e000']]);
+      glow(x,y,122,[[0,'#fff9ceb5'],[.53,'#fff7c840'],[1,'#ffebb000']],.53);
+      glow(x,y,205,[[0,'#ffffed86'],[1,'#fff8d700']],.04);
+    }
+  }
+  // Raked seating, two ribbons of concourse lighting, rails, stair aisles and flags.
+  const people=['#8dabb2','#597b98','#e8b772','#d99175','#aabcc3','#efe4bc','#8aaaa6','#556d83'];
+  for (const side of [-1,1]) {
+    g.save(); g.scale(side,1);
+    const rise = x => 4+Math.min(76,Math.max(0,x-90)*.195)+13*sin(x*.005);
+    const strip = (x1,x2,y1,y2,c) => poly([[x1,y1+rise(x1)],[x1,y2+rise(x1)],[x2,y2+rise(x2)],[x2,y1+rise(x2)]],c);
+    for(let i=0;i<24;i++) {
+      const a=82+i*64,b=a+64,upper=i>=2;
+      poly([[a,0],[a,rise(a)+93],[b,rise(b)+93],[b,0]],'#122938');
+      // Shaded lower seats close the gap between the decks and the padding.
+      for(let j=-46;j<32;j+=6) {
+        strip(a,b,j,j+1.5,'#244053');
+        for(let k=0;k<13;k++) {
+          const x=a+2+k*4.6;
+          if(sin(x*37+j)>.1) rect(x,rise(x)+j+.6,2.4,2.5,k%4?'#385467':'#b58f63');
+        }
+      }
+      strip(a,b,27,32,'#112735');
+      strip(a,b,28,30,'#518385');
+      for(let k=0;k<(upper?2:1);k++) {
+        const base=36+k*56, rows=k?7:9;
+        strip(a,b,base-4,base+rows*4+3,'#142936');
+        for(let r=0;r<rows;r++) {
+          const y=base+r*4;
+          strip(a,b,y,y+.95,r%2?'#4b6376':'#385363');
+          for(let x=a+4+rand()*3;x<b-2;x+=3.7) {
+            if(rand()<.18) continue;
+            g.globalAlpha=.32+rand()*.52;
+            const py=y+rise(x)+rand()*1.9;
+            rect(x,py,2.8,2+rand()*1.7,people[Math.floor(rand()*people.length)]);
+            if(rand()>.51) rect(x+.6,py+2,1.6,1.9,'#f5c598');
+          }
+          g.globalAlpha=1;
+          rect(a,y+rise(a),3,1.3,'#b3c6ba');
+        }
+        const top=base+rows*4;
+        strip(a,b,top,top+14,'#0c202e');
+        for(let x=a+2;x<b-4;x+=8) {
+          rect(x,top+5+rise(x),5,4,rand()>.32?'#e4b678':'#3d5660');
+          rect(x,top+7+rise(x),5,1.8,'#fefac9');
+        }
+        strip(a,b,top+12,top+16,'#274553');
+        strip(a,b,top+15,top+16.5,'#82969b');
+        if (!k) {
+          strip(a,b,top+16,top+21,i%3?'#23514f':'#863f38');
+          strip(a,b,top+21,top+23,'#ffce7c');
+        } else {
+          strip(a,b,top+16,top+22,'#102735');
+          strip(a,b,top+22,top+23,'#9ab6bc');
+        }
+      }
+      if(i%2===0 && i>0) {
+        const x=a+4,y=rise(x)+(upper?143:96);
+        line(x,y,x,y+28,'#a3b9b8',1.7);
+        poly([[x,y+28],[x+9,y+29],[x+21,y+25],[x+7,y+19],[x,y+19]],i%4?'#e2916b':'#edc785');
+      }
+    }
+    g.restore();
+  }
+  for (const [x,y] of towers) {
+    glow(x,y-40,172,[[0,'#fff7ca25'],[1,'#fdf8ce00']],1.65);
+    glow(x,y,86,[[0,'#ffffeba6'],[1,'#fff5d000']],.46);
+  }
+  // Dark center-field batter's eye behind the pitcher.
+  rect(-97,0,194,92,'#102b32');
+  rect(-97,90,194,3,'#36525a');
+  for(let x=-96;x<97;x+=24) rect(x,0,1.6,90,'#23414a');
+}
+const stands = panorama(1.12,.72*1.12,paint(3072,1152,nightPark));
+const fence = panorama(1,1,paint(3072,64,(g,w,h)=>{
+  const face=g.createLinearGradient(0,0,0,h);
+  face.addColorStop(0,'#285257');face.addColorStop(1,'#0b292e');
+  g.fillStyle=face;g.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=32) {
+    g.fillStyle='#132e37';g.fillRect(x,4,1.5,60);
+    g.fillStyle='#51747466';g.fillRect(x+2,4,1.4,60);
+  }
+  g.fillStyle='#e7b36a';g.fillRect(0,0,w,4);
+  for(let x=w/2-1280;x<w;x+=320) {
+    if(x===w/2) continue;
+    g.fillStyle='#184044';g.fillRect(x-48,14,96,36);
+    for(const dx of [-23,0,23]) {
+      g.save();g.translate(x+dx,32);g.rotate(PI/4);
+      g.strokeStyle=dx?'#70ada5':'#ffd07e';g.lineWidth=3;g.strokeRect(-6,-6,12,12);g.restore();
+    }
+  }
+}));
+
+
+// A repeatable noise tile supplies everything from clay grains to tufts of grass.
+// The surface pattern is evaluated in field coordinates, including the chalk.
+const tile = new THREE.DataTexture(new Uint8Array(256*256*4),256,256);
+{
+  const rand=randomStream(724);
+  for (let i=0;i<tile.image.data.length;i++) tile.image.data[i]=rand()*256;
+  tile.wrapS=tile.wrapT=THREE.RepeatWrapping;
+  tile.magFilter=THREE.LinearFilter;
+  tile.minFilter=THREE.LinearMipmapLinearFilter;
+  tile.generateMipmaps=tile.needsUpdate=true;
+}
+const turf = new THREE.ShaderMaterial({
+  side:THREE.DoubleSide,
+  uniforms: {noiseMap:{value:tile}, moundZ:{value:0}, basePath:{value:0}, ridge:{value:0}, fenceD:{value:0},
+             batter:{value:new THREE.Vector2()}},
+  vertexShader:`
+    varying vec3 p;
+    void main(){
+      vec4 world=modelMatrix*vec4(position,1.);
+      p=world.xyz;
+      gl_Position=projectionMatrix*viewMatrix*world;
+    }`,
+  fragmentShader:`
+    uniform sampler2D noiseMap;
+    uniform float moundZ,basePath,ridge,fenceD;
+    uniform vec2 batter;
+    varying vec3 p;
+    float edge(float d) {
+      float a=max(.0006,fwidth(d)*.56);
+      return 1.-smoothstep(-a,a,d);
+    }
+    float falloff(vec2 delta,vec2 size) {
+      vec2 v=delta/size;
+      return exp(-dot(v,v));
+    }
+    void main(){
+      float x=abs(p.x),z=-p.z;
+      vec2 u=vec2(p.x,z);
+      vec4 fleck=texture2D(noiseMap,u*.74)-.5;
+      vec4 tuft=texture2D(noiseMap,u*vec2(.172,.097))-.5;
+      vec4 grit=texture2D(noiseMap,u*vec2(.038,.058))-.5;
+      vec4 cloud=texture2D(noiseMap,u*vec2(.006,.009))-.5;
+      float grain=dot(fleck,vec4(.68,.36,.56,.41))+dot(tuft,vec4(.37,.23,.12,.15));
+      float mottling=dot(grit.rgb,vec3(.28,.25,.35))+dot(cloud.rgb,vec3(.4,.35,.35));
+      float home=length(u+vec2(0.,.2159));
+      float baseZ=z+.4318;
+      float foul=(baseZ-x)*.707107;
+      float diag=basePath*.707107;
+      float arc=length(vec2(x,baseZ-basePath*.68));
+      float bag=max(abs(baseZ-diag)+x,0.)*.707107;
+      float wornEdge=grit.x*.036+tuft.x*.017+fleck.x*.008;
+      float paths=max(max(-foul-1.03,arc-basePath*1.015),diag*.707107-1.32-bag);
+      float infield=edge(min(home-3.9624,paths)+wornEdge);
+      float mound=length(vec2(x,z-moundZ-.43));
+      float d=max(0.,z-4.);
+      float cut=sin(2.18*u.x+.015*u.y);
+      float stripes=smoothstep(-.16,.16,cut+.075*grain);
+      float crossCut=smoothstep(-.22,.22,sin(2.08*(u.y+.65*u.x)));
+      vec3 grass=mix(vec3(.125,.334,.235),vec3(.195,.422,.279),stripes);
+      grass+=vec3(.033,.038,.012)*crossCut;
+      grass*=.83+.24*smoothstep(3.6,8.,z)+.08*sin(d*.5);
+      grass+=vec3(.115,.139,.072)*(grain*.78+mottling*.47);
+      grass+=vec3(.035,.044,.014)*falloff(vec2(x,z-8.),vec2(2.7,4.5));
+      grass=mix(grass,vec3(.25,.42,.347),smoothstep(23.,fenceD,z)*.8);
+      grass*=1.-.17*exp(-abs(home-3.9624)*16.);
+      grass*=1.-.31*exp(-abs(mound-2.65)*3.);
+      // Scuffed paths in the boxes, fine curved rake marks on the home circle.
+      float wear=falloff(vec2(x-.72,z-.06),vec2(.48,.75));
+      float rake=sin(255.*home+grit.g*1.8+cloud.g*6.)*(.5+tuft.y);
+      float marks=sin(114.*(u.x*.29+u.y)+grit.r*3.)*wear;
+      float dirtNoise=grain*.084+mottling*.076+cloud.g*.054+rake*.011+marks*.026;
+      vec3 soil=mix(vec3(.415,.237,.174),vec3(.723,.449,.275),smoothstep(-.95,3.65,z));
+      soil=mix(soil,vec3(.635,.374,.221),smoothstep(3.6,6.,z));
+      soil+=vec3(.072,.061,.034)*falloff(vec2(x,z-1.55),vec2(1.,1.25));
+      soil+=vec3(1.,.87,.69)*dirtNoise-vec3(.111,.075,.046)*wear;
+      soil+=.06*exp(-abs(home-3.88)*14.);
+      soil*=1.-.14*exp(-abs(home-3.96)*54.);
+      vec3 col=mix(grass,soil,infield);
+      // Pitcher's mound, including the landing area and contact shadows.
+      vec3 clay=mix(vec3(.52,.302,.18),vec3(.794,.54,.327),smoothstep(0.,ridge,p.y));
+      clay+=vec3(.9,.83,.64)*dirtNoise+vec3(.034,.026,.015)*sin(mound*14.);
+      clay*=1.-.18*falloff(vec2(x,z-moundZ+.85),vec2(.38,1.2));
+      clay*=1.-.4*falloff(vec2(p.x-.3,z-moundZ+.18),vec2(.83,.57));
+      clay*=1.-.32*falloff(vec2(x-.22,z-moundZ+.11),vec2(.19,.22));
+      col=mix(col,clay,edge(mound-2.7432));
+      // Box center follows the midpoint of the plate's straight sides.
+      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      float chalk=min(abs(max(box.x,box.y))-.028,max(abs(foul)-.037,.807-z));
+      float dust=edge(chalk+fleck.g*.008+tuft.y*.012+grit.r*.006);
+      col=mix(col,vec3(.98,.909,.746)+grain*.093,dust*(.87+.13*grit.g-.15*wear));
+      col+=vec3(.07,.067,.047)*exp(-42.*abs(chalk));
+      vec2 local=(u-vec2(batter.x,.045))/batter.y;
+      col*=1.-.38*falloff(local-vec2(.09,.12),vec2(.54,.85));
+      vec2 front=local-vec2(.063,.433);
+      vec2 rear=local-vec2(-.01,-.416);
+      front=mat2(.85,-.53,.53,.85)*front;
+      rear=mat2(.89,.45,-.45,.89)*rear;
+      col*=1.-.84*falloff(front,vec2(.176,.092))-.84*falloff(rear,vec2(.18,.097));
+      col*=1.-.33*falloff(front-vec2(.075,.016),vec2(.265,.126));
+      col*=1.-.33*falloff(rear-vec2(.06,.011),vec2(.245,.126));
+      // White rubber plate, 17 inches across, with a narrow dark bevel.
+      float plate=max(max(x-.2159,z),-z+x-.4318);
+      col*=1.-.6*exp(-abs(plate)*92.);
+      vec3 rubber=mix(vec3(.73,.665,.54),vec3(.982,.951,.834),smoothstep(0.,.014,-plate));
+      col=mix(col,rubber+vec3(dirtNoise*.5),edge(plate));
+      gl_FragColor=vec4(col,1.);
+    }`
+});
+const ground = mesh(diamond,new THREE.PlaneGeometry(350,215),turf,0,0,-85);
+ground.rotation.x=-PI/2;
+const moundShape = [[.001,1],[.98,1],[1.28,.94],[1.83,.66],[2.44,.16],[2.7432,0]].map(([r,y])=>new THREE.Vector2(r,y));
+const hill = mesh(diamond,new THREE.LatheGeometry(moundShape,64),turf);
+const rubberSlab = block(diamond,plain(0xffedc8),24*IN,.019,6*IN);
+const bags = Array.from({length:3},()=>block(diamond,plain(0xf8edc9),.38,.084,.38));
+for (const bag of bags) bag.rotation.y=PI/4;
+
+// Lines are drawn on a single translucent 3D plane. Derivatives keep the
+// outline a consistent pixel width even when the tilt makes it trapezoidal.
+const frame = mesh(zone,new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, side:THREE.DoubleSide, forceSinglePass:true,
+  uniforms:{dpr:{value:renderer.getPixelRatio()}},
+  vertexShader:`
+    varying vec2 coord;
+    void main(){
+      coord=(uv-.5)*1.12+.5;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+  fragmentShader:`
+    varying vec2 coord;
+    uniform float dpr;
+    void main(){
+      vec2 unit=fwidth(coord)*dpr;
+      vec2 p=(.5-abs(coord-.5))/unit;
+      float corner=1.-smoothstep(7.,8.,max(p.x,p.y));
+      float d=min(p.x,p.y);
+      float aa=.58/dpr;
+      float stroke=.74+.51*corner;
+      float outline=1.-smoothstep(stroke-aa,stroke+aa,abs(d));
+      vec2 grid=abs(abs(coord-.5)-1./6.)/unit;
+      float line=1.-smoothstep(.48-aa,.48+aa,min(grid.x,grid.y));
+      float inside=step(0.,d);
+      float shadow=.40*(1.-smoothstep(0.,2.25,abs(d)));
+      vec4 surface=vec4(.03,.113,.115,.17*inside+shadow);
+      surface=mix(surface,vec4(.88,.963,.87,.42),line*inside);
+      gl_FragColor=mix(surface,vec4(mix(vec3(.91,.956,.846),vec3(1.,.916,.663),corner),.85+.15*corner),outline);
+    }`
+}));
+frame.renderOrder=2;
+
+
+// Player lighting is independent of the baked light and falloff on the park.
+// No shadow maps or post-processing passes are used.
+scene.add(new THREE.HemisphereLight(0xdcecff,0xd6ae92,1.54));
+put(scene,new THREE.DirectionalLight(0xffecc9,2.04),-5,8,5);
+put(scene,new THREE.DirectionalLight(0xc0edff,2.38),6,5,-4);
+put(scene,new THREE.DirectionalLight(0xffefc6,1.08),-5,3,-7);
+const kit = {
+  cloth:matte(0xfff2d5), ivory:matte(0xfffbeb), trim:matte(0x0c4547), green:matte(0x25867c),
+  navy:matte(0x132439), oxblood:matte(0x772c36), red:matte(0xb3413c), gold:matte(0xf1b75b),
+  shoe:matte(0x172630), hair:matte(0x322529), skin:matte(0xe59a65), shadow:matte(0x9c5134),
+  leather:matte(0xa05428), rawhide:matte(0xd48643), web:matte(0x542b20),
+  lid:new THREE.MeshPhongMaterial({color:0x192c43,specular:0x456683,shininess:30})
+};
+const sphere = new THREE.SphereGeometry(1,14,10);
+function oval(parent,mat,w,h,d,...xyz) {
+  const o=mesh(parent,sphere,mat,...xyz);
+  o.scale.set(w,h,d);
+  return o;
+}
+const up = v(0,1,0);
+function span(o,a,b) {
+  const axis = v(...b).sub(v(...a));
+  o.position.set(...a);
+  o.scale.y=axis.length();
+  o.quaternion.setFromUnitVectors(up,axis.normalize());
+}
+function cord(parent,mat,r,...points) {
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>v(...p)));
+  return mesh(parent,new THREE.TubeGeometry(curve,points.length*2,r,5,false),mat);
+}
+// Elliptical sections define a garment's changing width and depth.
+function form(parent,mat,sections,segments=14) {
+  const xyz=[],faces=[];
+  for(const [i,[y,w,d=w,z=0]] of sections.entries()) {
+    for(let j=0;j<segments;j++) {
+      const a=2*PI*j/segments;
+      xyz.push(w*sin(a),y,z+d*cos(a));
+      const k=i*segments+j, n=i*segments+(j+1)%segments;
+      if(i>0) faces.push(k-segments,n-segments,k, n-segments,n,k);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(faces);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  geo.computeVertexNormals();
+  return mesh(parent,geo,mat);
+}
+function face(parent,batter=false) {
+  const node=group(parent), {skin,hair,trim,green,gold,lid}=kit;
+  oval(node,skin,.108,.14,.111,0,.016,.01);
+  oval(node,hair,.115,.118,.09,0,.045,-.042);
+  for (const side of [-1,1]) {
+    oval(node,skin,.021,.039,.026,side*.105,.008,-.004);
+    oval(node,hair,.016,.009,.012,side*.047,.033,.108);
+    oval(node,hair,.023,.006,.012,side*.045,.05,.107).rotation.z=side*.16;
+  }
+  oval(node,skin,.021,.031,.026,0,.005,.113);
+  oval(node,kit.shadow,.029,.005,.008,0,-.051,.108);
+  const cap=group(node,0,.072,0);
+  cap.rotation.x=.075;
+  form(cap,batter?lid:green,[[0,.131,.14],[.05,.13,.14],[.089,.098,.114],[.106,.05,.052],[.11,0]],18);
+  oval(cap,batter?lid:trim,.137,.017,.112,0,0,.113).rotation.x=.055;
+  oval(cap,gold,.024,.03,.008,0,.049,.138);
+  oval(cap,batter?lid:green,.015,.02,.009,0,.05,.142);
+  if(batter) {
+    oval(cap,lid,.131,.125,.139,0,-.009,-.026);
+    oval(cap,lid,.128,.108,.119,0,-.055,-.056);
+    cord(cap,kit.red,.007,[-.118,-.081,-.081],[0,-.102,-.166],[.118,-.081,-.081]);
+    for(const s of [-1,1]) {
+      oval(cap,lid,.035,.112,.063,s*.11,-.042,-.01);
+      oval(cap,kit.hair,.022,.03,.025,s*.131,-.056,-.006);
+      for (let j=0;j<3;j++) oval(cap,kit.shoe,.012,.007,.01,s*.121,.04,j*.032-.055);
+    }
+  }
+  return node;
+}
+function mitt(parent) {
+  const glove=group(parent);
+  oval(glove,kit.web,.153,.14,.095,0,0,0);
+  oval(glove,kit.leather,.14,.128,.09,0,0,.02);
+  for(let j=0;j<4;j++){
+    const x=(j-1.4)*.056;
+    oval(glove,kit.leather,.036,.102,.048,x,.056,.074-abs(x)*.28).rotation.z=-.12;
+    oval(glove,kit.rawhide,.026,.058,.018,x+.005,.077,.11-abs(x)*.29);
+  }
+  oval(glove,kit.rawhide,.063,.13,.063,-.102,-.014,.056).rotation.z=.45;
+  cord(glove,kit.web,.013,[-.12,.048,.101],[0,.04,.131],[.117,.02,.086]);
+  cord(glove,kit.rawhide,.011,[-.08,-.075,.092],[.018,-.09,.092],[.1,-.062,.066]);
+  glove.rotation.z=-.34;
+  return glove;
+}
+// Continuous fabric over the bent knees of the foreground batter.
+function trousers(parent,side,hip,knee,ankle) {
+  const h=v(...hip),k=v(...knee),a=v(...ankle);
+  const thigh=k.clone().sub(h), shin=a.clone().sub(k);
+  const pos=[],faces=[],seam=[],n=24;
+  const rings=[
+    [-.21,.045,.068],[-.12,.082,.096],[.01,.103,.119],[.18,.108,.124],
+    [.43,.103,.111],[.66,.091,.101],[.76,.087,.096],[.805,.091,.093],
+    [.86,.083,.094],[.95,.085,.092],[1,.085,.09],[1.095,.083,.085],
+    [1.15,.087,.086],[1.19,.081,.082],[1.26,.089,.084],[1.31,.085,.081],
+    [1.34,.072,.072],[1.344,.06,.061]
+  ];
+  for (const [i,[t,w,d]] of rings.entries()) {
+    const point=t<1?h.clone().addScaledVector(thigh,t):k.clone().addScaledVector(shin,t-1);
+    const dir=thigh.clone().lerp(shin,THREE.MathUtils.smoothstep(t,.67,1.3)).normalize();
+    const across=v(0,0,1).cross(dir).normalize(),front=dir.clone().cross(across);
+    for(let j=0;j<n;j++) {
+      const angle=j*2*PI/n;
+      const p=point.clone().addScaledVector(across,w*sin(angle)).addScaledVector(front,d*cos(angle));
+      pos.push(...p.toArray());
+      const idx=i*n+j,next=i*n+(j+1)%n;
+      if(i) faces.push(idx-n,idx,next-n,next-n,idx,next);
+    }
+    if(t>0 && t<1.32) seam.push(point.clone().addScaledVector(across,side*w).toArray());
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setIndex(faces);geo.computeVertexNormals();
+  mesh(parent,geo,kit.cloth);
+  cord(parent,kit.oxblood,.006,...seam);
+}
+function cleat(shoe) {
+  const {navy,ivory,shoe:dark,red}=kit;
+  form(shoe,dark,[[-.078,.061,.132,.047],[-.061,.073,.155,.047],[-.046,.074,.155,.047]],24);
+  form(shoe,ivory,[[-.048,.074,.156,.047],[-.035,.076,.156,.047]],24);
+  form(shoe,navy,[[-.036,.075,.154,.046],[-.014,.075,.152,.046],[.005,.07,.142,.042],
+    [.022,.065,.098,.001],[.058,.058,.066,-.008],[.061,.041,.042,0]],24);
+  for (let j=0;j<4;j++) {
+    const y=.049-j*.009,z=.056+j*.014;
+    cord(shoe,ivory,.0035,[-.033,y-.012,z],[0,y+.008,z+.005],[.033,y-.012,z]);
+  }
+  for(const s of [-1,1]) {
+    cord(shoe,red,.006,[s*.058,.012,-.036],[s*.074,-.008,.032],[s*.054,.004,.118]);
+  }
+}
+function battingGlove(parent,side) {
+  const hand=group(parent);
+  hand.quaternion.setFromUnitVectors(up,v(-.63,.768,-.146).normalize());
+  oval(hand,kit.ivory,.057,.056,.049,0,0,-.005);
+  oval(hand,kit.navy,.045,.041,.018,0,.002,-.043);
+  oval(hand,kit.red,.032,.028,.01,0,.003,-.056);
+  for(let i=0;i<4;i++){
+    const y=.03-i*.021;
+    oval(hand,kit.ivory,.041,.012,.022,side*.008,y,.032);
+    oval(hand,kit.navy,.017,.009,.012,side*.034,y,.019);
+  }
+  oval(hand,kit.ivory,.025,.04,.025,-side*.04,.014,.016).rotation.z=side*.51;
+  return hand;
+}
+function uniform(parent,batter=false) {
+  const body=group(parent);
+  const {cloth,navy,ivory,gold}=kit, piping=batter?navy:kit.trim, shirt=batter?kit.oxblood:cloth;
+  const jersey=group(body);
+  form(jersey,shirt,[[.125,.15,.118],[.24,.173,.124],
+    [.29,.159,.124],[.53,.187,.139],[.82,.219,.148],[.985,.229,.12],[1.08,.145,.10],[1.11,.06,.068]]);
+  form(jersey,piping,[[.106,.166,.14],[.19,.164,.13]]);
+  form(jersey,cloth,[[-.136,.10,.079],[-.07,.155,.112],[.025,.177,.138],[.11,.166,.139]]);
+  block(jersey,gold,.061,.052,.014,0,.15,.137);
+  form(jersey,piping,[[1.025,.116,.115],[1.108,.086,.092]]);
+  oval(jersey,kit.skin,.085,.18,.087,0,1.135,.003);
+  cord(jersey,batter?ivory:kit.green,.008,[0,.19,.135],[0,.68,.146],[0,.98,.126],[-.09,1.068,.089]);
+  oval(jersey,gold,.038,.073,.009,.108,.744,.13);
+  const head=face(body,batter);
+  const limbs=[-1,1].map(s=>{
+    const thigh=group(body), shin=group(body), shoe=group(body);
+    const upper=group(body), fore=group(body);
+    if (!batter) {
+      form(thigh,cloth,[[-.13,.079],[0,.106,.126],[.17,.112,.12],[.44,.099,.11],[.87,.077,.087],[1,.082,.077],[1.09,.064]]);
+      cord(thigh,piping,.009,[s*.105,.09,0],[s*.109,.25,0],[s*.078,.91,0]);
+      oval(thigh,cloth,.105,.225,.113,0,.024,0);
+      oval(shin,cloth,.079,.157,.078,0,0,0);
+      form(shin,cloth,[[-.105,.064],[-.04,.08],[.087,.078],[.19,.088],[.23,.08],[.26,.09],[.32,.083],[.34,.068]]);
+    }
+    form(shin,piping,[[0,.068],[.38,.077],[.78,.049],[1.07,.045]]);
+    form(shin,batter?kit.red:gold,[[.42,.075],[.475,.072]]);
+    if (batter) cleat(shoe);
+    else {
+      oval(shoe,kit.shoe,.078,.07,.148,0,-.012,.045);
+      oval(shoe,piping,.081,.026,.154,0,-.053,.042);
+      oval(shoe,ivory,.082,.012,.146,0,-.04,.041);
+    }
+    oval(upper,shirt,.091,.253,.101,0,.03,0);
+    form(upper,piping,[[.32,.08],[.66,.076],[1.06,.062]]);
+    form(upper,shirt,[[-.1,.088],[.28,.11],[.63,.093],[.72,.093]]);
+    form(upper,batter?ivory:piping,[[.58,.098],[.673,.097]]);
+    form(upper,gold,[[.524,.099],[.559,.099]]);
+    oval(fore,piping,.062,.161,.063,0,.002,0);
+    form(fore,batter?navy:kit.skin,[[0,.061],[.23,.062],[.72,.043],[1,.034]]);
+    form(fore,batter?kit.red:piping,[[.74,.048],[.93,.044]]);
+    const hand = batter ? battingGlove(body,s) : s===1 ? mitt(body) : oval(body,kit.skin,.057,.072,.056);
+    return {thigh,shin,shoe,upper,fore,hand};
+  });
+  function pose({hip,chest,look,knees,feet,elbows,hands,yaw=0,headYaw=0}) {
+    span(jersey,hip,chest);
+    jersey.rotateY(yaw);
+    head.position.set(...look);
+    head.rotation.y=headYaw;
+    for(const [i,s] of [-1,1].entries()){
+      const {thigh,shin,shoe,upper,fore,hand}=limbs[i];
+      const socket=[hip[0]+.097*s*cos(yaw),hip[1],hip[2]-.097*s*sin(yaw)];
+      const shoulder=[chest[0]+s*.208*cos(yaw),chest[1]-.017,chest[2]-s*.208*sin(yaw)];
+      if (batter) trousers(body,s,socket,knees[i],feet[i]);
+      span(thigh,socket,knees[i]);span(shin,knees[i],feet[i]);
+      shoe.position.set(...feet[i]);shoe.rotation.y=s*.56;
+      span(upper,shoulder,elbows[i]);span(fore,elbows[i],hands[i]);
+      hand.position.set(...hands[i]);
+    }
+  }
+  return {body,pose};
+}
+const ace = uniform(scene);
+const hitter = uniform(scene,true);
+// Right-handed batter in the third-base box. Local +Z faces across the plate.
+hitter.body.rotation.y=PI/2;
+hitter.pose({
+  hip:[-.03,.815,0],chest:[.02,1.355,.13],look:[.071,1.548,.181],headYaw:1.37,yaw:.28,
+  knees:[[-.23,.447,.14],[.26,.43,.16]],feet:[[-.398,.078,-.05],[.409,.078,.012]],
+  elbows:[[-.432,1.297,.196],[.031,1.077,.32]],hands:[[-.215,1.384,.404],[-.156,1.316,.427]]
+});
+const bat=group(hitter.body);
+bat.position.set(-.089,1.234,.45);
+bat.quaternion.setFromUnitVectors(up,v(-.63,.768,-.146).normalize());
+form(bat,kit.rawhide,[[0,.026],[.02,.026],[.025,.014],[.342,.014],[.625,.0335],[.823,.0335],[.84,.026],[.842,.001]]);
+form(bat,kit.navy,[[.023,.017],[.316,.017]]);
+form(bat,kit.gold,[[.338,.016],[.367,.018]]);
+
+// The release point is shared by the last throwing pose and the first flight frame.
+// Z here is a fraction of this level's extension. Other coordinates use a 1.84 m rig.
+const motion = [
+  // time, hips, shoulders, back knee, lead knee, back foot, lead foot, throwing elbow, hand, glove elbow, mitt, torso twist
+  [0, [0,.913,0],[0,1.475,.01],[-.19,.49,.045],[.19,.48,.12],[-.24,.078,0],[.255,.078,.096],
+    [-.327,1.165,.091],[.005,1.325,.186],[.346,1.161,.14],[.108,1.337,.21],.15],
+  [.45, [-.135,.932,.032],[-.159,1.488,.026],[-.22,.49,.046],[.183,1.058,.21],[-.24,.078,0],[.115,.653,.266],
+    [-.431,1.3,.004],[-.111,1.443,.124],[.15,1.249,.15],[.016,1.441,.152],-.61],
+  [.73, [-.041,.802,.268],[-.155,1.347,.27],[-.173,.457,.17],[.232,.554,.545],[-.24,.078,0],[.211,.227,.624],
+    [-.57,1.247,.205],[-.741,1.013,.115],[.174,1.251,.47],[.221,1.299,.647],-.82],
+  [.89, [.078,.741,.442],[.029,1.291,.542],[-.147,.413,.212],[.227,.372,.72],[-.24,.091,0],[.208,.015,.806],
+    [-.501,1.43,.492],[-.61,1.764,.449],[.313,1.184,.693],[.216,1.233,.764],-.35],
+  [1, [.12,.753,.555],[.122,1.285,.772],[-.11,.425,.331],[.215,.333,.76],[-.215,.204,.092],[.208,.015,.806],
+    [-.296,1.523,.856],[-.446,1.746,1],[.41,1.073,.684],[.201,1.072,.814],.295],
+  [1.33, [.13,.72,.74],[.328,1.112,1.004],[-.125,.661,.52],[.205,.341,.83],[-.355,.885,.339],[.208,.015,.806],
+    [.24,.824,1.087],[.452,.606,1.116],[.516,.872,.851],[.42,.798,.728],.88],
+  [1.95, [.177,.781,.818],[.234,1.287,.88],[-.025,.406,.728],[.28,.4,.83],[-.153,.033,.63],[.208,.015,.806],
+    [-.077,.995,1.026],[.132,.751,1.05],[.55,.99,.795],[.369,.805,.897],.45]
+];
+function delivery(t) {
+  let k=1;
+  while(k<motion.length-1 && motion[k][0]<t) k++;
+  const a=motion[k-1],b=motion[k];
+  const u=THREE.MathUtils.clamp((t-a[0])/(b[0]-a[0]),0,1);
+  const f=u*u*(3-2*u);
+  const pick=i=>a[i].map((n,j)=>mix(n,b[i][j],f)*(j===2?L.extFt*FT/ace.body.scale.x:1));
+  const chest=pick(2), hand=pick(8);
+  // Keep the center of the palm behind the fingertips at release.
+  const opening=THREE.MathUtils.smoothstep(t,.9,1)*(1-THREE.MathUtils.smoothstep(t,1,1.2));
+  hand[1]-=.052*opening;
+  hand[2]-=.081*opening;
+  ace.pose({
+    hip:pick(1),chest,look:[chest[0]+.009,chest[1]+.183,chest[2]+.048+.1*Math.max(0,t-.7)],
+    knees:[pick(3),pick(4)], feet:[pick(5),pick(6)], elbows:[pick(7),pick(9)], hands:[hand,pick(10)],
+    yaw:mix(a[11],b[11],f)
+  });
+}
+
+
+// Small ready stances beyond the mound. Only the infielders and outfielders
+// inside the camera frustum are drawn.
+function fielder() {
+  const p = group(scene);
+  oval(p,kit.cloth,.237,.35,.152,0,1.085,0);
+  oval(p,kit.skin,.114,.143,.115,0,1.504,.117);
+  oval(p,kit.green,.155,.085,.155,0,1.62,.127);
+  oval(p,kit.trim,.193,.034,.12,0,1.586,.201);
+  oval(p,kit.trim,.211,.044,.141,0,.861,0);
+  for(const s of [-1,1]) {
+    const leg=oval(p,kit.cloth,.107,.412,.104,.235*s,.472,0);
+    leg.rotation.z=s*.345;
+    oval(p,kit.shoe,.122,.076,.137,.381*s,.072,0);
+    oval(p,kit.cloth,.084,.2,.095,.25*s,1.09,.065).rotation.z=s*.39;
+    oval(p,kit.trim,.067,.193,.077,.256*s,.831,.135).rotation.z=-s*.36;
+  }
+  oval(p,kit.leather,.143,.134,.105,.12,.722,.201);
+  return p;
+}
+// Batch the stationary players. Their colored fabric, skin and leather share
+// one diffuse shader, so only the shiny helmet needs a separate draw call.
+const fabric = new THREE.MeshLambertMaterial({vertexColors:true});
+function batchUniform(player) {
+  const positions=[], normals=[], colors=[], indices=[], parts=[];
+  player.updateMatrixWorld(true);
+  const inverse=player.matrixWorld.clone().invert();
+  player.traverse(obj=>{
+    if (!obj.isMesh || !obj.material.isMeshLambertMaterial) return;
+    const transform=inverse.clone().multiply(obj.matrixWorld);
+    const normalTransform=new THREE.Matrix3().getNormalMatrix(transform);
+    const {position,normal}=obj.geometry.attributes;
+    const offset=positions.length/3, point=new THREE.Vector3();
+    for(let j=0;j<position.count;j++) {
+      point.fromBufferAttribute(position,j).applyMatrix4(transform).toArray(positions,positions.length);
+      point.fromBufferAttribute(normal,j).applyNormalMatrix(normalTransform).toArray(normals,normals.length);
+      obj.material.color.toArray(colors,colors.length);
+    }
+    for (const idx of obj.geometry.index.array) indices.push(idx+offset);
+    parts.push(obj);
+  });
+  for (const part of parts) part.removeFromParent();
+  const geo=new THREE.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  mesh(player,geo,fabric);
+}
+batchUniform(hitter.body);
+const infielder=fielder();
+batchUniform(infielder);
+const fielders=Array.from({length:6},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
+const ballMap=paint(512,256,(g,w,h)=>{
+  g.fillStyle='#fff9e4';g.fillRect(0,0,w,h);
+  for(let i=0;i<w;i++) {
+    const a=i*4*PI/w, y=h/2+65*sin(a);
+    g.fillStyle='#a83926';g.fillRect(i,y-1.7,1.2,3.4);
+    if(i%7===0) {
+      g.save();g.translate(i,y);g.rotate(.55+Math.atan(1.6*cos(a)));
+      g.fillRect(-1.5,-8,3,16);g.restore();
+    }
+  }
+});
+const baseball = mesh(scene,new THREE.SphereGeometry(BALL_R,32,18),new THREE.MeshLambertMaterial({
+  map:ballMap,emissive:0x656158,transparent:true
+}));
+baseball.renderOrder=4;
+baseball.visible=false;
+const flightMs = () => 1000*(L.rubberFt-L.extFt)*FT/(L.mph*MPH);
+function showPitch(f) {
+  const release=motion[4][8], targetY=(L.zone[0]+L.zone[1])*.5+.038;
+  const startY=L.moundH+release[1]*ace.body.scale.x;
+  const rise=(L.mph < 70 ? .52 : .32)*f*(1-f);
+  baseball.visible=true;
+  baseball.position.set(mix(release[0]*ace.body.scale.x,.062,f),mix(startY,targetY,f)+rise,
+                        -(rubber-L.extFt*FT)*(1-f));
+  baseball.rotation.set(f*flightMs()*.145,1.13,.34);
+}
+
+// Exact pinhole fit. Project the two edges into the tilted camera's tangent
+// plane, then solve for the FOV giving the selected fraction of screen height.
+const controls = ['height','tilt','fill'].map($);
+function cameraSettings() {
+  const [height,tilt,fill]=controls.map(el=>el.valueAsNumber);
+  const rad=tilt*PI/180;
+  const slope = y=>Math.tan(Math.atan2(y-height,back)-rad);
+  camera.fov = 360/PI*Math.atan((slope(L.zone[1])-slope(L.zone[0]))*50/fill);
+  camera.position.set(0,height,back);
+  camera.rotation.x=rad;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  const pct=value=>(value*100).toFixed(1)+'%';
+  const project=(x,y,z)=>v(x,y,z).project(camera);
+  const [low,high]=L.zone.map(y=>project(PLATE_W/2,y,0));
+  // Use mean width across the tapered frame, and the grass/wall seam at center field.
+  const zw=(high.x+low.x)/2, zh=(high.y-low.y)/2;
+  const feet=project(0,L.moundH,-rubber),top=project(0,L.moundH+L.pitcherH,-rubber);
+  const grass=project(0,0,PLATE_DEPTH-wall);
+  $('dimensions').textContent=pct(zw)+' × '+pct(zh);
+  $('ratio').textContent=(zw*camera.aspect/zh).toFixed(2);
+  $('pitcher').textContent=pct((top.y-feet.y)*.5);
+  $('horizon').textContent=pct(.5-.5*grass.y);
+  const settings=[height.toFixed(3)+' m',tilt.toFixed(1)+'°',fill+'%'];
+  controls.forEach((el,i)=>{
+    el.nextElementSibling.textContent=settings[i];
+    el.setAttribute('aria-valuetext',settings[i]);
+  });
+  render();
+}
+function render() {
+  renderer.render(scene,camera);
+}
+function resize() {
+  const {width,height}=canvas.getBoundingClientRect();
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;
+  cameraSettings();
+}
+function selectCamera(key) {
+  preset=key;
+  const close=key==='A', youth=L===LEVELS.youth;
+  $('park').dataset.wide=String(!close);
+  // The shorter 50 ft field would otherwise put the Youth pitcher above 14%.
+  back=close?(youth?1.1:1.3):(youth?1.21:1.34);
+  $('height').value=close ? L.zone[1]-(youth ? .09 : .095) : L.zone[1]+.10;
+  $('tilt').value=close?-4.7:(youth?-16.5:-14.5);
+  $('fill').value=close ? (youth ? 53 : 54) : 24;
+  document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',key===b.dataset.cam));
+  cameraSettings();
+}
+function selectLevel() {
+  resetPitch();
+  L=LEVELS[$('level').value];
+  rubber=L.rubberFt*FT-PLATE_DEPTH;
+  wall=L.wallFt*FT;
+  const base=L.baseFt*FT, diag=base/Math.SQRT2;
+  const u=turf.uniforms;
+  u.basePath.value=base;u.moundZ.value=rubber;u.ridge.value=L.moundH;u.fenceD.value=wall;
+  hill.position.z=-rubber-.43; hill.scale.y=L.moundH;
+  rubberSlab.position.set(0,L.moundH+.0095,-rubber-3*IN);
+  bags[0].position.set(diag,.042,PLATE_DEPTH-diag);
+  bags[1].position.set(-diag,.042,PLATE_DEPTH-diag);
+  bags[2].position.set(0,.042,PLATE_DEPTH-diag*2);
+  sky.position.z=PLATE_DEPTH;
+  stands.scale.setScalar(wall);
+  fence.scale.set(wall,3,wall);
+  ace.body.scale.setScalar(L.pitcherH/1.84);
+  ace.body.position.set(0,L.moundH,-rubber);
+  delivery(0);
+  hitter.body.scale.setScalar(L.pitcherH/1.84);
+  hitter.body.position.set(L===LEVELS.mlb || L===LEVELS.hs ? -.906 : -.83,0,-.045);
+  u.batter.value.set(hitter.body.position.x,hitter.body.scale.x);
+  const spots=[[-.54*diag,1.33*diag],[.58*diag,1.39*diag],[-.88*diag,.96*diag],[.88*diag,.95*diag],
+    [-.39*wall,.68*wall],[.39*wall,.68*wall]];
+  fielders.forEach((player,i)=>{
+    const [x,z]=spots[i];
+    player.position.set(x,0,-z);player.scale.setScalar(L.pitcherH/1.84);
+    player.rotation.y=-Math.atan2(x,z);
+  });
+  frame.scale.set(PLATE_W*1.12,(L.zone[1]-L.zone[0])*1.12,1);
+  frame.position.y=(L.zone[0]+L.zone[1])*.5;
+  $('guide').innerHTML='Fastball <span>·</span> '+L.mph+' mph <span>·</span> '+Math.round(flightMs())+' ms';
+  selectCamera(preset);
+}
+let slow=false, animation=0, start=null, releaseTime=null;
+function resetPitch() {
+  cancelAnimationFrame(animation);
+  start=releaseTime=null;
+  baseball.visible=false;
+  $('action').disabled=$('slow').disabled=false;
+  $('action-label').textContent='Ready';
+  $('park').dataset.phase='ready';
+}
+function pitch(now) {
+  if(start===null) start=now;
+  const windup=(now-start)/910;
+  if(windup<1) {
+    delivery(windup);
+  } else {
+    if(releaseTime===null) {
+      releaseTime=now;
+      $('park').dataset.phase='flight';
+    }
+    const elapsed=(now-releaseTime)/(slow?4:1);
+    const f=elapsed/flightMs();
+    delivery(1+Math.min(.95,elapsed/425));
+    showPitch(Math.min(1,f));
+    if(f>=1) {
+      // Hold the crossing briefly so even a frame dropped at the plate is legible.
+      if($('park').dataset.phase==='flight') {
+        $('park').dataset.phase='plate';
+        $('park').dataset.crossing=String(now);
+      } else if(now-Number($('park').dataset.crossing)>340) {
+        resetPitch();delivery(0);render();return;
+      }
+    }
+  }
+  render();
+  animation=requestAnimationFrame(pitch);
+}
+function ready() {
+  if($('action').disabled) return;
+  baseball.visible=false;
+  $('park').dataset.phase='windup';
+  $('action').disabled=$('slow').disabled=true;
+  $('action-label').textContent='Pitch in progress';
+  animation=requestAnimationFrame(pitch);
+}
+$('action').onclick=ready;
+canvas.onclick=ready;
+$('slow').onclick=()=>{
+  slow=!slow;
+  $('slow').setAttribute('aria-pressed',slow);
+};
+$('level').onchange=selectLevel;
+$('camera-toggle').onclick=()=>{
+  const panel=$('adjustments');
+  panel.hidden=!panel.hidden;
+  $('camera-toggle').setAttribute('aria-expanded',!panel.hidden);
+};
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>selectCamera(b.dataset.cam));
+controls.forEach(el=>el.oninput=cameraSettings);
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!e.repeat && e.target===document.body) {
+    e.preventDefault();
+    ready();
+  }
+});
+selectLevel();
+if(query.has('ball')) {
+  const f=THREE.MathUtils.clamp(Number(query.get('ball'))||0,0,1);
+  delivery(1+Math.min(.95,f*flightMs()/425));
+  showPitch(f);
+}
+resize();
+new ResizeObserver(resize).observe(canvas);
+document.body.dataset.loaded='true';
+</script>
+</body>
+</html>

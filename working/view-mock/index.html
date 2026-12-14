@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Count - 3D catcher's view mock</title>
+<style>
+  :root { --ink: #eef3f1; --muted: #9fb3ae; --panel: #14211f; --line: #2c4440; --pink: #ff5fa2; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0b1413; color: var(--ink); font: 14px/1.35 system-ui, sans-serif; min-height: 100svh; }
+  main { width: min(100% - 16px, 706px); margin: 0 auto; padding: 10px 0 18px; display: grid; gap: 8px; }
+  h1 { font-size: 1.15rem; letter-spacing: -.02em; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .bar span { color: var(--muted); font-size: .8rem; margin-right: 2px; }
+  button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+           min-height: 36px; padding: 0 11px; font: inherit; font-weight: 650; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2b6b5f; border-color: #4fa593; }
+  .park { position: relative; height: clamp(340px, 62svh, 560px); border-radius: 12px; overflow: hidden;
+          border: 1px solid var(--line); }
+  canvas { display: block; width: 100%; height: 100%; }
+  .readout { font: 12px/1.4 ui-monospace, monospace; color: var(--muted); }
+  .readout b { color: var(--ink); font-weight: 650; }
+  .note { color: var(--muted); font-size: .8rem; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<main>
+  <h1>Count - 3D catcher's view mock</h1>
+  <div class="bar" id="cams"><span>Camera</span></div>
+  <div class="bar" id="levels"><span>Level</span></div>
+  <div class="bar"><span>Pitch</span><button id="throw">Throw a fastball</button><button id="slow" aria-pressed="false">Slow motion x4</button></div>
+  <div class="park"><canvas id="view"></canvas></div>
+  <div class="readout" id="readout"></div>
+  <p class="note">A mock of the camera only: no swing, no windup. Everything is a real 3D scene in meters; the
+    zone is drawn over the front edge of home plate at the level's knee-to-midpoint height.</p>
+</main>
+<script type="module">
+import * as THREE from "three";
+
+// ---- Real-world sizes (meters). Heights per level are planning values, not sourced (see research doc Q2).
+const FT = 0.3048, IN = 0.0254, MPH = 0.44704;
+const PLATE_W = 17 * IN, PLATE_DEPTH = 17 * IN, BALL_R = 1.45 * IN;
+const LEVELS = {
+  youth: { label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84], pitcherH: 1.50, moundH: 6 * IN,  baseFt: 70, wallFt: 225 },
+  "13u": { label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91], pitcherH: 1.63, moundH: 10 * IN, baseFt: 90, wallFt: 300 },
+  hs:    { label: "HS",    rubberFt: 60.5, extFt: 5.5,  mph: 81.5, zone: [0.45, 1.04], pitcherH: 1.80, moundH: 10 * IN, baseFt: 90, wallFt: 380 },
+  mlb:   { label: "MLB",   rubberFt: 60.5, extFt: 6.44, mph: 94.2, zone: [0.46, 1.07], pitcherH: 1.88, moundH: 10 * IN, baseFt: 90, wallFt: 400 }
+};
+// Camera presets. "back" is meters behind the FRONT edge of the plate, "up" is meters above the zone's center.
+// The lens is fitted per level: "fill" is the share of the frame's height the zone takes, "lift" (degrees) aims
+// the view above the zone's center, so the zone sits that far below the middle of the frame.
+// A matches MLB The Show's "Strike Zone" view (zone 54% of height, pitcher about 11%); B matches its
+// "Strike Zone 3" and Baseball 9 (zone 20-26% of height, pitcher 5-6%). Research: docs/research/catcher-cam-and-aiming.md.
+const CAMS = {
+  A: { label: "A  Strike-zone close", back: 1.31, up: 0.1,  fill: 0.54, lift: 2 },
+  B: { label: "B  Catcher wide",      back: 1.6,  up: 0.45, fill: 0.26, lift: 5 }
+};
+const state = { cam: "A", level: "13u", slow: false, pitchStart: null };
+
+// ---- Renderer and scene
+const canvas = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const SKY = 0x9cc3df;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 60, 260);
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x3d5a2a, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(-30, 60, -20);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 600);
+
+const mat = (color) => new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+const flat = (geo, color, y, rotX = -Math.PI / 2) => {
+  const m = new THREE.Mesh(geo, mat(color)); m.rotation.x = rotX; m.position.y = y; return m;
+};
+let world = null, ball = null, zoneBox = null, pitcherTop = null, pitcherFoot = null;
+
+// Field axes: x to the right as the catcher sees it (first-base side), z toward the pitcher, origin at the
+// middle of the plate's FRONT edge (the edge facing the pitcher).
+function buildWorld(L) {
+  if (world) scene.remove(world);
+  world = new THREE.Group();
+  const base = L.baseFt * FT, rubberZ = L.rubberFt * FT - PLATE_DEPTH, wall = L.wallFt * FT;
+  const diag = base / Math.SQRT2;
+  world.add(flat(new THREE.CircleGeometry(wall + 40, 96), 0x3f7f37, 0));                       // outfield grass
+  // Infield dirt: a quarter circle (fair territory) around home plate, out past the bases.
+  const skin = flat(new THREE.CircleGeometry(base * 1.05 + diag * 0.25, 96, Math.PI * 0.25, Math.PI * 0.5), 0xb5875a, 0.005, Math.PI / 2);
+  world.add(skin);
+  // Infield grass: a square whose corners sit just inside the bases.
+  const ig = flat(new THREE.PlaneGeometry(base * 0.86, base * 0.86), 0x4a8f3f, 0.01);
+  ig.rotation.z = Math.PI / 4; ig.position.z = diag; world.add(ig);
+  world.add(flat(new THREE.CircleGeometry(13 * FT, 48), 0xb5875a, 0.015));                   // home-plate circle
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.75, L.moundH * 2, 40), mat(0xb5875a));
+  mound.position.set(0, 0, rubberZ + 0.5); world.add(mound);
+  const rubber = new THREE.Mesh(new THREE.BoxGeometry(24 * IN, 0.02, 6 * IN), mat(0xffffff));
+  rubber.position.set(0, L.moundH + 0.01, rubberZ); world.add(rubber);
+  // Home plate (pentagon, point toward the catcher), batter's boxes and foul lines.
+  const p = new THREE.Shape();
+  p.moveTo(-PLATE_W / 2, 0); p.lineTo(PLATE_W / 2, 0); p.lineTo(PLATE_W / 2, -8.5 * IN);
+  p.lineTo(0, -PLATE_DEPTH); p.lineTo(-PLATE_W / 2, -8.5 * IN); p.closePath();
+  const plate = new THREE.Mesh(new THREE.ShapeGeometry(p), mat(0xf4f4f0));
+  plate.rotation.x = -Math.PI / 2; plate.position.y = 0.02; plate.scale.y = -1; world.add(plate); // point toward the catcher
+  const chalk = (x0, z0, x1, z1) => {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const m = flat(new THREE.PlaneGeometry(0.08, len), 0xffffff, 0.022);
+    m.position.set((x0 + x1) / 2, 0.022, (z0 + z1) / 2); m.rotation.z = -Math.atan2(x1 - x0, z1 - z0);
+    world.add(m);
+  };
+  for (const s of [-1, 1]) {
+    const inner = s * (PLATE_W / 2 + 6 * IN), outer = s * (PLATE_W / 2 + 6 * IN + 4 * FT);
+    chalk(inner, -3 * FT, inner, 3 * FT); chalk(outer, -3 * FT, outer, 3 * FT);
+    chalk(inner, 3 * FT, outer, 3 * FT); chalk(inner, -3 * FT, outer, -3 * FT);
+    chalk(s * 0.3, 0.3, s * (wall / Math.SQRT2), wall / Math.SQRT2);
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.38), mat(0xffffff));
+    bag.position.set(s * diag, 0.04, diag); world.add(bag);
+  }
+  const second = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.38), mat(0xffffff));
+  second.position.set(0, 0.04, base * Math.SQRT2); world.add(second);
+  // Outfield wall and stands: arcs centered on home plate.
+  const arc = (r, h, y, color) => {
+    const g = new THREE.CylinderGeometry(r, r, h, 96, 1, true, -Math.PI * 0.25 - 0.2, Math.PI * 0.5 + 0.4);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+    m.position.y = y; world.add(m);
+  };
+  arc(wall, 3.0, 1.5, 0x1f4d34);
+  arc(wall + 12, 9, 4.5, 0x5b6470);
+  // Fielders: small figures so the field reads as a place, not a backdrop.
+  for (const [x, z] of [[-0.6 * diag, 1.15 * diag], [0.6 * diag, 1.15 * diag], [-0.9 * diag, 0.85 * diag],
+                        [0.92 * diag, 0.9 * diag], [-0.55 * wall, 0.6 * wall], [0, 0.82 * wall], [0.55 * wall, 0.6 * wall]]) {
+    world.add(figure(1.8, 0xe8e8e8, 0x22335a, x, 0, z));
+  }
+  // The pitcher, facing the plate, standing on the rubber.
+  const pitcher = figure(L.pitcherH, 0xf0f0ea, 0x1b2a4e, 0.15, L.moundH, rubberZ + 0.1);
+  world.add(pitcher);
+  pitcherTop = new THREE.Vector3(0.15, L.moundH + L.pitcherH, rubberZ + 0.1);
+  pitcherFoot = new THREE.Vector3(0.15, L.moundH, rubberZ + 0.1);
+  // A right-handed batter in the left-hand box (third-base side), facing the plate.
+  const batter = figure(1.8, 0xf0f0ea, 0x8a1c22, -(PLATE_W / 2 + 0.55), 0, -0.2);
+  batter.rotation.y = Math.PI / 2; world.add(batter);
+  const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.016, 0.84, 10), mat(0x9a6a3a));
+  bat.position.set(-(PLATE_W / 2 + 0.4), 1.6, -0.45); bat.rotation.set(0.9, 0, -0.5); world.add(bat);
+  // The strike zone: a frame of thin bars at the plate's front edge.
+  const [zb, zt] = L.zone;
+  zoneBox = { x0: -PLATE_W / 2, x1: PLATE_W / 2, y0: zb, y1: zt, z: 0 };
+  const zMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide });
+  const bar = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), zMat); m.position.set(x, y, 0); m.renderOrder = 5; world.add(m); };
+  const t = 0.008;
+  bar(PLATE_W, t, 0, zb); bar(PLATE_W, t, 0, zt); bar(t, zt - zb, -PLATE_W / 2, (zb + zt) / 2); bar(t, zt - zb, PLATE_W / 2, (zb + zt) / 2);
+  const gMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthTest: false, side: THREE.DoubleSide });
+  for (const f of [1 / 3, 2 / 3]) {
+    const g1 = new THREE.Mesh(new THREE.PlaneGeometry(PLATE_W, 0.007), gMat); g1.position.set(0, zb + f * (zt - zb), 0); g1.renderOrder = 5; world.add(g1);
+    const g2 = new THREE.Mesh(new THREE.PlaneGeometry(0.007, zt - zb), gMat); g2.position.set(-PLATE_W / 2 + f * PLATE_W, (zb + zt) / 2, 0); g2.renderOrder = 5; world.add(g2);
+  }
+  ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 20, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333 }));
+  ball.visible = false; world.add(ball);
+  // The camera looks down +z, so screen-right is -x; mirror the world so +x is the catcher's right (first base).
+  world.scale.x = -1;
+  scene.add(world);
+}
+
+function figure(h, body, cap, x, y, z) {
+  const g = new THREE.Group(), s = h / 1.85;
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.34 * s, 0.86 * s, 0.22 * s), mat(body));
+  legs.position.y = 0.43 * s;
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2 * s, 0.42 * s, 4, 10), mat(body));
+  torso.position.y = 1.18 * s;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12 * s, 14, 10), mat(0xc99a77));
+  head.position.y = 1.67 * s;
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.125 * s, 0.13 * s, 0.08 * s, 14), mat(cap));
+  hat.position.y = 1.77 * s;
+  g.add(legs, torso, head, hat); g.position.set(x, y, z);
+  return g;
+}
+
+function placeCamera() {
+  const L = LEVELS[state.level], C = CAMS[state.cam];
+  const zc = (L.zone[0] + L.zone[1]) / 2;
+  const camY = zc + C.up, deg = 180 / Math.PI;
+  const top = Math.atan2(L.zone[1] - camY, C.back) * deg, bottom = Math.atan2(L.zone[0] - camY, C.back) * deg;
+  const tilt = (top + bottom) / 2 + C.lift;
+  camera.fov = (top - bottom) / C.fill;
+  camera.position.set(0, camY, -C.back);
+  camera.lookAt(0, camY + Math.tan(tilt / deg) * 20, 20 - C.back);
+  camera.updateProjectionMatrix();
+}
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+// Measure what the camera actually shows: share of the frame the zone and the pitcher fill.
+function measure() {
+  const ndc = (x, y, z) => new THREE.Vector3(x, y, z).project(camera);
+  const a = ndc(zoneBox.x0, zoneBox.y0, 0), b = ndc(zoneBox.x1, zoneBox.y1, 0);
+  const zw = Math.abs(b.x - a.x) / 2, zh = Math.abs(b.y - a.y) / 2;
+  const pt = pitcherTop.clone().project(camera), pf = pitcherFoot.clone().project(camera);
+  const ph = Math.abs(pt.y - pf.y) / 2;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const L = LEVELS[state.level];
+  document.getElementById("readout").innerHTML =
+    `Frame <b>${w} x ${h}px</b>. Zone fills <b>${(zw * 100).toFixed(0)}%</b> of width and <b>${(zh * 100).toFixed(0)}%</b> of height ` +
+    `(<b>${Math.round(zw * w)} x ${Math.round(zh * h)}px</b>, width:height <b>${(zw * w / (zh * h)).toFixed(2)}</b>). ` +
+    `Pitcher <b>${(ph * 100).toFixed(1)}%</b> of frame height. Fastball ${L.mph} mph, flight <b>${flightMs().toFixed(0)} ms</b>.`;
+}
+
+const flightMs = () => { const L = LEVELS[state.level]; return 1000 * ((L.rubberFt - L.extFt) * FT) / (L.mph * MPH); };
+
+function ballAt(t) { // t 0..1 from release to the front of the plate
+  const L = LEVELS[state.level];
+  const z0 = (L.rubberFt - L.extFt) * FT - PLATE_DEPTH;
+  const y0 = L.moundH + L.pitcherH * 0.95, x0 = -0.45;          // a right-hander's arm is on the catcher's left
+  const yEnd = (L.zone[0] + L.zone[1]) / 2 + 0.05, xEnd = 0.06;
+  const sag = 0.35 * t * (1 - t) * (L.mph < 70 ? 1.6 : 1);       // a little arc so the ball reads in depth
+  return new THREE.Vector3(x0 + (xEnd - x0) * t, y0 + (yEnd - y0) * t + sag, z0 * (1 - t));
+}
+
+function frame(now) {
+  if (state.pitchStart !== null) {
+    const dur = flightMs() * (state.slow ? 4 : 1);
+    const t = (now - state.pitchStart) / dur;
+    if (t <= 1.08) { ball.visible = true; ball.position.copy(ballAt(Math.min(t, 1.08))); }
+    else if (t > 1.6) { state.pitchStart = null; ball.visible = false; }
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function buttons(id, table, key, onPick) {
+  const wrap = document.getElementById(id);
+  for (const [k, v] of Object.entries(table)) {
+    const b = document.createElement("button"); b.textContent = v.label; b.dataset.k = k;
+    b.onclick = () => { state[key] = k; onPick(); sync(); };
+    wrap.appendChild(b);
+  }
+}
+function sync() {
+  for (const b of document.querySelectorAll("#cams button")) b.setAttribute("aria-pressed", b.dataset.k === state.cam);
+  for (const b of document.querySelectorAll("#levels button")) b.setAttribute("aria-pressed", b.dataset.k === state.level);
+  placeCamera(); renderer.render(scene, camera); measure();
+}
+// URL ?cam=B&level=mlb&ball=0.6 opens a given setup (used for the screenshots).
+const q = new URLSearchParams(location.search);
+if (q.get("cam") in CAMS) state.cam = q.get("cam");
+if (q.get("level") in LEVELS) state.level = q.get("level");
+buttons("cams", CAMS, "cam", () => {});
+buttons("levels", LEVELS, "level", () => buildWorld(LEVELS[state.level]));
+document.getElementById("throw").onclick = () => { state.pitchStart = performance.now(); };
+document.getElementById("slow").onclick = (e) => { state.slow = !state.slow; e.target.setAttribute("aria-pressed", state.slow); };
+buildWorld(LEVELS[state.level]);
+resize(); sync();
+if (q.has("ball")) { ball.visible = true; ball.position.copy(ballAt(+q.get("ball"))); }
+addEventListener("resize", () => { resize(); sync(); });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
