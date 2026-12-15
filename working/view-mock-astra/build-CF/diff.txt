@@ -1,0 +1,11 @@
+6477c6477,6480
+< const fielders=Array.from({length:6},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
+---
+> // The drawn fielders: the four infielders and the three outfielders (the pitcher is the animated rig; the
+> // catcher is logic only - SHEET-5 section 2). The center fielder is drawn since SHEET CF (bb-1502).
+> const DRAWN = ["SS", "2B", "3B", "1B", "LF", "CF", "RF"];
+> const fielders=Array.from({length:DRAWN.length},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
+6693,6695d6695
+< // The drawn fielders: the four infielders and the corner outfielders (the pitcher is the animated rig; the
+< // catcher and center fielder are logic only - SHEET-5 section 2).
+< const DRAWN = ["SS", "2B", "3B", "1B", "LF", "RF"];

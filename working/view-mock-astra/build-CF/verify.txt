@@ -1,0 +1,32 @@
+SHEET CF verify (builder, 2026-12-14)
+
+Change: index.html only (diff.txt). DRAWN moved beside fielders and gains "CF"; fielders = Array.from({length:DRAWN.length}).
+index.html sha256 before a93b960a..., after de56f69e...
+
+Readers of fielders / DRAWN:
+- index.html:6480 fielders built from DRAWN.length (7 figures, the batched template + 6 clones).
+- index.html:6704 placeFielders: each fielders[i] stands at spots[DRAWN[i]] (CF gets TL.Defense.place's CF spot).
+- index.html:6712-6713 showPlay: each DRAWN name finds its TL play fielder (9 in the play, CF among them) and stands there.
+- index.html:7275 per level: every fielder scaled to L.pitcherH/1.84 (now 7).
+- shoot.mjs:1987 proof hook exposes `fielders`; no spec reads proof.fielders (grep "fielders" in shoot.mjs: 1 line).
+- play-check.mjs:226/419-420 read the TL play's own fielders (9, logic), not the drawn array: unchanged.
+
+Checks:
+- node checks before/after: PHYSICS PASS 725/725, PLAY PASS 85, PITCH PASS 10, BACKSTOP PASS 28 (same both).
+- look rc 0, 0 [FAIL], Console errors 0, stderr empty.
+- swing rc 0, 0 [FAIL], Console errors 0, stderr empty.
+- check rc 1: R-EPERM only (stderr one EPERM at shoot.mjs:2026, Console errors 0, 0 [FAIL]); .headless-VvTij4 deleted after 0 chrome used it.
+- follow rc 1: TypeError reading 'x' at followTrace line 5 (c.state.velocity) on the popup case, after fly passed.
+  PRE-EXISTING: the unchanged page (PAGE=build-CF/index-before.html) fails identically (follow-base.err).
+- All capped runs: watch.txt "capped pid ... affinity 15 priority BelowNormal" and "watcher done ... node exit <rc>".
+
+Shots (cf_shotdiff.py; new page vs old page in the same session, shots-new-vs-oldpage.txt):
+- look-center 394 px, box x 395-417 y 957-993 = CF only -> KEPT new.
+- look-home 76 px, box x 379-387 y 570-584 = CF only -> KEPT new.
+- follow-fly 98 px box x 464-474 y 546-563 = CF only; follow-return 67 px box x 278-285 y 527-541 = CF only.
+  But vs the committed files both differ by a whole other hit (committed follow-fly: line drive 78.3 mph 25 deg;
+  today's old AND new page: fly ball 74.5 mph 34 deg) - a stale reference, not cap noise. RESTORED pending a ruling;
+  new captures in shots-after/.
+- look-first identical; look-third max delta 5 wash -> restored (noise).
+- swing-late, swing-live-contact, swing-miss: pitcher pose/timing differs at delta 238 (B4's known timing noise) -> restored.
+Final shots/ vs committed: 2 changed (shots-final-vs-committed.txt).

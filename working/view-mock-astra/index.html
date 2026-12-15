@@ -6474,7 +6474,10 @@ function batchUniform(player) {
 }
 const infielder=fielder();
 batchUniform(infielder);
-const fielders=Array.from({length:6},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
+// The drawn fielders: the four infielders and the three outfielders (the pitcher is the animated rig; the
+// catcher is logic only - SHEET-5 section 2). The center fielder is drawn since SHEET CF (bb-1502).
+const DRAWN = ["SS", "2B", "3B", "1B", "LF", "CF", "RF"];
+const fielders=Array.from({length:DRAWN.length},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
 const ballMap=paint(512,256,(g,w,h)=>{
   g.fillStyle='#fff9e4';g.fillRect(0,0,w,h);
   for(let i=0;i<w;i++) {
@@ -6690,9 +6693,6 @@ function simulatePlay(contact, number, level = L) {
   }
   return play;
 }
-// The drawn fielders: the four infielders and the corner outfielders (the pitcher is the animated rig; the
-// catcher and center fielder are logic only - SHEET-5 section 2).
-const DRAWN = ["SS", "2B", "3B", "1B", "LF", "RF"];
 function standAt(player, at, facing) {
   player.position.copy(at).setY(0);
   const rel = at.clone().sub(facing);
