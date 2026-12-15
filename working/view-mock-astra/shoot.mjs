@@ -478,6 +478,14 @@ async function playPitch(number,ab,missEarlyMs) {
     const x=proof.clamp(p.x,-1,1), y=proof.clamp(p.y,-1,1);
     Object.assign(p,{x,y,inZone:proof.inCallZone({x,y},proof.L)});
   }
+  // The take (pitch 0, no tap) is held out of the call zone, a ball, centered one zone half-width past the edge on
+  // its own side (SHEET-12 ruling 11): at-bat 1 must last 4 pitches (take, miss, late, contact). With the accurate
+  // pitcher a first-pitch strike, the whiffed miss and a whiffed late tap ended it at 0-3 before the contact tap.
+  else if(!number) {
+    const x=p.x<0?-2:2;
+    Object.assign(p,{x,inZone:proof.inCallZone({x,y:p.y},proof.L)});
+    check(!p.inZone,'Take held out of the zone');
+  }
   await wait('flight');
   const end=wait('review');
   let tapAt=null, reach=null;
@@ -1506,7 +1514,8 @@ function rigCompose(view,whip,showBall,clip,at) {
   render();
 }
 
-// ==== strategy: plan-8's browser rows S1-S11, Tin League's pitcher in the page (SHEET-8) ====
+// ==== strategy: plan-8's browser rows S1-S11, Tin League's pitcher in the page (SHEET-8); S12-S14, his throw
+// (SHEET-12) ====
 // Every expected value comes from strategy-cases.mjs (CASES), passed into the page as JSON; the page functions below
 // run in the page and read only `proof`, `rig`, `kit` and their arguments.
 // S8: pitch numbers made twice, on a 1-1 count after this history (plan-8 S8).
@@ -1531,8 +1540,8 @@ function strategyCases(key) {
   const sameAims=Object.keys(CASES.AIM_RING).filter(i=>JSON.stringify(CASES.AIM_RING[i])===first);
   return JSON.stringify({cells,n:CASES.N_PER_CELL,kinds:CASES.PITCH_LIST[key],
     shares:Object.fromEntries(situations.map(s=>[s,CASES.kindShares(key,s)])),aimRing:CASES.AIM_RING,aimTol:CASES.AIM_TOL,
-    bands:Object.keys(CASES.BAND_MIDDLES),bandOrder:CASES.BAND_ORDER,bandStepMin:CASES.BAND_STEP_MIN,sameAims,
-    points:CASES.POINTS,missIn:CASES.LEAGUE_MISS_IN[CASES.LEVEL_LEAGUE[key]],missTol:CASES.MISS_TOL});
+    bands:Object.keys(CASES.BAND_MIDDLES),bandOrder:CASES.BAND_ORDER,sameAims,
+    points:CASES.POINTS});
 }
 // S11 at level `key` from strategyAtBat's record: game.kinds holds the pitches' kinds in order, each pitch's situation
 // is SITUATION's for its count (i balls) after the kinds before it, and the next at-bat's first pitch starts afresh.
@@ -1552,8 +1561,17 @@ function tableLine(key,count,v7,now,kindOrder) {
   return key.padEnd(5)+' '+count+' | v7 '+kindOrder.map((_,i)=>v7[i]).join(' / ')+', zone '+Math.round(100*v7.at(-1))+
     ' | new '+kindOrder.map(k=>pct(now.kinds[k]??0)).join(' / ')+', in call zone '+pct(now.inZone)+' ('+now.total+' pitches)';
 }
+// strategyPitcher's argument, as JSON: the measurement's at-bats, LI and miss radii, the exact tallies, results.txt's
+// "1b" row (measureRow) for every level the tallies name, and its section 1 row at the level that grid was thrown at.
+function pitcherCases() {
+  const row1b=Object.fromEntries(Object.keys(CASES.PITCHER_LI1).map(k=>[k,CASES.measureRow(k,'1b')]));
+  return JSON.stringify({atBats:CASES.PITCHER_AT_BATS,li:CASES.PITCHER_MEASURE_LI,within:CASES.PITCHER_WITHIN_IN,
+    li1:CASES.PITCHER_LI1,pageLi:CASES.PITCHER_PAGE_LI,row1b,
+    grid:{level:CASES.PITCHER_GRID_LEVEL,row:CASES.measureRow(CASES.PITCHER_GRID_LEVEL,'1')}});
+}
 // The `strategy` spec: per level (PITCH_LIST's order) S1-S9 and S11, printed; the table beside v7's mix, printed and
-// written; then the three shots at 13U, camera B. Throws at the end when any row failed.
+// written; S12-S14 once, on a page seeded as the measurement; then the three shots at 13U, camera B. Throws at the end
+// when any row failed.
 async function strategySpec(testPage) {
   const failed=[], mix=keptV7('COUNT_MIX'), lines=[];
   // The row tally and the AIM_RING reading go into the page as their sources: one home each, shared with
@@ -1566,7 +1584,7 @@ async function strategySpec(testPage) {
     await evaluate(RIG_INSTALL);
     const level=JSON.stringify(key);
     const run=await evaluate('('+strategyRun.toString()+')('+strategyCases(key)+','+level+','+tallySource+','+
-      CASES.aimRingError.toString()+')');
+      CASES.aimRingError.toString()+','+pitchPlace.toString()+')');
     printRows(run.rows,failed,' '+key);
     console.log('Strategy tallies '+key,JSON.stringify(run.tallies));
     printRows([await evaluate('('+strategyRepeat.toString()+')('+level+','+S8_PITCHES+','+JSON.stringify(S8_KINDS)+','+
@@ -1581,28 +1599,40 @@ async function strategySpec(testPage) {
     kindOrder.join(' / ')+', in call zone % (pooled over the count\'s histories)');
   console.log(lines.join('\n'));
   writeOut('.proof-8/strategy-table.txt',lines.join('\n')+'\n');
+  await go(testPage+'?level='+CASES.PITCHER_GRID_LEVEL+'&seed='+CASES.PITCHER_SEED);
+  await evaluate(RIG_INSTALL);
+  printRows(await evaluate('('+strategyPitcher.toString()+')('+pitcherCases()+')'),failed);
   for(const [b,s,intent] of STRATEGY_SHOTS) {
     const name='strategy-'+b+'-'+s+'-'+intent;
     await go(testPage+'?level=13u&cam=B&seed=strategy');
-    const info=await evaluate('('+strategyShot.toString()+')('+b+','+s+','+JSON.stringify(intent)+','+SHOT_SEARCH_MAX+')');
+    const info=await evaluate('('+strategyShot.toString()+')('+b+','+s+','+JSON.stringify(intent)+','+SHOT_SEARCH_MAX+
+      ','+pitchPlace.toString()+')');
     await shot(name);
     console.log(name,JSON.stringify(info));
   }
   if(failed.length) throw Error('strategy failed: '+failed.join(', '));
 }
+// Where pitch `p` at level `L` goes on `zone`: its landing (the plate target), its aim as a zone point, and the
+// page's band_of of each. One home for strategyRun (S4-S7) and strategyShot; it runs in the page, sent as source.
+function pitchPlace(p,L,zone) {
+  const {TL,plateTarget}=proof, {AttackZones:Z,Pitch,Vec2}=TL;
+  const land=plateTarget(p,L), aim=new Vec2(...Pitch.zone_point(p.aim.x,p.aim.y,zone));
+  return {land,aim,landBand:Z.band_of(land,zone),aimBand:Z.band_of(aim,zone)};
+}
 // S1-S7 at level `key` (the page loaded at that level, seed `strategy`): every cell of `cases.cells`, pitches
 // i = 1..cases.n of each, made by the page's makePitch at number (countIndex * 2 + h) * cases.n + i, tallied per
 // cell, situation, intent and count. Returns the rows, the per-count tallies for the table, the kinds in PITCH_TYPES
-// order and the tallies. `tally` (input-tally.mjs) and `aimRingError` (strategy-cases.mjs) arrive as functions.
-function strategyRun(cases,key,tally,aimRingError) {
-  const {TL,LEVELS,PITCH_TYPES,makePitch,plateTarget,zoneOf}=proof;
-  const {AttackZones:Z,Pitch,PitchingPlans:P,Units,Vec2}=TL;
+// order and the tallies. `tally` (input-tally.mjs), `aimRingError` (strategy-cases.mjs) and `pitchPlace` arrive as
+// functions.
+function strategyRun(cases,key,tally,aimRingError,pitchPlace) {
+  const {TL,LEVELS,PITCH_TYPES,makePitch,zoneOf}=proof;
+  const {AttackZones:Z,Pitch,PitchingPlans:P,Units}=TL;
   const {EXACT}=rig, {rows,row}=rig.table();
   const L=LEVELS[key], zone=zoneOf(L), N=cases.n;
   const said=(t,extra)=>key+': '+t.detail(extra);
   const bump=(counts,name)=>{counts[name]=(counts[name]??0)+1};
   const S1=tally(), S2=tally(), S4=tally(), S7=tally();
-  const bySituation={}, byIntent={}, byCount={}, roles={};
+  const bySituation={}, byIntent={}, byAimed={}, byCount={}, roles={};
   let missIn=0, pitches=0, residual=0;
   for(const cell of cases.cells) {
     const where=cell.count+' '+cell.history;
@@ -1615,14 +1645,15 @@ function strategyRun(cases,key,tally,aimRingError) {
       sit.total++;bump(sit.kinds,kind);
       bump(roles[where]??={},p.role);
       // S4: the aim on AIM_RING for the pitch's own intent and kind, its x ring >= 0 (away from the batter).
-      const aimM=Pitch.zone_point(p.aim.x,p.aim.y,zone), r=Z.to_rings(new Vec2(...aimM),zone);
+      const {land,aim,landBand,aimBand}=pitchPlace(p,L,zone), r=Z.to_rings(aim,zone);
       const want=cases.aimRing[intent]?.[kind];
       S4.expect(!!want&&aimRingError(want,r)<=cases.aimTol,at+' '+intent+' '+kind+' rings '+r.join(', '));
-      // S5-S7: the landing (the plate target), its band, its call, and the miss from the aim measured on it.
-      const land=plateTarget(p,L);
-      (byIntent[cell.intent]??=cases.bands.map(()=>0))[Z.band_of(land,zone)]++;
+      // S5-S7: the landing's band per intent and per (intent, kind, aimed band), its call, and the miss from the aim.
+      (byIntent[cell.intent]??=cases.bands.map(()=>0))[landBand]++;
+      const group=cell.intent+' '+kind+' aimed '+cases.bands[aimBand];
+      (byAimed[group]??={aim:aimBand,n:cases.bands.map(()=>0)}).n[landBand]++;
       S7.expect(p.inZone===Pitch.in_zone(land,zone),at+' inZone '+p.inZone);
-      const dx=land.x-aimM[0], dy=land.y-aimM[1];
+      const dx=land.x-aim.x, dy=land.y-aim.y;
       missIn+=Math.hypot(dx,dy)*Units.M_TO_IN;
       pitches++;
       residual=Math.max(residual,Math.hypot(dx-p.miss[0],dy-p.miss[1]));
@@ -1648,23 +1679,99 @@ function strategyRun(cases,key,tally,aimRingError) {
     ' situations, worst kind share off by '+worst.toFixed(2)+' points (POINTS '+cases.points+'); thrown off the list ['+
     cases.kinds.join(', ')+']: '+(offList.join(', ')||'none')+'; % (expected): '+shares.join(', '));
   row('S4',S4.ok(),said(S4,'AIM_TOL '+cases.aimTol));
-  // S5: along BAND_ORDER the first band's share falls and the last band's rises, each step by at least bandStepMin
-  // points; the intents that aim alike (sameAims) land in the first band alike, within POINTS.
-  const share=(intent,band)=>{const b=byIntent[intent];return b?100*b[band]/b.reduce((a,x)=>a+x,0):NaN};
-  const H=0, W=cases.bands.length-1, f1=x=>x.toFixed(1);
-  const heart=cases.bandOrder.map(i=>share(i,H)), waste=cases.bandOrder.map(i=>share(i,W));
-  const steps=heart.slice(1).map((x,j)=>heart[j]-x).concat(waste.slice(1).map((x,j)=>x-waste[j]));
+  // S5 (SHEET-12 rulings 8-10): each (intent, kind, aimed band) group lands most often in the band its own aim is in
+  // (the page's aim through band_of, never retyped); along BAND_ORDER the first band's share falls and the last
+  // band's share does not fall; the intents that aim alike (sameAims) land in the first band alike, within POINTS.
+  // SHEET-8's 3-point step between intents (BAND_STEP_MIN) retired with the wide miss.
+  const sum=b=>b.reduce((a,x)=>a+x,0), f1=x=>x.toFixed(1);
+  const share=(intent,band)=>{const b=byIntent[intent];return b?100*b[band]/sum(b):NaN};
+  const H=0, W=cases.bands.length-1;
+  const groups=Object.entries(byAimed).map(([g,{aim,n}])=>({g,n,own:100*n[aim]/sum(n),most:n[aim]===Math.max(...n)}));
+  const astray=groups.filter(x=>!x.most), least=groups.reduce((a,x)=>!a||x.own<a.own?x:a,null);
+  const pct=cases.bandOrder.map(i=>cases.bands.map((_,k)=>share(i,k)));
+  const heart=pct.map(p=>p[H]), waste=pct.map(p=>p[W]);
+  const falls=heart.slice(1).every((x,j)=>x<heart[j]), holds=waste.slice(1).every((x,j)=>x>=waste[j]);
   const same=cases.sameAims.map(i=>share(i,H)), spread=Math.max(...same)-Math.min(...same);
-  row('S5',same.length>1&&Math.min(...steps)>=cases.bandStepMin&&spread<=cases.points,key+': along '+
-    cases.bandOrder.join(' > ')+', '+cases.bands[H]+' band % '+heart.map(f1).join(' > ')+', '+cases.bands[W]+' band % '+
-    waste.map(f1).join(' < ')+'; smallest step '+Math.min(...steps).toFixed(2)+' (BAND_STEP_MIN '+cases.bandStepMin+'); '+
-    cases.sameAims.join(' vs ')+' '+cases.bands[H]+' band % '+same.map(f1).join(' vs ')+' (POINTS '+cases.points+')');
-  const mean=missIn/pitches;
-  row('S6',pitches>0&&Math.abs(mean/cases.missIn-1)<=cases.missTol&&residual<=EXACT,key+': mean |landing - aim| '+
-    mean.toFixed(3)+' in over '+pitches+' pitches, expected '+cases.missIn+' in ('+(100*(mean/cases.missIn-1)).toFixed(2)+
-    '%, MISS_TOL '+100*cases.missTol+'%); worst |landing - aim - miss| '+residual.toExponential(2)+' m (EXACT '+EXACT+')');
+  const strays=astray.map(x=>x.g+' '+x.n.map(c=>f1(100*c/sum(x.n))).join('/')).join(', ')||'none';
+  row('S5',!!least&&!astray.length&&same.length>1&&falls&&holds&&spread<=cases.points,key+': '+groups.length+
+    ' (intent, kind, aimed band) groups; not most in the aimed band: '+strays+'; smallest aimed-band share '+
+    (least?f1(least.own)+' ('+least.g+')':'none')+'; % in '+cases.bands.join('/')+' by intent '+
+    cases.bandOrder.map((i,k)=>i+' '+pct[k].map(f1).join('/')).join(', ')+'; '+cases.bands[H]+' band % '+
+    heart.map(f1).join(' > ')+' falls '+falls+'; '+cases.bands[W]+' band % '+waste.map(f1).join(' <= ')+
+    ' does not fall '+holds+'; '+cases.sameAims.join(' vs ')+' '+cases.bands[H]+' band % '+same.map(f1).join(' vs ')+
+    ' (POINTS '+cases.points+')');
+  // S6: the landing is the aim moved by the pitch's own miss, EXACT; the mean miss is printed (SHEET-12 retired the
+  // league mean it was compared with; S12 checks the throw's landing).
+  row('S6',pitches>0&&residual<=EXACT,key+': worst |landing - aim - miss| '+residual.toExponential(2)+' m (EXACT '+
+    EXACT+') over '+pitches+' pitches; mean |landing - aim| '+(missIn/pitches).toFixed(3)+' in (printed, not compared)');
   row('S7',S7.ok(),said(S7));
   return {rows,table:byCount,kindOrder:PITCH_TYPES.map(t=>t.kind),tallies:{bySituation,byIntent,roles}};
+}
+// S12-S14 on a page seeded as the measurement (tin-pitcher-measure.mjs `atBats`): per level of LEVELS, cases.atBats
+// never-swing at-bats, pitch n from 1 at each level with the at-bat's kinds so far, a strike iff p.inZone. S12 throws
+// them at LI cases.li (makePitch's 7th argument): the exact tallies and results.txt's rows; S13 at the page's own LI
+// (6 arguments): its exact tallies, beside S12's; S14 reads every pitch of both: the speed is Tin's effort speed off
+// the level's rated speed for the kind (fresh: now = rated), the effort in its range, and some effort over 1.
+function strategyPitcher(cases) {
+  const {TL,LEVELS,makePitch}=proof, {Count,MeterLaw,Units}=TL, {rows,row}=rig.table(), d=MeterLaw.dials();
+  const levels=Object.keys(LEVELS), wanted=Object.keys(cases.li1), sameLevels=levels.join()===wanted.join();
+  const pct=(a,n)=>100*a/n, tallied=t=>t.pitches+'/'+t.strikes+'/'+t.walks;
+  const same=(t,want)=>!!want&&['pitches','strikes','walks'].every(k=>t[k]===want[k]);
+  // The run's values under results.txt's names, each printed as that file prints the value it is compared with.
+  const measured=t=>({...Object.fromEntries(Object.keys(cases.within).map(k=>[k,pct(t[k],t.pitches)])),
+    mean:t.missSum/t.pitches,zone:pct(t.strikes,t.pitches),walk:pct(t.walks,cases.atBats)});
+  const matches=(t,want)=>{
+    const got=measured(t);
+    return Object.entries(want).map(([k,w])=>({k,w,g:got[k].toFixed((w.split('.')[1]??'').length)}));
+  };
+  const said=cells=>cells.map(c=>c.k+' '+c.g+' ('+c.w+')').join(', ');
+  const brief=t=>{const m=measured(t);return m.zone.toFixed(2)+'/'+m.walk.toFixed(2)+'/'+m.mean.toFixed(3)};
+  for(const key of levels) {
+    const L=LEVELS[key], speeds={}, wrong=[];
+    let over1=0, thrown=0;
+    const run=extra=>{
+      const t={pitches:0,strikes:0,walks:0,missSum:0,...Object.fromEntries(Object.keys(cases.within).map(k=>[k,0]))};
+      let number=0;
+      for(let pa=0;pa<cases.atBats;pa++) {
+        let balls=0, strikes=0;
+        const kinds=[];
+        while(balls<Count.BALLS_FOR_WALK&&strikes<Count.STRIKES_FOR_OUT) {
+          const p=makePitch(L,balls,strikes,++number,kinds,0,...extra), missIn=Math.hypot(...p.miss)*Units.M_TO_IN;
+          t.pitches++;
+          t.missSum+=missIn;
+          for(const [k,r] of Object.entries(cases.within)) t[k]+=missIn<=r;
+          const R=L.mph*p.type.speedRatio, s=speeds[p.type.kind]??={rated:R,min:Infinity,max:-Infinity,sum:0,n:0};
+          const inRange=p.effort>=MeterLaw.EFFORT_FLOOR&&p.effort<=MeterLaw.EFFORT_END;
+          if(p.speed!==MeterLaw.mph(R,R,p.effort,d)||!inRange) {
+            wrong.push(p.type.kind+' #'+number+' speed '+p.speed+' effort '+p.effort);
+          }
+          thrown++;
+          over1+=p.effort>1;
+          Object.assign(s,{min:Math.min(s.min,p.speed),max:Math.max(s.max,p.speed),sum:s.sum+p.speed,n:s.n+1});
+          kinds.push(p.type.kind);
+          if(p.inZone) {t.strikes++;strikes++} else balls++;
+        }
+        t.walks+=balls===Count.BALLS_FOR_WALK;
+      }
+      return t;
+    };
+    const atLi=run([cases.li]), page=run([]);
+    const rows1=[...matches(atLi,cases.row1b[key]??{}),...(key===cases.grid.level?matches(atLi,cases.grid.row):[])];
+    row('S12',sameLevels&&same(atLi,cases.li1[key])&&!!cases.row1b[key]&&rows1.every(c=>c.g===c.w),key+': LI '+cases.li+
+      ', '+cases.atBats+' at-bats: pitches/strikes/walks '+tallied(atLi)+' (PITCHER_LI1 '+
+      (cases.li1[key]?tallied(cases.li1[key]):'none')+'); results.txt '+(key===cases.grid.level?'1b and section 1':'1b')+
+      ': '+said(rows1)+'; LEVELS '+levels.join(',')+(sameLevels?'':' differ from the tallies\' '+wanted.join(',')));
+    row('S13',sameLevels&&same(page,cases.pageLi[key]),key+': the page\'s LI: '+tallied(page)+' (PITCHER_PAGE_LI '+
+      (cases.pageLi[key]?tallied(cases.pageLi[key]):'none')+'), beside LI '+cases.li+' '+tallied(atLi)+
+      '; zone/walk/mean in '+[page,atLi].map(brief).join(' vs ')+' (plan-12 F5: above LI 1 MeterLaw.pressure grows, which speeds the accuracy marker and widens '+
+      'the click scatter)');
+    row('S14',thrown>0&&!wrong.length&&over1>0,key+': '+thrown+' pitches (S12 and S13): speed = MeterLaw.mph(R, R, '+
+      'effort) and effort in ['+MeterLaw.EFFORT_FLOOR+', '+MeterLaw.EFFORT_END+'] '+(wrong.length?'FAILS on '+
+      wrong.length+', first '+wrong.slice(0,3).join('; '):'on every one')+'; efforts over 1: '+over1+
+      '; mph min/mean/max per kind: '+Object.entries(speeds).map(([k,s])=>k+' '+
+      [s.min,s.sum/s.n,s.max].map(x=>x.toFixed(2)).join('/')+' (rated '+s.rated+')').join(', '));
+  }
+  return rows;
 }
 // S8 at level `key`: makePitch on a 1-1 count after `kinds`, made twice for each number 1..`count`, gives the same
 // pitch (JSON). `tally` is input-tally.mjs's.
@@ -1710,10 +1817,11 @@ function strategyAtBat(balls) {
 }
 // A strategy shot at `b`-`s` (call C3): the first pitch number whose landing band is its aim's band, whose intent
 // must be `intent`; that pitch thrown through the page (an empty at-bat, game.pitchNumber one short of it), shown.
-function strategyShot(b,s,intent,searchMax) {
-  const {game,TL,L,RELEASE,makePitch,plateTarget,zoneOf}=proof;
-  const {AttackZones:Z,Pitch,PitchingPlans:P,Vec2}=TL, zone=zoneOf(L);
-  const bands=p=>[Z.band_of(plateTarget(p,L),zone),Z.band_of(new Vec2(...Pitch.zone_point(p.aim.x,p.aim.y,zone)),zone)];
+// `pitchPlace` arrives as a function.
+function strategyShot(b,s,intent,searchMax,pitchPlace) {
+  const {game,TL,L,RELEASE,makePitch,zoneOf}=proof;
+  const {AttackZones:Z,PitchingPlans:P}=TL, zone=zoneOf(L);
+  const bands=p=>{const {landBand,aimBand}=pitchPlace(p,L,zone);return [landBand,aimBand]};
   let n=0, found=null;
   while(!found && ++n<=searchMax) {
     const q=makePitch(L,b,s,n,[],0), [land,aim]=bands(q);

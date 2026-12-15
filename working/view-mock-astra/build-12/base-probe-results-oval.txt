@@ -1,0 +1,86 @@
+Count contact probe (SHEET-10 oval), 2026-12-15T01:59:10.528Z
+Levels youth, 2 pitches each, camera(s) A, phone 390x844x2, seed contact-probe; 2 pitch x camera cases, 110 taps.
+Every tap: CDP Input.dispatchTouchEvent at the computed client point with an explicit time stamp; the pitch clock
+held by shoot.mjs kit. "contact" = Contact.resolve returned contact:true (in play, foul, or foul tip).
+Time-stamp calibration (page event.timeStamp minus requested, ms): 0.00 0.00 0.00
+Realized stamp error over all taps (ms): min -0.02 max 0.08 (110 events of 110 taps)
+pointerdown target/pointerType: {"field/touch":48,"BUTTON/touch":2,"HTML/touch":57,"slow/touch":2,"action/touch":1}
+
+Rows: "time" = ideal position, tap off in time; "pos" = ideal time, tap off on screen by n ball diameters (D, the
+ball at the crossing); "follow" (extra) = tap on the ball where it is drawn at the tap moment (past the mitt time
+the ball rests in the mitt). "in area" = pitches whose crossing is inside inTouchArea. "whiff:time" = |dt| past
+the FOUL window at the crossing; "whiff:dist" = the ball outside the slid oval's taper (both can hold).
+
+row	taps	swung	contact	rate	rate(in area)	in_play	foul	tip	whiff:time	whiff:dist	no swing:off canvas	no swing:on canvas	dt_ms range	aim in range
+ideal	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	0.00..0.00
+time -80 ms	2	1	0	0.0%	0.0% of 1	0	0	0	1	1	1	0	-80.02..-80.02	0.00..0.00
+time -61 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-61.02..-61.02	0.00..0.00
+time -60 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-60.02..-60.02	0.00..0.00
+time -59 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-59.02..-59.02	0.00..0.00
+time -53 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-53.02..-53.02	0.00..0.00
+time -52 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-52.02..-52.02	0.00..0.00
+time -45 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-45.02..-45.02	0.00..0.00
+time -30 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-30.02..-30.02	0.00..0.00
+time -20 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-20.02..-20.02	0.00..0.00
+time -10 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-10.02..-10.02	0.00..0.00
+time +10 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	9.98..9.98	0.00..0.00
+time +20 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	19.98..19.98	0.00..0.00
+time +30 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	29.98..29.98	0.00..0.00
+time +45 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	44.98..44.98	0.00..0.00
+time +52 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	51.98..51.98	0.00..0.00
+time +53 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	52.98..52.98	0.00..0.00
+time +59 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	58.98..58.98	0.00..0.00
+time +60 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	59.98..59.98	0.00..0.00
+time +61 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	60.98..60.98	0.00..0.00
+time +80 ms	2	1	0	0.0%	0.0% of 1	0	0	0	1	1	1	0	80.08..80.08	0.00..0.00
+time +89 ms	2	1	0	0.0%	0.0% of 1	0	0	0	1	1	1	0	88.98..88.98	0.00..0.00
+time +91 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	1	1	-	-
+pos 0.5 D right	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	1.45..1.45
+pos 0.5 D left	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	1.45..1.45
+pos 0.5 D up	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	1.49..1.49
+pos 0.5 D down	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	0.08..0.08	1.50..1.50
+pos 1 D right	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	2.90..2.90
+pos 1 D left	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	2.90..2.90
+pos 1 D up	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	2.98..2.98
+pos 1 D down	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+pos 2 D right	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+pos 2 D left	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	0.08..0.08	5.80..5.80
+pos 2 D up	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	5.93..5.93
+pos 2 D down	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+pos 3 D right	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+pos 3 D left	2	2	0	0.0%	0.0% of 1	0	0	0	0	2	0	0	-0.02..-0.02	8.70..8.70
+pos 3 D up	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	8.85..8.85
+pos 3 D down	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+pos 4 D right	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+pos 4 D left	2	2	0	0.0%	0.0% of 1	0	0	0	0	2	0	0	-0.02..-0.02	11.60..11.60
+pos 4 D up	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-0.02..-0.02	11.73..11.73
+pos 4 D down	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+follow -80 ms	2	2	0	0.0%	0.0% of 1	0	0	0	2	2	0	0	-80.02..-80.02	16.88..18.31
+follow -60 ms	2	2	0	0.0%	0.0% of 1	0	0	0	0	2	0	0	-60.02..-60.02	15.10..16.42
+follow -45 ms	2	2	0	0.0%	0.0% of 1	0	0	0	0	2	0	0	-45.02..-45.02	13.24..14.42
+follow -30 ms	2	2	0	0.0%	0.0% of 1	0	0	0	0	2	0	0	-30.02..-30.02	10.61..11.58
+follow -20 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-20.02..-20.02	8.93..8.93
+follow -10 ms	2	1	0	0.0%	0.0% of 1	0	0	0	0	1	1	0	-10.02..-10.02	5.29..5.29
+follow +10 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+follow +20 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+follow +30 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+follow +45 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+follow +60 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+follow +80 ms	2	0	0	0.0%	0.0% of 1	0	0	0	0	0	2	0	-	-
+
+Ideal taps that did not connect (time test |dt| > the FOUL window at the crossing, oval test: the ball outside the
+slid oval's taper; off = the ball from the oval centre in oval radii):
+  youth/A/0 {"level":"youth","kind":"four-seam","name":"Fastball","x":1.016940078329514,"y":1.5299946325918454,"speed":60,"inZone":false,"count":"0-0","intent":4,"number":1} swung true dt -0.021 ms (window 63.000 ms), off 0.022,-1.247, taper 1.000, timeFail false, distFail true, timing_miss false
+  youth/A/1 {"level":"youth","kind":"four-seam","name":"Fastball","x":2.4760824129209342,"y":0.04452705449809835,"speed":60,"inZone":false,"count":"1-0","intent":0,"number":2} swung false (no swing: event {"stamp":27223.199999999255,"target":"HTML","type":"touch","primary":true,"button":0,"x":491.85772705078125,"y":382.6412048339844}, crossing in touch area false)
+
+Ideal taps: worst |dt| 0.0214 ms, worst aim error 0.0000 in, worst |off| 1.2473 oval radii; FOUL window seen 63.000..63.000 ms
+Ball diameter on screen at the crossing: 39.90..40.90 CSS px
+Field canvas boxes [left, top, width, height] CSS px: 13.0,110.0,364.0,479.1
+Ideal tap screen y in the field: 272.6..456.2 px
+Pitch mix (ideal row, per camera): {"youth Fastball":2}
+Ideal crossings outside the touch area: 1 of 2
+
+LATE GATE +89: swung 1 of ideal swung 1 PASS
+LATE GATE +91: swung 0 PASS
+Page exceptions: 0
+Raw taps: build-10/probe-run-2026-12-15T01-58-20-071Z.jsonl

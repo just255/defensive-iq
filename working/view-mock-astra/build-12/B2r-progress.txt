@@ -1,0 +1,12 @@
+B2r progress (SHEET-12 builder B2r, chain c20261215T0240359bbf1e)
+Tue Dec 15 02:41:00 UTC 2026 step 1 start
+  sha256 (absolute paths): index.html ba018e53..., shoot.mjs 732b9af4..., strategy-cases.mjs 2e216a69..., probe-results-oval.txt 6107394c..., strategy-table.txt 9584fb7e... = sheet; diff -r shots shots-before empty; probe-run list 16 = B2-probe-runs-before.txt; git status --short build-10 (49 lines) = B2-git-status-build10-before.txt
+Tue Dec 15 02:41:08 UTC 2026 step 1 done
+Next: capped shoot.mjs strategy -> build-12/B2r-strategy.*
+Tue Dec 15 02:42:05 UTC 2026 strategy done: rc 0; watch 'capped pid 34972 affinity 15 priority BelowNormal' / 'watcher done: 8 recaps; node exit 0'; err 0 B; PASS 52 FAIL 0, Console errors: 0 (base-strategy.txt: PASS 40 FAIL 0, console 0); S5 x4 = s5/r2-strategy.txt (diff empty; whole log diff vs r2 empty); S6, S12-S14 = B2-strategy.txt (diff empty)
+  shots changed: strategy-0-2-waste, strategy-1-2-expand, strategy-3-0-attack -> B2r-shots/, restored from shots-before (diff -r empty); strategy-table.txt (run wrote 872040c5...) -> B2r-strategy-table.txt, restored 9584fb7e...
+Next: capped shoot.mjs swing -> build-12/B2r-swing.*
+Tue Dec 15 02:43:05 UTC 2026 swing done: rc 1; watch 'capped pid 47756 affinity 15 priority BelowNormal' / 'watcher done: 8 recaps; node exit 1'; stderr = 'Error: swing failed: TAPS' (shoot.mjs:194), not EPERM; PASS 6 FAIL 1; no 'Console errors' line (spec threw before printing it); no .headless-* left (base-swing.txt: PASS 8 FAIL 0, Console errors: 0)
+  [FAIL] TAPS at-bat 1: taps that ran {miss:1,late:1,contact:0}. At-bat 1 ended in 3 pitches: p1 Fastball 64.6 inZone called strike (base: 65 mph out of zone, Ball 1), p2 miss -> swinging strike 0-2, p3 late (51 ms late) -> 'Strikeout swinging - late' (base: late at 1-1 -> Foul ball), so the contact tap (pitch 4) never ran. At-bat 2: all three taps ran (PASS). swing-live-contact.png not written (it is shot only in at-bat 1 on a contact).
+  records put back: shots swing-late, swing-miss -> B2r-shots/, restored from shots-before (diff -r empty); strategy-table.txt 9584fb7e...; probe-results-oval.txt untouched 6107394c...; probe-run jsonl 16 (no probe run); git status --short build-10 = step 1
+STOPPED Tue Dec 15 02:43:05 UTC 2026 before check/look/owner/swing-rig/probe; no B2.done. Next: report to lead.

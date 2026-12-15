@@ -1,0 +1,9 @@
+capped pid 19776 affinity 15 priority BelowNormal
+recap 49408 chrome affinity 0xFFFFFFF priority AboveNormal
+recap 46612 chrome affinity 0xF priority Idle
+recap 49020 chrome affinity 0xF priority Idle
+recap 31856 chrome affinity 0xF priority Normal
+recap 624 chrome affinity 0xF priority Idle
+recap 31188 chrome affinity 0xF priority Idle
+recap 28232 chrome affinity 0xF priority Idle
+watcher done: 7 recaps; node exit 0

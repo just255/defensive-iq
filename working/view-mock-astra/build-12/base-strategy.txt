@@ -1,0 +1,100 @@
+[PASS] S1 youth: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 youth: inputs 210000, failed 0
+[PASS] S3 youth: 5 situations, worst kind share off by 0.65 points (POINTS 2); thrown off the list [four-seam, changeup]: none; % (expected): first_pitch four-seam 78.1 (77.5), first_pitch changeup 21.9 (22.5), even four-seam 72.3 (72.6), even changeup 27.7 (27.4), put_away four-seam 69.5 (69.1), put_away changeup 30.5 (30.9), behind four-seam 73.1 (73.0), behind changeup 26.9 (27.0), change_speeds four-seam 78.8 (78.9), change_speeds changeup 21.2 (21.1)
+[PASS] S4 youth: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 youth: along heart > edge > expand > waste, heart band % 27.3 > 14.3 > 9.7 > 3.5, waste band % 9.4 < 21.1 < 28.4 < 49.4; smallest step 4.63 (BAND_STEP_MIN 3); heart vs attack heart band % 27.3 vs 27.3 (POINTS 2)
+[PASS] S6 youth: mean |landing - aim| 12.302 in over 210000 pitches, expected 12.3 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 6.68e-16 m (EXACT 1e-9)
+[PASS] S7 youth: inputs 210000, failed 0
+Strategy tallies youth {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":7811,"changeup":2189}},"even":{"total":20000,"kinds":{"four-seam":14463,"changeup":5537}},"put_away":{"total":60000,"kinds":{"changeup":18301,"four-seam":41699}},"behind":{"total":60000,"kinds":{"four-seam":43849,"changeup":16151}},"change_speeds":{"total":60000,"kinds":{"four-seam":47300,"changeup":12700}}},"byIntent":{"heart":[8182,12450,6553,2815],"edge":[1430,3449,3011,2110],"waste":[701,3424,5993,9882],"attack":[30002,45531,23629,10838],"expand":[3870,11969,12809,11352]},"roles":{"0-0 none":{"main":7811,"pace":2189},"0-1 none":{"main":7214,"pace":2786},"0-2 none":{"pace":3144,"main":6856},"0-2 FF":{"pace":2945,"main":7055},"1-0 none":{"main":7355,"pace":2645},"1-1 none":{"main":7249,"pace":2751},"1-1 FF":{"main":7811,"pace":2189},"1-2 none":{"main":6918,"pace":3082},"1-2 FF":{"main":6956,"pace":3044},"2-0 none":{"pace":2644,"main":7356},"2-0 FF":{"main":7917,"pace":2083},"2-1 none":{"main":7281,"pace":2719},"2-1 FF":{"main":7881,"pace":2119},"2-2 none":{"main":6961,"pace":3039},"2-2 FF":{"main":6953,"pace":3047},"3-0 none":{"main":7307,"pace":2693},"3-0 FF":{"main":7877,"pace":2123},"3-1 none":{"main":7249,"pace":2751},"3-1 FF":{"main":7872,"pace":2128},"3-2 none":{"main":7301,"pace":2699},"3-2 FF":{"main":7942,"pace":2058}}}
+[PASS] S8 youth: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 youth: grown edges x 1.171376, y 1.160870 (Count units), points: inputs 24, failed 0
+[PASS] S11 youth: pitches four-seam first_pitch (want first_pitch), four-seam behind (want behind), four-seam change_speeds (want change_speeds); game.kinds [four-seam, four-seam, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+[PASS] S1 13u: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 13u: inputs 210000, failed 0
+[PASS] S3 13u: 5 situations, worst kind share off by 0.51 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch changeup 15.7 (16.0), first_pitch curveball 29.2 (29.0), even four-seam 44.5 (45.0), even changeup 17.2 (17.0), even curveball 38.3 (38.0), put_away four-seam 38.0 (38.0), put_away changeup 16.7 (17.0), put_away curveball 45.4 (45.0), behind four-seam 54.2 (54.0), behind changeup 20.1 (20.0), behind curveball 25.8 (26.0), change_speeds four-seam 56.0 (56.0), change_speeds changeup 15.1 (15.0), change_speeds curveball 28.9 (29.0)
+[PASS] S4 13u: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 13u: along heart > edge > expand > waste, heart band % 29.2 > 15.5 > 8.1 > 2.4, waste band % 7.9 < 19.3 < 31.4 < 56.8; smallest step 5.78 (BAND_STEP_MIN 3); heart vs attack heart band % 29.2 vs 29.4 (POINTS 2)
+[PASS] S6 13u: mean |landing - aim| 12.302 in over 210000 pitches, expected 12.3 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 5.55e-16 m (EXACT 1e-9)
+[PASS] S7 13u: inputs 210000, failed 0
+Strategy tallies 13u {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":5516,"curveball":2917,"changeup":1567}},"even":{"total":20000,"kinds":{"four-seam":8898,"curveball":7662,"changeup":3440}},"put_away":{"total":60000,"kinds":{"changeup":9996,"curveball":27215,"four-seam":22789}},"behind":{"total":60000,"kinds":{"four-seam":32493,"changeup":12035,"curveball":15472}},"change_speeds":{"total":60000,"kinds":{"curveball":17341,"four-seam":33612,"changeup":9047}}},"byIntent":{"heart":[8748,12791,6082,2379],"edge":[1547,3573,2949,1931],"waste":[470,2678,5502,11350],"attack":[32316,46219,22407,9058],"expand":[3251,11023,13154,12572]},"roles":{"0-0 none":{"main":5516,"out":2917,"pace":1567},"0-1 none":{"main":4448,"out":3821,"pace":1731},"0-2 none":{"pace":1741,"out":4511,"main":3748},"0-2 FF":{"out":4506,"main":3859,"pace":1635},"1-0 none":{"main":5499,"pace":1950,"out":2551},"1-1 none":{"main":4450,"pace":1709,"out":3841},"1-1 FF":{"out":2956,"main":5497,"pace":1547},"1-2 none":{"main":3791,"out":4547,"pace":1662},"1-2 FF":{"main":3860,"out":4471,"pace":1669},"2-0 none":{"pace":1966,"out":2685,"main":5349},"2-0 FF":{"main":5665,"out":2824,"pace":1511},"2-1 none":{"main":5431,"pace":2021,"out":2548},"2-1 FF":{"main":5541,"out":2950,"pace":1509},"2-2 none":{"main":3785,"out":4609,"pace":1606},"2-2 FF":{"main":3746,"pace":1683,"out":4571},"3-0 none":{"main":5470,"pace":1997,"out":2533},"3-0 FF":{"main":5647,"pace":1503,"out":2850},"3-1 none":{"main":5335,"out":2617,"pace":2048},"3-1 FF":{"main":5601,"out":2877,"pace":1522},"3-2 none":{"main":5409,"pace":2053,"out":2538},"3-2 FF":{"main":5661,"pace":1455,"out":2884}}}
+[PASS] S8 13u: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 13u: grown edges x 1.171376, y 1.145098 (Count units), points: inputs 24, failed 0
+[PASS] S11 13u: pitches four-seam first_pitch (want first_pitch), curveball behind (want behind), four-seam behind (want behind); game.kinds [four-seam, curveball, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+[PASS] S1 hs: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 hs: inputs 210000, failed 0
+[PASS] S3 hs: 5 situations, worst kind share off by 0.51 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch changeup 15.7 (16.0), first_pitch curveball 29.2 (29.0), even four-seam 44.5 (45.0), even changeup 17.2 (17.0), even curveball 38.3 (38.0), put_away four-seam 38.0 (38.0), put_away changeup 16.7 (17.0), put_away curveball 45.4 (45.0), behind four-seam 54.2 (54.0), behind changeup 20.1 (20.0), behind curveball 25.8 (26.0), change_speeds four-seam 56.0 (56.0), change_speeds changeup 15.1 (15.0), change_speeds curveball 28.9 (29.0)
+[PASS] S4 hs: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 hs: along heart > edge > expand > waste, heart band % 31.7 > 15.4 > 7.1 > 1.6, waste band % 6.3 < 16.5 < 29.3 < 57.1; smallest step 5.57 (BAND_STEP_MIN 3); heart vs attack heart band % 31.7 vs 32.1 (POINTS 2)
+[PASS] S6 hs: mean |landing - aim| 12.302 in over 210000 pitches, expected 12.3 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 6.66e-16 m (EXACT 1e-9)
+[PASS] S7 hs: inputs 210000, failed 0
+Strategy tallies hs {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":5516,"curveball":2917,"changeup":1567}},"even":{"total":20000,"kinds":{"four-seam":8898,"curveball":7662,"changeup":3440}},"put_away":{"total":60000,"kinds":{"changeup":9996,"curveball":27215,"four-seam":22789}},"behind":{"total":60000,"kinds":{"four-seam":32493,"changeup":12035,"curveball":15472}},"change_speeds":{"total":60000,"kinds":{"curveball":17341,"four-seam":33612,"changeup":9047}}},"byIntent":{"heart":[9520,13012,5587,1881],"edge":[1545,3781,3022,1652],"waste":[311,2453,5816,11420],"attack":[35308,47011,20482,7199],"expand":[2848,11324,14100,11728]},"roles":{"0-0 none":{"main":5516,"out":2917,"pace":1567},"0-1 none":{"main":4448,"out":3821,"pace":1731},"0-2 none":{"pace":1741,"out":4511,"main":3748},"0-2 FF":{"out":4506,"main":3859,"pace":1635},"1-0 none":{"main":5499,"pace":1950,"out":2551},"1-1 none":{"main":4450,"pace":1709,"out":3841},"1-1 FF":{"out":2956,"main":5497,"pace":1547},"1-2 none":{"main":3791,"out":4547,"pace":1662},"1-2 FF":{"main":3860,"out":4471,"pace":1669},"2-0 none":{"pace":1966,"out":2685,"main":5349},"2-0 FF":{"main":5665,"out":2824,"pace":1511},"2-1 none":{"main":5431,"pace":2021,"out":2548},"2-1 FF":{"main":5541,"out":2950,"pace":1509},"2-2 none":{"main":3785,"out":4609,"pace":1606},"2-2 FF":{"main":3746,"pace":1683,"out":4571},"3-0 none":{"main":5470,"pace":1997,"out":2533},"3-0 FF":{"main":5647,"pace":1503,"out":2850},"3-1 none":{"main":5335,"out":2617,"pace":2048},"3-1 FF":{"main":5601,"out":2877,"pace":1522},"3-2 none":{"main":5409,"pace":2053,"out":2538},"3-2 FF":{"main":5661,"pace":1455,"out":2884}}}
+[PASS] S8 hs: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 hs: grown edges x 1.171376, y 1.125424 (Count units), points: inputs 24, failed 0
+[PASS] S11 hs: pitches four-seam first_pitch (want first_pitch), curveball behind (want behind), four-seam behind (want behind); game.kinds [four-seam, curveball, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+[PASS] S1 mlb: inputs 210000, failed 0, 21 cells x 10000 pitches
+[PASS] S2 mlb: inputs 210000, failed 0
+[PASS] S3 mlb: 5 situations, worst kind share off by 0.51 points (POINTS 2); thrown off the list [four-seam, changeup, curveball]: none; % (expected): first_pitch four-seam 55.2 (55.0), first_pitch changeup 15.7 (16.0), first_pitch curveball 29.2 (29.0), even four-seam 44.5 (45.0), even changeup 17.2 (17.0), even curveball 38.3 (38.0), put_away four-seam 38.0 (38.0), put_away changeup 16.7 (17.0), put_away curveball 45.4 (45.0), behind four-seam 54.2 (54.0), behind changeup 20.1 (20.0), behind curveball 25.8 (26.0), change_speeds four-seam 56.0 (56.0), change_speeds changeup 15.1 (15.0), change_speeds curveball 28.9 (29.0)
+[PASS] S4 mlb: inputs 210000, failed 0, AIM_TOL 1e-9
+[PASS] S5 mlb: along heart > edge > expand > waste, heart band % 38.0 > 16.1 > 6.2 > 1.0, waste band % 3.4 < 12.2 < 25.4 < 56.6; smallest step 5.27 (BAND_STEP_MIN 3); heart vs attack heart band % 38.0 vs 38.3 (POINTS 2)
+[PASS] S6 mlb: mean |landing - aim| 10.902 in over 210000 pitches, expected 10.9 in (0.02%, MISS_TOL 5%); worst |landing - aim - miss| 6.66e-16 m (EXACT 1e-9)
+[PASS] S7 mlb: inputs 210000, failed 0
+Strategy tallies mlb {"bySituation":{"first_pitch":{"total":10000,"kinds":{"four-seam":5516,"curveball":2917,"changeup":1567}},"even":{"total":20000,"kinds":{"four-seam":8898,"curveball":7662,"changeup":3440}},"put_away":{"total":60000,"kinds":{"changeup":9996,"curveball":27215,"four-seam":22789}},"behind":{"total":60000,"kinds":{"four-seam":32493,"changeup":12035,"curveball":15472}},"change_speeds":{"total":60000,"kinds":{"curveball":17341,"four-seam":33612,"changeup":9047}}},"byIntent":{"heart":[11387,13215,4376,1022],"edge":[1610,4147,3021,1222],"waste":[191,2227,6259,11323],"attack":[42142,47771,16037,4050],"expand":[2489,12101,15260,10150]},"roles":{"0-0 none":{"main":5516,"out":2917,"pace":1567},"0-1 none":{"main":4448,"out":3821,"pace":1731},"0-2 none":{"pace":1741,"out":4511,"main":3748},"0-2 FF":{"out":4506,"main":3859,"pace":1635},"1-0 none":{"main":5499,"pace":1950,"out":2551},"1-1 none":{"main":4450,"pace":1709,"out":3841},"1-1 FF":{"out":2956,"main":5497,"pace":1547},"1-2 none":{"main":3791,"out":4547,"pace":1662},"1-2 FF":{"main":3860,"out":4471,"pace":1669},"2-0 none":{"pace":1966,"out":2685,"main":5349},"2-0 FF":{"main":5665,"out":2824,"pace":1511},"2-1 none":{"main":5431,"pace":2021,"out":2548},"2-1 FF":{"main":5541,"out":2950,"pace":1509},"2-2 none":{"main":3785,"out":4609,"pace":1606},"2-2 FF":{"main":3746,"pace":1683,"out":4571},"3-0 none":{"main":5470,"pace":1997,"out":2533},"3-0 FF":{"main":5647,"pace":1503,"out":2850},"3-1 none":{"main":5335,"out":2617,"pace":2048},"3-1 FF":{"main":5601,"out":2877,"pace":1522},"3-2 none":{"main":5409,"pace":2053,"out":2538},"3-2 FF":{"main":5661,"pace":1455,"out":2884}}}
+[PASS] S8 mlb: pitch numbers made twice: inputs 200, failed 0
+[PASS] S9 mlb: grown edges x 1.171376, y 1.121311 (Count units), points: inputs 24, failed 0
+[PASS] S11 mlb: pitches four-seam first_pitch (want first_pitch), curveball behind (want behind), four-seam behind (want behind); game.kinds [four-seam, curveball, four-seam]; then Walk; the next at-bat's first pitch first_pitch (want first_pitch), game.kinds length 1 (want 1)
+level count | v7 mix % four-seam / changeup / curveball, zone (its chance of aiming in the zone, %) | new % four-seam / changeup / curveball, in call zone % (pooled over the count's histories)
+youth 0-0 | v7 65 / 20 / 15, zone 66 | new 78.1 / 21.9 / 0.0, in call zone 50.1 (10000 pitches)
+youth 0-1 | v7 49 / 25 / 26, zone 56 | new 72.1 / 27.9 / 0.0, in call zone 30.2 (10000 pitches)
+youth 0-2 | v7 30 / 29 / 41, zone 40 | new 69.6 / 30.4 / 0.0, in call zone 9.8 (20000 pitches)
+youth 1-0 | v7 73 / 16 / 11, zone 67 | new 73.5 / 26.4 / 0.0, in call zone 50.2 (10000 pitches)
+youth 1-1 | v7 56 / 23 / 21, zone 61 | new 75.3 / 24.7 / 0.0, in call zone 49.7 (20000 pitches)
+youth 1-2 | v7 35 / 27 / 38, zone 44 | new 69.4 / 30.6 / 0.0, in call zone 22.6 (20000 pitches)
+youth 2-0 | v7 83 / 12 / 5, zone 77 | new 76.4 / 23.6 / 0.0, in call zone 50.1 (20000 pitches)
+youth 2-1 | v7 72 / 18 / 10, zone 71 | new 75.8 / 24.2 / 0.0, in call zone 49.2 (20000 pitches)
+youth 2-2 | v7 43 / 26 / 31, zone 55 | new 69.6 / 30.4 / 0.0, in call zone 22.7 (20000 pitches)
+youth 3-0 | v7 91 / 7 / 2, zone 85 | new 75.9 / 24.1 / 0.0, in call zone 49.9 (20000 pitches)
+youth 3-1 | v7 85 / 11 / 4, zone 78 | new 75.6 / 24.4 / 0.0, in call zone 49.7 (20000 pitches)
+youth 3-2 | v7 61 / 22 / 17, zone 69 | new 76.2 / 23.8 / 0.0, in call zone 49.5 (20000 pitches)
+13u   0-0 | v7 65 / 20 / 15, zone 66 | new 55.2 / 15.7 / 29.2, in call zone 52.9 (10000 pitches)
+13u   0-1 | v7 49 / 25 / 26, zone 56 | new 44.5 / 17.3 / 38.2, in call zone 32.1 (10000 pitches)
+13u   0-2 | v7 30 / 29 / 41, zone 40 | new 38.0 / 16.9 / 45.1, in call zone 7.2 (20000 pitches)
+13u   1-0 | v7 73 / 16 / 11, zone 67 | new 55.0 / 19.5 / 25.5, in call zone 52.9 (10000 pitches)
+13u   1-1 | v7 56 / 23 / 21, zone 61 | new 49.7 / 16.3 / 34.0, in call zone 52.3 (20000 pitches)
+13u   1-2 | v7 35 / 27 / 38, zone 44 | new 38.3 / 16.7 / 45.1, in call zone 19.6 (20000 pitches)
+13u   2-0 | v7 83 / 12 / 5, zone 77 | new 55.1 / 17.4 / 27.5, in call zone 52.9 (20000 pitches)
+13u   2-1 | v7 72 / 18 / 10, zone 71 | new 54.9 / 17.6 / 27.5, in call zone 52.1 (20000 pitches)
+13u   2-2 | v7 43 / 26 / 31, zone 55 | new 37.7 / 16.4 / 45.9, in call zone 19.6 (20000 pitches)
+13u   3-0 | v7 91 / 7 / 2, zone 85 | new 55.6 / 17.5 / 26.9, in call zone 52.6 (20000 pitches)
+13u   3-1 | v7 85 / 11 / 4, zone 78 | new 54.7 / 17.9 / 27.5, in call zone 52.6 (20000 pitches)
+13u   3-2 | v7 61 / 22 / 17, zone 69 | new 55.4 / 17.5 / 27.1, in call zone 52.5 (20000 pitches)
+hs    0-0 | v7 65 / 20 / 15, zone 66 | new 55.2 / 15.7 / 29.2, in call zone 56.4 (10000 pitches)
+hs    0-1 | v7 49 / 25 / 26, zone 56 | new 44.5 / 17.3 / 38.2, in call zone 33.2 (10000 pitches)
+hs    0-2 | v7 30 / 29 / 41, zone 40 | new 38.0 / 16.9 / 45.1, in call zone 5.7 (20000 pitches)
+hs    1-0 | v7 73 / 16 / 11, zone 67 | new 55.0 / 19.5 / 25.5, in call zone 56.6 (10000 pitches)
+hs    1-1 | v7 56 / 23 / 21, zone 61 | new 49.7 / 16.3 / 34.0, in call zone 55.9 (20000 pitches)
+hs    1-2 | v7 35 / 27 / 38, zone 44 | new 38.3 / 16.7 / 45.1, in call zone 18.3 (20000 pitches)
+hs    2-0 | v7 83 / 12 / 5, zone 77 | new 55.1 / 17.4 / 27.5, in call zone 56.4 (20000 pitches)
+hs    2-1 | v7 72 / 18 / 10, zone 71 | new 54.9 / 17.6 / 27.5, in call zone 56.0 (20000 pitches)
+hs    2-2 | v7 43 / 26 / 31, zone 55 | new 37.7 / 16.4 / 45.9, in call zone 18.3 (20000 pitches)
+hs    3-0 | v7 91 / 7 / 2, zone 85 | new 55.6 / 17.5 / 26.9, in call zone 56.1 (20000 pitches)
+hs    3-1 | v7 85 / 11 / 4, zone 78 | new 54.7 / 17.9 / 27.5, in call zone 56.2 (20000 pitches)
+hs    3-2 | v7 61 / 22 / 17, zone 69 | new 55.4 / 17.5 / 27.1, in call zone 56.3 (20000 pitches)
+mlb   0-0 | v7 65 / 20 / 15, zone 66 | new 55.2 / 15.7 / 29.2, in call zone 64.3 (10000 pitches)
+mlb   0-1 | v7 49 / 25 / 26, zone 56 | new 44.5 / 17.3 / 38.2, in call zone 35.5 (10000 pitches)
+mlb   0-2 | v7 30 / 29 / 41, zone 40 | new 38.0 / 16.9 / 45.1, in call zone 4.2 (20000 pitches)
+mlb   1-0 | v7 73 / 16 / 11, zone 67 | new 55.0 / 19.5 / 25.5, in call zone 64.6 (10000 pitches)
+mlb   1-1 | v7 56 / 23 / 21, zone 61 | new 49.7 / 16.3 / 34.0, in call zone 63.9 (20000 pitches)
+mlb   1-2 | v7 35 / 27 / 38, zone 44 | new 38.3 / 16.7 / 45.1, in call zone 17.9 (20000 pitches)
+mlb   2-0 | v7 83 / 12 / 5, zone 77 | new 55.1 / 17.4 / 27.5, in call zone 64.3 (20000 pitches)
+mlb   2-1 | v7 72 / 18 / 10, zone 71 | new 54.9 / 17.6 / 27.5, in call zone 63.7 (20000 pitches)
+mlb   2-2 | v7 43 / 26 / 31, zone 55 | new 37.7 / 16.4 / 45.9, in call zone 17.8 (20000 pitches)
+mlb   3-0 | v7 91 / 7 / 2, zone 85 | new 55.6 / 17.5 / 26.9, in call zone 64.1 (20000 pitches)
+mlb   3-1 | v7 85 / 11 / 4, zone 78 | new 54.7 / 17.9 / 27.5, in call zone 63.7 (20000 pitches)
+mlb   3-2 | v7 61 / 22 / 17, zone 69 | new 55.4 / 17.5 / 27.1, in call zone 64.4 (20000 pitches)
+strategy-0-2-waste {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+strategy-0-2-waste {"number":1,"situation":"put_away","intent":"waste","role":"main","kind":"four-seam","x":1.600825496181111,"y":0.05095567620957531,"band":"chase"}
+strategy-1-2-expand {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+strategy-1-2-expand {"number":3,"situation":"put_away","intent":"expand","role":"main","kind":"four-seam","x":0.9387030689029341,"y":-0.4076959983658055,"band":"shadow"}
+strategy-3-0-attack {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+strategy-3-0-attack {"number":3,"situation":"behind","intent":"attack","role":"main","kind":"four-seam","x":0.44916161452590764,"y":0.45343218948771835,"band":"heart"}
+Console errors: 0

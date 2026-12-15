@@ -1,0 +1,14 @@
+node:fs:1236
+  return binding.rmSync(getValidatedPath(path), opts.maxRetries, opts.recursive, opts.retryDelay);
+                 ^
+
+Error: EPERM, Permission denied: \\?\E:\dev\defensive-iq\working\view-mock-astra\.headless-nVRnxX '\\?\E:\dev\defensive-iq\working\view-mock-astra\.headless-nVRnxX'
+    at rmSync (node:fs:1236:18)
+    at file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:2126:3 {
+  errno: 1,
+  code: 'EPERM',
+  path: '\\\\?\\E:\\dev\\defensive-iq\\working\\view-mock-astra\\.headless-nVRnxX',
+  syscall: 'rm'
+}
+
+Node.js v24.12.0

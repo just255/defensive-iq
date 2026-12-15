@@ -1,0 +1,1 @@
+SHEET-12 (Branch A, orchestrator 2026-12-14) removed `TL.PitchMiss.offset`, its helpers and `LEVELS.command` from index.html in the commit that adds this note: `node tin-pitcher-measure.mjs parity` still runs; its `all` mode (the default) now stops at `countLevels`; the saved results (`results.txt`, `results-run1-b095d2c6.txt`, `zone-rate-game-5000.txt`) stay as the record.

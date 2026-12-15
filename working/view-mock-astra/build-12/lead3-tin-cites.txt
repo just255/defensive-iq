@@ -1,0 +1,172 @@
+plan:26 tests/exhibition/control_2b_cases.gd:1043-1089 (file has 1349 lines)
+    1043: ## U22 (C7-C9, R-O5): `ReachBack.choose` at tendency 0.6 (0.8 in the cap's two cases), fresh (f 0) or tired (f
+    1044: ## `A10_TIRED`, red edge 0.65): each row's target (to 1e-12) and case - fresh 0.95; in a big spot a reach at 1.10 under
+    1045: ## the tendency, fresh over it; tired, a push at 0.95 under the tendency (plus 0.25 in a big spot, capped at 0.95), a
+    1046: ## back-off at 0.63 over it; a tired pitcher in a big spot reaches back too (C9). `tired` at f 0.80 false (edge 1.0),
+    1047: ## 0.81 true (edge 0.965, at most 0.97). `ceiling`, every want from the hand oracle `_red_edge`: fresh at f 0 and 0.4
+    1048: ## 1.0 (MAX, under the red edges 1.25 and 1.125), at f 0.805 its red edge 0.9825 (bb-q1084's row) and at f 0.9 its
+    1049: ## red edge 0.65 (under MAX: R-O5 as amended after final QA 1), back off at f 0.9 its red edge 0.65, push and reach the
+    1050: ## track's end 1.25 (each to 1e-12). And the oracle itself gives R1's table (`U22_ORACLE_WANT`, to 1e-12).
+    1051: static func _u22() -> Array:
+    1052: 	var d := MeterLaw.Dials.new()
+    1053: 	var f := A10_TIRED
+    1054: 	var back := _backed_off(f)
+    1055: 	# [tendency, f, big spot, u_reach, u_push, want target, want case]
+    1056: 	var rows := [[0.6, 0.0, false, 0.0, 0.0, C7_AIM, CASE_FRESH], [0.6, 0.0, true, 0.59, 0.0, C9_REACH, CASE_REACH],
+    1057: 			[0.6, 0.0, true, 0.61, 0.0, C7_AIM, CASE_FRESH], [0.6, f, false, 0.0, 0.59, C7_AIM, CASE_PUSH],
+    1058: 			[0.6, f, false, 0.0, 0.61, back, CASE_BACK_OFF], [0.6, f, true, 0.7, 0.84, C7_AIM, CASE_PUSH],
+    1059: 			[0.6, f, true, 0.7, 0.86, back, CASE_BACK_OFF], [0.8, f, true, 0.9, 0.94, C7_AIM, CASE_PUSH],
+    1060: 			[0.8, f, true, 0.9, 0.96, back, CASE_BACK_OFF], [0.6, f, true, 0.1, 0.0, C9_REACH, CASE_REACH]]
+    1061: 	var ok := true
+    1062: 	var note: PackedStringArray = []
+    1063: 	for row in rows:
+    1064: 		var got := ReachBack.choose(row[0], row[1], row[2], row[3], row[4], d)
+    1065: 		ok = ok and absf(float(got.target) - float(row[5])) <= 1e-12 and got.case == row[6]
+    1066: 		note.append("t %s f %s big %s u %s/%s: %s %.15f (want %s %.15f)" % [row[0], row[1], row[2], row[3], row[4],
+    1067: 				got.case, got.target, row[6], row[5]])
+    1068: 	var tired := [ReachBack.tired(0.80, d), ReachBack.tired(0.81, d)]
+    1069: 	ok = ok and tired == [false, true]
+    1070: 	var fresh_fs := [0.0, 0.4, 0.805, f]
+    1071: 	var ceilings := []
+    1072: 	var ceilings_want := []
+    1073: 	for fresh_f in fresh_fs:
+    1074: 		ceilings.append(ReachBack.ceiling(CASE_FRESH, fresh_f, d))
+    1075: 		ceilings_want.append(minf(RED_MAX, _red_edge(fresh_f)))
+    1076: 	ceilings.append_array([ReachBack.ceiling(CASE_BACK_OFF, f, d), ReachBack.ceiling(CASE_PUSH, f, d),
+    1077: 			ReachBack.ceiling(CASE_REACH, f, d)])
+    1078: 	ceilings_want.append_array([_red_edge(f), RED_END, RED_END])
+    1079: 	for i in ceilings_want.size():
+    1080: 		ok = ok and absf(ceilings[i] - ceilings_want[i]) <= 1e-12
+    1081: 	var oracle := []
+    1082: 	for oracle_f in U22_ORACLE_FS:
+    1083: 		oracle.append(_red_edge(oracle_f))
+    1084: 	for i in U22_ORACLE_WANT.size():
+    1085: 		ok = ok and absf(oracle[i] - U22_ORACLE_WANT[i]) <= 1e-12
+    1086: 	return ["U22", ok, ("%s; tired at f 0.80/0.81 %s (want [false, true]); ceilings fresh at f %s, then"
+    1087: 			+ " back off/push/reach at f %s "
+    1088: 			+ "%s (want %s); the hand oracle at f %s %s (want %s)") % ["; ".join(note), tired, fresh_fs, f, ceilings,
+    1089: 			ceilings_want, U22_ORACLE_FS, oracle, U22_ORACLE_WANT]]
+plan:78 scripts/game/pitcher.gd:162-163 (file has 322 lines)
+    162: func mph_for(kind: Dictionary) -> float:
+    163: 	return maxf(0.0, rated_mph(kind) - Stamina.mph_loss(tiredness))
+plan:85 scripts/exhibition/session.gd:439-447 (file has 1576 lines)
+    439: func leverage_now() -> float:
+    440: 	return _leverage_at(count.balls, count.strikes)
+    441: 
+    442: ## The Leverage Index of the game's state at `balls` and `strikes`: its inning, half, outs, bases and home score
+    443: ## difference, read in the LI table (`Leverage.li`). A pull decision reads it at 0-0 (job manager-hooks, plan M2: the
+    444: ## next plate appearance's state, as the measured decisions read it).
+    445: func _leverage_at(balls: int, strikes: int) -> float:
+    446: 	return Leverage.li(rules.inning, rules.half, rules.outs, Leverage.bases_mask(rules.bases),
+    447: 			rules.score(Teams.HOME) - rules.score(Teams.AWAY), balls, strikes)
+plan:102 scripts/game/leverage.gd:35-36 (file has 46 lines)
+    35: ## stands for every extra inning) and the difference to the table's range. A missing row or count is an error, and
+    36: ## reads as the average pitch, 1.0.
+plan:104 scripts/game/meter_law.gd:95-95 (file has 445 lines)
+    95: const MAX_DRAWS := 40
+plan:105 scripts/game/meter_law.gd:358-365 (file has 445 lines)
+    358: static func gauss(uniform: Callable) -> float:
+    359: 	var u := 0.0
+    360: 	var v := 0.0
+    361: 	while u == 0.0:
+    362: 		u = uniform.call()
+    363: 	while v == 0.0:
+    364: 		v = uniform.call()
+    365: 	return sqrt(-2.0 * log(u)) * cos(TAU * v)
+plan:106 scripts/core/bisect.gd:12-19 (file has 20 lines)
+    12: static func solve(above: Callable, lo: float, hi: float, steps: int) -> float:
+    13: 	for _i in steps:
+    14: 		var m := (lo + hi) / 2.0
+    15: 		if above.call(m):
+    16: 			lo = m
+    17: 		else:
+    18: 			hi = m
+    19: 	return (lo + hi) / 2.0
+plan:129 scripts/core/bisect.gd:12-19 (file has 20 lines)
+    12: static func solve(above: Callable, lo: float, hi: float, steps: int) -> float:
+    13: 	for _i in steps:
+    14: 		var m := (lo + hi) / 2.0
+    15: 		if above.call(m):
+    16: 			lo = m
+    17: 		else:
+    18: 			hi = m
+    19: 	return (lo + hi) / 2.0
+plan:130 scripts/game/pitch_spot.gd:18-18 (file has 78 lines)
+    18: const RATING_MIN := 1
+plan:130 scripts/game/pitch_spot.gd:19-19 (file has 78 lines)
+    19: const RATING_MAX := 99
+plan:130 scripts/game/pitch_spot.gd:22-22 (file has 78 lines)
+    22: const PERCENT := 100.0
+plan:131 scripts/game/pitcher_ratings.gd:33-33 (file has 165 lines)
+    33: const REACH_BACK_UNRATED := 0.5
+plan:133 scripts/game/meter_law.gd:75-75 (file has 445 lines)
+    75: const MPH_EASE := 0.12
+plan:135 scripts/game/reach_back.gd:51-52 (file has 94 lines)
+    51: static func big_spot(strikes: int, bases: Array) -> bool:
+    52: 	return strikes >= BIG_SPOT_STRIKES or bases.size() - bases.count(null) >= BIG_SPOT_RUNNERS
+plan:136 scripts/game/leverage.gd:11-11 (file has 46 lines)
+    11: const BASE_BITS := [1, 2, 4]
+plan:136 scripts/game/leverage.gd:25-30 (file has 46 lines)
+    25: static func bases_mask(bases: Array) -> int:
+    26: 	var mask := 0
+    27: 	for i in bases.size():
+    28: 		if bases[i] != null:
+    29: 			mask += BASE_BITS[i]
+    30: 	return mask
+plan:136 scripts/game/leverage.gd:37-45 (file has 46 lines)
+    37: static func li(inning: int, half: int, outs: int, mask: int, diff: int, balls: int, strikes: int) -> float:
+    38: 	var t := _doc()
+    39: 	var key := "%d,%d,%d,%d" % [clampi(inning, 1, int(t.innings)), half, outs, mask]
+    40: 	var d := clampi(diff, int(t.diff_min), int(t.diff_max))
+    41: 	var at: int = (t.counts as Array).find("%d-%d" % [balls, strikes])
+    42: 	if not t.rows.has(key) or at < 0:
+    43: 		push_error("Leverage: no LI for row %s count %d-%d" % [key, balls, strikes])
+    44: 		return 1.0
+    45: 	return float(t.rows[key][d - int(t.diff_min)][at])
+plan:137 scripts/exhibition/session.gd:454-456 (file has 1576 lines)
+    454: func meter_arm_for(kind: String) -> MeterLaw.Arm:
+    455: 	var arm := MeterLaw.Arm.new(pitcher.rating_of(kind), pitcher.tiredness, PitchMiss.tilt_deg(pitcher.arm_slot_deg))
+    456: 	return arm.pressed(leverage_now(), pitcher.composure, dials)
+plan:137 scripts/exhibition/session.gd:576-585 (file has 1576 lines)
+    576: 		var choice := PitchingPlans.choose(count, kinds_this_pa, trip, zone, pitcher_rng, pitcher, rules.bases,
+    577: 				rules.outs, Hitter.BATS_RIGHT)
+    578: 		kind = choice.kind
+    579: 		# He clicks the meter as the player does (R-O5, CONTROL 2b plan v3 4.3), at the velocity target his choice
+    580: 		# gives and under its case's ceiling (C6-C9), and his landing is the law's with no break added: `choice.aim` is
+    581: 		# the landing he wants.
+    582: 		var v := velocity_choice()
+    583: 		var c := computer_clicks(kind, v.target, ReachBack.ceiling(v.case, pitcher.tiredness, dials))
+    584: 		forced = choice.aim
+    585: 		shift = MeterLaw.landing_from_click(c.offset, c.effort, c.arm, dials, cpu_meter_rng.randf) / U.M_TO_IN
+plan:137 scripts/game/meter_law.gd:188-189 (file has 445 lines)
+    188: 	func mph_for(kind: Dictionary) -> float:
+    189: 		return MeterLaw.mph(pitcher.rated_mph(kind), pitcher.mph_for(kind), effort, dials)
+plan:138 scripts/exhibition/session.gd:585-585 (file has 1576 lines)
+    585: 		shift = MeterLaw.landing_from_click(c.offset, c.effort, c.arm, dials, cpu_meter_rng.randf) / U.M_TO_IN
+plan:161 scripts/exhibition/session.gd:472-478 (file has 1576 lines)
+    472: func velocity_choice() -> Dictionary:
+    473: 	var u_reach := cpu_meter_rng.randf()
+    474: 	var u_push := cpu_meter_rng.randf()
+    475: 	var big := ReachBack.big_spot(count.strikes, rules.bases)
+    476: 	var v := ReachBack.choose(pitcher.reach_back, pitcher.tiredness, big, u_reach, u_push, dials)
+    477: 	v["big_spot"] = big
+    478: 	return v
+plan:182 scripts/game/rules.gd:32-32 (file has 319 lines)
+    32: const TOP := 0
+plan:195 scripts/exhibition/session.gd:445-447 (file has 1576 lines)
+    445: func _leverage_at(balls: int, strikes: int) -> float:
+    446: 	return Leverage.li(rules.inning, rules.half, rules.outs, Leverage.bases_mask(rules.bases),
+    447: 			rules.score(Teams.HOME) - rules.score(Teams.AWAY), balls, strikes)
+plan:255 tests/exhibition/control_2b_cases.gd:1018-1021 (file has 1349 lines)
+    1018: static func _red_edge(f: float, knee: float = RED_KNEE, end: float = RED_FLOOR) -> float:
+    1019: 	if f <= knee:
+    1020: 		return RED_END - (RED_END - RED_MAX) * f / knee
+    1021: 	return RED_MAX - (RED_MAX - end) * minf(1.0, (f - knee) / (1.0 - knee))
+plan:257 scripts/game/meter_law.gd:318-321 (file has 445 lines)
+    318: ## His speed at effort `e`, mph, from his fresh rated speed `rated` and his speed now `now` (mock `effStats` mph, :177,
+    319: ## with `now = rated - 3f`): `now` exactly at MAX.
+    320: static func mph(rated: float, now: float, e: float, d: Dials) -> float:
+    321: 	return now + rated * MPH_EASE * (minf(e, EFFORT_MAX) - EFFORT_MAX) + d.reach_mph * over(e)
+plan:258 scripts/game/stamina.gd:16-16 (file has 66 lines)
+    16: const MPH_AT_EMPTY := 3.0
+unresolved 0

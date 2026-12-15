@@ -1,0 +1,27 @@
+B0 step 1 start Tue Dec 15 01:54:52 UTC 2026
+index.html sha256 de56f69e0b3db25e231874b52de3249dab7381a99ebb46e8d58821ea9e5aacb4 (want de56f69e...)
+6107394ca2a23543a0a00329b1a6a14820a8cf2b1476a4e49c8431e2be7cb8be *E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+6107394ca2a23543a0a00329b1a6a14820a8cf2b1476a4e49c8431e2be7cb8be *E:/dev/defensive-iq/working/view-mock-astra/build-12/probe-results-oval.before.txt
+9584fb7ef56cb079bf7565a04a6f24873fd071f1c4123a52a509b87863838fce *E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+9584fb7ef56cb079bf7565a04a6f24873fd071f1c4123a52a509b87863838fce *E:/dev/defensive-iq/working/view-mock-astra/build-12/strategy-table.before.txt
+git status --short shots: (empty); shots+build-10: 49 lines -> build-12/base-git-status-before.txt sha 4c8d8eadf6bcc605
+shots-before: 47 files, identical to shots/ (diff -r); probe-runs-before: 16 files
+step 1 done Tue Dec 15 01:54:56 UTC 2026
+Next: step 2 node checks via run-capped
+step 2 Tue Dec 15 01:55:30 UTC 2026:
+  base-physics rc 0 err 0B last: PHYSICS: PASS 725/725
+  base-play rc 0 err 0B last: PLAY: PASS 85
+  base-pitch rc 0 err 0B last: PITCH: PASS 10
+  base-backstop rc 0 err 0B last: BACKSTOP: PASS 28
+  base-measure-parity rc 0 err 0B last: parity: 13 passed, 0 failed, 4 skipped
+  base-tin-status.txt: 286 lines
+Next: step 3 capped shoot.mjs strategy
+strategy done Tue Dec 15 01:56:16 UTC 2026 rc 0 FAIL 0 PASS 40 console 0; Next: capped shoot.mjs swing
+swing done Tue Dec 15 01:57:09 UTC 2026 rc 0 FAIL 0 PASS 8 console 0; Next: capped shoot.mjs check
+check done Tue Dec 15 01:57:35 UTC 2026 rc 1 = R-EPERM only (stderr one EPERM .headless-lg0sCC at shoot.mjs:2026; stdout Console errors: 0, no [FAIL]; output byte-identical to build-10/B4-check.txt) -> PASS 'cleanup EPERM under the CPU cap'; no chrome held the profile (CIM), folder deleted. Next: capped shoot.mjs look
+look done Tue Dec 15 01:58:02 UTC 2026 rc 0 FAIL 0 (no [PASS] rows: 4 look shots) console 0. Next: capped shoot.mjs owner
+owner done Tue Dec 15 01:58:19 UTC 2026 rc 0 FAIL 0 (no [PASS] rows: 8 owner swings) console 0. Next: capped contact-probe.mjs youth 2 A
+probe done Tue Dec 15 01:59:41 UTC 2026 rc 0 FAIL 0 page exceptions 0, LATE GATE +89 PASS +91 PASS; jsonl build-10/probe-run-2026-12-15T01-58-20-071Z.jsonl; oracle (.proof-10/lead10_oracle.py --check) -> build-12/base-probe-oracle.txt: 47 swung taps, 0 disagree. Next: step 4 records
+step 4 Tue Dec 15 02:02:13 UTC 2026: shots/ -> build-12/base-shots/ (47 files); 8 differ from shots-before -> base-shots-moved.txt: MOVED 2 (swing-live-contact.png: ref 'Caught on the fly by P' 6 deg, page 'Groundout, SS to 1B' 9 deg in 3/3 launches; swing-late.png: ref 72.7 mph -16 deg, page 9 deg in 3/3 launches) = STOP item; swing-miss launch timing; look-first/look-third/strategy-x3 render noise (AA).
+  shots/ restored from shots-before (diff -r same, 47 sha256 match); probe-results-oval.txt base 0e804b07... -> build-12/base-probe-results-oval.txt, restored 6107394c... (= step 1); strategy-table.txt base 9584fb7e... (unchanged by run) -> build-12/base-strategy-table.txt, restored 9584fb7e... (= step 1); moved build-10/probe-run-2026-12-15T01-58-20-071Z.jsonl -> build-12/; git status --short shots build-10 = step 1 (diff empty); index.html still de56f69e; Tin status = base-tin-status.txt
+STOP: 2 shots the unchanged page no longer reproduces (swing-live-contact.png, swing-late.png). Next: B0.done, report

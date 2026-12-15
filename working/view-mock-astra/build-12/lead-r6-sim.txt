@@ -1,0 +1,12 @@
+== clean
+R6: PASS
+rc 0
+== keep_t_mean
+index.html:4762: t_mean(nu) {
+TL.PitchMiss members AXIS_RATIO LONG_SD_IN POOLED_TILT_DEG SHORT_SD_IN t_mean turned; want AXIS_RATIO LONG_SD_IN POOLED_TILT_DEG SHORT_SD_IN turned
+R6: FAIL 2 hits
+rc 1
+== keep_deg
+pitch-check.mjs:29: const DEG = 180 / Math.PI;
+R6: FAIL 1 hits
+rc 1

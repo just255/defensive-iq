@@ -1,0 +1,8 @@
+youth LI1 zone 58.00 walk 0.20 mean 1.636 n 25847 strikes 14990 walks 10 pa 5000 | slice LI zone 57.96 walk 0.32 mean 1.666 n 25853 strikes 14984 walks 16 pa 5000
+   uniforms after choose (LI1): {"8":23199,"10":1907,"14":484,"18":159,"22":68,"26":23,"30":3,"34":3,"38":1}
+13u   LI1 zone 54.26 walk 0.22 mean 1.639 n 27624 strikes 14989 walks 11 pa 5000 | slice LI zone 54.24 walk 0.22 mean 1.678 n 27636 strikes 14989 walks 11 pa 5000
+   uniforms after choose (LI1): {"8":24805,"10":2027,"14":523,"18":172,"22":67,"26":23,"30":3,"34":4}
+hs    LI1 zone 54.21 walk 0.14 mean 1.640 n 27656 strikes 14993 walks 7 pa 5000 | slice LI zone 54.19 walk 0.16 mean 1.680 n 27668 strikes 14992 walks 8 pa 5000
+   uniforms after choose (LI1): {"8":24830,"10":2028,"14":528,"18":173,"22":67,"26":23,"30":3,"34":4}
+mlb   LI1 zone 54.23 walk 0.10 mean 1.640 n 27650 strikes 14995 walks 5 pa 5000 | slice LI zone 54.21 walk 0.10 mean 1.680 n 27662 strikes 14995 walks 5 pa 5000
+   uniforms after choose (LI1): {"8":24824,"10":2029,"14":527,"18":173,"22":67,"26":23,"30":3,"34":4}

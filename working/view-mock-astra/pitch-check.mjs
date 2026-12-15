@@ -1,7 +1,8 @@
 // Checks the JavaScript port in the page's tl-pitching block (SHEET-8): Tin League's computer pitcher - the situation,
-// the intent, the aim, the role weights, the draw order, the miss and the call zone.
+// the intent, the aim, the role weights, the draw order and the call zone.
 // Run: node pitch-check.mjs [page]   (page defaults to the index.html beside this file; exit 0 on PASS, 1 on any
-// failure; one [PASS]/[FAIL] line per row P0-P9, last line PITCH: PASS n / PITCH: FAIL <rows>)
+// failure; one [PASS]/[FAIL] line per row P0-P6, P8, P9 (P7 retired by SHEET-12), last line PITCH: PASS n /
+// PITCH: FAIL <rows>)
 //
 // Every expected value comes from strategy-cases.mjs (the lead-made tables and Tin League's own TL_CASES) or is a
 // source literal written here with its citation - never read from the code under test. Each row runs over its whole
@@ -16,21 +17,6 @@ const BLOCKS = ["tl-physics", "tl-play", "tl-pitching"];
 
 // P5's tolerance on a role-weight probability (plan-8 P5).
 const WEIGHT_TOL = 1e-12;
-// P6: `offset` draws 2 + NU randfn, NU = 6 / 0.6 + 4 = 14 (pitch_miss.gd:45-48, @e2fa660c^:73-84), each two uniforms
-// through tl-play's Box-Muller `randfn`.
-const OFFSET_RANDFN = 16;
-const OFFSET_UNIFORMS = 2 * OFFSET_RANDFN;
-// P7: draws per league, and the miss oval's source shape (pitch_miss.gd:25-29, 39, 45-48): the tilt, the
-// principal-axis SDs (inches) and the excess kurtosis, with the plan's tolerances.
-const MISS_DRAWS = 200000;
-const MISS_TILT_DEG = 55;
-const MISS_LONG_SD_IN = 10.8;
-const MISS_SHORT_SD_IN = 6.8;
-const MISS_KURTOSIS = 0.6;
-const MISS_MEAN_REL_TOL = 0.01;
-const MISS_AXIS_TOL_DEG = 1;
-const MISS_RATIO_REL_TOL = 0.02;
-const MISS_KURTOSIS_TOL = 0.2;
 // P4: at most this many one-double steps in from an exact band edge (the measured need is 1-2; see atOrUnder).
 const EDGE_MAX_STEPS = 8;
 // P8: how far past a grown edge the "ball" point lies, metres.
@@ -40,8 +26,6 @@ const EDGE_PAST_M = 1e-9;
 const DRAW_LAPS = [0, 1, 1000];
 // The Count's batter is right-handed (index.html BATTER).
 const BATS_RIGHT = true;
-// Degrees per radian, for P7's axis angles.
-const DEG = 180 / Math.PI;
 
 const { row, passed, failures } = checker();
 
@@ -213,7 +197,7 @@ if (TL) {
 		return [t.ok(), t.detail(`worst ${worst.toExponential(2)}`)];
 	});
 
-	row("P6 draw order: choose takes randf, randf, randi; offset 16 randfn, 32 uniforms (5 situations x 2 lists)", () => {
+	row("P6 draw order: choose takes randf, randf, randi (5 situations x 2 lists)", () => {
 		const t = tally();
 		const situations = new Map();
 		for (const r of C.TL_CASES.SITUATION_ROWS) {
@@ -231,49 +215,14 @@ if (TL) {
 				const rec = {
 					randf: () => (log.push("randf"), inner.randf()),
 					randi: () => (log.push("randi"), inner.randi()),
-					randfn: (mean, sd) => (log.push("randfn"), inner.randfn(mean, sd)),
 				};
 				const plan = P.choose({ balls, strikes }, kinds, 0, C.DEFAULT_ZONE, rec, TL.Pitcher.practice(list),
 					TL.Regulation.EMPTY_BASES, 0, BATS_RIGHT);
 				t.expect(plan.situation === want && log.join() === "randf,randf,randi",
 					`${want} ${level}: situation ${plan.situation}, choose drew [${log}]`);
-				const league = C.LEVEL_LEAGUE[level];
-				log.length = 0;
-				TL.PitchMiss.offset(TL.PitchMiss.mean_m(league), TL.PitchMiss.POOLED_TILT_DEG, rec);
-				t.expect(log.length === OFFSET_RANDFN && log.every((d) => d === "randfn"),
-					`${want} ${level}: offset drew ${log.length} [${[...new Set(log)]}]`);
-				let uniforms = 0;
-				const base = mulberry32(seed);
-				const counted = TL.PlayCount.Rng(() => (uniforms += 1, base()));
-				TL.PitchMiss.offset(TL.PitchMiss.mean_m(league), TL.PitchMiss.POOLED_TILT_DEG, counted);
-				t.expect(uniforms === OFFSET_UNIFORMS, `${want} ${level}: offset took ${uniforms} uniforms`);
 			}
 		}
 		return [t.ok(), t.detail(`situations ${situations.size}, lists ${lists.length}`)];
-	});
-
-	row(`P7 the miss: ${MISS_DRAWS} offset draws per league - mean length, long axis, SD ratio, kurtosis`, () => {
-		const t = tally();
-		const notes = [];
-		const leagues = Object.keys(C.LEAGUE_MISS_IN);
-		// The long axis (-cos 55, sin 55) as an axis angle in [0, 180), and the SD ratio.
-		const wantDeg = (Math.atan2(Math.sin(MISS_TILT_DEG / DEG), -Math.cos(MISS_TILT_DEG / DEG)) * DEG + 180) % 180;
-		const wantRatio = MISS_SHORT_SD_IN / MISS_LONG_SD_IN;
-		for (let li = 0; li < leagues.length; li++) {
-			const league = leagues[li];
-			const { len, theta, ratio, kurtosis } = missShape(league, li + 1);
-			const gotDeg = (theta * DEG + 180) % 180;
-			const axisOff = Math.min(Math.abs(gotDeg - wantDeg), 180 - Math.abs(gotDeg - wantDeg));
-			const wantMean = C.LEAGUE_MISS_IN[league] / TL.Units.M_TO_IN;
-			const meanOff = len / wantMean - 1;
-			t.expect(Math.abs(meanOff) <= MISS_MEAN_REL_TOL, `${league} mean ${len} m, want ${wantMean} m`);
-			t.expect(axisOff <= MISS_AXIS_TOL_DEG, `${league} long axis ${gotDeg.toFixed(3)} deg, want ${wantDeg.toFixed(3)}`);
-			t.expect(Math.abs(ratio / wantRatio - 1) <= MISS_RATIO_REL_TOL, `${league} SD ratio ${ratio}, want ${wantRatio}`);
-			t.expect(Math.abs(kurtosis - MISS_KURTOSIS) <= MISS_KURTOSIS_TOL, `${league} excess kurtosis ${kurtosis}`);
-			notes.push(`${league}: mean ${(meanOff * 100).toFixed(3)}%, axis ${gotDeg.toFixed(3)} deg, `
-				+ `ratio ${ratio.toFixed(4)}, kurtosis ${kurtosis.toFixed(3)}`);
-		}
-		return [t.ok(), t.detail(notes.join("; "))];
 	});
 
 	row("P8 in_zone on DEFAULT_ZONE at the grown edges written out from BALL_R_M (4 edges x 3 points x on/past)", () => {
@@ -316,58 +265,6 @@ if (TL) {
 		}
 		return [t.ok(), t.detail()];
 	});
-}
-
-// `MISS_DRAWS` misses of `league`'s mean through `PitchMiss.offset` (seeded `seed`) and their shape: the mean 2-D
-// length (m), the long axis's angle (radians), the short/long SD ratio and the long axis's excess kurtosis.
-function missShape(league, seed) {
-	const rng = TL.PlayCount.Rng(mulberry32(seed));
-	const xs = new Float64Array(MISS_DRAWS);
-	const ys = new Float64Array(MISS_DRAWS);
-	let len = 0;
-	let mx = 0;
-	let my = 0;
-	for (let i = 0; i < MISS_DRAWS; i++) {
-		const [x, y] = TL.PitchMiss.offset(TL.PitchMiss.mean_m(league), TL.PitchMiss.POOLED_TILT_DEG, rng);
-		xs[i] = x;
-		ys[i] = y;
-		len += Math.hypot(x, y);
-		mx += x;
-		my += y;
-	}
-	len /= MISS_DRAWS;
-	mx /= MISS_DRAWS;
-	my /= MISS_DRAWS;
-	let sxx = 0;
-	let syy = 0;
-	let sxy = 0;
-	for (let i = 0; i < MISS_DRAWS; i++) {
-		const dx = xs[i] - mx;
-		const dy = ys[i] - my;
-		sxx += dx * dx;
-		syy += dy * dy;
-		sxy += dx * dy;
-	}
-	sxx /= MISS_DRAWS;
-	syy /= MISS_DRAWS;
-	sxy /= MISS_DRAWS;
-	const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-	const half = (sxx + syy) / 2;
-	const spread = Math.hypot((sxx - syy) / 2, sxy);
-	const ratio = Math.sqrt((half - spread) / (half + spread));
-	const ux = Math.cos(theta);
-	const uy = Math.sin(theta);
-	let m2 = 0;
-	let m4 = 0;
-	for (let i = 0; i < MISS_DRAWS; i++) {
-		const p = (xs[i] - mx) * ux + (ys[i] - my) * uy;
-		m2 += p * p;
-		m4 += p * p * p * p;
-	}
-	m2 /= MISS_DRAWS;
-	m4 /= MISS_DRAWS;
-	const kurtosis = m4 / (m2 * m2) - 3;
-	return { len, theta, ratio, kurtosis };
 }
 
 // The point at `coord` (> 0) along a band edge, stepped down one double at a time until its ring is at or under `e`:

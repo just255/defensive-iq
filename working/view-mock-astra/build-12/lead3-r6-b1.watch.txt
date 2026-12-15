@@ -1,0 +1,2 @@
+capped pid 30344 affinity 15 priority BelowNormal
+watcher done: 0 recaps; node exit 1

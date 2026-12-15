@@ -1,0 +1,11 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/build-12/r6-check.mjs:33
+	throw new Error(`r6-check: stage must be one of ${Object.keys(STAGE_FILES)}, got ${stage}`);
+	      ^
+
+Error: r6-check: stage must be one of b1,b2, got b3
+    at file:///E:/dev/defensive-iq/working/view-mock-astra/build-12/r6-check.mjs:33:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.12.0

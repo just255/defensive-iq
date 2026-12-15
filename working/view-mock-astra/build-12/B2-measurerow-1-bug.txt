@@ -1,0 +1,9 @@
+youth 1b {"zone":"80","walk":"80"}
+13u 1b {"zone":"58.0","walk":"0.2"}
+hs 1b {"zone":"54.3","walk":"0.2"}
+mlb 1b {"zone":"54.2","walk":"0.1"}
+hs 1 {"within3":"81.6","within6":"93.4","mean":"1.64","zone":"54.2","walk":"0.1"}
+throws mlb 1 measureRow: section "1" is not thrown at mlb: == 1. Grid at HS (zone 0.45,1.04), 5000 never-swing at-bats per cell, fresh (f 0), no slot (tilt 55), reach-back tendency 0.5 (unrated)
+throws hs 2 measureRow: no table for section "2"
+throws nope 1b measureRow: no 80/80 nope cell in "1b"
+exports PITCHER_AT_BATS PITCHER_LI1 PITCHER_MEASURE_CARD PITCHER_MEASURE_LI PITCHER_PAGE_LI PITCHER_SEED measureRow

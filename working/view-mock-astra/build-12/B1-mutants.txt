@@ -1,0 +1,14 @@
+id | pattern matches | must fail | [FAIL] rows | rc | verdict
+MU-band | 1 | 2a-L2 | 2a-L2 | 1 | KILLED
+MU-landing | 1 | 2a-L6 | 2a-L6 | 1 | KILLED
+MU-clicks | 1 | 2b-U4 | 2b-U4 K-LI-PRESS | 1 | KILLED
+MU-reach | 1 | U22 | U22 K-DRAWS | 1 | KILLED
+MU-order | 1 | K-DRAWS | K-DRAWS | 1 | KILLED
+MU-li | 1 | K-LI-READ | K-LI-READ | 1 | KILLED
+MU-table | 1 | K-LI-TABLE | K-LI-TABLE K-LI-READ | 1 | KILLED
+MU-press | 1 | K-LI-PRESS | K-LI-PRESS | 1 | KILLED
+MU-units | 1 | K-LI-PRESS | K-LI-PRESS | 1 | KILLED
+MU-mph | 1 | K-MPH | K-MPH | 1 | KILLED
+MU-stamina | 1 | K-MPH | 2a-L7 K-MPH | 1 | KILLED
+killed 11/11
+note: MU-press's line is computer_clicks' 'const arm = ComputerPitch.meter_arm_for(card, kind, f, li, d);' - the page's only meter_arm_for( call line; throw reaches it through computer_clicks, as Tin's :583 computer_clicks -> :463 meter_arm_for. Logs build-12/B1-mut-<id>.txt/.err/.rc; copies build-12/mutants/<id>/index.html; unmutated re-run build-12/B1-pitcher2.txt PITCHER: PASS 22.
