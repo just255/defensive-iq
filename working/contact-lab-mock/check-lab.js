@@ -1,6 +1,6 @@
 /* Run in the built lab page (DevTools or evaluate_script): the page's own real-physics code against Nathan's swings, and a sweep. */
 () => {
-  const bat = () => new TL.Bat(), z = bat().sweet_spot() * bat().length, RPM = Math.PI / 30, ms = TL.Units.ms, out = {};
+  const bat = () => new TL.Bat(), z = lab.sweetOf(bat()), RPM = Math.PI / 30, ms = TL.Units.ms, out = {};
   const T = [['fastball', 85.8, 6, 2000, 18.8, 1.09, '100.6/29.6/2421'], ['curveball', 70.7, 10, -2000, 17.8, 1.03, '100.4/30.3/2285'],
     ['home run', 86, 6, 2000, 24, 1.05, '101/29.5'], ['line drive', 86, 6, 2000, 10, 0.5, '100/12'], ['tee', 0, 0, 0, 25, 1.6, '88.4/33.3/1212'],
     ['level .5', 86, 6, 2000, 0, 0.5, '98/8'], ['level 1', 86, 6, 2000, 0, 1, '96/22']];

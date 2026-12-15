@@ -84,3 +84,35 @@ Same 28 deg fly ball: pulled 99.7 mph, 393 ft, home run; center 97.5, 378; oppos
 
 Still not verified: spin on flat swings (28 deg off the 9 deg swing leaves with 3,479 rpm) and topped balls (6,071 rpm);
 losses off the sweet spot; pull exit speeds. Still weak: sidespin costs less carry than Nathan's.
+
+## Tin League's rules, and physics with no ceiling (2026-12-15, bb-1535, bb-q1251) - supersedes the section above where they differ
+Owner: "Yes, as tin league. Why 106 mph cap? I don't like caps. The physics should determine this. We did a whole lot of
+research on the original baseball game." That research: baseball-game docs/PLAN-hitting-geometry.md section 3 retires
+EV_AVERAGE_MAX, EV_POWER_SPREAD, EV_INSIDE_BONUS and EV_OUTSIDE_COST for `q*v_pitch + (1+q)*v_bat`; section 5 retires
+launch_for. docs/library/at-bat/batted-ball-model.md, owner 2026-08-28: "there shouldn't be a floor or ceiling." Tin never made
+that move on its live path, so 106 stayed (chosen 2026-08-29 for home-run rates, batted_ball.gd:103-111).
+
+Three sets, one button each:
+- **Physics** (default): Tin League's swing rules (attack_for, tilted oval, slide along the bat, spray, vba_miss), then the
+  collision decides exit speed, launch and spin. No exit-speed ceiling or floor, no launch limit; a launch past 90 deg is a foul back.
+- **Tin League**: tin-look HEAD 148e8f15 as it plays (exit_mph, launch_for, average hitter). Constants read from its code by build.py.
+- **Count**: the Count today.
+The timing-moves-the-bat-up-or-down rule (this lab's proposal) is now off by default: Tin has no such rule.
+
+Along the barrel: measured data (Nathan, Smith, Russell, "Studies of the Torpedo Bat", ISEA 2026, read from the PDF; Figures 4
+and 6 read by eye). Liveliness 0.513 at 100 mph, best 6.2 in from the tip, less 0.0091 per square inch either side. With the bat's
+measured swing weight this reproduces Figure 6's exit speeds within 0.8 mph from 3 to 9 in (fit-barrel.py). Beyond that range it is
+extrapolated. Before this, a ball 4.5 in off the sweet spot lost only 5-7 mph, which was wrong. The same lab number at 100 mph
+also meets the liveliness Nathan's swing cases need (within 0.006; tee 0.015), two separate sources agreeing. fit-cor.py is superseded.
+
+| 1.1 in under, 9 deg swing, MLB fastball | Physics | Tin League | Count |
+|---|---|---|---|
+| sweet spot | 97.1 mph, 28.0 deg, 376 ft | 105.8, 30.2, 406 | 98.0, 34.9, 372 |
+| 3 in toward the end | 85.6 | 90.0 | 95.6 |
+| 4.5 in toward the end | 72.1 | 70.1 | 76.3 |
+| 15 ms early / late | 92.9 / 91.1 | 95.4 / 95.4 | 97.0 / 96.7 |
+| 30 ms early / late | 79.5 / 76.6 | 76.4 / 76.4 | 82.5 / 81.9 |
+
+Best exit speed by bat speed: 60 mph 89.7, 70 100.3, 80 110.7, 90 121.0 (Statcast's hardest ever is 122.9, per batted_ball.gd).
+Nathan's swings through the page's code: 99.9/29.4, 99.7/30.0, 100.3/29.3, 100.3/9.9, tee 87.7/32.9 (check-lab.js).
+Open: an average hitter's middle fly ball is 30 ft shorter than Tin's, so home-run rate needs a look before this goes to a game.
