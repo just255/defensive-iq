@@ -204,3 +204,12 @@ LESSONS
 - Pillow's `getbbox()` on RGBA image differences reads only the alpha channel; use `getbbox(alpha_only=False)` (B0).
 - In a page loaded through `vm`, objects carry that context's prototypes, so `util.isDeepStrictEqual` against a node-built object fails on prototype alone. Compare JSON round-trips (B1).
 - A regex that finds `a/b` cells in a results row also matched the row's own "80/80" card label and shifted every column. Running the reader on every level before the browser run caught it (B2, `B2-measurerow-1-bug.txt`).
+
+## SHEET-15 plan reviewers (held under bb-q1229)
+- (aecd24ad) Fixing a mislabeled ported row by its keyword misses a sibling row carrying the same false claim in other
+  words; check every row whose source comment says it means the same thing. A rehearsal that runs and deletes a temp
+  copy of a check cannot be tied to the proto by hash afterward; plan reviews should ask that such copies be kept or
+  hashed into the summary.
+- (afd56eb2) A lead's stored `proto/*.diff` files mix normal and unified formats; check `head -3` before comparing.
+  A reviewer's own scratch apply copies can be the only exact baseline of a prior plan version; keep a copy per round.
+- (a2c60927) same two lessons as the SHEET-15 lead's (filed in session-6729b300-backlog-unfiled.md).
