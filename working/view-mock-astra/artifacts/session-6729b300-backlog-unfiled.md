@@ -55,3 +55,12 @@ Each line came from an agent report; priority as the agent gave it. File each in
 - Lessons: run every node check that accepts a page path on the patched copy before plan review; when a finding is
   about a row's name, re-read every row name in the group; Python stdout redirected to a file is CRLF here, strip
   `\r` before read-loops (a count of 0 meant missing stripping).
+
+## SHEET-15 final review (a6242a01), PASS - backlog notes
+- P3 `build-15/sweep15.mjs` exits on the 5 ms grid only; its 0.01 ms fair range is printed, not checked (physics-check
+  rows at 50 vs 50.5 ms do catch it).
+- P3 index.html:395 tl-physics header says every constant comes from tin-league; HitOval and BattedBall come from
+  baseball-game-tin (feeds bb-q1244 audit).
+- P3 the +-50 ms edge sits exactly on the foul line; a mid-plate ball carries ~1e-4 deg of location term (no play effect).
+- P3 team-reviewer skill should name the case where the prompt asks for a verdict file; a read-only reviewer cannot run
+  mutants under the CPU cap from the C: scratchpad (relative -NodeArgs rule).
