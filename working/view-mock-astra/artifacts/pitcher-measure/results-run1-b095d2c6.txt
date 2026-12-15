@@ -1,0 +1,124 @@
+Tin source E:/dev/baseball-game-tin @ 148e8f15; node v24.12.0
+== Parity
+[PASS] 2a-L1 | red edge 1.25,1.125,1.09375,1,0.65,0.30000000000000004,0.30000000000000004,0.30000000000000004 (want 1.25,1.125,1.09375,1,0.65,0.3,0.3,0.3); deepest fresh red 0
+[PASS] 2a-L2 | marker x 1,1.6,1.9 (want 1,1.6,1.9); band mult 1.08,1.08,0.576,0.72 (want 1.08,1.08,0.576,0.72)
+[PASS] 2a-L3 | glide px 0.000000,1.300000,26.000000,91.000000 (want 0/1.3/26/91), draws at 21% 0
+[PASS] 2a-L4 (room part; effort_at not ported) | room at e 0.3 = 0.13999999999999999 (want 0.14)
+[PASS] 2a-L5 | un-clicked 0.7000000000000001, 0.69 + glide 0.7000000000000001 (want 0.7)
+[PASS] 2a-L6 | reach 0.5089, landing (-7.569600, 4.923238), cross -7.105427357601002e-15, past the oval by 1.4566929 in (want 1.4566929)
+[SKIP] 2a-L7 | cost and mph: not ported (the throw's landing does not read them)
+[SKIP] 2a-L8 | PitchMeter (the player's meter on a clock): not ported
+[PASS] 2a-L9 (15 of 18 dials) | defaults 2,35,0,0.6,1.2,0.6,0.8,0.3,0.4,40,,,,0.3,1,3,0.6,0.0167 (want 2,35,0,0.6,1.2,0.6,0.8,0.3,0.4,40,2,1,1,0.3,1,3,0.6,0.0167); dials that move their output 15 of 15 ported
+[PASS] RC-R2 (edge, glide parts) | edges 0.475,0.65,0.8250000000000001,1.03125 (want 0.475,0.65,0.825,1.03125); glides 0,0.011607142857142854 (want 0, more); edge at f 1 red_end 0.8: 0.8
+[SKIP] RC-R4 | cost by stamina rating: not ported
+[PASS] RC-U1 | exhausted_share 0,1,1.5000000000000007,0.7500000000000001 (want 0,1,1.5,0.75)
+[SKIP] RC-U2/U3/U5, ST-A6 | reach_scale, cost, Pitcher.stamina: not ported
+[PASS] RC-U6 | glide draws at the knee 1 (want 1), at 0.79 0 (want 0)
+[PASS] 2b-U1 | half 19.8 (mock 19.799999999999997); half 26.1 (mock 26.1); pins at 7 composures x 2 dial sets within 1e-9
+[PASS] 2b-U2 | erf 0.5205000163047472,0.8427006897475899,0.9953221395812188 (want 0.5204998778,0.8427007929,0.995322265 within 1.5e-7)
+[PASS] 2b-U4 | effort 1.1, offset 0.09063520825579122 (want 0.09063520825579122), 4 draws
+parity: 13 passed, 0 failed, 4 skipped
+
+== 1. Grid at HS (zone 0.45,1.04), 5000 never-swing at-bats per cell, fresh (f 0), no slot (tilt 55), reach-back tendency 0.5 (unrated)
+
+-- LI 1 --
+ctl cmp   <=3in  <=6in  mean in  zone%  walk%
+ 20  20    7.1   10.2   18.63   25.9   83.0
+ 20  35   12.9   18.3   14.82   36.2   63.3
+ 20  50   19.1   26.5   12.62   42.2   47.4
+ 20  65   25.9   35.7   10.70   46.3   35.0
+ 20  80   34.6   47.4    8.60   49.2   24.6
+ 35  20    9.4   13.5   16.01   34.1   67.8
+ 35  35   17.0   23.7   12.15   44.0   42.7
+ 35  50   24.8   34.2    9.96   48.0   30.4
+ 35  65   33.5   45.9    8.08   50.3   21.1
+ 35  80   44.5   59.4    6.11   52.1   12.7
+ 50  20   12.4   17.6   13.57   42.0   48.4
+ 50  35   21.8   30.4    9.73   49.2   25.4
+ 50  50   31.6   43.4    7.62   51.2   16.9
+ 50  65   42.6   57.1    5.89   52.4   10.6
+ 50  80   55.7   72.0    4.19   53.2    6.2
+ 65  20   16.2   22.4   11.26   47.0   31.9
+ 65  35   28.2   38.2    7.53   51.7   13.1
+ 65  50   40.3   53.9    5.57   52.6    7.4
+ 65  65   53.4   69.2    4.08   53.2    3.7
+ 65  80   68.2   83.6    2.73   53.9    1.5
+ 80  20   21.3   32.4    9.10   50.1   19.9
+ 80  35   36.4   53.3    5.53   52.6    5.1
+ 80  50   51.8   69.7    3.81   53.2    1.3
+ 80  65   66.8   83.6    2.61   53.7    0.3
+ 80  80   81.6   93.4    1.64   54.2    0.1
+ 95  20   29.0   49.5    7.07   51.6   12.5
+ 95  35   48.8   75.6    3.74   53.2    1.5
+ 95  50   66.9   90.9    2.31   53.8    0.0
+ 95  65   82.1   97.4    1.45   54.3    0.0
+ 95  80   93.4   99.5    0.84   54.6    0.0
+
+-- LI 3 --
+ctl cmp   <=3in  <=6in  mean in  zone%  walk%
+ 20  20    5.5    8.0   20.65   21.8   88.8
+ 20  35   10.4   14.8   16.09   32.6   71.2
+ 20  50   15.8   22.1   13.68   39.5   54.9
+ 20  65   22.0   30.6   11.71   44.5   40.2
+ 20  80   30.3   41.7    9.59   47.8   29.9
+ 35  20    7.4   10.6   18.09   29.7   77.1
+ 35  35   13.8   19.5   13.43   40.8   51.9
+ 35  50   20.6   28.8   11.02   46.2   35.2
+ 35  65   28.8   39.5    9.07   49.3   25.3
+ 35  80   39.2   53.0    7.03   51.5   15.9
+ 50  20    9.7   13.9   15.63   37.4   60.2
+ 50  35   17.9   24.9   10.98   47.2   32.2
+ 50  50   26.6   36.6    8.62   50.4   20.4
+ 50  65   36.6   49.8    6.78   51.6   14.2
+ 50  80   49.4   65.0    4.96   52.9    7.9
+ 65  20   12.8   18.0   13.32   43.4   43.5
+ 65  35   23.0   31.4    8.71   50.5   18.9
+ 65  50   33.8   45.9    6.49   52.3    9.9
+ 65  65   46.4   60.9    4.84   52.9    5.6
+ 65  80   61.1   77.2    3.33   53.5    2.5
+ 80  20   17.0   26.2   11.13   47.5   29.7
+ 80  35   30.1   44.5    6.64   51.9    9.5
+ 80  50   44.1   61.6    4.59   53.0    2.7
+ 80  65   58.8   76.8    3.21   53.5    0.7
+ 80  80   75.1   89.5    2.06   54.1    0.2
+ 95  20   23.4   40.4    9.04   50.0   20.2
+ 95  35   40.6   66.0    4.74   52.8    3.8
+ 95  50   57.9   84.4    2.93   53.5    0.4
+ 95  65   74.6   94.7    1.86   54.0    0.0
+ 95  80   89.0   98.9    1.09   54.5    0.0
+
+== 1b. Zone rate / walk rate by level, three cards (control/composure), 5000 at-bats per cell
+
+-- LI 1 --
+card    youth        13u          hs           mlb          
+35/35    37.8/ 59.2   41.7/ 49.0   44.0/ 42.7   44.3/ 41.5  
+50/50    50.5/ 22.2   51.0/ 19.7   51.2/ 16.9   51.2/ 16.2  
+80/80    58.0/  0.2   54.3/  0.2   54.2/  0.1   54.2/  0.1  
+
+-- LI 3 --
+card    youth        13u          hs           mlb          
+35/35    33.8/ 68.7   38.2/ 58.9   40.8/ 51.9   41.3/ 50.2  
+50/50    48.1/ 29.7   49.6/ 24.9   50.4/ 20.4   50.4/ 20.0  
+80/80    57.6/  0.4   54.1/  0.4   54.1/  0.2   54.1/  0.2  
+
+== 2. Tin's real cards (data/pitcher_ratings.json @ 148e8f15, 30 pitchers), LI 1, 5000 at-bats each. READING A, PENDING A RULING: the Count's kinds (four-seam,changeup,curveball), each rated by his card, 50 for a kind off his list (pitcher.gd:226-227).
+  four-seam: off the list of 10 of 30 pitchers
+  changeup: off the list of 12 of 30 pitchers
+  curveball: off the list of 24 of 30 pitchers
+
+-- hs zone 0.45,1.04 --
+league (pooled): zone  51.6%, walks  15.8%, <=3in  34.9%, <=6in  46.9%, mean miss 7.36 in
+median pitcher: zone 52.1%, walks 13.3% (medians of the 30 per-pitcher rates; range zone 41.2-55.1, walks 1.4-49.5)
+  per pitcher (zone/walk%): C-SP1 55.1/6.0, C-SP2 52.3/9.5, C-SP3 50.5/23.1, C-SP4 53.3/8.9, C-SP5 54.0/1.4, C-RP1 54.2/9.0, C-RP2 53.6/10.7, C-RP3 53.3/10.1, C-RP4 49.1/27.2, C-RP5 51.3/13.2, C-RP6 50.1/18.8, C-RP7 51.3/13.2, C-RP8 52.7/11.9, C-RP9 50.7/16.7, C-RP10 50.5/23.9, J-SP1 54.2/13.3, J-SP2 50.0/20.0, J-SP3 54.0/8.2, J-SP4 52.9/13.2, J-SP5 52.2/11.0, J-RP1 51.0/21.0, J-RP2 48.1/32.0, J-RP3 54.3/3.7, J-RP4 51.9/17.8, J-RP5 52.7/7.2, J-RP6 50.6/16.7, J-RP7 50.0/20.3, J-RP8 52.3/15.1, J-RP9 41.2/49.5, J-RP10 51.8/21.7
+
+-- mlb zone 0.46,1.07 --
+league (pooled): zone  51.7%, walks  15.1%, <=3in  34.9%, <=6in  46.8%, mean miss 7.36 in
+median pitcher: zone 52.2%, walks 12.8% (medians of the 30 per-pitcher rates; range zone 41.5-55.0, walks 1.2-48.9)
+  per pitcher (zone/walk%): C-SP1 55.0/5.6, C-SP2 52.2/9.4, C-SP3 50.8/21.8, C-SP4 53.2/8.5, C-SP5 54.0/1.2, C-RP1 54.1/8.6, C-RP2 53.6/10.2, C-RP3 53.3/9.4, C-RP4 49.4/26.2, C-RP5 51.3/12.8, C-RP6 50.1/18.5, C-RP7 51.3/12.8, C-RP8 52.8/11.3, C-RP9 50.7/16.5, C-RP10 51.0/22.7, J-SP1 54.2/12.5, J-SP2 50.1/19.3, J-SP3 53.9/7.8, J-SP4 53.0/12.4, J-SP5 52.1/10.7, J-RP1 51.3/19.8, J-RP2 48.5/30.2, J-RP3 54.3/3.4, J-RP4 52.0/16.9, J-RP5 52.7/6.8, J-RP6 50.6/16.0, J-RP7 49.9/19.9, J-RP8 52.3/14.5, J-RP9 41.5/48.9, J-RP10 52.3/20.1
+
+== 3. The Count's current random miss (TL.PitchMiss.offset at the level's command, pooled tilt), 5000 at-bats, same seeds
+level   <=3in  <=6in  mean in  zone%  walk%
+youth    5.3   19.7   12.33   41.7   48.8
+13u      5.3   19.7   12.32   42.5   46.5
+hs       5.2   19.7   12.32   43.8   41.9
+mlb      6.7   24.1   10.92   47.1   31.2
