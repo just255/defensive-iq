@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact lab</title>
+<meta name="claude:search" content="An interactive baseball bat-and-ball collision lab. Drag the bat under the ball, tilt the swing, change the pitch, timing and bat, and watch exit speed, launch angle, direction, spin and carry change live. Dark night-game look with a blown-up ball, a field view and sliders. Also: hitting simulator, launch angle calculator, batted ball physics.">
+<style>
+:root{color-scheme:dark;--night:#0b141e;--panel:#111e29;--line:#2c3f4b;--ink:#f5f5eb;--muted:#afc1c7;--amber:#ffc56e;--mint:#9edcb7;--blue:#a7c8f8;--pink:#ffb8a6;--grass:#1d4a35;--dirt:#7b5a3c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:12px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{margin:0;font-size:32px;line-height:1.05;letter-spacing:-.04em;font-weight:850}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+select{font-size:16px}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.cols{display:grid;gap:14px}
+.stage{position:sticky;top:0;z-index:2;background:var(--night);padding-bottom:8px;align-self:start}
+.views{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:6px}
+svg{display:block;width:100%;border-radius:12px;background:#142633}
+#close,#field{height:clamp(200px,31svh,360px)}
+#close{touch-action:none;cursor:grab}
+#barrel{height:50px;margin-top:6px;touch-action:none;cursor:ew-resize}
+#arc{height:96px;margin-top:6px}
+#strip{height:40px;margin-top:6px;touch-action:none;cursor:ew-resize}
+#zone{height:250px;cursor:pointer;margin-bottom:6px}
+#tap{height:230px;touch-action:none;cursor:crosshair;margin-bottom:6px}
+svg text{fill:var(--ink);font:600 13px system-ui,sans-serif;paint-order:stroke;stroke:#142633;stroke-width:4px;stroke-linejoin:round}
+#word{font-size:22px;font-weight:800;line-height:1.15;margin:8px 0 4px;min-height:26px}
+dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0}
+dl div{border-top:2px solid var(--line);padding-top:4px}
+dt{font-size:13px;color:var(--muted)}
+dd{margin:0;white-space:nowrap;font-size:clamp(15px,4.2vw,24px);font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15}
+dd small{font-size:13px;font-weight:500;color:var(--muted)}
+dd i{display:block;font:500 13px/1.3 system-ui;color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 12px}
+.tabs button{padding:0 2px;font-size:15px}
+[aria-selected=true]{background:var(--ink);color:var(--night);border-color:var(--ink);font-weight:700}
+.ctl{padding:9px 0 8px;border-bottom:1px solid var(--line)}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:750;white-space:nowrap}
+.ctl p{margin:0;font-size:14px;color:var(--muted)}
+.ctl p b{color:var(--mint);font-weight:600}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touch-action:pan-y}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0;max-width:68ch}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}.tabs{margin-top:0}}
+@media(max-width:899px) and (max-height:760px){#barrel{height:46px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Contact lab</h1>
+  <div class="row">
+    <select id="level" aria-label="Level"></select>
+    <button id="keep">Keep to compare</button>
+    <button id="reset">Reset</button>
+  </div>
+</header>
+<div class="cols">
+  <section class="stage" aria-label="The collision">
+    <div class="views">
+      <svg id="close" role="img" aria-label="Side view of the bat meeting the ball. Drag up or down to move the bat, drag the green handle to tilt the swing."></svg>
+      <svg id="field" role="img" aria-label="Where the ball goes, from above"></svg>
+    </div>
+    <svg id="barrel" role="img" aria-label="Where along the bat the ball hits. Drag sideways."></svg>
+    <svg id="strip" role="img" aria-label="What this swing does at every timing, early to late. Drag to change the timing."></svg>
+    <p id="word" aria-live="polite"></p>
+    <dl id="out"></dl>
+  </section>
+  <section>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <svg id="tap" role="img" aria-label="Your tap against the ball, from the catcher's side. Drag to move the tap." hidden></svg>
+    <svg id="zone" role="img" aria-label="Timing room at each spot in the strike zone for this swing. Tap a spot to throw it there." hidden></svg>
+    <div class="row" id="rules" hidden><button id="now">Game today</button><button id="new">Proposed rules</button></div>
+    <div id="ctls"></div>
+    <p class="note">Strip and map: green is a fair ball launched 10 to 35°. Brown is on the ground, blue is too high, gray is foul.</p>
+    <p class="note">Try one</p>
+    <div class="row" id="tries"></div>
+    <svg id="arc" role="img" aria-label="The ball's flight from the side"></svg>
+    <p class="note">The collision and flight are the game's own code. The Rules tab switches between the game today and the proposed rules, which the game doesn't have yet. Right-handed batter and pitcher, no wind. "Lands" is where the ball first touches down; fielders and rolling aren't included.</p>
+  </section>
+</div>
+</main>
+<!--PHYSICS-->
+<script>
+{
+/*PAGE-CONSTANTS*/
+const $ = id => document.getElementById(id), M = TL.Units.M_TO_IN, FTM = TL.Units.M_TO_FT;
+const REACH = TL.Bat.BAT_R + TL.Bat.BALL_R, RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const BASE = { oval: TL.HitOval.of_hitter(TL.HitOval.AVERAGE), slide: TL.HitOval.TIMING_RADIUS, win: 1000 * TL.Contact.WINDOW_CONTACT, gain: TL.Contact.LAUNCH_PER_PHI, tilt: TL.Launch.VBA_LEAGUE, cor: TL.Bat.BBCOR_WOOD };
+// The lab places the barrel directly, so the game's "clamp the tap to the zone" step is left out here.
+TL.HitOval.clamp_to_reach = at => at;
+
+const KINDS = PITCH_TYPES.map(t => t.kind);
+function fresh(level = 'mlb') {
+  const L = LEVELS[level], ref = new TL.Bat();
+  return { level, kind: KINDS[0], mph: L.mph, rpm: TL.PitchPath.kind_row(KINDS[0]).rpm, high: (L.zone[0] + L.zone[1]) / 2 * M, side: 0,
+    bat: L.bat?.mph ?? TL.Swing.TYPES.normal.bat_mph, attack: TL.Swing.TYPES.normal.attack_deg, tilt: BASE.tilt, dt: 0,
+    // The tap against the ball, inches: the one record of aim. Offsets are read from it through the oval.
+    ex: 0, ey: -0.8 / (REACH * M) * BASE.oval.ry * M,
+    len: L.bat?.lengthIn ?? ref.length * M, oz: L.bat?.oz ?? TL.Units.oz(ref.mass), cor: BASE.cor,
+    fit: 100, plane: 25, push: 100, pull: 100, ow: 100, oh: 100, slide: 0, win: BASE.win, gain: BASE.gain };
+}
+
+
+const ovalOf = s => { const o = BASE.oval, w = s.ow / 100, h = s.oh / 100; return { rx: o.rx * w, ry: o.ry * h, core_rx: o.core_rx * w, core_ry: o.core_ry * h }; };
+const slideOf = s => clamp(s.dt / 1000 / TL.HitOval.TIMING_FULL, -TL.HitOval.SLIDE_CAP, TL.HitOval.SLIDE_CAP) * BASE.slide * s.slide / 100;
+// PROPOSED RULES, not in the Count today. Each has a strength slider on the Rules tab; 0 is today's game.
+// 1. The swing fits the pitch: steeper low and inside, flatter high and outside. Tin League's attack_for
+//    (batted_ball.gd TILT_AUTO_PER_ZONE 4, TILT_PER_PLATE_HALF 3, ADAPT 0.4-1.2, an average hitter 0.8).
+const FIT = { zone: 4, plate: 3, adapt: 0.8, reach: 1.3 };
+const zoneY = s => { const [a, b] = LEVELS[s.level].zone; return clamp((s.high / M - (a + b) / 2) / ((b - a) / 2), -FIT.reach, FIT.reach); };
+const fitOf = s => -(zoneY(s) * FIT.zone + s.side / M / TL.Field.PLATE_HALF * FIT.plate) * FIT.adapt * s.fit / 100;
+const attackAt = s => s.attack + fitOf(s);
+const paths = new Map();
+function pathOf(s) {
+  const L = LEVELS[s.level], F = TL.Field, key = [s.level, s.kind, s.rpm, s.mph, s.side, s.high].join();
+  if (paths.has(key)) return paths.get(key);
+  TL.Arsenal.MOUND_FT = L.rubberFt; F.EXTENSION_FT = L.extFt;
+  const path = TL.PitchPath.make('R', { ...TL.PitchPath.kind_row(s.kind), rpm: s.rpm }, s.mph, 1, new TL.Vec2(s.side / M, s.high / M));
+  const o = { path, ball: path.crossing(), t: path.time_at_z(F.FRONT_Z), v: path.plate_speed(), descent: path.descent_deg() };
+  if (paths.size > 300) paths.clear();
+  paths.set(key, o); return o;
+}
+// 2. Timing moves where the two paths meet: late is deeper, where an uppercut is still low (under the ball); early is
+//    out front, where it is already high (over it). On the pitch's own plane the gap is zero, so timing is forgiving.
+//    Inches of bat under the ball. Nathan's example (attack 12, 4 in of timing error, about 0.4 in) checks it.
+function gapIn(s) {
+  const p = pathOf(s), vb = TL.Units.ms(s.bat), meet = s.dt / 1000 * p.v * vb / (p.v + vb);
+  return meet * (Math.tan(attackAt(s) * RAD) - Math.tan(-p.descent * RAD)) * M * s.plane / 100;
+}
+// Bat under the ball (+), inches; and the ball's spot along the barrel from the sweet spot, + toward the end.
+const offIn = s => -s.ey / (ovalOf(s).ry * M) * REACH * M + gapIn(s);
+const barIn = s => (-s.ex / M - slideOf(s)) / ovalOf(s).rx * TL.Contact.BARREL_REACH * M;
+const setOff = (s, v) => { s.ey = -(v - gapIn(s)) / (REACH * M) * ovalOf(s).ry * M; };
+const setBar = (s, v) => { s.ex = -(v / (TL.Contact.BARREL_REACH * M) * ovalOf(s).rx + slideOf(s)) * M; };
+const batterOf = s => ({ bats: 'R', power: TL.Teams.RATING_MAX / 2, bat: { length_m: s.len / M, mass_kg: s.oz / TL.Units.KG_TO_OZ } });
+
+// One swing through the game's own code.
+// 4. Pulling adds exit speed: the ball is met out front, where the bat is fastest. Squared-up balls in the air averaged
+//    101.5 mph pulled, 99.0 straight, 94.2 opposite (FanGraphs, Andrews, 2024-06-12); read as full effect 30 degrees out.
+const PULL = { plus: 101.5 / 99.0 - 1, minus: 94.2 / 99.0 - 1, full: 30 };
+const pullOf = dir => (dir < 0 ? PULL.plus : PULL.minus) * Math.min(1, Math.abs(dir) / PULL.full);
+// The fence: Tin League's shape (325 ft left, 395 center, 330 right) scaled to the level's center field; the Count still
+// has a circle (the shaped fence is approved, bb-1496).
+const fence = (level, bearing) => LEVELS[level].wallFt / FTM * TL.Park.radius_at(bearing) / TL.Park.radius_at(0);
+
+function hit(s, withPath = true, quick = false) {
+  const L = LEVELS[s.level], F = TL.Field, attack = attackAt(s), { path, ball, t, v: vp, descent } = pathOf(s);
+  F.BASE_FT = L.baseFt;
+  TL.Swing.TYPES.lab = { time_s: 0.2, bat_mph: s.bat, attack_deg: attack };
+  TL.Bat.BBCOR_WOOD = s.cor; TL.Launch.VBA_LEAGUE = s.tilt;
+  TL.HitOval.of_hitter = () => ovalOf(s); TL.HitOval.TIMING_RADIUS = BASE.slide * s.slide / 100;
+  TL.Contact.WINDOW_CONTACT = s.win / 1000; TL.Contact.LAUNCH_PER_PHI = s.gain;
+  const c = TL.Contact.resolve(path, { type: 'lab', click_t: t + s.dt / 1000 - 0.2, zone: { bottom: 0, top: 9 },
+    aim: new TL.Vec2(ball.x + s.ex / M, ball.y - offIn(s) / (REACH * M) * ovalOf(s).ry) }, batterOf(s));
+  const r = { c, ev: c.exit_mph, la: c.launch_deg, dir: c.spray_deg, attack, descent, plate: TL.Units.mph(vp), carry: null, rpm: null };
+  // 3. Exit speed is best when the bat travels along the line through the two centers (Nathan); today's game charges
+  //    for the offset alone, whatever the attack angle.
+  if (c.contact) {
+    const phi = Math.asin(clamp(c.off_y, -1, 1)), k = Math.cos(phi - attack * RAD) / Math.max(0.05, Math.cos(phi));
+    r.ev *= (1 + (k - 1) * s.push / 100) * (1 + pullOf(r.dir) * s.pull / 100);
+    if (c.kind === 'in_play') c.state = TL.Contact.in_play_state(r.ev, r.la, r.dir, c.off_y, path, attack, s.dt / 1000, 'R');
+  }
+  if (quick) return r;
+  if (c.kind !== 'in_play') return r;
+  r.rpm = c.state.spin_rpm; r.sideRpm = c.state.side_rpm;
+  r.carry = TL.Launch.carry_of_state(c.state) * FTM;
+  if (!withPath) return r;
+  const park = { CAP_DEPTH: 0, radius_at: b => fence(s.level, b), clears: (y, b) => TL.Park.over_top(y, b, FENCE_H) };
+  let p = c.state.contact_at, v = c.state.velocity; r.pts = [p];
+  for (let i = 0; i < 1500 && !(p.y <= TL.Flight.GROUND_Y && v.y < 0); i++) { [p, v] = TL.Flight.step(p, v, TL.Flight.STEP, c.state.spin); r.pts.push(p); }
+  r.top = Math.max(...r.pts.map(q => q.y)) * FTM;
+  r.fair = F.fair_territory(p); r.over = r.fair && TL.Launch.clears_fence(c.state, {}, park);
+  return r;
+}
+
+// What a swing does at timing `dt`: a short name for the strip and the map.
+const SHADE = { miss: '#26323a', foul: '#5d6b73', ground: '#b98a5a', good: '#9edcb7', high: '#a7c8f8' };
+function at(s, dt) {
+  const r = hit({ ...s, dt }, false, true);
+  if (!r.c.contact) return 'miss';
+  if (r.c.kind !== 'in_play' || Math.abs(r.dir) > TL.Field.FOUL_LINE_DEG) return 'foul';
+  return r.la < TL.BallType.LINE_DRIVE_FROM ? 'ground' : r.la <= GOOD_TO ? 'good' : 'high';
+}
+// Timing room, ms: how much of the timing range gives a fair ball launched 10 to 35 degrees.
+const GOOD_TO = 35, room = s => { let n = 0; for (let d = -89; d <= 89; d += 2) if (at(s, d) === 'good') n += 2; return n; };
+
+const deg = v => v.toFixed(0) + '°', sgn = (v, d = 0) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+const side = (v, a, b, z) => Math.abs(v) < 0.05 ? z : Math.abs(v).toFixed(1) + ' in ' + (v > 0 ? a : b);
+const when = v => Math.abs(v) < 0.5 ? 'on time' : Math.abs(v).toFixed(0) + ' ms ' + (v < 0 ? 'early' : 'late');
+const prop = (k, f) => ({ get: s => s[k], set: (s, v) => { s[k] = v; }, fmt: f });
+const TABS = {
+  Pitch: [
+    { id: 'kind', label: 'Pitch', pick: PITCH_TYPES.map(t => [t.kind, t.name]) },
+    { id: 'mph', label: 'Speed out of the hand', min: 40, max: 105, step: 0.5, by: 5, ...prop('mph', v => v.toFixed(1) + ' mph') },
+    { id: 'rpm', label: 'Pitch spin', min: 0, max: 3500, step: 50, by: 500, ...prop('rpm', v => v + ' rpm') },
+    { id: 'high', label: 'Height at the plate', min: 10, max: 50, step: 0.5, by: 6, ...prop('high', v => v.toFixed(1) + ' in') },
+    { id: 'side', label: 'Inside or outside', min: -12, max: 12, step: 0.5, by: 4, ...prop('side', v => side(v, 'outside', 'inside', 'middle')) }],
+  Swing: [
+    { id: 'bat', label: 'Bat speed', min: 30, max: 90, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
+    { id: 'attack', label: 'Attack angle on a middle pitch', min: -15, max: 35, step: 0.5, by: 5, ...prop('attack', v => v.toFixed(1) + '° ' + (v < 0 ? 'down' : 'up')) },
+    { id: 'dt', label: 'Timing', min: -100, max: 100, step: 1, by: 10, ...prop('dt', when) },
+    { id: 'tilt', label: 'Bat tilt (barrel below the hands)', min: -60, max: 0, step: 1, by: 10, ...prop('tilt', v => deg(-v)) }],
+  Contact: [
+    { id: 'off', label: 'Bat under or over the ball', min: -2.7, max: 2.7, step: 0.05, by: 0.25, get: offIn, set: setOff, fmt: v => side(v, 'under', 'over', 'dead center') },
+    { id: 'bar', label: 'Spot along the barrel', min: -6, max: 6, step: 0.1, by: 1, get: barIn, set: setBar, fmt: v => side(v, 'toward the end', 'toward the hands', 'sweet spot') }],
+  Bat: [
+    { id: 'len', label: 'Length', min: 26, max: 36, step: 0.5, by: 1, ...prop('len', v => v.toFixed(1) + ' in') },
+    { id: 'oz', label: 'Weight', min: 14, max: 40, step: 0.5, by: 2, ...prop('oz', v => v.toFixed(1) + ' oz') },
+    { id: 'cor', label: 'Liveliness (BBCOR)', min: 0.35, max: 0.65, step: 0.005, by: 0.05, ...prop('cor', v => v.toFixed(3)) }],
+  Rules: [
+    { id: 'fit', label: 'Swing fits the pitch height and side', min: 0, max: 250, step: 10, by: 50, ...prop('fit', v => v ? v + '%' : 'off') },
+    { id: 'plane', label: 'Timing moves the bat up or down', min: 0, max: 100, step: 5, by: 25, ...prop('plane', v => v ? v + '%' : 'off') },
+    { id: 'push', label: 'Swing path changes exit speed', min: 0, max: 100, step: 5, by: 25, ...prop('push', v => v ? v + '%' : 'off') },
+    { id: 'pull', label: 'Pulling adds exit speed', min: 0, max: 200, step: 10, by: 50, ...prop('pull', v => v ? v + '%' : 'off') },
+    { id: 'ow', label: 'Contact oval width', min: 50, max: 250, step: 5, by: 25, ...prop('ow', v => v + '%') },
+    { id: 'oh', label: 'Contact oval height', min: 50, max: 250, step: 5, by: 25, ...prop('oh', v => v + '%') },
+    { id: 'slide', label: 'Timing slides the oval', min: 0, max: 100, step: 5, by: 25, ...prop('slide', v => v ? v + '%' : 'off') },
+    { id: 'win', label: 'Fair window, pitch down the middle', min: 10, max: 90, step: 1, by: 10, ...prop('win', v => '±' + v + ' ms') },
+    { id: 'gain', label: 'Launch per degree of offset', min: 0.5, max: 1.6, step: 0.05, by: 0.1, ...prop('gain', v => v.toFixed(2)) }]
+};
+const TRIES = { 'Barrel it': {}, 'Top it': { off: -0.8 }, 'Pop it up': { off: 1.9 }, 'Off the end': { bar: 4.5 }, 'Jammed': { bar: -4.5 }, 'Pull it': { dt: -30, off: 0.8 }, 'Go the other way': { dt: 30, off: 0.8 }, 'Uppercut': { attack: 22 } };
+
+let S = fresh(), R, kept = null, tab = 'Contact';
+try { const o = JSON.parse(localStorage.getItem('contact-lab')); if (o && LEVELS[o.level] && KINDS.includes(o.kind)) for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
+
+const KIND = { ground_ball: 'Ground ball', line_drive: 'Line drive', fly_ball: 'Fly ball', popup: 'Popup' };
+function word(r) {
+  const c = r.c;
+  if (!c.contact) return Math.abs(c.dt_ms) > 1000 * TL.Contact.foul_window(S.side / M) ? `Swing and a miss: too ${c.dt_ms < 0 ? 'early' : 'late'}` : 'Swing and a miss';
+  if (c.kind !== 'in_play') return c.kind === 'foul' ? 'Fouled straight back' : 'Foul tip';
+  if (r.over) return 'Home run';
+  return KIND[TL.BallType.of(r.la)] + (r.fair ? ', fair' : ', foul') + (r.ev >= HARD_HIT_MPH ? ', hard-hit' : '');
+}
+// What one more step of a control does to the hit.
+function more(d) {
+  const s = { ...S }, now = d.get(s), up = Math.min(now + d.by, d.max) , next = up > now + 1e-9 ? up : d.max;
+  if (next - now < d.by - 1e-6) return '';
+  d.set(s, next); const r = hit(s, false), a = R, say = [];
+  if (!r.c.contact && !a.c.contact) return 'Still a miss';
+  if (!r.c.contact) return `One step up: <b>a miss</b>`;
+  if (r.carry === null || a.carry === null) return r.carry === null ? 'One step up: <b>not in play</b>' : 'One step up: <b>in play</b>';
+  const add = (x, y, d2, u, min) => { if (Math.abs(y - x) >= min) say.push(sgn(y - x, d2) + u); };
+  add(a.ev, r.ev, 1, ' mph off the bat', 0.05); add(a.la, r.la, 1, '° launch', 0.05); add(a.dir, r.dir, 0, '° toward right', 0.5); add(a.rpm, r.rpm, 0, ' rpm backspin', 10); add(a.carry, r.carry, 0, ' ft', 0.5);
+  const step = { mph: ' mph', rpm: ' rpm', high: ' in', side: ' in', bat: ' mph', attack: '°', dt: ' ms', tilt: '°', off: ' in', bar: ' in', len: ' in', oz: ' oz', cor: '', ow: '%', oh: '%', slide: '%', fit: '%', plane: '%', push: '%', pull: '%', win: ' ms', gain: '' }[d.id];
+  return `${d.id === 'tilt' ? '10° flatter' : '+' + d.by + step}: <b>${say.join(', ') || 'no change to this hit'}</b>`;
+}
+
+const size = el => [el.clientWidth || 300, el.clientHeight || 200];
+const line = (x1, y1, x2, y2, a = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a}/>`;
+let closeGeo;
+function drawClose() {
+  const el = $('close'), [W, H] = size(el), k = Math.min(W / 0.25, H / 0.2), o = clamp(offIn(S) / M / REACH, -1, 1);
+  const X = W * 0.6, Y = H * 0.53, br = TL.Bat.BALL_R * k, bt = TL.Bat.BAT_R * k, n = [Math.sqrt(1 - o * o), o];
+  const bx = X - n[0] * REACH * k, by = Y + n[1] * REACH * k, a = R.attack * RAD, la = R.la * RAD, d = -R.descent * RAD;
+  const hl = Math.min(bx - 20, 0.085 * k), hx = bx - Math.cos(a) * hl, hy = by + Math.sin(a) * hl;
+  closeGeo = { k, X, Y, bx, by, hx, hy };
+  const len = clamp(R.ev / 110, 0.3, 1) * Math.min(W - X - 12, H * 0.62) , lx = X + Math.cos(la) * len, ly = Y - Math.sin(la) * len;
+  const px = W - 4, py = Y - Math.tan(d) * (px - X), cx = X - n[0] * br, cy = Y + n[1] * br, hit1 = R.c.contact;
+  const ah = 9, ang = Math.atan2(ly - Y, lx - X), tip = [[lx, ly], [lx - ah * 1.7 * Math.cos(ang - 0.45), ly - ah * 1.7 * Math.sin(ang - 0.45)], [lx - ah * 1.7 * Math.cos(ang + 0.45), ly - ah * 1.7 * Math.sin(ang + 0.45)]].map(q => q.join()).join(' ');
+  const seam = s => `<path d="M${X + s * br * 0.42} ${Y - br * 0.9}Q${X + s * br * 0.02} ${Y} ${X + s * br * 0.42} ${Y + br * 0.9}" fill="none" stroke="#c8323a" stroke-width="${br * 0.06}" stroke-dasharray="${br * 0.05} ${br * 0.07}"/>`;
+  el.innerHTML = `<defs><radialGradient id="gb" cx=".4" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd3cf"/></radialGradient><radialGradient id="gw" cx=".4" cy=".3"><stop offset="0" stop-color="#f0c483"/><stop offset="1" stop-color="#a9703a"/></radialGradient></defs>
+  ${line(X, Y, px, py, 'stroke="var(--blue)" stroke-width="3" stroke-dasharray="7 6"')}
+  ${line(hx, hy, bx + Math.cos(a) * 0.05 * k, by - Math.sin(a) * 0.05 * k, 'stroke="var(--mint)" stroke-width="3"')}
+  ${hit1 ? line(X, Y, lx, ly, 'stroke="var(--amber)" stroke-width="5"') + `<polygon points="${tip}" fill="var(--amber)"/>` : ''}
+  <circle cx="${bx}" cy="${by}" r="${bt}" fill="url(#gw)" stroke="#7d4f26" stroke-width="2"/>
+  <circle cx="${bx}" cy="${by}" r="${bt * 0.55}" fill="none" stroke="#8f5c2e" opacity=".6"/>
+  <circle cx="${X}" cy="${Y}" r="${br}" fill="url(#gb)"/>${seam(1)}${seam(-1)}
+  ${line(bx, by, X, Y, 'stroke="#33434d" stroke-width="1.5" stroke-dasharray="3 3"')}
+  <circle cx="${cx}" cy="${cy}" r="6" fill="var(--pink)" stroke="#142633" stroke-width="2"/>
+  <circle cx="${hx}" cy="${hy}" r="11" fill="var(--mint)" stroke="#142633" stroke-width="3"/>
+  <text x="10" y="20">Swing ${Math.abs(R.attack).toFixed(0)}° ${R.attack < 0 ? 'down' : 'up'}</text>
+  <text x="10" y="38">Bat ${side(offIn(S), 'under', 'over', 'dead center')}</text>
+  ${hit1 ? `<text x="${W - 8}" y="20" text-anchor="end">Launch ${R.la.toFixed(0)}°</text>` : ''}
+  <text x="${W - 8}" y="${H - 10}" text-anchor="end" style="fill:var(--blue)">Pitch ${R.plate.toFixed(0)} mph, ${Math.abs(R.descent).toFixed(0)}° ${R.descent < 0 ? 'down' : 'up'}</text>`;
+}
+function drawBarrel() {
+  const el = $('barrel'), [W, H] = size(el), bat = TL.Bat.of_batter(batterOf(S)), z0 = 0.30, z1 = 36 / M + 0.02, kx = (W - 20) / (z1 - z0), ky = Math.min(kx, H * 0.42 / 0.04);
+  const X = z => 10 + (z - z0) * kx, zs = bat.sweet_spot() * bat.length, zb = zs + barIn(S) / M, up = [], dn = [];
+  for (let i = 0; i <= 24; i++) { const z = z0 + (bat.length - z0) * i / 24, r = bat.radius_at(z) * ky * (i === 24 ? 0.8 : 1); up.push(X(z) + ' ' + (H / 2 - r)); dn.unshift(X(z) + ' ' + (H / 2 + r)); }
+  el.geo = { X, kx, zs, z0 };
+  el.innerHTML = `<path d="M${up.join('L')}L${dn.join('L')}Z" fill="#c98f52" stroke="#7d4f26" stroke-width="1.5"/>
+  <ellipse cx="${X(zs)}" cy="${H / 2}" rx="${0.035 * kx}" ry="${0.024 * ky}" fill="var(--mint)" opacity=".75"/>
+  <circle cx="${X(zb)}" cy="${H / 2}" r="${TL.Bat.BALL_R * Math.min(kx, ky) * 0.8}" fill="#fff" fill-opacity=".9" stroke="#c8323a" stroke-width="2"/>
+  <text x="10" y="16">Hands</text><text x="${W - 8}" y="16" text-anchor="end">End</text>`;
+}
+function drawStrip() {
+  const el = $('strip'), [W, H] = size(el), n = 91, w = W / n, X = d => (d + 91) / 182 * W; let out = '', good = 0, from = 0, was = null;
+  for (let i = 0; i <= n; i++) {
+    const k = i < n ? at(S, -90 + i * 2) : null; if (k === 'good') good += 2;
+    if (k !== was) { if (was) out += `<rect x="${from * w}" y="18" width="${(i - from) * w + 0.5}" height="${H - 18}" fill="${SHADE[was]}"/>`; from = i; was = k; }
+  }
+  el.geo = { W };
+  el.innerHTML = `${out}<text x="6" y="13">Early</text><text x="${W / 2}" y="13" text-anchor="middle">Timing room ${good} ms</text><text x="${W - 6}" y="13" text-anchor="end">Late</text>${line(X(S.dt), 15, X(S.dt), H, 'stroke="#fff" stroke-width="4"')}`;
+}
+let zoneTimer = 0;
+function drawZone() {
+  clearTimeout(zoneTimer); if ($('zone').hasAttribute('hidden')) return;
+  zoneTimer = setTimeout(() => {
+    const el = $('zone'), [W, H] = size(el), [a, b] = LEVELS[S.level].zone.map(v => v * M), half = TL.Field.PLATE_HALF * M, N = 5, g = [];
+    const cw = half * 2 / 3, ch = (b - a) / 3, k = Math.min((W - 8) / (cw * N), (H - 26) / (ch * N)), x0 = (W - cw * N * k) / 2, y0 = 22;
+    const cells = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const side = (c - 2) * cw, high = (a + b) / 2 + (2 - r) * ch; cells.push({ r, c, side, high, ms: high > 2 ? room({ ...S, side, high, dt: 0 }) : 0 }); }
+    const top = Math.max(60, ...cells.map(q => q.ms)); el.geo = { cells, x0, y0, w: cw * k, h: ch * k };
+    for (const q of cells) g.push(`<rect x="${x0 + q.c * cw * k + 1}" y="${y0 + q.r * ch * k + 1}" width="${cw * k - 2}" height="${ch * k - 2}" fill="#9edcb7" fill-opacity="${(0.06 + 0.74 * q.ms / top).toFixed(2)}"/><text x="${x0 + (q.c + 0.5) * cw * k}" y="${y0 + (q.r + 0.5) * ch * k + 5}" text-anchor="middle">${q.ms}</text>`);
+    el.innerHTML = `<text x="${W / 2}" y="15" text-anchor="middle">Timing room by location (ms), catcher's view</text>${g.join('')}
+    <rect x="${x0 + cw * k}" y="${y0 + ch * k}" width="${cw * 3 * k}" height="${ch * 3 * k}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+    <circle cx="${x0 + (S.side / cw + 2.5) * cw * k}" cy="${y0 + (2.5 - (S.high - (a + b) / 2) / ch) * ch * k}" r="8" fill="none" stroke="var(--amber)" stroke-width="3.5"/>`;
+  }, 90);
+}
+$('zone').addEventListener('click', e => {
+  const b = $('zone').getBoundingClientRect(), q = $('zone').geo, c = Math.floor((e.clientX - b.left - q.x0) / q.w), r = Math.floor((e.clientY - b.top - q.y0) / q.h);
+  const cell = q.cells.find(x => x.r === r && x.c === c); if (cell) { S.side = Math.round(cell.side * 2) / 2; S.high = Math.max(10, Math.round(cell.high * 2) / 2); update(); }
+});
+function drawField() {
+  const el = $('field'), [W, H] = size(el), L = LEVELS[S.level], wall = L.wallFt, k = Math.min((H - 22) / (wall * 1.12), (W - 8) / (wall * 1.46)), hy = Math.min(H - 14, (H + wall * k) / 2 + 8), X = x => W / 2 + x * FTM * k, Y = z => hy + z * FTM * k;
+  const edge = Array.from({ length: 31 }, (_, i) => { const a = -45 + 3 * i, f = fence(S.level, a) * FTM * k; return (W / 2 + Math.sin(a * RAD) * f).toFixed(1) + ' ' + (hy - Math.cos(a * RAD) * f).toFixed(1); }).join('L'), b = L.baseFt * Math.SQRT1_2 * k, hx = W / 2, r = wall * k;
+  const path = (h, a) => h?.pts ? `<polyline points="${h.pts.filter((_, i) => i % 6 === 0 || i === h.pts.length - 1).map(p => X(p.x).toFixed(1) + ',' + Y(p.z).toFixed(1)).join(' ')}" fill="none" ${a}/>` : '';
+  const end = h => h?.pts?.at(-1);
+  el.innerHTML = `<path d="M${hx} ${hy}L${edge}Z" fill="var(--grass)" stroke="#e9eee4" stroke-width="1.5"/>
+  <path d="M${hx} ${hy}L${hx - b} ${hy - b}L${hx} ${hy - 2 * b}L${hx + b} ${hy - b}Z" fill="var(--dirt)"/>
+  <text x="${hx}" y="${Math.max(14, hy - r - 5)}" text-anchor="middle">${wall} ft</text>
+  ${path(kept, 'stroke="var(--blue)" stroke-width="2" stroke-dasharray="4 4"')}${end(kept) ? `<circle cx="${X(end(kept).x)}" cy="${Y(end(kept).z)}" r="4" fill="var(--blue)"/>` : ''}
+  ${path(R, 'stroke="var(--amber)" stroke-width="3"')}${end(R) ? `<circle cx="${X(end(R).x)}" cy="${Y(end(R).z)}" r="5" fill="#fff"/>` : ''}`;
+}
+function drawArc() {
+  const el = $('arc'), [W, H] = size(el), end = R.pts?.at(-1), wall = fence(S.level, end ? Math.atan2(end.x, -end.z) / RAD : 0) * FTM, far = wall * 1.15, tall = Math.max(110, R.top || 0, kept?.top || 0) * 1.1;
+  const X = f => 8 + f / far * (W - 16), Y = f => H - 8 - f / tall * (H - 16);
+  const path = (h, a) => h?.pts ? `<polyline points="${h.pts.filter((_, i) => i % 6 === 0 || i === h.pts.length - 1).map(p => X(Math.hypot(p.x, p.z) * FTM).toFixed(1) + ',' + Y(p.y * FTM).toFixed(1)).join(' ')}" fill="none" ${a}/>` : '';
+  el.innerHTML = `${line(0, H - 8, W, H - 8, 'stroke="#3c7a58" stroke-width="3"')}${line(X(wall), Y(0), X(wall), Y(FENCE_H * FTM), 'stroke="var(--ink)" stroke-width="4"')}
+  <text x="${X(wall) - 6}" y="${H - 18}" text-anchor="end">Fence</text>
+  ${path(kept, 'stroke="var(--blue)" stroke-width="2" stroke-dasharray="4 4"')}${path(R, 'stroke="var(--amber)" stroke-width="3"')}
+  ${R.pts ? `<text x="8" y="18">Peak ${R.top.toFixed(0)} ft</text>` : ''}`;
+}
+function drawTap() {
+  const el = $('tap'); if (el.hasAttribute('hidden')) return;
+  const [W, H] = size(el), k = Math.min(W / 34, H / 15), X = x => W / 2 + x * k, Y = y => H / 2 - y * k, o = ovalOf(S), cx = X(S.ex + slideOf(S) * M), cy = Y(S.ey);
+  el.geo = { k };
+  const e = (rx, ry, a) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx * M * k}" ry="${ry * M * k}" ${a}/>`;
+  el.innerHTML = `${e(o.rx * TL.HitOval.TAPER_X, o.ry, 'fill="#ffb8a6" fill-opacity=".12" stroke="var(--pink)" stroke-dasharray="5 5"')}${e(o.rx, o.ry, 'fill="#9edcb7" fill-opacity=".16" stroke="var(--mint)" stroke-width="2"')}${e(o.core_rx, o.core_ry, 'fill="#9edcb7" fill-opacity=".3"')}
+  <circle cx="${X(0)}" cy="${Y(0)}" r="${TL.Bat.BALL_R * M * k}" fill="#fff" stroke="#c8323a" stroke-width="2"/>
+  <path d="M${X(S.ex) - 12} ${Y(S.ey)}h24M${X(S.ex)} ${Y(S.ey) - 12}v24" stroke="var(--amber)" stroke-width="4"/>
+  <text x="10" y="20">Your tap: ${Math.hypot(S.ex, S.ey).toFixed(1)} in from the ball</text><text x="10" y="${H - 10}" style="fill:var(--pink)">Dashed: weak contact</text>`;
+}
+function drawOut() {
+  $('word').textContent = word(R);
+  const c = R.c.contact, f = (v, t) => v === null || !c ? '–' : t(v), was = (k, t) => kept && kept[k] !== null && kept.c.contact ? `<i>${t(kept[k])}</i>` : '';
+  const dir = v => Math.abs(v) < 2.5 ? 'Center' : Math.abs(v).toFixed(0) + '° ' + (v < 0 ? 'left' : 'right');
+  const rows = [['Off the bat', 'ev', v => v.toFixed(0) + ' <small>mph</small>'], ['Launch', 'la', v => v.toFixed(0) + '°'], ['Direction', 'dir', dir],
+    ['Spin', 'rpm', v => Math.abs(v).toFixed(0) + ` <small>${v < 0 ? 'top' : 'back'}</small>`], ['Lands', 'carry', v => v.toFixed(0) + ' <small>ft</small>']];
+  $('out').innerHTML = rows.map(([n, k, t]) => `<div><dt>${n}</dt><dd>${f(R[k], t)}${was(k, t)}</dd></div>`).join('');
+}
+function drawTabs() {
+  $('tabs').innerHTML = Object.keys(TABS).map(t => `<button role="tab" id="t-${t.replace(' ', '')}" data-t="${t}" aria-selected="${t === tab}">${t}</button>`).join('');
+  $('tap').toggleAttribute('hidden', tab !== 'Rules');
+  $('zone').toggleAttribute('hidden', tab !== 'Pitch');
+  $('rules').toggleAttribute('hidden', tab !== 'Rules');
+  $('ctls').innerHTML = TABS[tab].map(d => d.pick
+    ? `<div class="ctl"><label for="c-${d.id}">${d.label}</label><select id="c-${d.id}" data-c="${d.id}">${d.pick.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>`
+    : `<div class="ctl"><label for="c-${d.id}"><span>${d.label}</span><output id="o-${d.id}"></output></label><input type="range" id="c-${d.id}" data-c="${d.id}" min="${d.min}" max="${d.max}" step="${d.step}"><p id="p-${d.id}"></p></div>`).join('');
+}
+let busy = 0;
+function update() { busy ||= requestAnimationFrame(() => { busy = 0; draw(); }); }
+function draw() {
+  R = hit(S);
+  for (const d of TABS[tab]) {
+    const el = $('c-' + d.id);
+    if (d.pick) { el.value = S[d.id]; continue; }
+    const v = d.get(S); if (document.activeElement !== el || Math.abs(el.value - v) > d.step) el.value = v;
+    $('o-' + d.id).textContent = d.fmt(v); el.setAttribute('aria-valuetext', d.fmt(v)); $('p-' + d.id).innerHTML = more(d);
+  }
+  $('level').value = S.level;
+  drawClose(); drawBarrel(); drawStrip(); drawZone(); drawField(); drawArc(); drawTap(); drawOut();
+  try { localStorage.setItem('contact-lab', JSON.stringify(S)); } catch {}
+}
+$('ctls').addEventListener('input', e => {
+  const d = TABS[tab].find(x => x.id === e.target.dataset.c); if (!d) return;
+  if (d.pick) { const L = LEVELS[S.level]; S.kind = e.target.value; S.rpm = TL.PitchPath.kind_row(S.kind).rpm; S.mph = Math.round(2 * L.mph * PITCH_TYPES.find(t => t.kind === S.kind).speedRatio) / 2; }
+  else d.set(S, +e.target.value);
+  update();
+});
+$('tabs').addEventListener('click', e => { const t = e.target.dataset.t; if (t) { tab = t; drawTabs(); draw(); $('t-' + t.replace(' ', '')).focus(); } });
+$('level').innerHTML = Object.entries(LEVELS).map(([k, l]) => `<option value="${k}">${l.label}</option>`).join('');
+$('level').onchange = e => { const f = fresh(e.target.value); for (const k of RULES) f[k] = S[k]; setOff(f, offIn(S)); S = f; kept = null; keepLabel(); update(); };
+$('reset').onclick = () => { S = fresh(S.level); kept = null; keepLabel(); update(); };
+// Both sets share every other rule's default, so one press shows exactly what the proposals change.
+const RULES = ['fit', 'plane', 'push', 'pull', 'ow', 'oh', 'slide', 'win', 'gain'], TODAY = { fit: 0, plane: 0, push: 0, pull: 0, slide: 100 };
+for (const [id, over] of [['now', TODAY], ['new', {}]]) $(id).onclick = () => { const f = { ...fresh(S.level), ...over }; for (const k of RULES) S[k] = f[k]; update(); };
+const keepLabel = () => { $('keep').textContent = kept ? 'Clear compare' : 'Keep to compare'; };
+$('keep').onclick = () => { kept = kept ? null : R; keepLabel(); draw(); };
+$('tries').innerHTML = Object.keys(TRIES).map(t => `<button data-t="${t}">${t}</button>`).join('');
+$('tries').onclick = e => {
+  const t = TRIES[e.target.dataset.t]; if (!t) return;
+  const f = fresh(S.level); Object.assign(S, { attack: f.attack, dt: 0, ey: f.ey, ex: 0 }, t.attack ? { attack: t.attack } : {}, t.dt ? { dt: t.dt } : {});
+  setOff(S, t.off ?? 0.8); setBar(S, t.bar ?? 0); update();
+};
+// Dragging: the pointer stays captured by the drawing while its contents redraw.
+function drag(id, start, move) {
+  const el = $(id); let st = null;
+  const at = e => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  el.addEventListener('pointerdown', e => { st = { p: at(e), ...start(at(e)) }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (st) { move(at(e), st); update(); } });
+  for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { st = null; });
+}
+drag('close', p => ({ tilt: Math.hypot(p[0] - closeGeo.hx, p[1] - closeGeo.hy) < 32, off: offIn(S) }), (p, s) => {
+  if (s.tilt) S.attack = clamp(Math.round(2 * (Math.atan2(p[1] - closeGeo.by, Math.max(8, closeGeo.bx - p[0])) / RAD - fitOf(S))) / 2, -15, 35);
+  else setOff(S, clamp(s.off + (p[1] - s.p[1]) / closeGeo.k * M, -2.7, 2.7));
+});
+drag('barrel', () => ({ bar: barIn(S) }), (p, s) => setBar(S, clamp(s.bar + (p[0] - s.p[0]) / $('barrel').geo.kx * M, -6, 6)));
+drag('strip', p => { S.dt = clamp(Math.round(p[0] / $('strip').geo.W * 182 - 91), -90, 90); update(); return {}; }, p => { S.dt = clamp(Math.round(p[0] / $('strip').geo.W * 182 - 91), -90, 90); });
+drag('tap', () => ({ ex: S.ex, ey: S.ey }), (p, s) => { const k = $('tap').geo.k; S.ex = clamp(s.ex + (p[0] - s.p[0]) / k, -16, 16); S.ey = clamp(s.ey - (p[1] - s.p[1]) / k, -7, 7); });
+drawTabs(); draw();
+const ro = new ResizeObserver(update); ro.observe($('close')); ro.observe($('tap'));
+globalThis.lab = { room, gapIn, attackAt, pathOf, hit, fresh, setOff, setBar, offIn, barIn, get S() { return S; }, get R() { return R; } };
+}
+</script>
+</body>
+</html>
