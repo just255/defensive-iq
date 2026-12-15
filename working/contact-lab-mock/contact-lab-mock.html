@@ -38,7 +38,8 @@ dd i{display:block;font:500 13px/1.3 system-ui;color:var(--blue)}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 12px}
 .tabs button{padding:0 2px;font-size:15px}
-[aria-selected=true]{background:var(--ink);color:var(--night);border-color:var(--ink);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px}
+[aria-selected=true],[aria-pressed=true]{background:var(--ink);color:var(--night);border-color:var(--ink);font-weight:700}
 .ctl{padding:9px 0 8px;border-bottom:1px solid var(--line)}
 .ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600}
 .ctl output{font-variant-numeric:tabular-nums;font-weight:750;white-space:nowrap}
@@ -46,7 +47,7 @@ dd i{display:block;font:500 13px/1.3 system-ui;color:var(--blue)}
 .ctl p b{color:var(--mint);font-weight:600}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touch-action:pan-y}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0;max-width:68ch}
-@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}.tabs{margin-top:0}}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}.two{margin-top:0}}
 @media(max-width:899px) and (max-height:760px){#barrel{height:46px}}
 </style>
 </head>
@@ -72,16 +73,16 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touc
     <dl id="out"></dl>
   </section>
   <section>
+    <div class="two" id="rules" role="group" aria-label="Which collision"><button id="new">Real physics</button><button id="now">Game today</button></div>
     <div class="tabs" role="tablist" id="tabs"></div>
     <svg id="tap" role="img" aria-label="Your tap against the ball, from the catcher's side. Drag to move the tap." hidden></svg>
     <svg id="zone" role="img" aria-label="Timing room at each spot in the strike zone for this swing. Tap a spot to throw it there." hidden></svg>
-    <div class="row" id="rules" hidden><button id="now">Game today</button><button id="new">Proposed rules</button></div>
     <div id="ctls"></div>
     <p class="note">Strip and map: green is a fair ball launched 10 to 35°. Brown is on the ground, blue is too high, gray is foul.</p>
     <p class="note">Try one</p>
     <div class="row" id="tries"></div>
     <svg id="arc" role="img" aria-label="The ball's flight from the side"></svg>
-    <p class="note">The collision and flight are the game's own code. The Rules tab switches between the game today and the proposed rules, which the game doesn't have yet. Right-handed batter and pitcher, no wind. "Lands" is where the ball first touches down; fielders and rolling aren't included.</p>
+    <p class="note">Real physics is a standard bat and ball collision, checked against physicist Alan Nathan's published swings. Game today is the collision the game uses now. The flight is the game's own code in both. Timing moves the bat by a quarter of the real amount, to keep it playable; the Rules tab changes that. Right-handed batter and pitcher, no wind. "Lands" is where the ball first touches down; fielders and rolling aren't included.</p>
   </section>
 </div>
 </main>
@@ -1402,7 +1403,7 @@ function fresh(level = 'mlb') {
     // The tap against the ball, inches: the one record of aim. Offsets are read from it through the oval.
     ex: 0, ey: -0.8 / (REACH * M) * BASE.oval.ry * M,
     len: L.bat?.lengthIn ?? ref.length * M, oz: L.bat?.oz ?? TL.Units.oz(ref.mass), cor: BASE.cor,
-    fit: 100, plane: 25, push: 100, pull: 100, ow: 100, oh: 100, slide: 0, win: BASE.win, gain: BASE.gain };
+    phys: 1, heavy: 100, fit: 100, plane: 25, push: 100, pull: 100, ow: 100, oh: 100, slide: 0, win: BASE.win, gain: BASE.gain };
 }
 
 
@@ -1429,7 +1430,7 @@ function pathOf(s) {
 //    out front, where it is already high (over it). On the pitch's own plane the gap is zero, so timing is forgiving.
 //    Inches of bat under the ball. Nathan's example (attack 12, 4 in of timing error, about 0.4 in) checks it.
 function gapIn(s) {
-  const p = pathOf(s), vb = TL.Units.ms(s.bat), meet = s.dt / 1000 * p.v * vb / (p.v + vb);
+  const p = pathOf(s), vb = TL.Units.ms(batMph(s)), meet = s.dt / 1000 * p.v * vb / (p.v + vb);
   return meet * (Math.tan(attackAt(s) * RAD) - Math.tan(-p.descent * RAD)) * M * s.plane / 100;
 }
 // Bat under the ball (+), inches; and the ball's spot along the barrel from the sweet spot, + toward the end.
@@ -1439,7 +1440,40 @@ const setOff = (s, v) => { s.ey = -(v - gapIn(s)) / (REACH * M) * ovalOf(s).ry *
 const setBar = (s, v) => { s.ex = -(v / (TL.Contact.BARREL_REACH * M) * ovalOf(s).rx + slideOf(s)) * M; };
 const batterOf = s => ({ bats: 'R', power: TL.Teams.RATING_MAX / 2, bat: { length_m: s.len / M, mass_kg: s.oz / TL.Units.KG_TO_OZ } });
 
-// One swing through the game's own code.
+// The level's own bat: the one the Bat speed slider is set for.
+const standard = level => { const f = fresh(level); return TL.Bat.of_batter(batterOf(f)); };
+// 5. A heavier or longer bat swings slower (Bat.omega: speed falls with the bat's swing weight to the 0.3 power).
+function batMph(s) {
+  const speed = b => b.omega() * b.sweet_spot() * b.length;
+  return s.bat * (1 + (speed(TL.Bat.of_batter(batterOf(s))) / speed(standard(s.level)) - 1) * s.heavy / 100);
+}
+// REAL PHYSICS: the ball and bat as two solid cylinders' cross-sections meeting off center, with grip. Along the line of
+// centers the bat's own efficiency q sets the rebound; across it, grip turns slip into spin and bends the launch back
+// toward the pitch's line, up to the friction limit. A harder impact wastes more: the liveliness falls by COR_DROP per mph
+// of closing speed around COR_AT. GRIP, ROLL, COR_DROP and COR_AT are fitted to Nathan's published swings
+// (collision-check.py, fit-cor.py, NOTES.md).
+const OBLIQUE = { GRIP: 0.3, ROLL: 3.2e-4, COR_DROP: 0.00125, COR_AT: 117 };
+function collide({ q, meff, roll, vb, vp, attack, descent, spinIn, off }) {
+  const { M_BALL: m, BALL_R: r, BAT_R: rb } = TL.Bat, inertia = TL.Spin.I_OVER_MR2 * m * r * r, th = Math.asin(clamp(off, -1, 1));
+  const n = [Math.cos(th), Math.sin(th)], g = [-n[1], n[0]], dot = (u, v) => u[0] * v[0] + u[1] * v[1];
+  const P = [-vp * Math.cos(descent * RAD), vp * Math.sin(descent * RAD)], B = [vb * Math.cos(attack * RAD), vb * Math.sin(attack * RAD)], w = -spinIn;
+  const vn = -q * dot(P, n) + (1 + q) * dot(B, n), slip = dot(P, g) - w * r - dot(B, g);
+  const most = TL.Spin.MU * m * (vn - dot(P, n)), J = clamp(-(1 + OBLIQUE.GRIP) * slip / (1 / m + r * r / inertia + 1 / meff + rb * rb / roll), -most, most), vt = dot(P, g) + J / m;
+  const vx = vn * n[0] + vt * g[0], vy = vn * n[1] + vt * g[1];
+  return { mph: TL.Units.mph(Math.hypot(vx, vy)), launch: Math.atan2(vy, vx) / RAD, back: w - r * J / inertia };
+}
+// `bat` struck `z` m from the knob, moving `vb` there.
+function strike(bat, z, vb, ball) {
+  bat.bbcor -= OBLIQUE.COR_DROP * (TL.Units.mph(vb + ball.vp) - OBLIQUE.COR_AT);
+  return collide({ q: bat.efficiency(z), meff: bat.effective_mass(z), roll: OBLIQUE.ROLL * bat.mass / TL.Bat.REF_MASS, vb, ...ball });
+}
+// The same contact point the game's hit test found, struck by real physics.
+function realHit(s, c, path, attack, descent) {
+  const bat = TL.Bat.of_batter(batterOf(s)), zs = bat.sweet_spot() * bat.length, z = zs + c.u.x * TL.Contact.BARREL_REACH;
+  return strike(bat, z, TL.Units.ms(batMph(s)) * z / zs, { vp: path.plate_speed(), attack, descent, spinIn: path.spin_in(), off: c.off_y });
+}
+
+// One swing. The game's own code decides whether and where the bat meets the ball, and flies it.
 // 4. Pulling adds exit speed: the ball is met out front, where the bat is fastest. Squared-up balls in the air averaged
 //    101.5 mph pulled, 99.0 straight, 94.2 opposite (FanGraphs, Andrews, 2024-06-12); read as full effect 30 degrees out.
 const PULL = { plus: 101.5 / 99.0 - 1, minus: 94.2 / 99.0 - 1, full: 30 };
@@ -1451,19 +1485,31 @@ const fence = (level, bearing) => LEVELS[level].wallFt / FTM * TL.Park.radius_at
 function hit(s, withPath = true, quick = false) {
   const L = LEVELS[s.level], F = TL.Field, attack = attackAt(s), { path, ball, t, v: vp, descent } = pathOf(s);
   F.BASE_FT = L.baseFt;
-  TL.Swing.TYPES.lab = { time_s: 0.2, bat_mph: s.bat, attack_deg: attack };
+  TL.Swing.TYPES.lab = { time_s: 0.2, bat_mph: batMph(s), attack_deg: attack };
   TL.Bat.BBCOR_WOOD = s.cor; TL.Launch.VBA_LEAGUE = s.tilt;
   TL.HitOval.of_hitter = () => ovalOf(s); TL.HitOval.TIMING_RADIUS = BASE.slide * s.slide / 100;
   TL.Contact.WINDOW_CONTACT = s.win / 1000; TL.Contact.LAUNCH_PER_PHI = s.gain;
   const c = TL.Contact.resolve(path, { type: 'lab', click_t: t + s.dt / 1000 - 0.2, zone: { bottom: 0, top: 9 },
     aim: new TL.Vec2(ball.x + s.ex / M, ball.y - offIn(s) / (REACH * M) * ovalOf(s).ry) }, batterOf(s));
   const r = { c, ev: c.exit_mph, la: c.launch_deg, dir: c.spray_deg, attack, descent, plate: TL.Units.mph(vp), carry: null, rpm: null };
-  // 3. Exit speed is best when the bat travels along the line through the two centers (Nathan); today's game charges
-  //    for the offset alone, whatever the attack angle.
   if (c.contact) {
-    const phi = Math.asin(clamp(c.off_y, -1, 1)), k = Math.cos(phi - attack * RAD) / Math.max(0.05, Math.cos(phi));
-    r.ev *= (1 + (k - 1) * s.push / 100) * (1 + pullOf(r.dir) * s.pull / 100);
-    if (c.kind === 'in_play') c.state = TL.Contact.in_play_state(r.ev, r.la, r.dir, c.off_y, path, attack, s.dt / 1000, 'R');
+    const real = s.phys ? realHit(s, c, path, attack, descent) : null;
+    if (real) { r.ev = TL.Contact.taper_exit(real.mph, c.oval.taper); r.la = real.launch; }
+    else {
+      // 3. Exit speed is best when the bat travels along the line through the two centers (Nathan); today's game charges
+      //    for the offset alone, whatever the attack angle. Real physics already does this.
+      const phi = Math.asin(clamp(c.off_y, -1, 1)), k = Math.cos(phi - attack * RAD) / Math.max(0.05, Math.cos(phi));
+      r.ev *= 1 + (k - 1) * s.push / 100;
+    }
+    r.ev *= 1 + pullOf(r.dir) * s.pull / 100;
+    if (c.kind === 'in_play') {
+      c.state = TL.Contact.in_play_state(r.ev, r.la, r.dir, c.off_y, path, attack, s.dt / 1000, 'R');
+      if (real) {
+        const v = c.state.velocity;
+        c.state.spin = TL.Spin.tilt_by_bat(TL.Spin.vector_full(v, -real.back, TL.Spin.side_of_contact(r.dir)), v, s.tilt);
+        c.state.spin_rpm = TL.Spin.rpm_of(real.back);
+      }
+    }
   }
   if (quick) return r;
   if (c.kind !== 'in_play') return r;
@@ -1501,7 +1547,7 @@ const TABS = {
     { id: 'high', label: 'Height at the plate', min: 10, max: 50, step: 0.5, by: 6, ...prop('high', v => v.toFixed(1) + ' in') },
     { id: 'side', label: 'Inside or outside', min: -12, max: 12, step: 0.5, by: 4, ...prop('side', v => side(v, 'outside', 'inside', 'middle')) }],
   Swing: [
-    { id: 'bat', label: 'Bat speed', min: 30, max: 90, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
+    { id: 'bat', label: "Bat speed with this level's bat", min: 30, max: 90, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
     { id: 'attack', label: 'Attack angle on a middle pitch', min: -15, max: 35, step: 0.5, by: 5, ...prop('attack', v => v.toFixed(1) + '° ' + (v < 0 ? 'down' : 'up')) },
     { id: 'dt', label: 'Timing', min: -100, max: 100, step: 1, by: 10, ...prop('dt', when) },
     { id: 'tilt', label: 'Bat tilt (barrel below the hands)', min: -60, max: 0, step: 1, by: 10, ...prop('tilt', v => deg(-v)) }],
@@ -1513,17 +1559,20 @@ const TABS = {
     { id: 'oz', label: 'Weight', min: 14, max: 40, step: 0.5, by: 2, ...prop('oz', v => v.toFixed(1) + ' oz') },
     { id: 'cor', label: 'Liveliness (BBCOR)', min: 0.35, max: 0.65, step: 0.005, by: 0.05, ...prop('cor', v => v.toFixed(3)) }],
   Rules: [
+    { id: 'heavy', label: 'Heavier bats swing slower', min: 0, max: 200, step: 10, by: 50, ...prop('heavy', v => v ? v + '%' : 'off') },
     { id: 'fit', label: 'Swing fits the pitch height and side', min: 0, max: 250, step: 10, by: 50, ...prop('fit', v => v ? v + '%' : 'off') },
     { id: 'plane', label: 'Timing moves the bat up or down', min: 0, max: 100, step: 5, by: 25, ...prop('plane', v => v ? v + '%' : 'off') },
-    { id: 'push', label: 'Swing path changes exit speed', min: 0, max: 100, step: 5, by: 25, ...prop('push', v => v ? v + '%' : 'off') },
+    { id: 'push', label: 'Swing path changes exit speed', today: 1, min: 0, max: 100, step: 5, by: 25, ...prop('push', v => v ? v + '%' : 'off') },
     { id: 'pull', label: 'Pulling adds exit speed', min: 0, max: 200, step: 10, by: 50, ...prop('pull', v => v ? v + '%' : 'off') },
     { id: 'ow', label: 'Contact oval width', min: 50, max: 250, step: 5, by: 25, ...prop('ow', v => v + '%') },
     { id: 'oh', label: 'Contact oval height', min: 50, max: 250, step: 5, by: 25, ...prop('oh', v => v + '%') },
     { id: 'slide', label: 'Timing slides the oval', min: 0, max: 100, step: 5, by: 25, ...prop('slide', v => v ? v + '%' : 'off') },
     { id: 'win', label: 'Fair window, pitch down the middle', min: 10, max: 90, step: 1, by: 10, ...prop('win', v => '±' + v + ' ms') },
-    { id: 'gain', label: 'Launch per degree of offset', min: 0.5, max: 1.6, step: 0.05, by: 0.1, ...prop('gain', v => v.toFixed(2)) }]
+    { id: 'gain', label: 'Launch per degree of offset', today: 1, min: 0.5, max: 1.6, step: 0.05, by: 0.1, ...prop('gain', v => v.toFixed(2)) }]
 };
-const TRIES = { 'Barrel it': {}, 'Top it': { off: -0.8 }, 'Pop it up': { off: 1.9 }, 'Off the end': { bar: 4.5 }, 'Jammed': { bar: -4.5 }, 'Pull it': { dt: -30, off: 0.8 }, 'Go the other way': { dt: 30, off: 0.8 }, 'Uppercut': { attack: 22 } };
+// Two rules belong to the game's own collision only, so they are hidden while real physics is on.
+const shown = () => TABS[tab].filter(d => !(d.today && S.phys));
+const TRIES = { 'Barrel it': {}, 'Top it': { off: -0.8 }, 'Pop it up': { off: 1.9 }, 'Off the end': { bar: 4.5 }, 'Jammed': { bar: -4.5 }, 'Pull it': { dt: -30, off: 1.1 }, 'Go the other way': { dt: 30, off: 1.1 }, 'Uppercut': { attack: 22, off: 1.1 } };
 
 let S = fresh(), R, kept = null, tab = 'Contact';
 try { const o = JSON.parse(localStorage.getItem('contact-lab')); if (o && LEVELS[o.level] && KINDS.includes(o.kind)) for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
@@ -1546,7 +1595,7 @@ function more(d) {
   if (r.carry === null || a.carry === null) return r.carry === null ? 'One step up: <b>not in play</b>' : 'One step up: <b>in play</b>';
   const add = (x, y, d2, u, min) => { if (Math.abs(y - x) >= min) say.push(sgn(y - x, d2) + u); };
   add(a.ev, r.ev, 1, ' mph off the bat', 0.05); add(a.la, r.la, 1, '° launch', 0.05); add(a.dir, r.dir, 0, '° toward right', 0.5); add(a.rpm, r.rpm, 0, ' rpm backspin', 10); add(a.carry, r.carry, 0, ' ft', 0.5);
-  const step = { mph: ' mph', rpm: ' rpm', high: ' in', side: ' in', bat: ' mph', attack: '°', dt: ' ms', tilt: '°', off: ' in', bar: ' in', len: ' in', oz: ' oz', cor: '', ow: '%', oh: '%', slide: '%', fit: '%', plane: '%', push: '%', pull: '%', win: ' ms', gain: '' }[d.id];
+  const step = { mph: ' mph', rpm: ' rpm', high: ' in', side: ' in', bat: ' mph', heavy: '%', attack: '°', dt: ' ms', tilt: '°', off: ' in', bar: ' in', len: ' in', oz: ' oz', cor: '', ow: '%', oh: '%', slide: '%', fit: '%', plane: '%', push: '%', pull: '%', win: ' ms', gain: '' }[d.id];
   return `${d.id === 'tilt' ? '10° flatter' : '+' + d.by + step}: <b>${say.join(', ') || 'no change to this hit'}</b>`;
 }
 
@@ -1657,8 +1706,7 @@ function drawTabs() {
   $('tabs').innerHTML = Object.keys(TABS).map(t => `<button role="tab" id="t-${t.replace(' ', '')}" data-t="${t}" aria-selected="${t === tab}">${t}</button>`).join('');
   $('tap').toggleAttribute('hidden', tab !== 'Rules');
   $('zone').toggleAttribute('hidden', tab !== 'Pitch');
-  $('rules').toggleAttribute('hidden', tab !== 'Rules');
-  $('ctls').innerHTML = TABS[tab].map(d => d.pick
+  $('ctls').innerHTML = shown().map(d => d.pick
     ? `<div class="ctl"><label for="c-${d.id}">${d.label}</label><select id="c-${d.id}" data-c="${d.id}">${d.pick.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>`
     : `<div class="ctl"><label for="c-${d.id}"><span>${d.label}</span><output id="o-${d.id}"></output></label><input type="range" id="c-${d.id}" data-c="${d.id}" min="${d.min}" max="${d.max}" step="${d.step}"><p id="p-${d.id}"></p></div>`).join('');
 }
@@ -1666,13 +1714,13 @@ let busy = 0;
 function update() { busy ||= requestAnimationFrame(() => { busy = 0; draw(); }); }
 function draw() {
   R = hit(S);
-  for (const d of TABS[tab]) {
+  for (const d of shown()) {
     const el = $('c-' + d.id);
     if (d.pick) { el.value = S[d.id]; continue; }
     const v = d.get(S); if (document.activeElement !== el || Math.abs(el.value - v) > d.step) el.value = v;
-    $('o-' + d.id).textContent = d.fmt(v); el.setAttribute('aria-valuetext', d.fmt(v)); $('p-' + d.id).innerHTML = more(d);
+    $('o-' + d.id).textContent = d.fmt(v); el.setAttribute('aria-valuetext', d.fmt(v)); $('p-' + d.id).innerHTML = more(d) + (d.id === 'oz' || d.id === 'len' ? ` Swings at <b>${batMph(S).toFixed(1)} mph</b>.` : '');
   }
-  $('level').value = S.level;
+  $('level').value = S.level; $('new').setAttribute('aria-pressed', !!S.phys); $('now').setAttribute('aria-pressed', !S.phys);
   drawClose(); drawBarrel(); drawStrip(); drawZone(); drawField(); drawArc(); drawTap(); drawOut();
   try { localStorage.setItem('contact-lab', JSON.stringify(S)); } catch {}
 }
@@ -1687,8 +1735,8 @@ $('level').innerHTML = Object.entries(LEVELS).map(([k, l]) => `<option value="${
 $('level').onchange = e => { const f = fresh(e.target.value); for (const k of RULES) f[k] = S[k]; setOff(f, offIn(S)); S = f; kept = null; keepLabel(); update(); };
 $('reset').onclick = () => { S = fresh(S.level); kept = null; keepLabel(); update(); };
 // Both sets share every other rule's default, so one press shows exactly what the proposals change.
-const RULES = ['fit', 'plane', 'push', 'pull', 'ow', 'oh', 'slide', 'win', 'gain'], TODAY = { fit: 0, plane: 0, push: 0, pull: 0, slide: 100 };
-for (const [id, over] of [['now', TODAY], ['new', {}]]) $(id).onclick = () => { const f = { ...fresh(S.level), ...over }; for (const k of RULES) S[k] = f[k]; update(); };
+const RULES = ['phys', 'heavy', 'fit', 'plane', 'push', 'pull', 'ow', 'oh', 'slide', 'win', 'gain'], TODAY = { phys: 0, heavy: 0, fit: 0, plane: 0, push: 0, pull: 0, slide: 100 };
+for (const [id, over] of [['now', TODAY], ['new', {}]]) $(id).onclick = () => { const f = { ...fresh(S.level), ...over }; for (const k of RULES) S[k] = f[k]; drawTabs(); draw(); };
 const keepLabel = () => { $('keep').textContent = kept ? 'Clear compare' : 'Keep to compare'; };
 $('keep').onclick = () => { kept = kept ? null : R; keepLabel(); draw(); };
 $('tries').innerHTML = Object.keys(TRIES).map(t => `<button data-t="${t}">${t}</button>`).join('');
@@ -1714,7 +1762,7 @@ drag('strip', p => { S.dt = clamp(Math.round(p[0] / $('strip').geo.W * 182 - 91)
 drag('tap', () => ({ ex: S.ex, ey: S.ey }), (p, s) => { const k = $('tap').geo.k; S.ex = clamp(s.ex + (p[0] - s.p[0]) / k, -16, 16); S.ey = clamp(s.ey - (p[1] - s.p[1]) / k, -7, 7); });
 drawTabs(); draw();
 const ro = new ResizeObserver(update); ro.observe($('close')); ro.observe($('tap'));
-globalThis.lab = { room, gapIn, attackAt, pathOf, hit, fresh, setOff, setBar, offIn, barIn, get S() { return S; }, get R() { return R; } };
+globalThis.lab = { strike, batMph, standard, room, gapIn, attackAt, pathOf, hit, fresh, setOff, setBar, offIn, barIn, get S() { return S; }, get R() { return R; } };
 }
 </script>
 </body>

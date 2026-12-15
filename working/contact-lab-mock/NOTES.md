@@ -58,3 +58,29 @@ Timing rule at full strength: attack 24, 4 in late gives 1.40 in (Nathan 1.4). E
 100.6, 95.9 vs 100.4, 105.2 vs 100).
 Weak: 1,500 rpm of sidespin costs 5 ft, Nathan 12. Bat weight changes without slowing the swing, so heavier always wins.
 Not verified: off-center barrel losses; pull exit speeds (from a page summary).
+
+## Real physics in the lab (2026-12-15, bb-q1250) - mock only, the live Count is unchanged
+Switch: "Real physics" (default) or "Game today". Real physics replaces launch, exit speed and backspin with `collide` /
+`strike` in lab.src.html; the hit test, spray, flight and pull rule are as before. Parameters: GRIP 0.3 and ROLL 3.2e-4 from
+collision-check.py; the bat's own efficiency and effective mass (Bat.efficiency, Bat.effective_mass); the game's friction
+limit (Spin.MU 0.55, which none of Nathan's cases reach); liveliness falls 0.00125 per mph of closing speed around 117 mph
+(fit-cor.py: Nathan's cases sit within 0.005 of that line; FITTED, not a published curve).
+
+The page's own code against Nathan (check-lab.js, 70 mph bat, exit mph / launch deg / backspin rpm):
+
+| Swing | Nathan | Lab |
+|---|---|---|
+| fastball | 100.6 / 29.6 / 2,421 | 100.2 / 29.4 / 2,309 |
+| curveball | 100.4 / 30.3 / 2,285 | 100.3 / 29.9 / 2,210 |
+| home-run optimum | 101 / 29-30 | 100.7 / 29.3 |
+| line-drive optimum | 100 / 12 | 100.6 / 9.9 |
+| tee | 88.4 / 33.3 / 1,212 | 88.6 / 32.9 / 1,136 |
+| level swing, 0.5 in and 1.0 in (held out; tin-look's notes) | 98 / 8 and 96 / 22 | 99.4 / 7.8 and 94.4 / 22.8 |
+
+Weight now slows the swing (Bat.omega, relative to the level's own bat; "Heavier bats swing slower" on Rules). 24 oz swings
+73.6 mph and leaves at 95.0; 32 oz 70.0 and 98.3; 40 oz 67.0 and 100.0. Heavier still gains, but little.
+Timing room at the 9 deg swing, 1 in under: 76 ms at 25% strength (5 deg 100, 12 deg 42, 16 deg 24); 20 ms at full. So 25% stays.
+Same 28 deg fly ball: pulled 99.7 mph, 393 ft, home run; center 97.5, 378; opposite 93.2, 350.
+
+Still not verified: spin on flat swings (28 deg off the 9 deg swing leaves with 3,479 rpm) and topped balls (6,071 rpm);
+losses off the sweet spot; pull exit speeds. Still weak: sidespin costs less carry than Nathan's.
