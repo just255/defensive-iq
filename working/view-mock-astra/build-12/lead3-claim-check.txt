@@ -1,0 +1,172 @@
+C1 citations (NOT NEAR is a note: counted in flags, no effect on the exit status)
+sheet:26  control_2b_cases.gd:1043-1089  FLAG FILE NOT FOUND
+sheet:49  index.html:416  ok
+sheet:53  shoot.mjs:1983-1987  ok
+sheet:53  near  `createServer((req,res)=>{`
+sheet:53  near  `const source=readFileSync(PAGE_FILE,'utf8');`
+sheet:53  near  `res.end(`
+sheet:54  index.html:5273  ok
+sheet:78  pitcher.gd:162-163  FLAG FILE NOT FOUND
+sheet:85  session.gd:439-447  FLAG FILE NOT FOUND
+sheet:102  leverage.gd:35-36  FLAG FILE NOT FOUND
+sheet:104  meter_law.gd:95  FLAG FILE NOT FOUND
+sheet:105  meter_law.gd:358-365  FLAG FILE NOT FOUND
+sheet:106  bisect.gd:12-19  FLAG FILE NOT FOUND
+sheet:109  tl-blocks.mjs:91-109  ok
+sheet:109  near  `checker()`
+sheet:109  near  `checker()`
+sheet:109  near  `function row(name, body)`
+sheet:116  contact-probe.mjs:372  ok
+sheet:129  scripts/core/bisect.gd:12-19  FLAG FILE NOT FOUND
+sheet:130  pitch_spot.gd:18  FLAG FILE NOT FOUND
+sheet:130  pitch_spot.gd:19  FLAG FILE NOT FOUND
+sheet:130  pitch_spot.gd:22  FLAG FILE NOT FOUND
+sheet:131  pitcher_ratings.gd:33  FLAG FILE NOT FOUND
+sheet:133  meter_law.gd:75  FLAG FILE NOT FOUND
+sheet:135  reach_back.gd:51-52  FLAG FILE NOT FOUND
+sheet:136  leverage.gd:11  FLAG FILE NOT FOUND
+sheet:136  leverage.gd:25-30  FLAG FILE NOT FOUND
+sheet:136  leverage.gd:37-45  FLAG FILE NOT FOUND
+sheet:137  scripts/exhibition/session.gd:454-456  FLAG FILE NOT FOUND
+sheet:137  session.gd:576-585  FLAG FILE NOT FOUND
+sheet:137  meter_law.gd:188-189  FLAG FILE NOT FOUND
+sheet:138  session.gd:585  FLAG FILE NOT FOUND
+sheet:161  session.gd:472-478  FLAG FILE NOT FOUND
+sheet:182  scripts/game/rules.gd:32  FLAG FILE NOT FOUND
+sheet:195  session.gd:445-447  FLAG FILE NOT FOUND
+sheet:219  shoot.mjs:596  ok
+sheet:219  near  `makePitch(levelData,1,2,n)`
+sheet:230  shoot.mjs:1355-1357  ok
+sheet:255  control_2b_cases.gd:1018-1021  FLAG FILE NOT FOUND
+sheet:257  meter_law.gd:318-321  FLAG FILE NOT FOUND
+sheet:258  stamina.gd:16  FLAG FILE NOT FOUND
+C2 functions
+sheet:27  NOTE mph: NO DEFINITION (built-in or new?); 12 call lines in 6 files: .proof-10/lead10_patch.py:178, .proof-10/lead10_patch.py:217, .proof-10/rv1_/kept/proof-10/lead10_patch.py:178, .proof-10/rv1_/kept/proof-10/lead10_patch.py:217, .proof-5/dev-sources/tl-physics.js:115, .proof-5/dev-sources/tl-physics.js:1033
+sheet:29  NOTE advance: NO DEFINITION (built-in or new?); 4 call lines in 1 files: .proof-5/dev-sources/tl-play.js:1418, .proof-5/dev-sources/tl-play.js:1523, .proof-5/dev-sources/tl-play.js:1552, .proof-5/dev-sources/tl-play.js:2214
+sheet:30  NOTE nextAtBat: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:51  NOTE freeze: NO DEFINITION (built-in or new?); 39 call lines in 8 files: .proof-10/lead10_patch.py:87, .proof-10/rv1_/kept/proof-10/lead10_patch.py:87, .proof-5/dev-sources/tl-physics.js:69, .proof-5/dev-sources/tl-physics.js:101, .proof-5/dev-sources/tl-physics.js:102, .proof-5/dev-sources/tl-physics.js:1130
+sheet:53  NOTE createServer: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:53  NOTE readFileSync: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:53  NOTE end: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:78  NOTE mph_for: NO DEFINITION (built-in or new?); 4 call lines in 1 files: build-12/lead-v2b-patch.py:42, build-12/lead-v2b-patch.py:48, build-12/lead-v2b-patch.py:54, build-12/lead-v2b-patch.py:55
+sheet:78  NOTE rated_mph: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-12/lead-v2b-patch.py:43, build-12/lead-v2b-patch.py:52
+sheet:80  NOTE cut: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:80  NOTE sliceSource: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:80  NOTE tinTable: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:80  NOTE tinBlob: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:85  NOTE pitchLeverage: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:89  NOTE measureRow: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-12/lead-v2b-patch.py:63, build-12/lead-v2b-patch.py:65
+sheet:100  NOTE Error: NO DEFINITION (built-in or new?); 29 call lines in 9 files: .proof-10/lead10_patch.py:189, .proof-10/rv1_/kept/proof-10/lead10_patch.py:189, .proof-5/dev-sources/tl-physics.js:271, .proof-5/dev-sources/tl-physics.js:300, .proof-5/dev-sources/tl-physics.js:330, .proof-5/dev-sources/tl-physics.js:640
+sheet:102  NOTE error: NO DEFINITION (built-in or new?); 3 call lines in 3 files: .proof-5/dev-sources/tl-physics.js:680, .proof-8/lead_tl-pitching.js:323, .proof-8/lead_tl-pitching.v1.js:319
+sheet:109  NOTE checker: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:109  NOTE row: NO DEFINITION (built-in or new?); 5 call lines in 5 files: .proof-10/mirror2/park-home.js:118, .proof-10/rv1_/base/park-home.js:118, .proof-10/rv1_/park-home.js:118, artifacts/SHEET-9/astra-r1/park-home.js:118, park-home.js:118
+sheet:133  NOTE dials: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:135  NOTE big_spot: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:137  NOTE meter_arm_for: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-12/lead-v2b-patch.py:73
+sheet:137  NOTE velocity_choice: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:137  NOTE computer_clicks: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:137  NOTE throw: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:140  NOTE maxf: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-12/lead-v2b-patch.py:49
+sheet:142  NOTE rating_of: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:154  NOTE mean_m: NO DEFINITION (built-in or new?); 5 call lines in 3 files: .proof-8/lead_tl-pitching.js:17, .proof-8/lead_tl-pitching.js:502, .proof-8/lead_tl-pitching.v1.js:17, .proof-8/lead_tl-pitching.v1.js:498, build-12/lead-r6-sim.py:34
+sheet:158  Rng: defined at .proof-5/dev-sources/tl-play.js:71; 5 call lines in 3 files: .proof-5/dev-sources/tl-play.js:27, .proof-5/dev-sources/tl-play.js:2510, .proof-8/b1/b1_split_p7.py:23, .proof-8/b1/b1_split_p7.py:24, .proof-8/lead_make_mutants.py:29
+sheet:179  NOTE stringify: NO DEFINITION (built-in or new?); 2 call lines in 1 files: .proof-8/lead_dbg_mirror.py:18, .proof-8/lead_dbg_mirror.py:20
+sheet:194  NOTE li: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:213  NOTE makePitch: NO DEFINITION (built-in or new?); 1 call lines in 1 files: .proof-5/block-animate.js:81
+sheet:224  NOTE make: NO DEFINITION (built-in or new?); 7 call lines in 2 files: .proof-5/dev-sources/tl-physics.js:133, .proof-5/dev-sources/tl-physics.js:168, .proof-5/dev-sources/tl-physics.js:636, .proof-5/dev-sources/tl-physics.js:687, .proof-5/dev-sources/tl-physics.js:1068, .proof-5/dev-sources/tl-play.js:1700
+sheet:227  NOTE throwPitch: NO DEFINITION (built-in or new?); 1 call lines in 1 files: .proof-5/block-animate.js:102
+sheet:242  NOTE loadTL: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:277  NOTE sigma_s: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:279  NOTE uniform: NO DEFINITION (built-in or new?); 3 call lines in 2 files: .proof-5/dev-sources/tl-play.js:75, .proof-5/dev-sources/tl-play.js:76, build-12/lead-v2b-patch.py:71
+sheet:305  NOTE t_mean: NO DEFINITION (built-in or new?); 7 call lines in 4 files: .proof-8/lead_tl-pitching.js:530, .proof-8/lead_tl-pitching.js:549, .proof-8/lead_tl-pitching.v1.js:526, .proof-8/lead_tl-pitching.v1.js:545, build-12/lead-r6-sim.py:3, build-12/lead-v2b-patch.py:25
+sheet:359  NOTE join: NO DEFINITION (built-in or new?); 91 call lines in 39 files: .proof-10/lead10_oracle.py:120, .proof-10/lead10_oracle.py:122, .proof-10/rv1_/kept/proof-10/lead10_oracle.py:120, .proof-10/rv1_/kept/proof-10/lead10_oracle.py:122, .proof-3/motion.py:38, .proof-3/motion.py:40
+sheet:402  NOTE toFixed: NO DEFINITION (built-in or new?); 7 call lines in 5 files: .proof-5/dev-sources/tl-play.js:1788, .proof-5/dev-sources/tl-play.js:1801, .proof-7/lead8_p4fix2.py:15, .proof-7/lead9_p4fix3.py:19, .proof-7/lead9_p4fix4.py:30, .proof-7/lead9_p4fix4.py:34
+C3 paths
+sheet:3  artifacts/SHEET-12/plan-review-1/kept/plan.md  found: E:/dev/defensive-iq/working/view-mock-astra/artifacts/SHEET-12/plan-review-1/kept/plan.md
+sheet:4  artifacts/SHEET-12/plan-review-1/review.md  found: E:/dev/defensive-iq/working/view-mock-astra/artifacts/SHEET-12/plan-review-1/review.md
+sheet:5  build-12/orchestrator-rulings.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/orchestrator-rulings.md
+sheet:6  build-12/plan-12.v2-review2.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/plan-12.v2-review2.md
+sheet:7  artifacts/SHEET-12/plan-review-2/review.md  found: E:/dev/defensive-iq/working/view-mock-astra/artifacts/SHEET-12/plan-review-2/review.md
+sheet:7  build-12/r6-check.mjs  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/r6-check.mjs
+sheet:17  build-12/test-plan.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/test-plan.md
+sheet:32  NOTE data/pitch_leverage.json  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:47  artifacts/pitcher-measure/tin-pitcher-measure.mjs  found: E:/dev/defensive-iq/working/view-mock-astra/artifacts/pitcher-measure/tin-pitcher-measure.mjs
+sheet:57  build-12/orchestrator-rulings.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/orchestrator-rulings.md
+sheet:58  artifacts/pitcher-measure/  found: E:/dev/defensive-iq/working/view-mock-astra/artifacts/pitcher-measure/
+sheet:61  NOTE artifacts/pitcher-measure/NOTE.md  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:91  build-12/r6-check.mjs  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/r6-check.mjs
+sheet:92  NOTE artifacts/pitcher-measure/NOTE.md  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:100  build-12/lead-probe5.mjs  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/lead-probe5.mjs
+sheet:119  NOTE build-12/base-shots/  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:188  NOTE build-12/leverage-slice.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:203  build-12/lead-probe5.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/lead-probe5.txt
+sheet:271  NOTE build-12/mutants/<id>/index.html  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:301  build-12/lead-r6-head-b1.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/lead-r6-head-b1.txt
+sheet:302  build-12/lead-r6-sim.py  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/lead-r6-sim.py
+sheet:316  build-10/probe-results-oval.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+sheet:316  NOTE build-10/probe-run-<stamp>.jsonl  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:317  .proof-8/strategy-table.txt  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+sheet:317  build-12/sheet-B0.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/sheet-B0.md
+sheet:318  NOTE build-12/B0-progress.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:319  NOTE build-12/shots-before/  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:320  build-10/probe-results-oval.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+sheet:320  NOTE build-12/probe-results-oval.before.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:320  .proof-8/strategy-table.txt  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+sheet:321  NOTE build-12/strategy-table.before.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:321  build-10/probe-run-*.jsonl  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-run-*.jsonl
+sheet:322  NOTE build-12/probe-runs-before.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:324  NOTE build-12/base-<name>.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:325  NOTE build-12/base-measure-parity.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:327  NOTE build-12/base-tin-status.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:335  NOTE build-12/base-shots/  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:336  NOTE build-12/base-shots-moved.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:338  build-10/probe-results-oval.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+sheet:339  NOTE build-12/base-probe-results-oval.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:339  build-10/probe-run-*.jsonl  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-run-*.jsonl
+sheet:340  .proof-8/strategy-table.txt  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+sheet:341  NOTE build-12/base-strategy-table.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:342  NOTE build-12/B0.done  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:350  NOTE artifacts/pitcher-measure/NOTE.md  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:350  build-12/sheet-B1.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/sheet-B1.md
+sheet:352  NOTE build-12/B1-progress.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:352  NOTE build-12/index-before.html  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:353  NOTE build-12/base-<name>.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:354  NOTE build-12/leverage-slice.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:367  NOTE build-12/B1-pitcher.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:368  NOTE build-12/B1-measure-parity.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:371  NOTE build-12/B1-after-<name>.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:373  NOTE artifacts/pitcher-measure/NOTE.md  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:377  NOTE build-12/B1-measure-all.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:379  NOTE build-12/B1-mut-<id>.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:379  NOTE build-12/B1-mutants.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:383  NOTE build-12/B1-r6.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:383  NOTE build-12/B1.done  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:386  build-10/probe-results-oval.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+sheet:386  NOTE build-10/probe-run-<stamp>.jsonl  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:387  .proof-8/strategy-table.txt  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+sheet:387  build-12/sheet-B2.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/sheet-B2.md
+sheet:388  NOTE build-12/B2-progress.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:388  NOTE build-12/shots-before/  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:389  build-10/probe-results-oval.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+sheet:389  .proof-8/strategy-table.txt  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+sheet:390  build-10/probe-run-*.jsonl  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-run-*.jsonl
+sheet:391  NOTE build-12/B2-probe-runs-before.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:393  build-12/lead-probe2.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/lead-probe2.txt
+sheet:394  artifacts/pitcher-measure/results.txt  found: E:/dev/defensive-iq/working/view-mock-astra/artifacts/pitcher-measure/results.txt
+sheet:397  .proof-8/lead_make_cases.py  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/lead_make_cases.py
+sheet:416  build-10/probe-results-oval.txt  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-results-oval.txt
+sheet:416  NOTE build-12/B2-probe-results-oval.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:417  NOTE build-12/probe-results-oval.before.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:417  build-10/probe-run-*.jsonl  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/probe-run-*.jsonl
+sheet:418  .proof-8/strategy-table.txt  found: E:/dev/defensive-iq/working/view-mock-astra/.proof-8/strategy-table.txt
+sheet:419  NOTE build-12/B2-strategy-table.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:419  NOTE build-12/strategy-table.before.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:421  NOTE build-12/shots-before/  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:424  build-10/B4-pxdiff.py  found: E:/dev/defensive-iq/working/view-mock-astra/build-10/B4-pxdiff.py
+sheet:425  NOTE build-12/shots-before/  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:426  NOTE build-12/B2-r6.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:427  NOTE build-12/B2-r6-grep.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:428  NOTE build-12/B2-r15.txt  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:428  NOTE build-12/B2.done  MISSING (new file?) - tried: E:/dev/defensive-iq/working/view-mock-astra, E:/dev/defensive-iq
+sheet:431  build-12/test-plan.md  found: E:/dev/defensive-iq/working/view-mock-astra/build-12/test-plan.md
+claims: C1 34 citations, 7 snippets, 1 skipped, 27 flags, 0 unparsed, 1 bare; C2 40 names, 39 no definition; C3 87 paths, 48 missing

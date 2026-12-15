@@ -1,0 +1,11 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1586
+  if(failed.length) throw Error('strategy failed: '+failed.join(', '));
+                          ^
+
+Error: strategy failed: S5 youth
+    at strategySpec (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:1586:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:202:5)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:2101:7
+
+Node.js v24.12.0

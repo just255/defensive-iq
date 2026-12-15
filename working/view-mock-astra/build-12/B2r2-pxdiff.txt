@@ -1,0 +1,20 @@
+base-shots vs B2r2-shots/strategy
+strategy-0-2-waste.png changed 3168 max 217 >1 2983 >8 2799 >32 2603 bbox (375, 467, 570, 729)
+strategy-1-2-expand.png changed 98839 max 224 >1 3045 >8 2820 >32 2551 bbox (26, 0, 754, 1452)
+strategy-3-0-attack.png changed 2944 max 196 >1 2764 >8 2591 >32 2462 bbox (375, 508, 482, 773)
+base-shots vs B2r2-shots/swing
+swing-late.png changed 7345 max 238 >1 7071 >8 6920 >32 6263 bbox (96, 454, 649, 1454)
+swing-live-contact.png changed 8332 max 245 >1 8316 >8 8187 >32 7365 bbox (40, 417, 637, 1426)
+swing-miss.png changed 13552 max 238 >1 12987 >8 11711 >32 9863 bbox (102, 473, 637, 1426)
+base-shots vs B2r2-shots/look
+look-center.png changed 96371 max 5 >1 100 >8 0 >32 0 bbox (26, 0, 754, 1462)
+look-first.png changed 0 max 0 >1 0 >8 0 >32 0 bbox None
+look-home.png changed 96371 max 5 >1 100 >8 0 >32 0 bbox (26, 0, 754, 1462)
+look-third.png changed 0 max 0 >1 0 >8 0 >32 0 bbox None
+base-shots vs B2r2-shots/swing-rig
+swing-contact-a.png changed 116780 max 179 >1 1471 >8 579 >32 466 bbox (23, 0, 756, 1636)
+swing-contact.png changed 7809 max 207 >1 666 >8 104 >32 41 bbox (23, 20, 756, 1636)
+swing-follow.png changed 114791 max 207 >1 961 >8 447 >32 363 bbox (23, 0, 756, 1636)
+swing-hold.png changed 7846 max 207 >1 679 >8 103 >32 39 bbox (23, 20, 756, 1636)
+swing-load.png changed 9275 max 112 >1 619 >8 91 >32 27 bbox (23, 20, 756, 1636)
+swing-stance.png changed 114597 max 207 >1 637 >8 105 >32 41 bbox (23, 0, 756, 1636)

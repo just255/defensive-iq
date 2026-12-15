@@ -1,0 +1,9 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:194
+    if(failed.length) throw Error('swing failed: '+failed.join(' '));
+                            ^
+
+Error: swing failed: TAPS
+    at runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:194:29)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:2111:7
+
+Node.js v24.12.0

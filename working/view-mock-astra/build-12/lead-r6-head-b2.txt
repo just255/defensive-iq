@@ -1,0 +1,63 @@
+index.html:4270: // `PitchMiss.offset` is pitch_miss.gd's at e2fa660c^: Tin League's CONTROL 2b retired it (its pitch
+index.html:4279: // - `PitchMiss.mean_m(league)` takes the league (one entry per level, SHEET-8 call 4) where the sou
+index.html:4750: MEAN_MISS_IN: { college: 12.3, pro: 10.9 },
+index.html:4758: EXCESS_KURTOSIS: 0.6,
+index.html:4759: NU: null,
+index.html:4760: ANGLE_STEPS: 3600,
+index.html:4761: _unit_mean: NaN,
+index.html:4764: mean_m(league) {
+index.html:4765: return PitchMiss.MEAN_MISS_IN[league] / Units.M_TO_IN;
+index.html:4769: offset(mean_m, tilt_deg, rng) {
+index.html:4770: const long_scale = mean_m / PitchMiss.unit_mean();
+index.html:4774: for (let i = 0; i < PitchMiss.NU; i++) {
+index.html:4778: const w = Math.sqrt(PitchMiss.NU / chi2);
+index.html:4789: unit_mean() {
+index.html:4790: if (Number.isNaN(PitchMiss._unit_mean)) {
+index.html:4791: PitchMiss._unit_mean = Math.sqrt(Math.PI / 2.0) * PitchMiss.angular_mean(PitchMiss.AXIS_RATIO)
+index.html:4792: * PitchMiss.t_mean(PitchMiss.NU);
+index.html:4794: return PitchMiss._unit_mean;
+index.html:4796: angular_mean(b) {
+index.html:4797: return PitchMiss.angular_average((a) => PitchMiss.oval_radius(a, b));
+index.html:4799: angular_average(f) {
+index.html:4801: for (let i = 0; i < PitchMiss.ANGLE_STEPS; i++) {
+index.html:4802: const a = 2.0 * Math.PI * (i + 0.5) / PitchMiss.ANGLE_STEPS;
+index.html:4805: return total / PitchMiss.ANGLE_STEPS;
+index.html:4807: oval_radius(a, b) {
+index.html:4811: t_mean(nu) {
+index.html:4823: PitchMiss.NU = Math.round(6.0 / PitchMiss.EXCESS_KURTOSIS + 4.0);
+index.html:4860: // `command`: the league whose mean miss the pitcher throws by (TL.PitchMiss.MEAN_MISS_IN; SHEET-8 c
+index.html:4864: youth: { backstopFt: 25, label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84],
+index.html:4866: "13u": { backstopFt: 60, label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91],
+index.html:4868: hs:    { backstopFt: 60, label: "HS",    rubberFt: 60.5, extFt: 5.5,  mph: 81.5, zone: [0.45, 1.04],
+index.html:4870: mlb:   { backstopFt: 60, label: "MLB",   rubberFt: 60.5, extFt: 6.44, mph: 94.2, zone: [0.46, 1.07],
+index.html:6560: // pitcher picks the kind and the aim (tl-pitching's PitchingPlans.choose), then misses by PitchMiss
+index.html:6568: const miss = TL.PitchMiss.offset(TL.PitchMiss.mean_m(level.command), TL.PitchMiss.POOLED_TILT_DEG, r
+pitch-check.mjs:21: const OFFSET_RANDFN = 16;
+pitch-check.mjs:22: const OFFSET_UNIFORMS = 2 * OFFSET_RANDFN;
+pitch-check.mjs:25: const MISS_DRAWS = 200000;
+pitch-check.mjs:26: const MISS_TILT_DEG = 55;
+pitch-check.mjs:27: const MISS_LONG_SD_IN = 10.8;
+pitch-check.mjs:28: const MISS_SHORT_SD_IN = 6.8;
+pitch-check.mjs:29: const MISS_KURTOSIS = 0.6;
+pitch-check.mjs:30: const MISS_MEAN_REL_TOL = 0.01;
+pitch-check.mjs:31: const MISS_AXIS_TOL_DEG = 1;
+pitch-check.mjs:32: const MISS_RATIO_REL_TOL = 0.02;
+pitch-check.mjs:33: const MISS_KURTOSIS_TOL = 0.2;
+pitch-check.mjs:44: const DEG = 180 / Math.PI;
+pitch-check.mjs:240: const league = C.LEVEL_LEAGUE[level];
+pitch-check.mjs:242: TL.PitchMiss.offset(TL.PitchMiss.mean_m(league), TL.PitchMiss.POOLED_TILT_DEG, rec);
+pitch-check.mjs:248: TL.PitchMiss.offset(TL.PitchMiss.mean_m(league), TL.PitchMiss.POOLED_TILT_DEG, counted);
+pitch-check.mjs:258: const leagues = Object.keys(C.LEAGUE_MISS_IN);
+pitch-check.mjs:264: const { len, theta, ratio, kurtosis } = missShape(league, li + 1);
+pitch-check.mjs:267: const wantMean = C.LEAGUE_MISS_IN[league] / TL.Units.M_TO_IN;
+pitch-check.mjs:321: // `MISS_DRAWS` misses of `league`'s mean through `PitchMiss.offset` (seeded `seed`) and their shape
+pitch-check.mjs:323: function missShape(league, seed) {
+pitch-check.mjs:331: const [x, y] = TL.PitchMiss.offset(TL.PitchMiss.mean_m(league), TL.PitchMiss.POOLED_TILT_DEG, rng);
+shoot.mjs:1517: points:CASES.POINTS,missIn:CASES.LEAGUE_MISS_IN[CASES.LEVEL_LEAGUE[key]],missTol:CASES.MISS_TOL});
+shoot.mjs:1645: row('S6',pitches>0&&Math.abs(mean/cases.missIn-1)<=cases.missTol&&residual<=EXACT,key+': mean |landi
+shoot.mjs:1647: '%, MISS_TOL '+100*cases.missTol+'%); worst |landing - aim - miss| '+residual.toExponential(2)+' m (
+strategy-cases.mjs:76: export const MISS_TOL = 0.05;
+strategy-cases.mjs:79: export const LEAGUE_MISS_IN = { pro: 10.9, college: 12.3 };
+strategy-cases.mjs:80: export const LEVEL_LEAGUE = { youth: "college", "13u": "college", hs: "college", mlb: "pro" };
+TL.PitchMiss members ANGLE_STEPS AXIS_RATIO EXCESS_KURTOSIS LONG_SD_IN MEAN_MISS_IN NU POOLED_TILT_DEG SHORT_SD_IN _unit_mean angular_average angular_mean mean_m offset oval_radius t_mean turned unit_mean; want AXIS_RATIO LONG_SD_IN POOLED_TILT_DEG SHORT_SD_IN turned
+R6: FAIL 62 hits

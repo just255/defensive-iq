@@ -1,0 +1,17 @@
+B1 progress (SHEET-12 builder B1, chain c20261215T020530eb9c16)
+Tue Dec 15 02:05:59 UTC 2026 step 1: index.html sha256 de56f69e0b3db25e231874b52de3249dab7381a99ebb46e8d58821ea9e5aacb4 (OK); copy build-12/index-before.html same sha; B0.done present; today's counts physics 725/725, play 85, pitch 10, backstop 28, measure-parity 13 passed
+Tue Dec 15 02:07:58 UTC 2026 step 2: wrote leverage-slice.mjs; Next: node leverage-slice.mjs (capped) into build-12/leverage-slice.txt
+Tue Dec 15 02:08:10 UTC 2026 step 2: comment split into 3 lines; Next: re-run leverage-slice.mjs (capped)
+Tue Dec 15 02:08:14 UTC 2026 step 2 done: build-12/leverage-slice.txt rc 0, err empty, sha eefd075e; leverage-slice.mjs sha 57a3f288
+Tue Dec 15 02:11:26 UTC 2026 step 3 done: Builtins exports TAU; tl-pitching header rewritten, destructuring { clampf, deg_to_rad, TAU }, Pitcher.mph_for added, PitchMiss cut to 5 members (+ AXIS_RATIO line; NU line gone), PitchSpot/PitcherRatings/Stamina/Bisect/MeterLaw/ComputerMeter/ReachBack/Leverage/ComputerPitch added after PitchMiss, slice pasted by build-12/b1_paste.py (marker 1, 5 lines), export list extended
+Tue Dec 15 02:12:13 UTC 2026 step 4 done: LEVELS command fields (4) and comment line removed; PITCHER_CARD/PITCHER_TIREDNESS/METER_DIALS/PITCH_BASES after PITCH_TYPES; pitchLeverage above makePitch; makePitch throws by TL.ComputerPitch.throw (li param), comment rewritten
+Tue Dec 15 02:15:35 UTC 2026 step 5 done: pitch-check.mjs P6 offset half, P7, missShape, OFFSET_*/MISS_*/DEG and comments deleted (2 lines shortened by deletion: header, P6 title). step 6: pitcher-check.mjs written; Next: node --check x3, then pitcher-check run
+Tue Dec 15 02:15:39 UTC 2026 node --check: 3/3 rc 0; Next: pitcher-check run into build-12/B1-pitcher.txt
+Tue Dec 15 02:15:45 UTC 2026 step 6 done: pitcher-check PITCHER: PASS 22, rc 0, err empty; Next: step 7 measure parity
+Tue Dec 15 02:15:51 UTC 2026 step 7 done: measure parity 13 passed, 0 failed, 4 skipped, rc 0; Next: step 8 four node checks
+Tue Dec 15 02:16:02 UTC 2026 step 8 done: physics 725/725, play 85, pitch 9 (base 10 minus P7; P6 choose-only), backstop 28; all rc 0, stderr 0 B
+Tue Dec 15 02:16:09 UTC 2026 step 9: NOTE.md written; Next: tin-pitcher-measure.mjs all 1
+Tue Dec 15 02:17:08 UTC 2026 step 10: self-review greps done before mutants (pitcher-check K-LI-PRESS now reads TL.Units.inches); mutant copies written by build-12/b1_mutants.py write (11 patterns, each matches 1); Next: 11 mutant runs of pitcher-check, then the unmutated re-run
+Tue Dec 15 02:17:35 UTC 2026 step 10 done: mutants 11/11 KILLED (build-12/B1-mutants.txt); unmutated re-run PASS 22; Next: r6-check b1
+Tue Dec 15 02:17:51 UTC 2026 step 11: r6-check b1 'R6: PASS' rc 0 (build-12/B1-r6.txt); T16 PITCHER_CARD once (index.html:5319) with bb-1503 comment; Tin status = base (build-12/B1-tin-status.txt); git status --short tracked: ' M index.html', ' M pitch-check.mjs'; untracked new: leverage-slice.mjs, pitcher-check.mjs, artifacts/pitcher-measure/NOTE.md, build-12/ records
+sha256 after: index.html e82b32e003186c69ba9e5a1fa42674ccb11c6f08812f7cbbc5dbd14c54b68792; pitch-check.mjs 61867e5e; pitcher-check.mjs 62f0e429; leverage-slice.mjs 57a3f288; NOTE.md 2b74912f

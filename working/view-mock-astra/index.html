@@ -1626,7 +1626,7 @@
 		Vec2, Vec3, Units, Field, Air, Arsenal, PitchTrajectory, PitchPath, Spin, Bat, Teams, Swing,
 		HitOval, Contact, Launch, Flight, Park, BallType,
 		// The GDScript built-ins above, shared with tl-play so each has one home.
-		Builtins: Object.freeze({ clampf, deg_to_rad, rad_to_deg }),
+		Builtins: Object.freeze({ clampf, deg_to_rad, rad_to_deg, TAU }),
 	});
 })();
 </script>
@@ -4260,32 +4260,48 @@
 })();
 </script>
 <script id="tl-pitching">
-// Tin League's computer pitcher: his plan for each pitch, the pitch he picks by its role, where he aims it and how far
-// he misses, ported line for line from GDScript to a classic browser script for the Count (SHEET-8, owner bb-1473: "I
-// want him to have a strategy").
+// Tin League's computer pitcher: his plan for each pitch, the pitch he picks by its role, where he aims it, and how he
+// throws it - his two meter clicks, his effort and speed, and where the meter law lands the pitch - ported line for
+// line from GDScript to a classic browser script for the Count (SHEET-8, owner bb-1473: "I want him to have a
+// strategy"; SHEET-12, owner bb-1501: Tin League's rated computer pitcher's throw in place of the random miss).
 //
 // Source: E:/dev/baseball-game-tin, branch tin-look, commit 1841a2a0 (read-only, `git show HEAD:<path>`),
 // scripts/game/: pitching_plans.gd, pitch_roles.gd, attack_zones.gd, pitch.gd (the zone mapping, the aim cells, the
-// call zone), pitch_feel.gd (the choice weight), count.gd, pitcher.gd (PRACTICE_ROLES, best_pitch). The miss draw
-// `PitchMiss.offset` is pitch_miss.gd's at e2fa660c^: Tin League's CONTROL 2b retired it (its pitcher clicks a meter);
-// the Count's pitcher still throws by it (SHEET-8 call 4). This is a different repo from the tl-physics and tl-play
-// blocks' (E:/dev/tin-league); every function keeps its source's name (snake_case), so it reads against the source.
+// call zone), pitch_feel.gd (the choice weight), count.gd, pitcher.gd (PRACTICE_ROLES, best_pitch); `PitchMiss`'s oval
+// shape and tilt are pitch_miss.gd's at e2fa660c^. The retired league-mean miss (pitch_miss.gd@e2fa660c^ `offset`) was
+// removed by SHEET-12 (bb-1500); `PitchMiss` keeps only the oval shape and tilt the meter law reads.
+// SHEET-12's objects - `PitchSpot`, `PitcherRatings`, `Stamina`, `Bisect`, `MeterLaw`, `ComputerMeter`, `ReachBack`,
+// `Leverage`, `ComputerPitch` - and `Pitcher.mph_for` are the same repo at commit 148e8f15 (scripts/core/bisect.gd;
+// scripts/game/: pitch_spot.gd, pitcher_ratings.gd, stamina.gd, meter_law.gd, computer_meter.gd, reach_back.gd,
+// leverage.gd, pitcher.gd; scripts/exhibition/session.gd), copied from the port its measurement proved
+// (artifacts/pitcher-measure/tin-pitcher-measure.mjs, the reference) and checked by pitcher-check.mjs.
+// This is a different repo from the tl-physics and tl-play blocks' (E:/dev/tin-league); every function keeps its
+// source's name (snake_case), so it reads against the source.
 // Loads AFTER tl-play and REPLACES `globalThis.TL` with a frozen copy holding everything before plus the members below.
 //
 // Differences from the source, all deliberate:
 // - Doubles throughout. Godot's Vector2 holds float32 (the trap attack_zones.gd:8-9 warns of); a `TL.Vec2` here holds
 //   doubles, so every ring and cell stays 64-bit as the source's Arrays do.
-// - Godot's RandomNumberGenerator is tl-play's `PlayCount.Rng` (randf, randfn, randi); see there.
-// - `PitchMiss.mean_m(league)` takes the league (one entry per level, SHEET-8 call 4) where the source reads its one
-//   `LEAGUE` constant.
-// - Bases are tl-play's (`Regulation.EMPTY` marks an empty base) where the source's are `null`.
+// - Godot's RandomNumberGenerator is tl-play's `PlayCount.Rng` (randf, randfn, randi); see there. Tin draws the aim
+//   from `pitcher_rng` and the throw from `cpu_meter_rng`; the Count has ONE seeded stream per pitch, choose's draws
+//   first, then the throw's.
+// - Bases are tl-play's (`Regulation.EMPTY` marks an empty base) where the source's are `null`: `ReachBack.big_spot`
+//   and `Leverage.bases_mask` count the bases that are not `Regulation.EMPTY` where Tin counts the non-null ones.
 // - The ball radius of the call zone is `Bat.BALL_R` (tl-physics, 0.037 m), the same 0.037 m as pitch.gd:121.
 //   `Pitch.call_zone` / `in_zone` take the zone as an argument and are the one home of the grown-zone test: they
 //   replace tl-physics' `Field.in_zone` (field.gd:56-64, Tin League's one fixed zone), which had no caller.
+// - `Pitcher.mph_for(rated_mph, tiredness)` takes his rated speed as an argument where Tin reads `rated_mph(kind)`:
+//   the Count's rated speed is the level's (SHEET-12 R4).
+// - `ComputerPitch.throw` is an EXTRACTION of session.gd:576-585's computer branch (Tin has no function of that name),
+//   and a card object stands in for the session's `pitcher.rating_of(kind)` and arm slot (see `ComputerPitch`).
+// - `Leverage.TABLE` is a slice of Tin's table (the Count's one game situation, SHEET-12 R3), pasted from
+//   leverage-slice.mjs's output; Tin reads the whole file.
 // Not ported: the times-through rule `trip` and `LINEUP_SIZE` (the Count is one batter, trip 0: call 3);
-// `PitchSpot` (a rating's scale, exactly 1.0 at the default rating every Count pitch has: call 2); `PitchMiss`'s
-// arm-slot table `SLOT_TILTS` and `tilt_deg` (the Count's pitcher has no slot: `POOLED_TILT_DEG`, call 4); the feel's
-// start, score and miss scale (NORMAL on every pitch, call 2); `AttackZones.outside_m` (the computer batter's).
+// `PitchMiss`'s arm-slot table `SLOT_TILTS` and `tilt_deg` (the Count's pitcher has no slot: `POOLED_TILT_DEG`, call
+// 4); `PitchSpot.DEFAULT_RATING`; the feel's start, score and miss scale (NORMAL on every pitch, call 2);
+// `AttackZones.outside_m` (the computer batter's); the player's `PitchMeter`; `MeterLaw`'s stamina cost (`cost`,
+// `reach_scale`, the dials `reach_cost` and `reach_stamina`), `effort_at`, `velocity_at` / `velocity_time`,
+// `oval_axes_in` and `EffortThrower.flight_spin` / `miss_for` (nothing in the Count reads them).
 (function () {
 	"use strict";
 
@@ -4294,7 +4310,8 @@
 		throw new Error("tl-pitching needs tl-physics and tl-play loaded first");
 	}
 	const { Vec2, Bat, Regulation, Units } = TL0;
-	const { deg_to_rad } = TL0.Builtins;
+	// `clampf` also stands for GDScript's `clampi` (`Leverage.li`): on integers the two give the same value.
+	const { clampf, deg_to_rad, TAU } = TL0.Builtins;
 
 	// ---- count.gd:31-32: the count's two ends ----
 	const Count = {
@@ -4716,7 +4733,7 @@
 		[PitchingPlans.EVEN]: [45, 38, 17],
 	};
 
-	// ---- pitcher.gd: the practice machine's roles and the best pitch ----
+	// ---- pitcher.gd: the practice machine's roles, the best pitch and the speed he throws at ----
 	const Pitcher = {
 		// pitcher.gd:87-89 (design M6).
 		PRACTICE_ROLES: {
@@ -4742,88 +4759,502 @@
 			};
 			return pitcher;
 		},
+		// pitcher.gd:162-163 (@148e8f15): what he throws at, mph: his rated speed `rated_mph` less `Stamina.mph_loss` at
+		// tiredness `tiredness`, never below 0. Tin reads `rated_mph(kind)`; the Count's rated speed is the level's
+		// (SHEET-12 R4), so it is an argument.
+		mph_for(rated_mph, tiredness) {
+			return Math.max(0.0, rated_mph - Stamina.mph_loss(tiredness));
+		},
 	};
 
-	// ---- pitch_miss.gd: the miss, a tilted oval with heavy tails (a bivariate t) ----
+	// ---- pitch_miss.gd: the miss oval's shape and tilt, which the meter law reads ----
 	const PitchMiss = {
-		// The mean 2-D miss of a fresh, NORMAL-feel, control-0.5 arm, in inches, per league (pitch_miss.gd:15-20).
-		MEAN_MISS_IN: { college: 12.3, pro: 10.9 },
 		// The oval's principal-axis SDs, inches; only their ratio shapes it (pitch_miss.gd:25-29).
 		LONG_SD_IN: 10.8,
 		SHORT_SD_IN: 6.8,
 		AXIS_RATIO: null,
 		// The tilt pooled over every slot: a pitcher with no slot (pitch_miss.gd:39).
 		POOLED_TILT_DEG: 55.0,
-		// pitch_miss.gd:45-48: a t's excess kurtosis is 6 / (NU - 4).
-		EXCESS_KURTOSIS: 0.6,
-		NU: null,
-		ANGLE_STEPS: 3600,
-		_unit_mean: NaN,
-
-		// The mean 2-D miss of `league`, metres (pitch_miss.gd:52-53).
-		mean_m(league) {
-			return PitchMiss.MEAN_MISS_IN[league] / Units.M_TO_IN;
-		},
-		// One miss of mean 2-D length `mean_m` (pitch_miss.gd@e2fa660c^:73-84): two randfn on the long and short axis,
-		// times sqrt(NU / chi2) with chi2 the sum of NU squared randfn - always 2 + NU draws - turned by `tilt_deg`.
-		offset(mean_m, tilt_deg, rng) {
-			const long_scale = mean_m / PitchMiss.unit_mean();
-			let u = rng.randfn(0.0, 1.0) * long_scale;
-			let v = rng.randfn(0.0, 1.0) * long_scale * PitchMiss.AXIS_RATIO;
-			let chi2 = 0.0;
-			for (let i = 0; i < PitchMiss.NU; i++) {
-				const g = rng.randfn(0.0, 1.0);
-				chi2 += g * g;
-			}
-			const w = Math.sqrt(PitchMiss.NU / chi2);
-			u *= w;
-			v *= w;
-			return PitchMiss.turned(u, v, tilt_deg);
-		},
 		// Turned toward high + arm side (-x, +y) (pitch_miss.gd:69-71).
 		turned(u, v, tilt_deg) {
 			const tilt = deg_to_rad(tilt_deg);
 			return [-u * Math.cos(tilt) + v * Math.sin(tilt), u * Math.sin(tilt) + v * Math.cos(tilt)];
 		},
-		// pitch_miss.gd:77-80.
-		unit_mean() {
-			if (Number.isNaN(PitchMiss._unit_mean)) {
-				PitchMiss._unit_mean = Math.sqrt(Math.PI / 2.0) * PitchMiss.angular_mean(PitchMiss.AXIS_RATIO)
-					* PitchMiss.t_mean(PitchMiss.NU);
-			}
-			return PitchMiss._unit_mean;
-		},
-		angular_mean(b) {
-			return PitchMiss.angular_average((a) => PitchMiss.oval_radius(a, b));
-		},
-		angular_average(f) {
-			let total = 0.0;
-			for (let i = 0; i < PitchMiss.ANGLE_STEPS; i++) {
-				const a = 2.0 * Math.PI * (i + 0.5) / PitchMiss.ANGLE_STEPS;
-				total += f(a);
-			}
-			return total / PitchMiss.ANGLE_STEPS;
-		},
-		oval_radius(a, b) {
-			return Math.sqrt(Math.cos(a) * Math.cos(a) + b * b * Math.sin(a) * Math.sin(a));
-		},
-		// pitch_miss.gd:105-110, for an EVEN nu.
-		t_mean(nu) {
-			if (nu % 2 !== 0) {
-				throw new Error("pitch_miss: t_mean needs an even nu, got " + nu);
-			}
-			let prod = Math.sqrt(Math.PI);
-			for (let k = 1; k < nu / 2; k++) {
-				prod *= (k - 0.5) / k;
-			}
-			return Math.sqrt(nu / 2.0) * prod;
-		},
 	};
 	PitchMiss.AXIS_RATIO = PitchMiss.SHORT_SD_IN / PitchMiss.LONG_SD_IN;
-	PitchMiss.NU = Math.round(6.0 / PitchMiss.EXCESS_KURTOSIS + 4.0);
+
+	// ---- pitch_spot.gd: a rating's scale ----
+	const PitchSpot = {
+		RATING_MIN: 1, // pitch_spot.gd:18
+		RATING_MAX: 99, // pitch_spot.gd:19
+		PERCENT: 100.0, // pitch_spot.gd:22
+	};
+
+	// ---- pitcher_ratings.gd: the reach-back tendency of a pitcher with none rated ----
+	const PitcherRatings = {
+		REACH_BACK_UNRATED: 0.5, // pitcher_ratings.gd:33 (pitcher.gd:58, a bare Pitcher's default)
+	};
+
+	// ---- stamina.gd: what tiredness costs ----
+	const Stamina = {
+		MPH_AT_EMPTY: 3.0, // stamina.gd:16
+		MISS_AT_EMPTY: 0.15, // stamina.gd:18
+		// stamina.gd:53-54: how many mph slower he throws at tiredness `f`.
+		mph_loss(f) {
+			return Stamina.MPH_AT_EMPTY * f;
+		},
+		// stamina.gd:64-65: how many times bigger a miss is at tiredness `f`.
+		miss_scale(f) {
+			return 1.0 + Stamina.MISS_AT_EMPTY * f;
+		},
+	};
+
+	// ---- scripts/core/bisect.gd:12-19 ----
+	const Bisect = {
+		solve(above, lo, hi, steps) {
+			for (let i = 0; i < steps; i++) {
+				const m = (lo + hi) / 2.0;
+				if (above(m)) {
+					lo = m;
+				} else {
+					hi = m;
+				}
+			}
+			return (lo + hi) / 2.0;
+		},
+	};
+
+	// ---- meter_law.gd: the pitching meter's law (effort, band, marker, landing, speed) ----
+	const MeterLaw = {
+		TRACK_PX: 560.0, // meter_law.gd:40
+		MAX_AT: 0.8, // :42
+		EFFORT_MAX: 1.0, // :44
+		BAND_CENTER: 0.1, // :50
+		RETURN_SECONDS: 1.35, // :54
+		EFFORT_FLOOR: 0.3, // :56
+		BAND_MIN_PX: 30.0, // :61
+		BAND_SPAN_PX: 60.0, // :62
+		BAND_CAP_PX: 104.0, // :67
+		SHRINK: 0.4, // :69
+		RED_DEPTH: 4.0, // :72
+		RED_CAP: 1.5, // :73
+		MPH_EASE: 0.12, // :75
+		EASE_SPAN: 0.5, // :77
+		GLIDE_JITTER: 0.6, // :82
+		RADIUS_SPLIT: 50.0, // :87
+		RADIUS_HIGH_IN: 7.0, // :88
+		RADIUS_LOW_IN: 12.0, // :89
+		RADIUS_DROP_IN: 5.0, // :90
+		LATE_IN_PER_PX: 0.12, // :93
+		MAX_DRAWS: 40, // :95
+		DRIFT_CLAMP_RAD: 1.57, // :97
+
+		// :102-145, `Dials`' defaults: every dial the computer's throw reads (break_scale, reach_cost and reach_stamina
+		// have no reader here and are not ported).
+		dials() {
+			return {
+				curve: 2.0, drift_deg: 35.0, power_drift: 0.0, band_full: 0.6, band_eased: 1.2, red_speed: 0.6,
+				exhausted_f: 0.8, red_end: MeterLaw.EFFORT_FLOOR, spread: 0.4, glide_px: 40.0, reach_mph: 2.0,
+				pressure_ramp: 0.30, li_calm: 1.0, li_peak: 3.0, composure_share: 0.6, band_min_s: 0.0167,
+			};
+		},
+
+		// :150-172, `Arm`: rating, f, tilt_deg; li 1.0, pressure 1.0, composure NaN until `pressed`.
+		arm(rating, tiredness, tilt) {
+			return { rating, f: tiredness, tilt_deg: tilt, li: 1.0, pressure: 1.0, composure: NaN };
+		},
+		// :168-172, `Arm.pressed`.
+		pressed(arm, at_li, by_composure, d) {
+			arm.li = at_li;
+			arm.composure = by_composure;
+			arm.pressure = MeterLaw.pressure(at_li, by_composure, d);
+			return arm;
+		},
+
+		// :199-200: how far past MAX effort `e` reaches, 0 at MAX and below, 1 at the track's end.
+		over(e) {
+			return Math.max(0.0, (e - MeterLaw.EFFORT_MAX) / MeterLaw.OVER_SPAN);
+		},
+		// :205-208.
+		red_edge(f, d) {
+			if (f <= d.exhausted_f) {
+				return MeterLaw.EFFORT_END - MeterLaw.OVER_SPAN * f / d.exhausted_f;
+			}
+			return MeterLaw.EFFORT_MAX - (MeterLaw.EFFORT_MAX - d.red_end) * Math.min(1.0, MeterLaw.exhausted_share(f, d));
+		},
+		// :213-214.
+		exhausted_share(f, d) {
+			return (f - d.exhausted_f) / (1.0 - d.exhausted_f);
+		},
+		// :219-220.
+		red(e, f, d) {
+			return clampf((e - MeterLaw.red_edge(f, d)) * MeterLaw.RED_DEPTH, 0.0, MeterLaw.RED_CAP);
+		},
+		// :225-226.
+		unsteady(control) {
+			return 1.0 - control / PitchSpot.PERCENT;
+		},
+		// :231-232.
+		band_px(control) {
+			return MeterLaw.BAND_MIN_PX + MeterLaw.BAND_SPAN_PX * (control - MeterLaw.CONTROL_MIN) / MeterLaw.CONTROL_SPAN;
+		},
+		// :237-242.
+		band_mult(e, arm, d) {
+			let eased = d.band_full;
+			if (e <= MeterLaw.EFFORT_MAX) {
+				eased = d.band_full + (d.band_eased - d.band_full) * Math.min(1.0, (MeterLaw.EFFORT_MAX - e) / MeterLaw.EASE_SPAN);
+			}
+			const narrowed = 1.0 - MeterLaw.SHRINK * Math.min(1.0, MeterLaw.red(e, arm.f, d)) * MeterLaw.unsteady(arm.rating);
+			return Math.min(MeterLaw.BAND_CAP_PX / MeterLaw.band_px(arm.rating), eased * narrowed);
+		},
+		// :246-247.
+		half_band(e, arm, d) {
+			return MeterLaw.band_px(arm.rating) * MeterLaw.band_mult(e, arm, d) / 2.0 / MeterLaw.TRACK_PX;
+		},
+		// :252-253.
+		in_band(off, e, arm, d) {
+			return Math.abs(off) <= MeterLaw.half_band(e, arm, d);
+		},
+		// :257-258.
+		marker_mult(e, f, d) {
+			return 1.0 + d.red_speed * MeterLaw.red(e, f, d);
+		},
+		// :265-267.
+		pressure(li, composure, d) {
+			const p = 1.0 + d.pressure_ramp * clampf((li - d.li_calm) / (d.li_peak - d.li_calm), 0.0, 1.0);
+			return Math.max(1.0, 1.0 + (p - 1.0) * (1.0 - d.composure_share * composure / PitchSpot.RATING_MAX));
+		},
+		// :273-275.
+		speed_mult(e, arm, d) {
+			const mult = MeterLaw.marker_mult(e, arm.f, d) * arm.pressure;
+			return mult * Math.min(1.0, MeterLaw.band_s(e, arm, d, mult) / d.band_min_s);
+		},
+		// :279-280.
+		band_s(e, arm, d, mult) {
+			return 2.0 * MeterLaw.half_band(e, arm, d) * MeterLaw.RETURN_SECONDS / mult;
+		},
+		// :284-285.
+		marker_speed(e, arm, d) {
+			return MeterLaw.speed_mult(e, arm, d) / MeterLaw.RETURN_SECONDS;
+		},
+		// :295-296.
+		start_at(e) {
+			return e * MeterLaw.MAX_AT;
+		},
+		// :300-301.
+		room(e) {
+			return MeterLaw.start_at(e) - MeterLaw.BAND_CENTER;
+		},
+		// :320-321: his speed at effort `e`, mph, from his fresh rated speed `rated` and his speed now `now`: `now`
+		// exactly at MAX.
+		mph(rated, now, e, d) {
+			return now + rated * MeterLaw.MPH_EASE * (Math.min(e, MeterLaw.EFFORT_MAX) - MeterLaw.EFFORT_MAX)
+				+ d.reach_mph * MeterLaw.over(e);
+		},
+		// :327-331. Draws ONE uniform, and only when exhausted.
+		glide(arm, d, uniform) {
+			if (arm.f < d.exhausted_f) {
+				return 0.0;
+			}
+			return (d.glide_px / MeterLaw.TRACK_PX * MeterLaw.exhausted_share(arm.f, d) * MeterLaw.unsteady(arm.rating)
+				* (1.0 + uniform() * MeterLaw.GLIDE_JITTER));
+		},
+		// :336-337.
+		released_offset(click_off, e, arm, d, uniform) {
+			return Math.min(click_off + MeterLaw.glide(arm, d, uniform), MeterLaw.room(e));
+		},
+		// :350-354, [long, short] in 64-bit floats.
+		_semi_axes_in(control) {
+			let r = MeterLaw.RADIUS_LOW_IN - MeterLaw.RADIUS_DROP_IN * (control - MeterLaw.CONTROL_MIN) / MeterLaw.RADIUS_SPAN;
+			if (control >= MeterLaw.RADIUS_SPLIT) {
+				r = MeterLaw.RADIUS_HIGH_IN - MeterLaw.RADIUS_DROP_IN * (control - MeterLaw.RADIUS_SPLIT) / MeterLaw.RADIUS_SPAN;
+			}
+			return [r / Math.sqrt(PitchMiss.AXIS_RATIO), r * Math.sqrt(PitchMiss.AXIS_RATIO)];
+		},
+		// :358-365, Box-Muller; a uniform of exactly 0 is drawn again.
+		gauss(uniform) {
+			let u = 0.0;
+			let v = 0.0;
+			while (u === 0.0) {
+				u = uniform();
+			}
+			while (v === 0.0) {
+				v = uniform();
+			}
+			return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(TAU * v);
+		},
+		// :373-402, inches [x across, y up] from the spot. Past the band, a landing still inside the oval after
+		// MAX_DRAWS tries is pushed out past it (:398), so a past-band landing is always outside the oval.
+		landing_in(off, e, arm, d, uniform) {
+			const half = MeterLaw.half_band(e, arm, d);
+			const [a, b] = MeterLaw._semi_axes_in(arm.rating);
+			const g = off < 0.0 ? 1.0 : -1.0;
+			let u;
+			let v;
+			if (MeterLaw.in_band(off, e, arm, d)) {
+				const t = Math.pow(Math.abs(off) / half, d.curve);
+				const power = 1.0 + d.power_drift * Math.min(e, MeterLaw.EFFORT_END) / MeterLaw.EFFORT_END;
+				const ph = clampf(MeterLaw.gauss(uniform) * deg_to_rad(d.drift_deg) * power, -MeterLaw.DRIFT_CLAMP_RAD,
+					MeterLaw.DRIFT_CLAMP_RAD);
+				u = g * t * a * Math.cos(ph);
+				v = t * b * Math.sin(ph);
+			} else {
+				const dist = (a + (Math.abs(off) - half) * MeterLaw.TRACK_PX * MeterLaw.LATE_IN_PER_PX) * Stamina.miss_scale(arm.f);
+				let n = 0;
+				while (true) {
+					u = g * dist + MeterLaw.gauss(uniform) * a * d.spread;
+					v = MeterLaw.gauss(uniform) * b * d.spread;
+					n += 1;
+					if (MeterLaw._oval_reach(u, v, a, b) >= 1.0 || n >= MeterLaw.MAX_DRAWS) {
+						break;
+					}
+				}
+				const reach = MeterLaw._oval_reach(u, v, a, b);
+				if (reach < 1.0) {
+					// meter_law.gd:398 `Pitch.BALL_R` (pitch.gd:121, 0.037 m) is tl-physics' `Bat.BALL_R`.
+					const out = 1.0 / Math.sqrt(reach) + Bat.BALL_R * Units.M_TO_IN / Math.sqrt(u * u + v * v);
+					u *= out;
+					v *= out;
+				}
+			}
+			return PitchMiss.turned(u, v, arm.tilt_deg);
+		},
+		// :407-408: the glide's uniform first, then the landing's.
+		landing_from_click(click_off, e, arm, d, uniform) {
+			return MeterLaw.landing_in(MeterLaw.released_offset(click_off, e, arm, d, uniform), e, arm, d, uniform);
+		},
+		// :412-413.
+		_oval_reach(u, v, a, b) {
+			return (u / a) * (u / a) + (v / b) * (v / b);
+		},
+		// :431-432.
+		accuracy_at(e, arm, d, dt) {
+			return MeterLaw.start_at(e) - MeterLaw.marker_speed(e, arm, d) * dt;
+		},
+		// :437-438.
+		auto_release_s(e, arm, d) {
+			return 2.0 * MeterLaw.room(e) / MeterLaw.marker_speed(e, arm, d);
+		},
+		// :443-444.
+		click_offset(e, arm, d, dt) {
+			return MeterLaw.BAND_CENTER - MeterLaw.accuracy_at(e, arm, d, dt);
+		},
+	};
+	MeterLaw.EFFORT_END = MeterLaw.EFFORT_MAX / MeterLaw.MAX_AT; // :46
+	MeterLaw.OVER_SPAN = MeterLaw.EFFORT_END - MeterLaw.EFFORT_MAX; // :48
+	MeterLaw.CONTROL_MIN = PitchSpot.RATING_MIN; // :64
+	MeterLaw.CONTROL_SPAN = PitchSpot.RATING_MAX - PitchSpot.RATING_MIN; // :65
+	MeterLaw.RADIUS_SPAN = MeterLaw.RADIUS_SPLIT - MeterLaw.CONTROL_MIN; // :91
+
+	// ---- computer_meter.gd: the computer's two meter clicks ----
+	const ComputerMeter = {
+		AIM_EFFORT: 0.95, // computer_meter.gd:17
+		VEL_SD_MIN: 0.01, // :20
+		VEL_SD_SPAN: 0.05, // :21
+		CLAMP_LO: 0.005, // :24
+		CLAMP_HI: 0.995, // :25
+		REF_CONTROL: 50.0, // :28
+		SIG_LO_PX: 0.1, // :30
+		SIG_HI_PX: 5000.0, // :31
+		SIG_STEPS: 60, // :32
+		ERF_P: 0.3275911, // :34
+		ERF_A: [0.254829592, -0.284496736, 1.421413741, -1.453152027, 1.061405429], // :35
+
+		// :40-47.
+		erf(x) {
+			const s = Math.sign(x);
+			const ax = Math.abs(x);
+			const t = 1.0 / (1.0 + ComputerMeter.ERF_P * ax);
+			let poly = ComputerMeter.ERF_A[ComputerMeter.ERF_A.length - 1];
+			for (let k = ComputerMeter.ERF_A.length - 2; k > -1; k--) {
+				poly = poly * t + ComputerMeter.ERF_A[k];
+			}
+			return s * (1.0 - poly * t * Math.exp(-ax * ax));
+		},
+		// :51-52.
+		composure_fraction(composure) {
+			return composure / PitchSpot.PERCENT;
+		},
+		// :57-58.
+		vel_sd(composure) {
+			return ComputerMeter.VEL_SD_MIN + ComputerMeter.VEL_SD_SPAN * (1.0 - ComputerMeter.composure_fraction(composure));
+		},
+		// :63-64.
+		ref_half_px(d) {
+			return MeterLaw.half_band(ComputerMeter.AIM_EFFORT, MeterLaw.arm(ComputerMeter.REF_CONTROL, 0.0, 0.0), d)
+				* MeterLaw.TRACK_PX;
+		},
+		// :71-76.
+		sigma_s(composure, d) {
+			const p = clampf(ComputerMeter.composure_fraction(composure), ComputerMeter.CLAMP_LO, ComputerMeter.CLAMP_HI);
+			const half = ComputerMeter.ref_half_px(d);
+			const sig_px = Bisect.solve((m) => ComputerMeter.erf(half / (m * Math.sqrt(2.0))) > p,
+				ComputerMeter.SIG_LO_PX, ComputerMeter.SIG_HI_PX, ComputerMeter.SIG_STEPS);
+			return sig_px * MeterLaw.RETURN_SECONDS / MeterLaw.TRACK_PX;
+		},
+		// :85-93. Four uniforms (two gauss): the velocity click's, then the accuracy click's.
+		clicks(target_e, ceiling, arm, composure, d, uniform) {
+			const effort = clampf(target_e + ComputerMeter.vel_sd(composure) * MeterLaw.gauss(uniform), MeterLaw.EFFORT_FLOOR,
+				Math.min(ceiling, MeterLaw.EFFORT_END));
+			const v = MeterLaw.marker_speed(effort, arm, d);
+			const dt = clampf(MeterLaw.room(effort) / v + ComputerMeter.sigma_s(composure, d) * MeterLaw.gauss(uniform), 0.0,
+				MeterLaw.auto_release_s(effort, arm, d));
+			const offset = MeterLaw.click_offset(effort, arm, d, dt);
+			return { effort, offset, great: MeterLaw.in_band(offset, effort, arm, d) };
+		},
+	};
+
+	// ---- reach_back.gd: the computer's velocity target ----
+	const ReachBack = {
+		REACH_EFFORT: 1.10, // reach_back.gd:23
+		BACK_OFF: 0.02, // :25
+		BIG_SPOT_PUSH: 0.25, // :27
+		PUSH_CAP: 0.95, // :29
+		BIG_SPOT_STRIKES: 2, // :31
+		BIG_SPOT_RUNNERS: 2, // :32
+		FRESH: "fresh", // :36
+		BACKING_OFF: "back off", // :37
+		PUSHING: "push", // :38
+		REACHING: "reach", // :39
+		// :51-52: two strikes, or at least BIG_SPOT_RUNNERS runners on `bases` (tl-play's, index 0 = first; an empty
+		// base is `Regulation.EMPTY` where Tin's is null).
+		big_spot(strikes, bases) {
+			return strikes >= ReachBack.BIG_SPOT_STRIKES
+				|| bases.length - bases.filter((b) => b === Regulation.EMPTY).length >= ReachBack.BIG_SPOT_RUNNERS;
+		},
+		// :58-59.
+		tired(f, d) {
+			return ReachBack.backed_off(f, d) <= ComputerMeter.AIM_EFFORT;
+		},
+		// :63-64.
+		backed_off(f, d) {
+			return MeterLaw.red_edge(f, d) - ReachBack.BACK_OFF;
+		},
+		// :73-81.
+		choose(tendency, f, big, u_reach, u_push, d) {
+			if (big && u_reach < tendency) {
+				return { target: ReachBack.REACH_EFFORT, case: ReachBack.REACHING };
+			}
+			if (ReachBack.tired(f, d)) {
+				if (u_push < Math.min(tendency + (big ? ReachBack.BIG_SPOT_PUSH : 0.0), ReachBack.PUSH_CAP)) {
+					return { target: ComputerMeter.AIM_EFFORT, case: ReachBack.PUSHING };
+				}
+				return { target: ReachBack.backed_off(f, d), case: ReachBack.BACKING_OFF };
+			}
+			return { target: ComputerMeter.AIM_EFFORT, case: ReachBack.FRESH };
+		},
+		// :87-93.
+		ceiling(kase, f, d) {
+			switch (kase) {
+				case ReachBack.FRESH:
+					return Math.min(MeterLaw.EFFORT_MAX, MeterLaw.red_edge(f, d));
+				case ReachBack.BACKING_OFF:
+					return MeterLaw.red_edge(f, d);
+			}
+			return MeterLaw.EFFORT_END;
+		},
+	};
+
+	// ---- leverage.gd: the Leverage Index of a pitch, 1.0 = the average pitch ----
+	const Leverage = {
+		// Each base's bit in the table's bases mask, first to third (leverage.gd:11).
+		BASE_BITS: [1, 2, 4],
+		// The game situation the Count's pitches are thrown in (`SITUATION`: inning, half, home score difference) and
+		// the slice of Tin's table that holds it (`TABLE`, Tin's format).
+		// Generated by leverage-slice.mjs from E:/dev/baseball-game-tin @ 148e8f15:data/pitch_leverage.json
+		// (git blob ad3bf68479239678b59f7b3fe0054368db06e361),
+		// slice {"innings":1,"halves":[0],"outs":[0],"masks":[0],"diff_min":0,"diff_max":0}: paste its output again, never edit by hand.
+		SITUATION: {"inning":1,"half":0,"diff":0},
+		TABLE: {"counts":["0-0","0-1","0-2","1-0","1-1","1-2","2-0","2-1","2-2","3-0","3-1","3-2"],"diff_min":0,"diff_max":0,"innings":1,"rows":{"1,0,0,0":[[0.51,0.747,0.804,0.81,0.933,1.01,1.099,1.225,1.326,0.951,1.664,2.007]]}},
+		// leverage.gd:25-30: the table's bases mask of `bases` (tl-play's, index 0 = first), the sum of BASE_BITS over
+		// the bases that are not `Regulation.EMPTY` (Tin's: not null).
+		bases_mask(bases) {
+			let mask = 0;
+			for (let i = 0; i < bases.length; i++) {
+				if (bases[i] !== Regulation.EMPTY) {
+					mask += Leverage.BASE_BITS[i];
+				}
+			}
+			return mask;
+		},
+		// leverage.gd:37-45: the LI at `inning`, `half`, `outs`, bases `mask`, home score difference `diff` and the count
+		// `balls`-`strikes`, the inning clamped to the table's last and the difference to its range. A missing row or
+		// count is an error and reads as the average pitch, 1.0 (leverage.gd:35-36): Tin's `push_error` is the console
+		// error here, which every browser spec counts.
+		li(inning, half, outs, mask, diff, balls, strikes) {
+			const t = Leverage.TABLE;
+			const key = `${clampf(inning, 1, t.innings)},${half},${outs},${mask}`;
+			const d = clampf(diff, t.diff_min, t.diff_max);
+			const count = `${balls}-${strikes}`;
+			const at = t.counts.indexOf(count);
+			if (!Object.hasOwn(t.rows, key) || at < 0) {
+				console.error(`Leverage: no LI for row ${key} count ${count}`);
+				return 1.0;
+			}
+			return t.rows[key][d - t.diff_min][at];
+		},
+	};
+
+	// ---- session.gd (scripts/exhibition/): the computer's throw ----
+	// A pitcher's card, `{ control: { <kind>: rating }, composure, tilt_deg, reach_back }`, stands in for the session's
+	// `pitcher`: `rating_of(kind)`, `composure`, the tilt of his arm slot (`PitchMiss.tilt_deg(arm_slot_deg)`) and
+	// `reach_back`. A missing entry throws, so no lookup puts `undefined` into the law.
+	const ComputerPitch = {
+		// The card's control rating on `kind` (Tin's `pitcher.rating_of(kind)`).
+		_control_of(card, kind) {
+			const rating = card.control[kind];
+			if (!Number.isFinite(rating)) {
+				throw new Error(`ComputerPitch: the card has no control for ${kind}`);
+			}
+			return rating;
+		},
+		// The card's number `field` (composure, tilt_deg, reach_back).
+		_number_of(card, field) {
+			const value = card[field];
+			if (!Number.isFinite(value)) {
+				throw new Error(`ComputerPitch: the card's ${field} is not a number`);
+			}
+			return value;
+		},
+		// session.gd:454-456 `meter_arm_for`: the Arm on `kind` at tiredness `f` and the card's tilt, pressed at LI `li`
+		// and the card's composure. The one builder of the computer's Arm.
+		meter_arm_for(card, kind, f, li, d) {
+			const arm = MeterLaw.arm(ComputerPitch._control_of(card, kind), f, ComputerPitch._number_of(card, "tilt_deg"));
+			return MeterLaw.pressed(arm, li, ComputerPitch._number_of(card, "composure"), d);
+		},
+		// session.gd:462-466 `computer_clicks`: `ComputerMeter.clicks` on that Arm, aiming the velocity click at effort
+		// `target` under `ceiling`; the result with `arm` added.
+		computer_clicks(card, kind, f, li, target, ceiling, d, uniform) {
+			const arm = ComputerPitch.meter_arm_for(card, kind, f, li, d);
+			const c = ComputerMeter.clicks(target, ceiling, arm, card.composure, d, uniform);
+			c.arm = arm;
+			return c;
+		},
+		// session.gd:472-478 `velocity_choice`: `ReachBack.choose` at the card's reach-back tendency, from two uniforms
+		// ALWAYS drawn first (so the stream's order never depends on the case); {target, case, big_spot}.
+		velocity_choice(card, f, strikes, bases, d, uniform) {
+			const u_reach = uniform();
+			const u_push = uniform();
+			const big = ReachBack.big_spot(strikes, bases);
+			const v = ReachBack.choose(ComputerPitch._number_of(card, "reach_back"), f, big, u_reach, u_push, d);
+			v.big_spot = big;
+			return v;
+		},
+		// session.gd:576-585's computer branch after `choose`: the velocity choice, the two clicks under its case's
+		// ceiling, and the law's landing on the same stream, metres [x, y] from the aim (`shift`, :585); his effort,
+		// and his speed at it (`EffortThrower.mph_for`, meter_law.gd:188-189) from his rated speed `rated_mph`.
+		throw(card, kind, f, li, strikes, bases, rated_mph, d, uniform) {
+			const v = ComputerPitch.velocity_choice(card, f, strikes, bases, d, uniform);
+			const c = ComputerPitch.computer_clicks(card, kind, f, li, v.target, ReachBack.ceiling(v.case, f, d), d, uniform);
+			const landing = MeterLaw.landing_from_click(c.offset, c.effort, c.arm, d, uniform);
+			const shift = landing.map((inches) => inches / Units.M_TO_IN);
+			return { shift, effort: c.effort, mph: MeterLaw.mph(rated_mph, Pitcher.mph_for(rated_mph, f), c.effort, d) };
+		},
+	};
 
 	globalThis.TL = Object.freeze(Object.assign({}, TL0, {
-		Count, PitchFeel, Pitch, AttackZones, PitchRoles, PitchingPlans, Pitcher, PitchMiss,
+		Count, PitchFeel, Pitch, AttackZones, PitchRoles, PitchingPlans, Pitcher, PitchMiss, PitchSpot, PitcherRatings,
+		Stamina, Bisect, MeterLaw, ComputerMeter, ReachBack, Leverage, ComputerPitch,
 	}));
 })();
 
@@ -4857,17 +5288,16 @@ const CATCH_DEPTH = 24 * IN;
 // 2026-05-29: 11-12 40-52, 13-14 46-62, HS varsity 60-70 mph) - a range, not a published mean. Bat sizes: Youth
 // 30 in / 20 oz and HS 33 in / 30 oz from a retailer's sizing chart (baseballmonkey, undated; HS matches the NFHS
 // BBCOR -3 rule); 13U has no single published size, so it keeps TL's reference bat (null) - uncalibrated.
-// `command`: the league whose mean miss the pitcher throws by (TL.PitchMiss.MEAN_MISS_IN; SHEET-8 call 4).
 // `backstopFt`: the plate's back point to the backstop's field face (SHEET-9 call 2; research
 // docs/research/park-behind-home.md: Youth 25 ft LL drawing Q1-LL1, the others 60 ft OBR 2.01 Q1-M1).
 const LEVELS = {
-  youth: { backstopFt: 25, label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84], pitcherH: 1.50, moundH: 6 * IN,  baseFt: 70, wallFt: 225, curves: false, command: "college", // UNCALIBRATED (SHEET-8 call 4)
+  youth: { backstopFt: 25, label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84], pitcherH: 1.50, moundH: 6 * IN,  baseFt: 70, wallFt: 225, curves: false,
            bat: { mph: 46, lengthIn: 30, oz: 20 } },
-  "13u": { backstopFt: 60, label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91], pitcherH: 1.63, moundH: 10 * IN, baseFt: 90, wallFt: 300, curves: true, command: "college", // UNCALIBRATED (SHEET-8 call 4)
+  "13u": { backstopFt: 60, label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91], pitcherH: 1.63, moundH: 10 * IN, baseFt: 90, wallFt: 300, curves: true,
            bat: { mph: 54, lengthIn: null, oz: null } },
-  hs:    { backstopFt: 60, label: "HS",    rubberFt: 60.5, extFt: 5.5,  mph: 81.5, zone: [0.45, 1.04], pitcherH: 1.80, moundH: 10 * IN, baseFt: 90, wallFt: 380, curves: true, command: "college", // UNCALIBRATED (SHEET-8 call 4)
+  hs:    { backstopFt: 60, label: "HS",    rubberFt: 60.5, extFt: 5.5,  mph: 81.5, zone: [0.45, 1.04], pitcherH: 1.80, moundH: 10 * IN, baseFt: 90, wallFt: 380, curves: true,
            bat: { mph: 65, lengthIn: 33, oz: 30 } },
-  mlb:   { backstopFt: 60, label: "MLB",   rubberFt: 60.5, extFt: 6.44, mph: 94.2, zone: [0.46, 1.07], pitcherH: 1.88, moundH: 10 * IN, baseFt: 90, wallFt: 400, curves: true, command: "pro",
+  mlb:   { backstopFt: 60, label: "MLB",   rubberFt: 60.5, extFt: 6.44, mph: 94.2, zone: [0.46, 1.07], pitcherH: 1.88, moundH: 10 * IN, baseFt: 90, wallFt: 400, curves: true,
            bat: null }
 };
 // The drawn outfield padding: a circle of wallFt around the plate's back point, 3.0 m tall (the steelwork below:
@@ -4882,6 +5312,23 @@ const PITCH_TYPES = [
   { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
   { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
 ];
+// The Count's pitcher's card in Tin League's card shape (tl-pitching's `ComputerPitch`), ONE card at every level
+// (SHEET-12 R1; owner bb-1503: "I honestly don't think the level should differ other than speed and maybe distances
+// and break. The game should be fun, not unpredictable"): control 80 on every pitch of PITCH_TYPES, composure 80, no
+// arm slot (the pooled tilt) and the unrated reach-back tendency. IQ and full-speed cards wait (bb-q1209/q1210).
+const PITCHER_CONTROL = 80;
+const PITCHER_CARD = {
+  control: Object.fromEntries(PITCH_TYPES.map(t => [t.kind, PITCHER_CONTROL])),
+  composure: 80,
+  tilt_deg: TL.PitchMiss.POOLED_TILT_DEG,
+  reach_back: TL.PitcherRatings.REACH_BACK_UNRATED
+};
+// His tiredness f: a fresh arm on every pitch (SHEET-12 R2: the Count keeps no pitch count yet).
+const PITCHER_TIREDNESS = 0;
+// The meter's dials: Tin League's defaults, as a session's `dials`.
+const METER_DIALS = TL.MeterLaw.dials();
+// The bases at every Count pitch: empty (plan-12 F3, the Count has no runners).
+const PITCH_BASES = TL.Regulation.EMPTY_BASES;
 // Taps count until the bare FOUL window after the ball reaches the plate, Tin game's own take cutoff (at_bat.gd:2137,
 // SHEET-10): every later swing misses anyway.
 const LATE_TAP_MS = TL.Contact.MS_PER_S * TL.Contact.WINDOW_FOUL;
@@ -6556,20 +7003,33 @@ function inCallZone(pitch, level) {
   return TL.Pitch.in_zone(plateTarget(pitch, level), zoneOf(level));
 }
 
+// The Leverage Index of the Count's pitch at `outs` and `balls`-`strikes` (the Count's form of Tin League's
+// session.gd:439-447 `leverage_now` / `_leverage_at`): the slice's own situation (TL.Leverage.SITUATION: inning, half,
+// score difference) with the Count's bases, PITCH_BASES.
+function pitchLeverage(outs, balls, strikes) {
+  const S = TL.Leverage.SITUATION;
+  return TL.Leverage.li(S.inning, S.half, outs, TL.Leverage.bases_mask(PITCH_BASES), S.diff, balls, strikes);
+}
+
 // Pitch `number` of the at-bat at `balls`-`strikes` after `kinds` (the at-bat's pitches so far): Tin League's
-// pitcher picks the kind and the aim (tl-pitching's PitchingPlans.choose), then misses by PitchMiss.offset at the
-// level's command. One seeded stream per pitch, drawn in choose's order and then offset's; nothing given is changed.
-function makePitch(level, balls, strikes, number, kinds = [], outs = 0) {
+// pitcher picks the kind and the aim (tl-pitching's PitchingPlans.choose), then throws it as Tin League's rated
+// computer pitcher does (TL.ComputerPitch.throw, SHEET-12): PITCHER_CARD, fresh, at the Leverage Index `li`, with the
+// level's speed for the kind as his rated speed; the landing moves the pitch off its aim (`miss`, metres) and his
+// effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
+// changed. `li` defaults to the Count's own (pitchLeverage); no caller passes it but a proof at LI 1 (SHEET-12 S12).
+function makePitch(level, balls, strikes, number, kinds = [], outs = 0, li = pitchLeverage(outs, balls, strikes)) {
   const rng = TL.PlayCount.Rng(seededRandom(`${seed}|pitch|${number}`));
   const zone = zoneOf(level);
   const plan = TL.PitchingPlans.choose({ balls, strikes }, kinds, 0, zone, rng,
-    TL.Pitcher.practice(pitchesOf(level).map(t => t.kind)), TL.Regulation.EMPTY_BASES, outs,
+    TL.Pitcher.practice(pitchesOf(level).map(t => t.kind)), PITCH_BASES, outs,
     BATTER.bats === TL.Field.RIGHT);
-  const miss = TL.PitchMiss.offset(TL.PitchMiss.mean_m(level.command), TL.PitchMiss.POOLED_TILT_DEG, rng);
+  const type = PITCH_TYPES.find(t => t.kind === plan.kind);
+  const thrown = TL.ComputerPitch.throw(PITCHER_CARD, plan.kind, PITCHER_TIREDNESS, li, strikes, PITCH_BASES,
+    level.mph * type.speedRatio, METER_DIALS, rng.randf);
+  const miss = thrown.shift;
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
   const { x, y } = pitchXY(TL.Pitch.zone_cell(aimM[0] + miss[0], aimM[1] + miss[1], zone));
-  const type = PITCH_TYPES.find(t => t.kind === plan.kind);
-  const pitch = { type, x, y, speed: level.mph * type.speedRatio, number,
+  const pitch = { type, x, y, speed: thrown.mph, effort: thrown.effort, number,
     situation: plan.situation, intent: plan.intent, role: plan.role, aim: plan.aim, miss };
   pitch.inZone = inCallZone(pitch, level);
   return pitch;

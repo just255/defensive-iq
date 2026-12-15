@@ -1,0 +1,21 @@
+B2 R15 record (SHEET-12, builder B2r2, Tue Dec 15 03:01:08 UTC 2026): R15 margin per level, this job's swing-rig run (B2r2-swing-rig.txt, shoot.mjs cb657d04) beside S14's min/mean/max mph per kind per level (B2r2-strategy.txt) and build-10/B4-swing-rig-v9.txt's R15 lines.
+
+== R15, B2r2-swing-rig.txt
+[PASS] R15 youth: Changeup 52.8 mph tapped last, the swing ends at 2.818 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.132 s)
+[PASS] R15 13u: Curveball 53.3 mph tapped last, the swing ends at 2.961 s of pitch clock, the pitcher's clip at 3.950 s (margin 0.989 s)
+[PASS] R15 hs: Curveball 66.8 mph tapped last, the swing ends at 2.801 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.149 s)
+[PASS] R15 mlb: Curveball 77.2 mph tapped last, the swing ends at 2.719 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.231 s)
+
+== R15, build-10/B4-swing-rig-v9.txt
+[PASS] R15 youth: Changeup 52.8 mph tapped last, the swing ends at 2.788 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.162 s)
+[PASS] R15 13u: Curveball 53.3 mph tapped last, the swing ends at 2.931 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.019 s)
+[PASS] R15 hs: Curveball 66.8 mph tapped last, the swing ends at 2.771 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.179 s)
+[PASS] R15 mlb: Curveball 77.2 mph tapped last, the swing ends at 2.689 s of pitch clock, the pitcher's clip at 3.950 s (margin 1.261 s)
+
+== S14, B2r2-strategy.txt
+[PASS] S14 youth: 51700 pitches (S12 and S13): speed = MeterLaw.mph(R, R, effort) and effort in [0.3, 1.25] on every one; efforts over 1: 13291; mph min/mean/max per kind: four-seam 59.11/59.93/61.42 (rated 60), changeup 52.02/52.80/54.17 (rated 52.8)
+[PASS] S14 13u: 55260 pitches (S12 and S13): speed = MeterLaw.mph(R, R, effort) and effort in [0.3, 1.25] on every one; efforts over 1: 15112; mph min/mean/max per kind: curveball 52.52/53.32/54.61 (rated 53.3), changeup 56.36/57.16/58.52 (rated 57.2), four-seam 64.03/64.91/66.42 (rated 65)
+[PASS] S14 hs: 55324 pitches (S12 and S13): speed = MeterLaw.mph(R, R, effort) and effort in [0.3, 1.25] on every one; efforts over 1: 15151; mph min/mean/max per kind: curveball 65.85/66.79/68.14 (rated 66.83), changeup 70.67/71.62/73.04 (rated 71.72), four-seam 80.29/81.33/82.92 (rated 81.5)
+[PASS] S14 mlb: 55312 pitches (S12 and S13): speed = MeterLaw.mph(R, R, effort) and effort in [0.3, 1.25] on every one; efforts over 1: 15139; mph min/mean/max per kind: curveball 76.11/77.16/78.56 (rated 77.244), changeup 81.68/82.75/84.22 (rated 82.896), four-seam 92.80/93.97/95.62 (rated 94.2)
+
+Margins (B2r2 vs v9): youth 1.132 vs 1.162, 13u 0.989 vs 1.019, hs 1.149 vs 1.179, mlb 1.231 vs 1.261 s; tapped pitch kind and mph the same at every level; every B2r2 swing ends 0.030 s later of pitch clock. All four PASS.

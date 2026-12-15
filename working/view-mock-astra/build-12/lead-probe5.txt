@@ -1,0 +1,4 @@
+count slice: rows 1, reads 12, differ 0
+count row [[0.51,0.747,0.804,0.81,0.933,1.01,1.099,1.225,1.326,0.951,1.664,2.007]]
+second slice: rows 16, reads 576, differ 0
+off-slice read (outs 1) on count slice: NaN

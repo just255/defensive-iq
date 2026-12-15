@@ -1,0 +1,49 @@
+B2 adoptions (SHEET-12, builder B2r2, ruling 7 / sheet-B2 "Shots"; runs on shoot.mjs cb657d04 after ruling 11's patch).
+Every moved shot judged against B0's build-12/base-shots/ (per pixel: build-12/B2r2-pxdiff.txt, from
+build-12/lead4_pxdiff.py; captures in build-12/B2r2-shots/<spec>/). Committed reference = build-12/shots-before/.
+
+ADOPTED (copied from build-12/B2r2-shots/ into shots/, cmp equal):
+strategy-0-2-waste.png  (vs B0: 3168 px changed, max 217, 2603 over 32, bbox (375,467)-(570,729))
+  committed: same pitch as B0 (B0 called committed-vs-base render noise, base-shots-moved.txt).
+  B0: 0-2 put_away waste four-seam #1, x 1.601 y 0.051, band chase (base-strategy.txt).
+  B2: 0-2 put_away waste four-seam #1, x 1.200 y -1.720, band chase (B2r2-strategy.txt).
+  SEEN: same catcher's-view frame and count 0-2; only the ball sits elsewhere (B0 right of the zone at mid
+  height, B2 high and right near the stands) plus a few pixels of the pitcher's pose. Pitcher change.
+strategy-1-2-expand.png  (vs B0: 98839 px changed but only 3045 over delta 1, max 224, 2551 over 32)
+  committed: same pitch as B0 (render noise, base-shots-moved.txt).
+  B0: 1-2 put_away expand four-seam #3, x 0.939 y -0.408, band shadow.
+  B2: 1-2 put_away expand four-seam #1, x 1.201 y -0.956, band shadow.
+  SEEN: same frame and count 1-2; the ball moves from the zone's right edge up and right; the rest of the
+  changed pixels are delta-1 wash. Pitcher change.
+strategy-3-0-attack.png  (vs B0: 2944 px changed, max 196, 2462 over 32, bbox (375,508)-(482,773))
+  committed: same pitch as B0 (render noise, base-shots-moved.txt).
+  B0: 3-0 behind attack four-seam #3, x 0.449 y 0.453, band heart.
+  B2: 3-0 behind attack four-seam #1, x 0.711 y -0.095, band heart.
+  SEEN: same frame and count 3-0; the ball is inside the zone in both, B2's higher and right. Pitcher change.
+swing-late.png  (bb-q1238; vs B0: 7345 px changed, max 238, 6263 over 32)
+  committed: "Foul ball", Changeup 57.2 mph, "Ground ball 72.7 mph -16 deg", "44 ms late".
+  B0: "Foul ball", Changeup 57.2 mph, "Ground ball 61.0 mph 9 deg", "43 ms late" (base-swing.txt).
+  B2: "Foul ball", Changeup 56.6 mph, "Ground ball 58.1 mph 9 deg", "47 ms late" (B2r2-swing.txt).
+  SEEN: count 1-2 in all; same foul ground ball; the plate crossing and tap mark sit higher in the zone (the
+  pitch lands elsewhere), two fielders on the left stand a step apart. Pitcher change.
+swing-live-contact.png  (bb-q1238; vs B0: 8332 px changed, max 245, 7365 over 32)
+  committed: "Caught on the fly by P", Fastball 65 mph, "Ground ball 80.6 mph 6 deg", "15 ms early".
+  B0: "Groundout, SS to 1B", Fastball 65 mph, "Ground ball 77.3 mph 9 deg", "20 ms early".
+  B2: "Groundout, SS to 1B", Fastball 66 mph, "Ground ball 76.4 mph 9 deg", "21 ms early".
+  SEEN: B2 and B0 show the same play (groundout to SS, 1 out, count 1-2); the plate crossing and tap sit a little
+  lower and left, the ball's arcs start there. Pitcher change.
+swing-miss.png  (vs B0: 13552 px changed, max 238, 9863 over 32, bbox (102,473)-(637,1426))
+  committed: "Swinging strike - off target", Fastball 65 mph, "104 ms early".
+  B0: "Swinging strike - off target", Fastball 65 mph, "115 ms early".
+  B2: "Swinging strike - off target", Fastball 64.4 mph, "114 ms early".
+  SEEN: same result, count 1-1, aim 11.7 in; the plate crossing moves from high-left to low-right of the zone and
+  the tap mark with it, so the aim line runs the other way; pitcher's pose a few pixels. Only the pitch's landing
+  and speed differ. Pitcher change.
+
+RESTORED from build-12/shots-before/ (not adopted):
+look-center.png, look-home.png  vs B0: 96371 px changed, max delta 5, 100 over delta 1, 0 over 8: render noise.
+look-first.png, look-third.png  vs B0: 0 px changed (identical to B0's capture; B0 called committed-vs-base noise).
+swing-contact-a.png, swing-contact.png, swing-follow.png, swing-hold.png, swing-load.png, swing-stance.png: restored,
+  bb-q1239 (open-list item, outside this job; vs B0's base-shots: 7809-116780 px changed, max 112-207).
+
+bb-q1238: closed by 6 adoptions

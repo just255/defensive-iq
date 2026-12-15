@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "job": "SHEET-12",
+  "kind": "plan-review",
+  "round": 1,
+  "jobs_folder": "E:/dev/defensive-iq/working/view-mock-astra",
+  "kept_at": "2026-12-15T01:10:50.789030Z",
+  "late": false,
+  "documents": [
+    {
+      "role": "plan",
+      "source": "E:/dev/defensive-iq/working/view-mock-astra/plan-12.md",
+      "copy": "kept/plan.md",
+      "sha256": "7c17617ddbea26ec084ac1d83c10e41d422cae73f339a92cdeaf6e8ffb44efd2"
+    },
+    {
+      "role": "sheet",
+      "source": "E:/dev/defensive-iq/working/view-mock-astra/SHEET-12.md",
+      "copy": "kept/sheet.md",
+      "sha256": "bb2735be28c1530af01543b6a3835a3bb699f12a8967ab5e428334e0319da5d7"
+    }
+  ]
+}

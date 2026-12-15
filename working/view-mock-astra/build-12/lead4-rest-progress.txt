@@ -1,0 +1,21 @@
+Tue Dec 15 02:43:54 UTC 2026 start check
+Tue Dec 15 02:44:03 UTC 2026 end check rc 1
+Tue Dec 15 02:44:06 UTC 2026 start look
+Tue Dec 15 02:44:26 UTC 2026 end look rc 0
+  moved look-first.png (kept, restored)
+  moved look-home.png (kept, restored)
+  moved look-third.png (kept, restored)
+Tue Dec 15 02:44:29 UTC 2026 start owner
+Tue Dec 15 02:44:38 UTC 2026 end owner rc 0
+Tue Dec 15 02:44:41 UTC 2026 start swing-rig
+Tue Dec 15 02:45:58 UTC 2026 end swing-rig rc 1
+  moved swing-contact-a.png (kept, restored)
+  moved swing-contact.png (kept, restored)
+  moved swing-follow.png (kept, restored)
+  moved swing-hold.png (kept, restored)
+  moved swing-load.png (kept, restored)
+  moved swing-stance.png (kept, restored)
+Tue Dec 15 02:46:00 UTC 2026 start probe
+Tue Dec 15 02:47:05 UTC 2026 end probe rc 0
+  moved tap log probe-run-2026-12-15T02-46-01-006Z.jsonl into build-12
+Tue Dec 15 02:47:08 UTC 2026 all done
