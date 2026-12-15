@@ -1,0 +1,12 @@
+2026-12-15T07:38:25Z start swing: node shoot.mjs swing
+2026-12-15T07:39:03Z end swing rc 0; last: Console errors: 0
+2026-12-15T07:39:03Z start sweep: node shoot.mjs sweep
+2026-12-15T07:40:58Z end sweep rc 0; last: Console errors: 0
+2026-12-15T07:40:58Z start follow: node shoot.mjs follow
+2026-12-15T07:41:36Z end follow rc 1; last: follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        R
+2026-12-15T07:41:36Z start check: node shoot.mjs check
+2026-12-15T07:41:48Z end check rc 0; last: Console errors: 0
+2026-12-15T07:41:48Z start owner: node shoot.mjs owner
+2026-12-15T07:41:57Z end owner rc 0; last: Console errors: 0
+2026-12-15T07:41:58Z start probe: node contact-probe.mjs youth 2 A
+2026-12-15T07:42:58Z end probe rc 0; last: 

@@ -1,0 +1,4 @@
+2026-12-15T07:46:12Z start swing: node shoot.mjs swing
+2026-12-15T07:46:50Z end swing rc 0; last: Console errors: 0
+2026-12-15T07:46:50Z start follow: node shoot.mjs follow
+2026-12-15T07:47:28Z end follow rc 1; last: follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        R

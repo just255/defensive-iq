@@ -1,0 +1,14 @@
+2026-12-15T07:50:36Z start clean: node lead15-physics-proto.mjs build-15/proto/index.html
+2026-12-15T07:50:38Z end clean rc 0; last: PHYSICS: PASS 725/725
+2026-12-15T07:50:38Z start base: node lead15-physics-proto.mjs index.html
+2026-12-15T07:50:39Z end base rc 1; last: contact oval: 36/36 passed
+2026-12-15T07:50:39Z start M1: node lead15-physics-proto.mjs build-15/protomut/M1-timing-slope/index.html
+2026-12-15T07:50:41Z end M1 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 106/120
+2026-12-15T07:50:41Z start M2: node lead15-physics-proto.mjs build-15/protomut/M2-location-slope/index.html
+2026-12-15T07:50:42Z end M2 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 113/120
+2026-12-15T07:50:42Z start M3: node lead15-physics-proto.mjs build-15/protomut/M3-clamp/index.html
+2026-12-15T07:50:44Z end M3 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 119/120
+2026-12-15T07:50:44Z start M4: node lead15-physics-proto.mjs build-15/protomut/M4-sign/index.html
+2026-12-15T07:50:46Z end M4 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 105/120
+2026-12-15T07:50:46Z start M5: node lead15-physics-proto.mjs build-15/protomut/M5-hand/index.html
+2026-12-15T07:50:47Z end M5 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 114/120

@@ -1,0 +1,13 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:60
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+                                ^
+
+Error: TypeError: Cannot read properties of undefined (reading 'x')
+    at followTrace (<anonymous>:5:48)
+    at <anonymous>:21:3
+    at evaluate (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:60:33)
+    at async trace (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:260:16)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:264:32)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:2137:7
+
+Node.js v24.12.0

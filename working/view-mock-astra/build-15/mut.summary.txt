@@ -1,0 +1,12 @@
+2026-12-15T08:18:26Z start M1: node physics-check.mjs build-15/mut/M1-timing-slope/index.html
+2026-12-15T08:18:27Z end M1 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 106/122
+2026-12-15T08:18:27Z start M2: node physics-check.mjs build-15/mut/M2-location-slope/index.html
+2026-12-15T08:18:29Z end M2 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 115/122
+2026-12-15T08:18:29Z start M3: node physics-check.mjs build-15/mut/M3-clamp/index.html
+2026-12-15T08:18:31Z end M3 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 121/122
+2026-12-15T08:18:31Z start M4: node physics-check.mjs build-15/mut/M4-sign/index.html
+2026-12-15T08:18:32Z end M4 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 105/122
+2026-12-15T08:18:32Z start M5: node physics-check.mjs build-15/mut/M5-hand/index.html
+2026-12-15T08:18:34Z end M5 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 115/122
+2026-12-15T08:18:34Z start M6: node physics-check.mjs build-15/mut/M6-units/index.html
+2026-12-15T08:18:35Z end M6 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 120/122

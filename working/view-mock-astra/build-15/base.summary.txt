@@ -1,0 +1,18 @@
+2026-12-15T07:37:43Z start physics-check: node physics-check.mjs
+2026-12-15T07:37:44Z end physics-check rc 0; last: PHYSICS: PASS 725/725
+2026-12-15T07:37:44Z start play-check: node play-check.mjs
+2026-12-15T07:37:47Z end play-check rc 0; last: PLAY: PASS 85
+2026-12-15T07:37:47Z start pitch-check: node pitch-check.mjs
+2026-12-15T07:37:47Z end pitch-check rc 0; last: PITCH: PASS 9
+2026-12-15T07:37:47Z start pitcher-check: node pitcher-check.mjs
+2026-12-15T07:37:49Z end pitcher-check rc 0; last: PITCHER: PASS 22
+2026-12-15T07:37:49Z start backstop-check: node backstop-check.mjs
+2026-12-15T07:37:51Z end backstop-check rc 0; last: BACKSTOP: PASS 28
+2026-12-15T07:37:51Z start stats-check: node stats-check.mjs
+2026-12-15T07:37:53Z end stats-check rc 0; last: STATS: PASS 143
+2026-12-15T07:37:53Z start strategy-cases: node strategy-cases.mjs
+2026-12-15T07:37:53Z end strategy-cases rc 0; last: 
+2026-12-15T07:37:53Z start tap-timing-proof: node tap-timing-proof.mjs
+2026-12-15T07:37:53Z end tap-timing-proof rc 0; last: 
+2026-12-15T07:37:53Z start leverage-slice: node leverage-slice.mjs
+2026-12-15T07:37:55Z end leverage-slice rc 0; last: 		TABLE: {"counts":["0-0","0-1","0-2","1-0","1-1","1-2","2-0","2-1","2-2","3-0","3-1","3-2"],"diff_min":0,"diff_max":0,"innings":1,"rows":{"1,0,0,0":[[0.51,0.74

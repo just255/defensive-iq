@@ -1,0 +1,88 @@
+youth A pitch 1 of 2 ideal: in_play
+youth A pitch 2 of 2 ideal: in_play
+Count contact probe (SHEET-10 oval), 2026-12-15T08:23:53.935Z
+Levels youth, 2 pitches each, camera(s) A, phone 390x844x2, seed contact-probe; 2 pitch x camera cases, 110 taps.
+Every tap: CDP Input.dispatchTouchEvent at the computed client point with an explicit time stamp; the pitch clock
+held by shoot.mjs kit. "contact" = Contact.resolve returned contact:true (in play, foul, or foul tip).
+Time-stamp calibration (page event.timeStamp minus requested, ms): -0.10 -0.10 -0.10
+Realized stamp error over all taps (ms): min -0.09 max 0.01 (110 events of 110 taps)
+pointerdown target/pointerType: {"field/touch":106,"HTML/touch":4}
+
+Rows: "time" = ideal position, tap off in time; "pos" = ideal time, tap off on screen by n ball diameters (D, the
+ball at the crossing); "follow" (extra) = tap on the ball where it is drawn at the tap moment (past the mitt time
+the ball rests in the mitt). "in area" = pitches whose crossing is inside inTouchArea. "whiff:time" = |dt| past
+the FOUL window at the crossing; "whiff:dist" = the ball outside the slid oval's taper (both can hold).
+
+row	taps	swung	contact	rate	rate(in area)	in_play	foul	tip	whiff:time	whiff:dist	no swing:off canvas	no swing:on canvas	dt_ms range	aim in range
+ideal	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	0.00..0.00
+time -80 ms	2	2	0	0.0%	0.0% of 2	0	0	0	1	2	0	0	-79.99..-79.99	0.00..0.00
+time -61 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-61.09..-60.99	0.00..0.00
+time -60 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-59.99..-59.99	0.00..0.00
+time -59 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-58.99..-58.99	0.00..0.00
+time -53 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-52.99..-52.99	0.00..0.00
+time -52 ms	2	2	1	50.0%	50.0% of 2	1	0	0	0	1	0	0	-52.09..-51.99	0.00..0.00
+time -45 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-44.99..-44.99	0.00..0.00
+time -30 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-29.99..-29.99	0.00..0.00
+time -20 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-20.09..-19.99	0.00..0.00
+time -10 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-9.99..-9.99	0.00..0.00
+time +10 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	10.01..10.01	0.00..0.00
+time +20 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	20.01..20.01	0.00..0.00
+time +30 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	30.01..30.01	0.00..0.00
+time +45 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	44.91..45.01	0.00..0.00
+time +52 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	52.01..52.01	0.00..0.00
+time +53 ms	2	2	1	50.0%	50.0% of 2	1	0	0	0	1	0	0	52.91..53.01	0.00..0.00
+time +59 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	58.91..59.01	0.00..0.00
+time +60 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	59.91..60.01	0.00..0.00
+time +61 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	60.91..60.91	0.00..0.00
+time +80 ms	2	2	0	0.0%	0.0% of 2	0	0	0	1	2	0	0	79.91..80.01	0.00..0.00
+time +89 ms	2	2	0	0.0%	0.0% of 2	0	0	0	2	2	0	0	88.91..89.01	0.00..0.00
+time +91 ms	2	0	0	0.0%	0.0% of 2	0	0	0	0	0	0	2	-	-
+pos 0.5 D right	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-0.09..-0.09	1.45..1.45
+pos 0.5 D left	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	1.45..1.45
+pos 0.5 D up	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	1.44..1.46
+pos 0.5 D down	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	1.45..1.47
+pos 1 D right	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	2.90..2.90
+pos 1 D left	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-0.09..0.01	2.90..2.90
+pos 1 D up	2	2	2	100.0%	100.0% of 2	1	1	0	0	0	0	0	-0.09..-0.09	2.88..2.92
+pos 1 D down	2	2	2	100.0%	100.0% of 2	0	2	0	0	0	0	0	0.01..0.01	2.91..2.95
+pos 2 D right	2	1	1	50.0%	50.0% of 2	1	0	0	0	0	1	0	-0.09..-0.09	5.80..5.80
+pos 2 D left	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	5.80..5.80
+pos 2 D up	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	0.01..0.01	5.73..5.81
+pos 2 D down	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-0.09..0.01	5.86..5.93
+pos 3 D right	2	1	1	50.0%	50.0% of 2	1	0	0	0	0	1	0	-0.09..-0.09	8.70..8.70
+pos 3 D left	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	0.01..0.01	8.70..8.70
+pos 3 D up	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	0.01..0.01	8.55..8.66
+pos 3 D down	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	0.01..0.01	8.84..8.95
+pos 4 D right	2	1	1	50.0%	50.0% of 2	1	0	0	0	0	1	0	0.01..0.01	11.60..11.60
+pos 4 D left	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	-0.09..0.01	11.60..11.60
+pos 4 D up	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	0.01..0.01	11.34..11.49
+pos 4 D down	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	0.01..0.01	11.85..12.00
+follow -80 ms	2	2	0	0.0%	0.0% of 2	0	0	0	1	2	0	0	-80.09..-79.99	5.11..13.18
+follow -60 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-60.09..-60.09	4.98..12.67
+follow -45 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-45.09..-44.99	4.84..12.17
+follow -30 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-29.99..-29.99	4.63..11.53
+follow -20 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-19.99..-19.99	4.45..10.99
+follow -10 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	-9.99..-9.99	4.21..10.35
+follow +10 ms	2	2	1	50.0%	50.0% of 2	0	1	0	0	1	0	0	10.01..10.01	3.54..8.57
+follow +20 ms	2	2	1	50.0%	50.0% of 2	0	1	0	0	1	0	0	20.01..20.01	3.03..7.31
+follow +30 ms	2	2	1	50.0%	50.0% of 2	1	0	0	0	1	0	0	30.01..30.01	2.35..5.64
+follow +45 ms	2	2	2	100.0%	100.0% of 2	2	0	0	0	0	0	0	45.01..45.01	0.77..1.84
+follow +60 ms	2	2	0	0.0%	0.0% of 2	0	0	0	0	2	0	0	59.91..60.01	2.24..5.27
+follow +80 ms	2	1	0	0.0%	0.0% of 2	0	0	0	0	1	1	0	79.91..79.91	9.93..9.93
+
+Ideal taps that did not connect (time test |dt| > the FOUL window at the crossing, oval test: the ball outside the
+slid oval's taper; off = the ball from the oval centre in oval radii):
+  none
+
+Ideal taps: worst |dt| 0.0149 ms, worst aim error 0.0000 in, worst |off| 0.1254 oval radii; FOUL window seen 63.000..88.733 ms
+Ball diameter on screen at the crossing: 40.74..41.27 CSS px
+Field canvas boxes [left, top, width, height] CSS px: 13.0,110.0,364.0,479.1
+Ideal tap screen y in the field: 206.6..301.8 px
+Pitch mix (ideal row, per camera): {"youth Fastball":2}
+Ideal crossings outside the touch area: 0 of 2
+
+LATE GATE +89: swung 2 of ideal swung 2 PASS
+LATE GATE +91: swung 0 PASS
+Page exceptions: 0
+Raw taps: build-10/probe-run-2026-12-15T08-22-50-175Z.jsonl
+

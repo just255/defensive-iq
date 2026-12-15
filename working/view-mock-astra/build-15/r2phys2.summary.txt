@@ -1,0 +1,4 @@
+2026-12-15T08:04:26Z start clean: node lead15-physics-proto.mjs build-15/proto/index.html
+2026-12-15T08:04:28Z end clean rc 0; last: PHYSICS: PASS 725/725
+2026-12-15T08:04:28Z start M6: node lead15-physics-proto.mjs build-15/protomut/M6-units/index.html
+2026-12-15T08:04:29Z end M6 rc 1; last: PHYSICS: FAIL 725/725 rows, contact 120/122

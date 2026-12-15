@@ -1,0 +1,4 @@
+follow-fly.png
+swing-late.png
+swing-live-contact.png
+swing-miss.png

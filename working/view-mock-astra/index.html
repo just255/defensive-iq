@@ -1468,6 +1468,10 @@
 		// collision below decides the batted ball.
 		WINDOW_FOUL: 0.090,
 		WINDOW_NARROW: 0.30,
+		// Tin game contact.gd:74 (tin-look, SHEET-15 R2): the CONTACT window. It enters the Count ONLY as the spray's
+		// width (BattedBall.timing_spray reaches the foul line exactly here); the Count's tiers stay SHEET-10's (the FOUL
+		// window above, foul_window, the page's LATE_TAP_MS).
+		WINDOW_CONTACT: 0.050,
 		// Tin game batted_ball.gd:100-103, 559-562: a ball off the neck loses exit speed toward 55 mph by its taper,
 		// and never gains (SHEET-10 call 8).
 		EV_FLOOR_MPH: 55.0,
@@ -1475,9 +1479,6 @@
 		BARREL_REACH: 0.10,
 		// A rigid-body model gives 1.4-1.6; 1.1 is the softer start (contact.gd:30-32).
 		LAUNCH_PER_PHI: 1.1,
-		// Spray per ms of timing and per plate half-width inside (contact.gd:33-36).
-		SPRAY_PER_MS: 1.6,
-		SPRAY_PER_HALF_PLATE: 20.0,
 		// |off_y| above which a struck ball is a foul tip (a strike), and above which it goes foul back
 		// (contact.gd:37-40).
 		FOUL_TIP: 0.95,
@@ -1524,7 +1525,7 @@
 			out.exit_mph = Contact.taper_exit(
 				Units.mph(Contact._head_on(type, batter, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
 			out.launch_deg = attack + Contact.LAUNCH_PER_PHI * rad_to_deg(phi);
-			out.spray_deg = Contact._spray(out.dt_ms, at.p.x, bats);
+			out.spray_deg = Contact._spray(dt, at.p.x, bats);
 			if (Math.abs(u.y) > Contact.FOUL_TIP) {
 				return out;
 			}
@@ -1547,7 +1548,13 @@
 		// (window_for, contact.gd:109-110) narrowed toward the plate's edge (window_scale, contact.gd:97-99).
 		foul_window(x) {
 			const k = 1.0 - Contact.WINDOW_NARROW * clampf(Math.abs(x) / Field.PLATE_HALF, 0.0, 1.0);
-			return Contact.WINDOW_FOUL / HitOval.NORMAL_SPEED * k;
+			return Contact.window_for(Contact.WINDOW_FOUL) * k;
+		},
+
+		// Timing window `base` (a WINDOW_*) for the NORMAL swing: divided by its bat speed, the one place the swing's
+		// speed reaches a timing window (window_for, contact.gd:109-110).
+		window_for(base) {
+			return base / HitOval.NORMAL_SPEED;
 		},
 
 		// `mph` lerped toward EV_FLOOR_MPH by the oval's `taper`, only from above (batted_ball.gd:562; SHEET-10
@@ -1567,12 +1574,12 @@
 			return bat.exit_speed(z_ss + side * u_x * Contact.BARREL_REACH, w, v_pitch);
 		},
 
-		// The spray at launch, deg (negative = left field): early pulls, late goes the other way, inside pulls
-		// (contact.gd:127-133).
-		_spray(dt_ms, x, bats) {
-			const pull = Field.batter_side(bats);
-			const x_inside = Field.batter_side(bats) * x / Field.PLATE_HALF;
-			return pull * (Contact.SPRAY_PER_MS * (-dt_ms) + Contact.SPRAY_PER_HALF_PLATE * x_inside);
+		// The spray at launch, deg (negative = left field), of a swing `dt` s off (negative early) at a ball crossing at
+		// `x` m, by batter `bats`: Tin game's BattedBall.bat_angle (SHEET-15). COUNT EXTENSION: tin-look's batter is
+		// right-handed only, so a left-handed one is its mirror image (x and the spray negated); early still pulls.
+		_spray(dt, x, bats) {
+			const mirror = -Field.batter_side(bats);
+			return mirror * BattedBall.bat_angle(dt, mirror * x);
 		},
 
 		// The launch state of a ball in play plus `contact_at` (p + v*dt from the crossing). The bat's tilt is
@@ -1596,6 +1603,41 @@
 		// FOR REPORTS ONLY, never the game (contact.gd:161-165).
 		spray_foul_for_reports(spray_deg) {
 			return Math.abs(spray_deg) > Contact.REPORT_FOUL_SPRAY;
+		},
+	};
+
+	// ---- Tin game scripts/game/batted_ball.gd (tin-look, E:/dev/baseball-game-tin HEAD 148e8f15; SHEET-15): the
+	// spray from the swing's timing and the pitch's location, for the NORMAL swing (the Count's only one). Its foul line
+	// is Field.FOUL_LINE_DEG (batted_ball.gd:37, the same value) and its plate half-width Field.PLATE_HALF (:254, the
+	// same value). Not ported: `spray_per_frame` (a report on Tin's frame grid, :236-243; a Count tap carries its own
+	// time stamp) and `timing_shift` (removed in tin-look, :290-313). ----
+	const BattedBall = {
+		// The largest spray either way, deg (batted_ball.gd:38).
+		MAX_SPRAY_DEG: 75.0,
+		// The timing curve's shape; 1.0 is linear, the foul line's angle spread evenly over the CONTACT window
+		// (batted_ball.gd:220-225).
+		SPRAY_TIMING_SHAPE: 1.0,
+		// Spray per plate half-width of location, deg (batted_ball.gd:245-253).
+		SPRAY_PER_PLATE_HALF: 22.0,
+
+		// Spray from timing alone, deg, of a swing `delta` s off (negative early): odd in delta, early pulls, the foul
+		// line exactly at the CONTACT window. Not narrowed toward the plate's edge: tin-look reads window_for, not
+		// window_scale (batted_ball.gd:227-233). The 0.001 s floor is tin-look's own guard against a zero window (the
+		// Count's window is the constant WINDOW_CONTACT, so it never acts).
+		timing_spray(delta) {
+			const u = delta / Math.max(0.001, Contact.window_for(Contact.WINDOW_CONTACT));
+			return Math.sign(u) * Field.FOUL_LINE_DEG * Math.pow(Math.abs(u), BattedBall.SPRAY_TIMING_SHAPE);
+		},
+		// Spray from where the ball is met, deg, for a right-handed batter: `contact_x` m across the plate (+x first
+		// base), inside (-x) pulled to third, outside to first (batted_ball.gd:283-288).
+		location_spray(contact_x) {
+			return contact_x / Field.PLATE_HALF * BattedBall.SPRAY_PER_PLATE_HALF;
+		},
+		// The spray, deg, of a right-handed batter's swing `delta` s off at a ball met at `contact_x` m: timing and
+		// location ADD (a fade was tried and reverted), clamped to MAX_SPRAY_DEG (batted_ball.gd:255-280).
+		bat_angle(delta, contact_x) {
+			const sum = BattedBall.timing_spray(delta) + BattedBall.location_spray(contact_x);
+			return clampf(sum, -BattedBall.MAX_SPRAY_DEG, BattedBall.MAX_SPRAY_DEG);
 		},
 	};
 
@@ -1624,7 +1666,7 @@
 
 	globalThis.TL = Object.freeze({
 		Vec2, Vec3, Units, Field, Air, Arsenal, PitchTrajectory, PitchPath, Spin, Bat, Teams, Swing,
-		HitOval, Contact, Launch, Flight, Park, BallType,
+		HitOval, Contact, BattedBall, Launch, Flight, Park, BallType,
 		// The GDScript built-ins above, shared with tl-play so each has one home.
 		Builtins: Object.freeze({ clampf, deg_to_rad, rad_to_deg, TAU }),
 	});

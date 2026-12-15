@@ -1,0 +1,6 @@
+M1-timing-slope	the spray's width is the FOUL window, not the CONTACT window	must FAIL: timing slope: 10 ms late sprays
+M2-location-slope	the location slope is the old 20 deg per plate half-width	must FAIL: location slope: the plate's edge sprays
+M3-clamp	the sum is not clamped	must FAIL: clamp: 80 ms late at the first-base edge
+M4-sign	the timing term's sign is flipped (late pulls)	must FAIL: sign: batter R -30 ms at x -0.1 m sprays -37.1899 deg
+M5-hand	no mirror for a left-handed batter	must FAIL: a left-handed batter's spray is the right-handed one's mirror image
+M6-units	resolve hands _spray its timing in ms, not s	must FAIL: resolve: 20 ms early at mid-plate sprays

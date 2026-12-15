@@ -208,13 +208,14 @@ function classOf(swing, landing) {
 // The six inputs (13U; plan-11 7b, prototype build-11/lead-proto3.txt): the pitch type index and (x, y), the swing's
 // [dt, dx, dy] (null: a take, no tap), the class it must land in, the stub play's ruling (TL.Play's name; the page's
 // play comes from simulatePlay, which needs the scene's fielders, and record.of reads only `play.ruling`), and the
-// fixture count it was thrown in.
+// fixture count it was thrown in. The ruled-foul input is 30 ms early on the batter's inside edge (x -1): tin-look's
+// spray (SHEET-15) is fair to 50 ms at mid-plate, so the pull needs timing and location together.
 const S1_INPUTS = [
 	{ type: 1, x: 1.6, y: -0.4, tap: null, cls: "take", ruling: null, balls: 3, strikes: 1 },
 	{ type: 0, x: 0, y: 0, tap: [0, 0, 4], cls: "whiff", ruling: null, balls: 0, strikes: 2 },
 	{ type: 0, x: 0, y: 0, tap: [0, 0, 3.75], cls: "foul tip", ruling: null, balls: 1, strikes: 1 },
 	{ type: 0, x: 0, y: 0, tap: [0, 0, 3], cls: "foul straight back", ruling: null, balls: 2, strikes: 0 },
-	{ type: 0, x: 0, y: 0, tap: [-30, 0, 0], cls: "in play ruled foul", ruling: "FOUL", balls: 0, strikes: 1 },
+	{ type: 0, x: -1, y: 0, tap: [-30, 0, 0], cls: "in play ruled foul", ruling: "FOUL", balls: 0, strikes: 1 },
 	{ type: 0, x: 0, y: 0, tap: [12, 1, 0], cls: "in play fair", ruling: "FAIR", balls: 2, strikes: 2 },
 ].map((spec, i) => {
 	const pitch = pitchOf(spec.type, spec.x, spec.y, spec.balls, spec.strikes);

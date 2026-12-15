@@ -1,0 +1,4 @@
+2026-12-15T07:46:04Z start physics: node physics-check.mjs build-15/proto/index.html
+2026-12-15T07:46:06Z end physics rc 0; last: PHYSICS: PASS 725/725
+2026-12-15T07:46:06Z start sweep: node build-15/sweep15.mjs build-15/proto/index.html
+2026-12-15T07:46:07Z end sweep rc 0; last: SWEEP: PASS mid-plate fair from -50 to +50 ms and foul beyond, both hands

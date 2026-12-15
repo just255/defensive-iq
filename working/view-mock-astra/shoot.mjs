@@ -475,7 +475,10 @@ async function playPitch(number,ab,missEarlyMs) {
   // zone before its release, as hitCase forces its pitch (x and y clamped to the zone's edges, the call made again),
   // so every tap lands in the touch area: the zone and a margin around it.
   if(kind) {
-    const x=proof.clamp(p.x,-1,1), y=proof.clamp(p.y,-1,1);
+    // The late tap's pitch is held on the batter's outside edge (SHEET-15): there tin-look's spray takes every late
+    // swing the oval still connects past the foul line (build-15/plan.md, MUST-PLAN 4), so the late tap stays a foul
+    // and at-bat 1 keeps its 4 pitches whatever the real-time lateness.
+    const x=late?-proof.TL.Field.batter_side(proof.BATTER.bats):proof.clamp(p.x,-1,1), y=proof.clamp(p.y,-1,1);
     Object.assign(p,{x,y,inZone:proof.inCallZone({x,y},proof.L)});
   }
   // The take (pitch 0, no tap) is held out of the call zone, a ball, centered one zone half-width past the edge on
@@ -511,7 +514,8 @@ async function playPitch(number,ab,missEarlyMs) {
   const output={ballInMittOnScreen:ball.x>0&&ball.x<box.width&&ball.y>0&&ball.y<box.height,number:number+1,reach,tapped:tapAt===null?null:kind,before,pitch:$('pitch-info').textContent,inZone:p.inZone,
     releaseAfter:Math.round(p.releaseAt-started),flight:p.flightMs.toFixed(2),reviewAfter:Math.round(review-p.releaseAt),
     result:result.textContent,quality:quality.textContent,aim:game.swing?$('aim-readout').textContent:'–',
-    contact:game.swing?game.swing.contact.kind+(game.swing.contact.contact?' '+game.swing.contact.exit_mph.toFixed(1)+' mph '+game.swing.contact.launch_deg.toFixed(1)+'°':''):'–',
+    contact:game.swing?game.swing.contact.kind+(game.swing.contact.contact?' '+game.swing.contact.exit_mph.toFixed(1)+' mph '+game.swing.contact.launch_deg.toFixed(1)+'° spray '+
+      game.swing.contact.spray_deg.toFixed(1)+'°':''):'–',
     play:game.play?{ruling:game.play.ruling,seconds:+(game.play.t_end-game.play.t_contact).toFixed(2)}:null,
     timing:$('timing-error').textContent,count:count.textContent,done:!!game.result.terminal,tally:game.tally,r16:null};
   // R16: the batter's largest clip time after the tap (a late tap's whip ends after review opens: wait for it).
@@ -2110,7 +2114,7 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,BATTER,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;

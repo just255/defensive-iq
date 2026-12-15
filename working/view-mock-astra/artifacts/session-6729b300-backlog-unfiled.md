@@ -34,3 +34,24 @@ Each line came from an agent report; priority as the agent gave it. File each in
   Statcast corner numbers 11/13 and `ZERO_IN` duplicated in stats-math/text; `stats-text.js` helpers unpinned until
   B3; `loadPage` resolves `files` without containment; plan section 6 predicted hit-* shots would move, they did not.
 - P3 `review_keep.py` should take `--also <glob>` (worker sheets); review tools need `--jobs` in a worktree.
+
+## SHEET-15 lead (ae00ab32), plan stage
+- P3 `working/stats-mock/stats-mock*.html` (layout mocks) still copy the old spray constants (1.6 / 20).
+- P3 `Contact.REPORT_FOUL_SPRAY` repeats 45 (`Field.FOUL_LINE_DEG`); the `-batter_side` mirror is now written in a
+  third place; `Contact.EV_FLOOR_MPH` / `taper_exit` (from batted_ball.gd) stay in `Contact` while `BattedBall` exists.
+- P2 not looked at: whether sidespin makes a ball launched at 40-45 deg land foul in the Count's play.
+- P3 `contact-probe.mjs` overwrites tracked `build-10/probe-results-oval.txt` and writes its jsonl into build-10.
+- Lesson: a pin set by a fixture's timed input is not found by grepping the constant's value (`stats-check.mjs:217`
+  tap -30 ms depended on 1.6 deg/ms); grep every fixture reading the rule's output, and run every node check on the
+  rehearsed patched page before plan review.
+
+## SHEET-15 lead successor (adaab5a6), build
+- P2 `owner` spec: the same chopper (spray -0.6) is a groundout with camera B but "Caught on the fly by C" with
+  camera A; existed before SHEET-15 (72 hits in earlier probe runs).
+- P3 R-EPERM rule cites `shoot.mjs:2026`; that cleanup line is now :2156. Three wording notes from plan review 3
+  (artifacts/SHEET-15/).
+- Library: `stats-check.mjs` on a page copy needs the `stats-*.js` files beside it; `play-check.mjs` takes no page
+  argument and always reads `index.html`.
+- Lessons: run every node check that accepts a page path on the patched copy before plan review; when a finding is
+  about a row's name, re-read every row name in the group; Python stdout redirected to a file is CRLF here, strip
+  `\r` before read-loops (a count of 0 meant missing stripping).
