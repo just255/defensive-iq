@@ -4882,8 +4882,9 @@ const PITCH_TYPES = [
   { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
   { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
 ];
-// Taps count until the bare FOUL window after the ball reaches the plate, Tin game's own take cutoff (at_bat.gd:2137,
-// SHEET-10): every later swing misses anyway.
+// The judged contact (the tap plus CONTACT_POSE_MS, `swingAt`) counts until the bare FOUL window after the ball
+// reaches the plate, Tin game's own take cutoff (at_bat.gd:2137, SHEET-10), so a tap counts until LATE_TAP_MS -
+// CONTACT_POSE_MS: every later swing misses anyway.
 const LATE_TAP_MS = TL.Contact.MS_PER_S * TL.Contact.WINDOW_FOUL;
 // The batter (SHEET-5): right-handed, power 50, Tin League's NORMAL swing (swing.gd:19-22). His contact test is the
 // hit oval's average hitter (TL.HitOval.AVERAGE, SHEET-10).
@@ -6420,7 +6421,7 @@ async function loadSwing(player) {
 const hitter = await loadSwing(uniform(scene,true));
 // The batter on the pitch clock: `td` is the pitcher's clip time (the windup, then RELEASE + elapsed).
 function poseBatter(td) {
-  hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.contact.t_contact : null));
+  hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null));
   const [lead, rear] = hitter.shadow(), u = turf.uniforms;
   u.leadFoot.value.set(...lead); u.rearFoot.value.set(...rear); u.batterScale.value = hitter.body.scale.x;
 }
@@ -6607,14 +6608,15 @@ function throwPitch(pitch, release, level = L) {
 function pitchAt(pitch, ms) {
   return fromTL(pitch.path.position_at(Math.min(ms, pitch.caughtMs) / 1000));
 }
-// The swing (SHEET-5): the tap IS the contact moment (bb-1454), so Tin League's click is set one swing time before
-// the tap - contact.gd:55 adds it back - and the tap's plate-plane point is the batter's aim, clamped to the level's
-// zone (SHEET-10).
+// The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS` (the whip time;
+// bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
+// tap's plate-plane point is the batter's aim, clamped to the level's zone (SHEET-10).
 function swingAt(pitch, point, elapsedMs, level = L) {
-  const type = swingType(level), tap = elapsedMs / 1000;
-  const contact = TL.Contact.resolve(pitch.path, { type, click_t: tap - TL.Swing.swing_time(type),
+  const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
+  const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
     aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level) }, batterFor(level));
-  return { point, timingMs: elapsedMs - pitch.flightMs, aimIn: point.distanceTo(pitch.crossing) / IN, contact };
+  return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
+    aimIn: point.distanceTo(pitch.crossing) / IN, contact };
 }
 // Statcast's labels that MLB publishes numerically: Barrel and hard-hit. Every ball also gets its Statcast type
 // (ground ball < 10, line drive < 25, fly ball <= 50, popup above; ball_type.gd:15-28).
@@ -6794,12 +6796,16 @@ function placeLandingRing(s) {
   landingRing.position.set(at.x, RING_LIFT, at.z);
   landingRing.scale.set(r, 1, r);
 }
-// The field a ball went to, from where the play decided it: the three outfielders' thirds of the fair fan, which
-// runs from -FOUL_LINE_DEG to +FOUL_LINE_DEG, so center is the middle third either side of 0.
-function fieldOf(play) {
-  const bearing = TL.Field.bearing_of(play.sample(play.t_ball).ball);
+// The field a bearing (deg) falls in, from where the play decided it: the three outfielders' thirds of the fair
+// fan, which runs from -FOUL_LINE_DEG to +FOUL_LINE_DEG, so center is the middle third either side of 0 (its edges
+// included).
+const fieldOfBearing = (bearing) => {
   const third = TL.Field.FOUL_LINE_DEG / 3;
   return bearing < -third ? "left" : bearing > third ? "right" : "center";
+};
+// The field the play decided the ball went to (the result text's field).
+function fieldOf(play) {
+  return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
 }
 const HIT_NAMES = ["", "Single", "Double", "Triple", "Home run"];
 const CATCH_NAMES = { popup: "Popout to", line_drive: "Lineout to", fly_ball: "Flyout to", ground_ball: "Caught on the fly by" };
@@ -7047,7 +7053,7 @@ function handlePointer(event) {
   const {phase,pitch,swing}=game;
   if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
   const time=pointerTime(event);
-  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS)*pitch.stretch) return;
+  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
   const elapsed=(time-pitch.releaseAt)/pitch.stretch;
   const box=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
@@ -7060,7 +7066,8 @@ function handlePointer(event) {
   const point=ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
   if (!inTouchArea(point)) return;
   game.swing=swingAt(pitch,point,elapsed);
-  // A ball in play is simulated at once, from the contact; the animation then plays it from the tap's moment.
+  // A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
+  // tap plus CONTACT_POSE_MS).
   game.play=game.swing.contact.kind==='in_play' ? simulatePlay(game.swing.contact,pitch.number) : null;
   drawOverlay();
 }

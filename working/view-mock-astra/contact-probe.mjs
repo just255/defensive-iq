@@ -114,15 +114,16 @@ function pitchMix(n) {
 // One tap set up: a fresh pitch made `pitch` (before release, as hitCase does), the clock stepped to the frame at the
 // tap (never past the late window, which would end the pitch), and the touch's client point and page time.
 // `follow`: aim at the ball where it is drawn at the tap moment instead of the plate crossing.
+// The row's `offMs` is the judged contact's offset, so the tap goes CONTACT_POSE_MS before it (SHEET-11).
 function prepareTap(pitch, offMs, dxD, dyD, follow) {
-  const { game, RELEASE, LATE_TAP_MS, PITCH_TYPES, screen, pitchAt, baseball, inTouchArea, TL, L, zoneOf, pitchXY }
-    = proof;
+  const { game, RELEASE, LATE_TAP_MS, PITCH_TYPES, screen, pitchAt, baseball, inTouchArea, TL, L, zoneOf, pitchXY,
+    CONTACT_POSE_MS } = proof;
   const p = window.probe.nextPitch();
   Object.assign(p, { type: PITCH_TYPES.find(t => t.kind === pitch.kind), x: pitch.x, y: pitch.y, speed: pitch.speed,
     inZone: pitch.inZone });
   kit.step(p.windupAt + 1000 * RELEASE * p.stretch + .01);
   if (game.phase !== 'flight') throw Error('No flight: ' + game.phase);
-  const elapsed = p.flightMs + offMs;
+  const elapsed = p.flightMs + offMs - CONTACT_POSE_MS;
   const shown = Math.min(elapsed, p.flightMs + LATE_TAP_MS - .5);
   if (shown > 0) kit.step(p.releaseAt + shown * p.stretch);
   const at = follow ? pitchAt(p, elapsed) : p.crossing.clone();
