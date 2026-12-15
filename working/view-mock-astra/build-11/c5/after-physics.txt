@@ -1,0 +1,161 @@
+launch_velocity: rows 65, passed 65, columns checked 4 (260 values), failures 0
+    worst abs 5.114e-5 (row 28 vz_mph: js -79.469049, csv -79.4691)
+    worst rel 6.525e-6 (row 49 vx_mph: js -7.377352, csv -7.3774)
+wall_at: rows 61, passed 61, columns checked 1 (61 values), failures 0
+    worst abs 6.738e-5 (row 46 wall_ft: js 342.666667, csv 342.6666)
+    worst rel 1.966e-7 (row 46 wall_ft: js 342.666667, csv 342.6666)
+flight: rows 140, passed 140, columns checked 3 (420 values), failures 0, one-step passes 0 (hang_s)
+    worst abs 5.825e-4 (row 122 distance_ft: js 392.410917, csv 392.4115)
+    worst rel 2.000e-4 (row 37 hang_s: js 0.166667, csv 0.1667)
+spin_of_contact: rows 153, passed 153, columns checked 1 (153 values), failures 0
+    worst abs 4.406e-4 (row 28 backspin_rpm: js 5242.290059, csv 5242.2905)
+    worst rel 3.460e-5 (row 145 backspin_rpm: js -0.553819, csv -0.5538)
+spin_of_pitch: rows 66, passed 66, columns checked 1 (66 values), failures 0
+    worst abs 4.959e-5 (row 17 spin_rpm: js 2461.531950, csv 2461.5319)
+    worst rel 4.309e-8 (row 53 spin_rpm: js 729.577769, csv 729.5778)
+pitch_movement: rows 83, passed 83, columns checked 4 (332 values), failures 0
+    worst abs 7.591e-5 (row 9 ride_in: js 21.124624, csv 21.1247)
+    worst rel 3.459e-4 (row 45 ride_in: js -0.047516, csv -0.0475)
+pitch_travel: rows 46, passed 46, columns checked 2 (92 values), failures 0
+    worst abs 5.000e-5 (row 29 travel_s: js 0.468750, csv 0.4688)
+    worst rel 1.091e-4 (row 34 travel_s: js 0.443548, csv 0.4435)
+bat: rows 111, passed 111, columns checked 6 (666 values), failures 0
+    worst abs 5.000e-5 (row 7 sweet_spot_in: js 24.281250, csv 24.2813)
+    worst rel 6.497e-3 (row 73 efficiency: js 0.003577, csv 0.0036)
+tolerance: |js - csv| <= max(0.001 * |csv|, 0.002); flight hang_s may also differ by one Flight.STEP (0.008333 s)
+contact perfect: 24/24 passed
+contact barrel: 8/8 passed
+contact spray: 8/8 passed
+contact offset_y: 6/6 passed
+contact power: 2/2 passed
+contact foul_bands: 8/8 passed
+contact inverse: 2/2 passed
+contact oval: 36/36 passed
+CONTACT: 94/94 passed
+PHYSICS: PASS 725/725
+[PASS] DATA park.json "poles" equals tl-play.js's copy
+[PASS] DATA park.json "pole_h" equals tl-play.js's copy
+[PASS] DATA park.json "home_circle" equals tl-play.js's copy
+[PASS] DATA park.json "mound" equals tl-play.js's copy
+[PASS] DATA park.json "infield_grass" equals tl-play.js's copy
+[PASS] DATA park.json "infield_skin" equals tl-play.js's copy
+[PASS] DATA park.json "warning_inner" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall" equals tl-play.js's copy
+[PASS] DATA park.json "foul_wall_kind" equals tl-play.js's copy
+[PASS] DATA park.json "side_wall_h" equals tl-play.js's copy
+[PASS] DATA park.json "net_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_open_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_roof_h" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lip_d" equals tl-play.js's copy
+[PASS] DATA park.json "stands_aisle_d" equals tl-play.js's copy
+[PASS] DATA park.json "dugout_lips" equals tl-play.js's copy
+[PASS] DATA park.json "foul_track" equals tl-play.js's copy
+[PASS] DATA park.json "wall" equals TL.Park.FENCE (tl-physics.js) | 13 points
+[PASS] DATA park.json "wall_h" equals TL.Park.FENCE_H | 2.4384
+[PASS] DATA park.json "warning_track" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA park.json "fair_grass" is home plus the wall (tl-play.js builds it so)
+[PASS] DATA defense.json "spots" equals tl-play.js's Defense.SPOTS
+[PASS] DATA every park.json key is embedded or built from TL.Park
+[PASS] DATA P stands at TL's release distance (defense_cases.gd:69) | z -16.520160 m
+[PASS] TL read_cases _fly_center: a routine fly to center is a standing catch by CF | caught by CF at 3.908 s, dive false, ready 3.908 s, fair true
+[PASS] TL read_cases _standing_ready K2: a standing catch has no get-up (ready_t == t) | ready - t 0.000000 s
+[PASS] TL read_cases _liners: LINER_2M is SS's standing catch | caught by SS at 1.225 s, dive false, ready 1.225 s, fair true
+[PASS] TL read_cases _liners: LINER_12M is NOT caught | fielded by CF at 3.925 s, dive false, ready 3.925 s, fair true
+[PASS] TL read_cases _dive: LINER_6M is SS's dive catch, ready 1.0 s later | caught by SS at 1.417 s, dive true, ready 2.417 s, fair true
+[PASS] TL read_cases _standing_beats_dive r1-14: 3B's dive loses to SS's LATER standing catch | 3B dive 1.650 s, SS standing 1.725 s; caught by SS at 1.725 s, dive false, ready 1.725 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -26.5 deg goes to the earlier pickup, 3B | 3B 1.308 s, SS 1.875 s; fielded by 3B at 1.308 s, dive false, ready 1.308 s, fair true
+[PASS] TL read_cases _two_candidates: the grounder at -23.5 deg goes to the earlier pickup, SS | 3B 4.358 s, SS 1.783 s; fielded by SS at 1.783 s, dive false, ready 1.783 s, fair true
+[PASS] TL read_cases _two_candidates: the two grounders do NOT go to the same man | 3B, then SS
+[PASS] TL play_cases _determinism: one seed twice gives identical reactions and an identical ball result | 3B / 1.7
+[PASS] TL play_cases _determinism: two seeds give different reactions
+[PASS] TL play_cases _guard: a fair ball nobody reaches is an "error" 30 s after contact, not before or after | error at 30.0000 s: undecided 30.0 s after contact
+[PASS] TL play_cases _guard: the same ball with the fielders reacting is NOT an error | fielded by 3B
+[PASS] TL play_cases G4: an outfielder's reaction has the outfield's mean (0.63327 s) | REACT_OF_MEAN 0.6464
+[PASS] TL play_cases G4: everyone else's is the infield's mean (0.24738 s) | sheet 0.25
+[PASS] TL play_cases K4(c): the outfield's SD (0.14660 s) | REACT_OF_SD 0.1527
+[PASS] TL play_cases K4(c): the infield's SD (0.07983 s) | sheet 0.08
+[PASS] TL play_cases L3: reactions are drawn in make, in position order (1-9) | 200 of 200 seeds match
+[PASS] TL play_cases L3: they are NOT drawn RF first | 200 of 200 seeds differ
+[PASS] TL ruling_cases FAIR BALL lands foul beyond first base: foul | lands 163.8 ft at 52.4 deg, 6.4207 m past a line, 49.51 m along -> foul by - at 1.400 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FAIR BALL lands fair beyond third base: fair (fielded) | lands 179.0 ft at -40.9 deg, -3.8718 m past a line, 54.43 m along -> fielded by LF at 4.158 s, dive false, ready 4.158 s, fair true
+[PASS] TL ruling_cases FAIR TERRITORY lands on the third-base line, beyond the base: fair (fielded) | lands 178.6 ft at -45.0 deg, 0.0185 m past a line, 54.42 m along -> fielded by LF at 4.783 s, dive false, ready 4.783 s, fair true
+[PASS] TL ruling_cases FAIR BALL Comment: lands fair in front of first, rolls foul before the base: foul | lands 14.9 ft at 42.9 deg, -0.1686 m past a line, 4.55 m along -> foul by - at 1.817 s, dive false, ready -1.450 s, fair false
+[PASS] TL ruling_cases FOUL BALL / CATCH a foul pop past first base is caught: an out | lands 134.1 ft at 49.9 deg, 3.5106 m past a line, 40.71 m along -> caught by 1B at 3.200 s, dive false, ready 3.200 s, fair false
+[PASS] TL ruling_cases 5.05(a)(5) over the fence in flight: a home run | never lands -> home_run by - at 4.383 s, dive false, ready -1.450 s, fair true
+[PASS] TL ruling_cases 5.06(b)(4)(F) fair, then bounces over the wall: a ground-rule double | lands 363.4 ft at -14.6 deg, -56.0691 m past a line, 95.52 m along -> ground_rule_double by - at 4.758 s, dive false, ready -1.450 s, fair true
+[PASS] TL bases_play_cases PL-63 the play is in play and ends short of the 30 s guard (J2's checks not ported) | 438 steps
+[PASS] TL bases_play_cases PL-63 a grounder to short: the batter is out at first (base, force, 0), scored out, the SS throws to first | scoring out; throws [["SS",1]]
+[PASS] TL bases_play_cases PL-IS the ball still meets SC-IS's criteria (PR1: P pickup at sample 277) | P pickup at sample 277; 50.96 ft from home; -1.03 ft past the 3B line; J5a fielded
+[PASS] TL bases_play_cases PL-IS the play is in play and ends short of the 30 s guard | 460 steps
+[PASS] TL bases_play_cases PL-IS a slow roller near the third-base line, a speed-90 batter: safe at first, a single | scoring single; events [["safe","batter",1]]
+[PASS] PORT PL-IS's ball: the speed-90 batter is safe at first sooner than a speed-50 batter | speed 90 safe at 4.283 s, speed 50 single safe at 4.508 s
+[PASS] LEVEL Youth popup
+[PASS] LEVEL Youth high fly to center
+[PASS] LEVEL Youth liner up the middle
+[PASS] LEVEL Youth grounder to short
+[PASS] LEVEL Youth slow roller
+[PASS] LEVEL Youth deep fly
+[PASS] LEVEL Youth pulled foul
+[PASS] LEVEL 13U popup
+[PASS] LEVEL 13U high fly to center
+[PASS] LEVEL 13U liner up the middle
+[PASS] LEVEL 13U grounder to short
+[PASS] LEVEL 13U slow roller
+[PASS] LEVEL 13U deep fly
+[PASS] LEVEL 13U pulled foul
+[PASS] LEVEL HS popup
+[PASS] LEVEL HS high fly to center
+[PASS] LEVEL HS liner up the middle
+[PASS] LEVEL HS grounder to short
+[PASS] LEVEL HS slow roller
+[PASS] LEVEL HS deep fly
+[PASS] LEVEL HS pulled foul
+[PASS] LEVEL MLB popup
+[PASS] LEVEL MLB high fly to center
+[PASS] LEVEL MLB liner up the middle
+[PASS] LEVEL MLB grounder to short
+[PASS] LEVEL MLB slow roller
+[PASS] LEVEL MLB deep fly
+[PASS] LEVEL MLB pulled foul
+[PASS] LEVEL simulate with a seeded rng: one seed twice gives the same play | home_run by 
+PLAY: PASS 85
+[PASS] P0 loadTL loads tl-physics, tl-play, tl-pitching; TL.Pitch/PitchingPlans/PitchMiss present, Field.in_zone gone | present Pitch PitchingPlans PitchMiss; Field.in_zone absent true
+[PASS] P1 situation over 12 counts x every history (0-3 of the Count's kinds), D-T3's rows, family of every kind | inputs 496, failed 0, histories 40
+[PASS] P2 intent at all 12 counts | inputs 12, failed 0
+[PASS] P3 every aim's rings on AIM_RING and its x ring >= 0 (5 zones x the Count's kinds x their cells x 5 intents) | inputs 276, failed 0, zones DEFAULT youth 13u hs mlb, worst ring error 1.11e-15
+[PASS] P4 band names and middles, the to/from-rings round trip, each band edge in its band and just past it in the next | inputs 60, failed 0
+[PASS] P5 PitchRoles.weights on every WEIGHT_CASES row | inputs 38, failed 0, worst 0.00e+0
+[PASS] P6 draw order: choose takes randf, randf, randi (5 situations x 2 lists) | inputs 10, failed 0, situations 5, lists 2
+[PASS] P8 in_zone on DEFAULT_ZONE at the grown edges written out from BALL_R_M (4 edges x 3 points x on/past) | inputs 24, failed 0
+[PASS] P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length | inputs 37, failed 0
+PITCH: PASS 9
+[PASS] K0 levels read from the page | 4 levels, fenceH 3: Youth backstopFt 25 D 7.6200, 13U backstopFt 60 D 18.2880, HS backstopFt 60 D 18.2880, MLB backstopFt 60 D 18.2880
+[PASS] K1 wall Youth | 22 mph, wall y 1.295 z 7.563000000030479 vs D-(R+clear) 7.563000000030479, 1 wall events, last stopped at z 6.228 (D 7.6200)
+[PASS] K1 wall 13U | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K1 wall HS | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K1 wall MLB | 34.5 mph, wall y 1.482 z 18.231000000073152 vs D-(R+clear) 18.231000000073152, 1 wall events, last stopped at z 16.270 (D 18.2880)
+[PASS] K2 net Youth | 30 mph, crossing y 7.459, last out_of_play out_mode net at x 0.00 z 7.63 (D 7.6200, hw 12.192)
+[PASS] K2 net 13U | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K2 net HS | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K2 net MLB | 38.5 mph, crossing y 7.535, last out_of_play out_mode net at x 0.00 z 18.31 (D 18.2880, hw 12.192)
+[PASS] K3 13U nearest_in_field (0, D+1) -> (0, D) | got (0, 18.28800000007315), want (0, 18.28800000007315)
+[PASS] K3 13U nearest_in_field (hw-.192, D+5) -> (hw, D+5) | got (12.192, 23.28800000007315), want (12.192, 23.28800000007315)
+[PASS] K3 13U nearest_in_field (hw-.192, D+.1) -> (hw-.192, D) | got (12, 18.28800000007315), want (12, 18.28800000007315)
+[PASS] K3 13U nearest_in_field tie (hw-.5, D+.5) -> (hw-.5, D) | got (11.692, 18.28800000007315), want (11.692, 18.28800000007315)
+[PASS] K3 13U in_field (hw, D+5) true | got true
+[PASS] K3 13U in_field (0, D+1) false | got false
+[PASS] K4 sweep Youth | 504 flights, 232 with a wall event, 237 net outs, 0 resting in the strip, 0 beside it
+[PASS] K4 sweep 13U | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K4 sweep HS | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K4 sweep MLB | 504 flights, 90 with a wall event, 201 net outs, 0 resting in the strip, 76 beside it
+[PASS] K5 park_of needs backstopFt | threw: park_of: field.backstopFt must be a positive number of feet, got undefined
+[PASS] K9 net height Youth | NET_H 7.3152 m, sheet 24 ft = 7.31520000002926 m
+[PASS] K9 net height 13U | NET_H 7.3152 m, sheet 24 ft = 7.31520000002926 m
+[PASS] K9 net height HS | NET_H 7.3152 m, sheet 24 ft = 7.31520000002926 m
+[PASS] K9 net height MLB | NET_H 7.3152 m, sheet 24 ft = 7.31520000002926 m
+[PASS] K6 TL_PARK.foul_crossing equals index-v8's | 28392 steps, 8939 non-null, 9 edges with a non-null, 0 differ
+[PASS] K7 parkHome holds no retyped size or step | 0 hits
+[PASS] K7 bleachers reads STAND_STEP | "const step=STAND_STEP.rise, run=STAND_STEP.run" 1 (want 1), "step=.34, run=.81" 0 (want 0)
+[PASS] K8 the page's parkHome is park-home.js's | page md5 377745f98af3c33d76186d985d5dc927 425 lines, park-home.js md5 377745f98af3c33d76186d985d5dc927 425 lines
+BACKSTOP: PASS 28
+Console errors: 0

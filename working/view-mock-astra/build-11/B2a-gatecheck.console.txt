@@ -1,0 +1,20 @@
+start 2026-12-15T02:36:38.269552+00:00 tag B2a-gatecheck
+script sha256 643c31d425225027d2c9d635ddfb2c640b0b41d00d386acf6074e12f5410dda7
+before c59221c09fc0d161e9a02f12ec41bb7a37ec14c3b2cdff161ddf2c47dd33b7db index.html
+before 05f5c09afedf57d23b3dd1228bba3e8626a74e0f6bdcd95914e8bfa7fd6e213a stats-filter.js
+before 8baa03250032e23dcb776720735f651df717fea40818e0c0671be06f1371fd6d stats-record.js
+before 4089e07c29e85b232ccbecd75d546eb55bb7fc6627af61c72118b2ef22617e3e stats-store.js
+M0-control - hits 0 rc 0 fails 0 -> CONTROL PASSES; last: STATS: PASS 45
+M8 stats-filter.js hits 1 rc 1 fails 3 -> KILLED, expected row did not fail; last: STATS: FAIL S3 kind four-seam keeps only that type, of every level and day; S3 kind, level and span all keep every record; S3 span today keeps now's local day, its first and last ms
+  expected: [FAIL] S9 no such row
+  [FAIL] S3 kind four-seam keeps only that type, of every level and day
+  [FAIL] S3 kind, level and span all keep every record
+  [FAIL] S3 span today keeps now's local day, its first and last ms
+after  c59221c09fc0d161e9a02f12ec41bb7a37ec14c3b2cdff161ddf2c47dd33b7db index.html
+after  05f5c09afedf57d23b3dd1228bba3e8626a74e0f6bdcd95914e8bfa7fd6e213a stats-filter.js
+after  8baa03250032e23dcb776720735f651df717fea40818e0c0671be06f1371fd6d stats-record.js
+after  4089e07c29e85b232ccbecd75d546eb55bb7fc6627af61c72118b2ef22617e3e stats-store.js
+real files changed: 0 []
+mutants 1, control 1, not as expected 1
+end 2026-12-15T02:36:41.061282+00:00
+gate exit code: 1

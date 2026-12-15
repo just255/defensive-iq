@@ -112,3 +112,36 @@ shot pairs) waits for "chrome ok".
 **Dead ends:** first base run failed on the worktree's CRLF checkout (`build-11/base.end`). A `localStorage` getter
 defined on a vm context object from outside is not seen inside (it read undefined); define it with
 `vm.runInContext` instead (`lead-proto-blocked.mjs`).
+**Post-merge check (lead 5, 2026-12-15 03:32Z by `date -u`):** at 03:30-03:31Z commits `2bf4904` (WIP SHEET-11
+checkpoint) and `e8cf732` (merge of main, with SHEET-12's pitcher) landed on sheet-11. These were not made by this
+chain. On the merged tree, every job file is still 0 CRLF. The capped suite `build-11/lead-node-suite.sh merged13
+stats-check tap-timing-proof pitcher-check` (`build-11/merged13.end`) shows PHYSICS 725/725, PLAY 85, PITCH 9,
+BACKSTOP 28, STATS 143 and PITCHER 22, with every .err empty:
+- physics and backstop are byte-equal to after12;
+- play differs only in its timing line, and stats only in the page line number of an S0 message (4888 -> 5335);
+- pitch and pitcher are equal to SHEET-12's `build-12/lead3-v-*` (PITCH 10 -> 9 is SHEET-12's change);
+- tap-timing-proof prints nothing in node (it is a page module run by shoot.mjs in Chrome).
+**Lead 5 after "chrome ok" (orchestrator rulings 1-2, `build-11/orchestrator-rulings.md`; B3/B4 wait for the mock):**
+- 2b done: S1 took `LEVEL.mph * speedRatio`, and its classes depend on the speed (the path), so `stats-check.mjs` S1
+  now takes each pitch's speed from the page's own `makePitch` (pageDecl, seed `stats-s1`, the first pitch number of
+  the wanted kind at the input's count; prototype `build-11/lead5-proto-speed.txt`: 56.655 / 64.409 / 64.936 mph
+  against rated 57.2 / 65). stats-check STATS: PASS 143 (`build-11/lead5-stats.txt`); all 17 mutants killed by
+  their expected row, control passes, real files unchanged (`build-11/lead5-mutants.txt`).
+- 2a done: `*-pre11` re-frozen from 76c6ecf (`build-11/lead5_refreeze.py`, `build-11/lead5-refreeze.txt`), noted in
+  plan 7a; `index-mutT1.html` rebuilt on the merged page (`build-11/lead5-mutT1.txt`).
+- 2c DONE 03:36-05:53Z: `build-11/lead5-section-c.sh` (base every spec + probe, after every spec + probe, T1
+  mutant), outputs in `build-11/c5/` (`summary.txt`, `compare-runs.txt`, `probe-diff-nodt.txt`). T1 mutant killed:
+  `Error: T1 judged on time` (`c5/mutT1-check.err`). Probe: every `time` row equal base/after; `follow` rows move
+  (the drawn ball at the now-earlier raw tap, by design); `pos 4 D left` 70 -> 67, all flips at the oval's edge
+  (taper 0.997 vs 1) with dt off by the 0.1 ms stamp step, both directions (`build-11/lead5_probe_rowdiff.py`). Live
+  noise: a second after `swing` run (`c5/after2-swing.txt`) gave "Caught on the fly by P" where after gave "Groundout,
+  2B to 1B" and base "Groundout, SS to 1B". Scratch copies and `.headless-HrTTwX` deleted 05:53Z. `shots/` holds the
+  after shots (swing shots from the after2 run); 43 differ from HEAD, mostly stale main references. Base
+  failures = after failures: home's 5 H-v8 rows (no open item yet), follow's crash (bb-q1230); base swing-rig rc 1 is
+  the profile-folder EPERM SHEET-12 saw (after rc 0). after `check`: `Tap timing {"t1":"ok","lateEdge":"ok"}`. Pixel
+  compares done (`build-11/c5/pxdiff-*.txt`, `pair-*.png`): after vs pre11 moves only swing-late/-miss/-live-contact
+  above delta 5 (live wall-clock swings: 45 -> 47 ms late, 20 -> 8 ms early, SS -> 2B groundout); pre11 vs committed
+  differs widely (stale committed shots on main: hit-flight was a 78.3 mph line drive, main's page now gives a
+  74.5 mph fly ball; `c5/pair-committed-hit-flight.png`).
+  **Next (05:54Z):** DONE reported for the shippable part (B1 + B2a/B2b); the orchestrator's final review and commit.
+  Then B3 and B4 after the owner's mock sign-off (bb-q1236).

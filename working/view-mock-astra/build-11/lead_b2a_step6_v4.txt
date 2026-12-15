@@ -1,0 +1,20 @@
+6. `stats-check.mjs` S0-S3 (plan 7b), using `checker()`, `loadPage` (blocks `tl-physics`, `tl-play`, `tl-pitching`,
+   then the stats files in the page's order: record, store, filter, math, text, ... - only the ones that exist; keep
+   the list in ONE constant the later builders extend) and `pageDecl`. Every page value, the LEVELS table included,
+   is read with `pageDecl` (LEVELS with `{IN}`); stats-check does not use `pageLevels`. Last line `STATS: PASS n` or
+   `STATS: FAIL <names>`; exit 1 on any fail. S0 reads every `params` value of `build-11/stats-expected.json` from the
+   page or TL (`foulLineDeg` = `TL.Field.FOUL_LINE_DEG`, `strikesForOut` = `TL.Count.STRIKES_FOR_OUT`).
+   - S1 exactly as plan 7b "S1 record" writes it: the page's own `throwPitch` and `swingAt` read with `pageDecl` and
+     the scopes listed there (the `TL` passed in is the loadPage context's `TL`), the one stand-in `v` as written
+     there, the level `LEVELS["13u"]` passed explicitly, and the six inputs with their (dt, dx, dy) and classes as
+     listed. Each input row first checks its class ('S1 input <name> is <class>'), then the record's fields. Build
+     no swing object and no pitch path yourself (no `TL.PitchPath.make`, no `TL.Contact.resolve`, no
+     `{type, click_t, aim, zone}` literal): the page's functions build them. A comment above S1 cites
+     `index.html`'s `throwPitch` and `swingAt` as the builders. S1's `record.hand` row captures `console.error` by
+     swapping the context's `console` for a capture object and restoring it.
+   - S2 includes plan 7b's blocked-storage row (T-13), in a second `loadPage` context, with the getter defined
+     INSIDE the context (`vm.runInContext`) exactly as plan 7b writes it (a getter defined on the context object
+     from outside is not seen: `build-11/lead-proto-blocked.mjs`, `build-11/lead-proto4.txt`).
+   - WAIT before the first run of `stats-check.mjs` (alone or in the suite) until `build-11/B1.done` exists: S1
+     reads `swingAt` from `index.html` as B1 leaves it (`tapMs`, judged contact). Poll it in wait calls of at most
+     170 s; meanwhile write steps 3-7's code. If `B1.done` is not there after 30 minutes of waiting, STOP and report.

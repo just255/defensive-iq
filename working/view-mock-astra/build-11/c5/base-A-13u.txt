@@ -1,0 +1,2 @@
+A-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+Console errors: 0

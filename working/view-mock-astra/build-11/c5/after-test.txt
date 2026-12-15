@@ -1,0 +1,45 @@
+File {
+  'fastball-13u': '614 ms',
+  'A-13u': '60.6% × 54.0% / 0.85 / 11.9% / 39.8%',
+  'B-13u': '27.7% × 24.0% / 0.88 / 6.1% / 33.4%',
+  'fastball-hs': '486 ms',
+  'A-hs': '52.5% × 54.0% / 0.74 / 11.4% / 41.0%',
+  'B-hs': '24.1% × 24.0% / 0.76 / 5.9% / 35.4%',
+  'fastball-mlb': '419 ms',
+  'A-mlb': '50.8% × 54.0% / 0.71 / 11.5% / 41.3%',
+  'B-mlb': '23.3% × 24.0% / 0.74 / 5.9% / 35.8%',
+  'fastball-youth': '537 ms',
+  'A-youth': '65.9% × 53.0% / 0.95 / 12.2% / 40.8%',
+  'B-youth': '30.7% × 24.0% / 0.97 / 6.9% / 31.0%'
+}
+Touch B Swinging strike — way early
+File x1 {
+  releaseMs: 1673,
+  type: 'Curveball, 53.1 mph',
+  ms: 956,
+  expected: 846,
+  result: 'Called strike'
+}
+File x4 {
+  releaseMs: 6374,
+  type: 'Changeup, 82.4 mph',
+  ms: 2383,
+  expected: 2277,
+  result: 'Called strike'
+}
+HTTP desktop {
+  'fastball-13u': '614 ms',
+  'A-13u': '33.2% × 54.0% / 0.85 / 11.9% / 39.8%',
+  'B-13u': '15.2% × 24.0% / 0.88 / 6.1% / 33.4%',
+  'fastball-hs': '486 ms',
+  'A-hs': '28.8% × 54.0% / 0.74 / 11.4% / 41.0%',
+  'B-hs': '13.2% × 24.0% / 0.76 / 5.9% / 35.4%',
+  'fastball-mlb': '419 ms',
+  'A-mlb': '27.9% × 54.0% / 0.71 / 11.5% / 41.3%',
+  'B-mlb': '12.8% × 24.0% / 0.74 / 5.9% / 35.8%',
+  'fastball-youth': '537 ms',
+  'A-youth': '36.2% × 53.0% / 0.95 / 12.2% / 40.8%',
+  'B-youth': '16.8% × 24.0% / 0.97 / 6.9% / 31.0%'
+}
+Desktop swing Swinging strike — way early
+Console errors: 0

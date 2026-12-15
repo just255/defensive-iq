@@ -1,0 +1,48 @@
+A build-11/c5/shots-committed vs B build-11/c5/shots-pre11
+A-13u.png: 4942 px changed, max channel delta 189, box (23, 20, 756, 1636)
+A-mlb.png: 4742 px changed, max channel delta 186, box (23, 20, 756, 1636)
+A-youth.png: 4819 px changed, max channel delta 183, box (23, 20, 756, 1636)
+B-13u.png: 4044 px changed, max channel delta 189, box (23, 20, 756, 1636)
+B-mlb.png: 3853 px changed, max channel delta 198, box (23, 20, 756, 1636)
+batter-390.png: 4741 px changed, max channel delta 186, box (23, 20, 756, 1636)
+batter-390x664.png: 4307 px changed, max channel delta 170, box (23, 20, 756, 1321)
+batter-390x750.png: 4466 px changed, max channel delta 178, box (23, 20, 756, 1493)
+batter-412.png: 52897 px changed, max channel delta 181, box (23, 0, 800, 1694)
+batter-412x780.png: 4807 px changed, max channel delta 177, box (23, 20, 800, 1560)
+camera.png: 5195 px changed, max channel delta 189, box (23, 1, 756, 1674)
+delivery-sheet.png: 127688 px changed, max channel delta 195, box (22, 127, 2452, 780)
+follow-fly.png: 0 px changed, max channel delta 0, box None
+follow-grounder.png: 0 px changed, max channel delta 0, box None
+follow-return.png: 0 px changed, max channel delta 0, box None
+glove-closeup.png: 25942 px changed, max channel delta 202, box (156, 950, 303, 1248)
+hit-flight.png: 696989 px changed, max channel delta 242, box (23, 20, 756, 1636)
+hit-grounder.png: 662133 px changed, max channel delta 236, box (23, 20, 756, 1636)
+hit-popup.png: 715101 px changed, max channel delta 239, box (23, 0, 756, 1636)
+hit-result.png: 15548 px changed, max channel delta 234, box (23, 20, 756, 1660)
+home-backstop-13u.png: 7389 px changed, max channel delta 124, box (23, 20, 756, 1644)
+home-backstop-hs.png: 6497 px changed, max channel delta 104, box (23, 20, 756, 1644)
+home-backstop-mlb.png: 6223 px changed, max channel delta 123, box (23, 20, 756, 1644)
+home-backstop-youth.png: 9853 px changed, max channel delta 131, box (23, 20, 756, 1644)
+home-look-13u.png: 4963 px changed, max channel delta 183, box (23, 20, 756, 1644)
+home-look-hs.png: 4935 px changed, max channel delta 181, box (23, 20, 756, 1644)
+home-look-mlb.png: 4835 px changed, max channel delta 179, box (23, 20, 756, 1644)
+home-look-youth.png: 5338 px changed, max channel delta 190, box (23, 20, 756, 1644)
+home-night.png: 5933 px changed, max channel delta 122, box (287, 19, 993, 841)
+home-press-box.png: 4823 px changed, max channel delta 109, box (287, 19, 993, 841)
+home-stands.png: 5565 px changed, max channel delta 120, box (287, 19, 993, 841)
+look-center.png: 0 px changed, max channel delta 0, box None
+look-first.png: 41770 px changed, max channel delta 125, box (23, 0, 756, 1644)
+look-home.png: 0 px changed, max channel delta 0, box None
+look-third.png: 6327 px changed, max channel delta 143, box (23, 20, 756, 1644)
+strategy-0-2-waste.png: 0 px changed, max channel delta 0, box None
+strategy-1-2-expand.png: 35344 px changed, max channel delta 12, box (26, 0, 754, 1452)
+strategy-3-0-attack.png: 0 px changed, max channel delta 0, box None
+swing-contact-a.png: 44393 px changed, max channel delta 179, box (23, 0, 756, 1636)
+swing-contact.png: 3876 px changed, max channel delta 207, box (23, 20, 756, 1636)
+swing-follow.png: 4228 px changed, max channel delta 207, box (23, 20, 756, 1636)
+swing-hold.png: 42891 px changed, max channel delta 207, box (23, 0, 756, 1636)
+swing-late.png: 2236 px changed, max channel delta 238, box (118, 566, 649, 1454)
+swing-live-contact.png: 3324 px changed, max channel delta 238, box (40, 427, 637, 1426)
+swing-load.png: 39737 px changed, max channel delta 112, box (23, 0, 756, 1636)
+swing-miss.png: 3204 px changed, max channel delta 238, box (104, 517, 637, 1426)
+swing-stance.png: 3982 px changed, max channel delta 207, box (23, 20, 756, 1636)

@@ -1,0 +1,2 @@
+shots/glove-closeup.png
+Console errors: 0

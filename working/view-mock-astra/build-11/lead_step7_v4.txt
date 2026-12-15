@@ -1,0 +1,23 @@
+7. `tap-timing-proof.mjs` (new): header comment (what it proves: SHEET-11 T1 + the late gate edge; plan 7c); exports
+   one function `testTapTiming()` that runs IN THE PAGE (stringified like testRules: no imports, no closures; uses
+   `proof`, `rig`, `kit`, `document` only). Body, in this order, each check `if(!v) throw Error(msg)`:
+   - `const {game,screen,LATE_TAP_MS,CONTACT_POSE_MS,RELEASE}=proof, {tap,startMiddle}=rig;`
+     `proof.selectCamera('B');`
+   - Each pitch starts with exactly these three statements (the swing spec's pair at `shoot.mjs` 'swing-load', plus
+     `nextAtBat` first as swing-rig does before each `startMiddle`): `proof.nextAtBat();`, `const p=startMiddle();`
+     (for pitch 2: `const q=startMiddle();`), `kit.step(p.windupAt+1000*RELEASE+.01);` (`q.windupAt` for pitch 2).
+     Write no pitch start of your own (no `action.click()`, no `Object.assign` of the pitch).
+   - Pitch 1: check `proof.inTouchArea(p.crossing)` 'T1 crossing in the touch area';
+     `let pos=screen(p.crossing);` `tap(pos.x,pos.y,p.releaseAt+(p.flightMs-CONTACT_POSE_MS)*p.stretch);`
+     check `game.swing&&Math.abs(game.swing.timingMs)<1e-4` 'T1 judged on time';
+     check `Math.abs(game.swing.tapMs-(p.flightMs-CONTACT_POSE_MS))<1e-4` 'T1 raw tap kept'.
+   - `kit.finish();` (step 6's new member); check `game.phase==='review'` 'T1 review'; check
+     `document.getElementById('timing-error').textContent==='0 ms'&&
+     Math.abs(parseFloat(document.getElementById('timing-marker').style.left)-50)<1e-3` 'T1 bar'.
+   - Pitch 2 (`q`, started with the same three statements): check `proof.inTouchArea(q.crossing)` 'T1 pitch 2
+     crossing in the touch area'; `pos=screen(q.crossing);` the two taps use the late gate's own expression (same
+     order of operations as `handlePointer`, so float rounding cannot move a tap across it):
+     `tap(pos.x,pos.y,q.releaseAt+(q.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*q.stretch);` check `!game.swing` 'late
+     gate edge refused'; `tap(pos.x,pos.y,q.releaseAt+(q.flightMs+LATE_TAP_MS-CONTACT_POSE_MS-1)*q.stretch);` check
+     `game.swing&&Math.abs(game.swing.timingMs-(LATE_TAP_MS-1))<1e-4` 'late gate edge accepted'.
+   - Return `{t1:'ok',lateEdge:'ok',timingMs:game.swing.timingMs}`. 8 checks in all.

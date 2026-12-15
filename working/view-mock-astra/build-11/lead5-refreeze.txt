@@ -1,0 +1,12 @@
+re-freeze from 76c6ecf (folder working/view-mock-astra/)
+blob 76c6ecf:index.html ba018e533216227d7c10108c9fe7f6e8a147f9dc58613b8512817ad3c8cf9a3f
+old index-pre11.html de56f69e0b3db25e231874b52de3249dab7381a99ebb46e8d58821ea9e5aacb4
+new index-pre11.html ba018e533216227d7c10108c9fe7f6e8a147f9dc58613b8512817ad3c8cf9a3f equal-to-written=True
+blob 76c6ecf:shoot.mjs cb657d045f2ca4f4487e01395b665d72f395feafb3ee841db16a92dbe14df12c
+old shoot-pre11.mjs 7f963d5b5cd64f21c8cddcf87b101128a279d32dbf01bc2235275da448e738f0
+new shoot-pre11.mjs cb657d045f2ca4f4487e01395b665d72f395feafb3ee841db16a92dbe14df12c equal-to-written=True
+blob 76c6ecf:contact-probe.mjs 28cb788b478f2e8084b2cf568f645af134a3b3a7841e883d3df4f27bbf01e3fe
+swap "readFileSync('shoot.mjs'" hits=1
+swap "readFileSync('index.html'" hits=1
+old contact-probe-pre11.mjs a16e64acf2b917a31412a8d14d21c9ca38db5e887c016d3c014ad1f93444817c
+new contact-probe-pre11.mjs a16e64acf2b917a31412a8d14d21c9ca38db5e887c016d3c014ad1f93444817c equal-to-written=True

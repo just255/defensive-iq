@@ -1,0 +1,3 @@
+mutant hits: 1
+f5ef53f4b55d7032fd060398f0c0bb636ecb1e5927ea2ba4b5acdb6036a05d6e index.html
+c31cfc09bafafb4892d6c940819e3afd9690e7212ef610bdbd4ec2f02e44369b index-mutT1.html

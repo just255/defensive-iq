@@ -1,0 +1,7 @@
+Step 1 start Tue Dec 15 02:38:14 UTC 2026
+Step 1 done Tue Dec 15 02:43:22 UTC 2026: lead-handcount.py rc 0 (log build-11/B2b-handcount.txt), stats-expected.json sha256 3734ee93... matches. Steps 2-3 stats-math.js, stats-text.js written Tue Dec 15 02:43:22 UTC 2026
+Step 4 stats-check S4-S9 + edge rows written Tue Dec 15 02:45:19 UTC 2026. Next: first capped stats-check run B2b-sc1
+Step 5 mutant rows M1-M6, M10-M15 added Tue Dec 15 02:46:08 UTC 2026; dry count 17/17 ok (B2b_dry.py). Next: python -B build-11/stats-mutants.py B2b (control + 17, capped), log build-11/B2b-mutants.txt
+Step 5 run 1 done Tue Dec 15 02:46:44 UTC 2026: 16/17 killed by expected row, M6 killed by S4 C3/C4 summary rows only (C1 has 4 in-zone and 4 out-of-zone takes, so C1 cannot tell them apart; my expected-row pick was wrong, not the row). M6 expected row -> S4 C3. Next: rerun tag B2b-2, log build-11/B2b-2-mutants.txt
+Step 5 done Tue Dec 15 02:47:21 UTC 2026: run 2 (B2b-2-mutants.txt) control PASS 143, 17/17 killed by expected row, real files unchanged, exit 0 (run 1 exit 1: gate exit proven). Next: suite B2b-after stats-check, waiting on build-11/B2b-after.end
+Step 6 suite B2b-after done Tue Dec 15 02:47:46 UTC 2026: four == base2.end, STATS: PASS 143, all .err empty. Step 7 writing B2b.done

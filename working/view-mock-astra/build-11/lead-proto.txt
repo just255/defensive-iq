@@ -1,0 +1,4 @@
+{"ON_TIME_MS":8,"HARD_HIT_MPH":95,"CONTACT_POSE_MS":50,"FENCE_H":3,"ballRIn":1.45,"PITCH_TYPES":[["four-seam","Fastball"],["changeup","Changeup"],["curveball","Curveball"]],"BATTER":{"bats":"R","power":50},"STRIKES_FOR_OUT":3,"LATE_TAP_MS":90}
+throws: pageConst: file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/index.html has 0 top-level const lines declaring NO_SUCH_NAME, want 1
+throws: pageConst: LATE_TAP_MS at file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/index.html line 4887: TL is not defined
+field left left center center center right right

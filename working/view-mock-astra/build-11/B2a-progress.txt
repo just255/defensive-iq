@@ -1,0 +1,10 @@
+Step 1 start Tue Dec 15 02:26:57 UTC 2026
+Step 2 tl-blocks edit start Tue Dec 15 02:30:06 UTC 2026; orig sha256 0402db54 saved build-11/B2a-tl-blocks.orig.mjs
+Step 2 edit done Tue Dec 15 02:30:42 UTC 2026. Next: suite B2a-tl (four checks), waiting on build-11/B2a-tl.end
+Step 2 B2a-tl suite done Tue Dec 15 02:31:40 UTC 2026: B2a-tl.end byte-equal base2.end (725/725, 85, 10, 28); .txt equal except play-check timing line 117 (sample() us per call); all .err empty. Step 3 stats-record.js written.
+Steps 3-5 files written Tue Dec 15 02:32:23 UTC 2026 (stats-record.js, stats-store.js, stats-filter.js); writing stats-check.mjs
+Step 6 stats-check.mjs written Tue Dec 15 02:35:30 UTC 2026; B1.done present (02:30:37Z). Next: first capped run B2a-sc1
+Step 7 stats-mutants.py written Tue Dec 15 02:36:12 UTC 2026. Next: python -B build-11/stats-mutants.py B2a (control + 5 mutants, capped), log build-11/B2a-mutants.txt
+Next: B2a_gatecheck.py (gate exit-code proof, 2 capped runs) Tue Dec 15 02:36:38 UTC 2026
+Step 7 mutants done Tue Dec 15 02:36:48 UTC 2026: control PASS 45, M7 M8 M9 M16 M17 killed by expected rows, real files unchanged; gatecheck exit 1 as wanted. Next: suite B2a-after stats-check, waiting on build-11/B2a-after.end
+Step 8 suite B2a-after done Tue Dec 15 02:37:13 UTC 2026: four == base2.end (byte-equal), STATS: PASS 45, all .err empty. Step 9 writing B2a.done

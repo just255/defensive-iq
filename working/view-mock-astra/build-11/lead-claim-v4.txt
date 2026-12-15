@@ -1,0 +1,127 @@
+C1 citations (NOT NEAR is a note: counted in flags, no effect on the exit status)
+sheet:76  index.html:4843  ok
+sheet:267  shoot.mjs:487  ok
+sheet:267  near  `when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21)`
+sheet:267  NOTE NOT NEAR  `... -CONTACT_POSE_MS` - not found: `-CONTACT_POSE_MS`
+    shoot.mjs:487  | 487: const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21);
+sheet:273  shoot.mjs:1135-1136  ok
+sheet:273  near  `(L.fastballMs+LATE_TAP_MS)/1000`
+sheet:284  contact-probe.mjs:125  ok
+sheet:425  shoot.mjs:888-890  ok
+sheet:425  NOTE NOT NEAR  `proof.nextAtBat(); const p = rig.startMiddle(); kit.step(p.windupAt + 1000 * RELEASE + .01);` - not found: `proof.nextAtBat(); const p = rig.startMiddle(); kit.step(p.windupAt + 1000 * RELEASE + .01);`
+    shoot.mjs:888-890  | 888: await evaluate('proof.selectCamera("B");proof.nextAtBat()');
+    shoot.mjs:888-890  | 890: await evaluate('rig.startMiddle();kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01)');
+    shoot.mjs:1028-1032  | 1028: // A pitch from startPitch, made the level's fastball down the middle before its release.
+    shoot.mjs:1028-1032  | 1032: };
+sheet:426  shoot.mjs:1028-1032  ok
+sheet:503  NOTE NOT NEAR  `proof.nextAtBat(); const p = rig.startMiddle(); kit.step(p.windupAt + 1000 * RELEASE + .01);` - not found: `proof.nextAtBat(); const p = rig.startMiddle(); kit.step(p.windupAt + 1000 * RELEASE + .01);`
+    shoot.mjs:888-890  | 888: await evaluate('proof.selectCamera("B");proof.nextAtBat()');
+    shoot.mjs:888-890  | 890: await evaluate('rig.startMiddle();kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01)');
+sheet:518  index.html:2123  ok
+C2 functions
+sheet:11  NOTE predict: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:32  NOTE of: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-11/lead_patch_plan.py:10, build-11/lead_patch_plan.py:11
+sheet:32  NOTE problemOf: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan.py:11
+sheet:32  NOTE hand: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:33  NOTE make: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-11/lead_patch_plan.py:8, build-11/lead_patch_plan.py:9
+sheet:33  NOTE all: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-11/lead_patch_plan.py:8, build-11/lead_patch_plan.py:9
+sheet:34  select: defined at build-11/lead-handcount.py:250, build-11/lead-handcount.v1.py:245; 2 call lines in 2 files: build-11/lead-handcount.py:263, build-11/lead-handcount.v1.py:258
+sheet:38  zones: defined at build-11/lead-handcount.py:151, build-11/lead-handcount.v1.py:150; 2 call lines in 2 files: build-11/lead-handcount.py:268, build-11/lead-handcount.v1.py:263
+sheet:39  NOTE timing: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:40  spray: defined at build-11/lead-handcount.py:232, build-11/lead-handcount.v1.py:231; 2 call lines in 2 files: build-11/lead-handcount.py:270, build-11/lead-handcount.v1.py:265
+sheet:41  aim: defined at build-11/lead-handcount.py:214, build-11/lead-handcount.v1.py:213; 2 call lines in 2 files: build-11/lead-handcount.py:269, build-11/lead-handcount.v1.py:264
+sheet:42  NOTE log: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:43  summary: defined at build-11/lead-handcount.py:127, build-11/lead-handcount.v1.py:126; 2 call lines in 2 files: build-11/lead-handcount.py:268, build-11/lead-handcount.v1.py:263
+sheet:44  NOTE byCount: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:45  NOTE mount: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:52  NOTE fieldOf: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:55  NOTE fieldOfBearing: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:62  NOTE updateUI: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:64  NOTE selectLevel: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:71  NOTE park_of: NO DEFINITION (built-in or new?); 2 call lines in 2 files: build-11/lead_patch_plan_v3.py:14, build-11/lead_patch_plan_v3b.py:29
+sheet:72  NOTE ft: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v3b.py:29
+sheet:73  NOTE bearing_of: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v3b.py:30
+sheet:73  NOTE ground_distance: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:77  NOTE foul_window: NO DEFINITION (built-in or new?); 5 call lines in 3 files: artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:208, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:233, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:208, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:233, build-10/lead-b5-patch.py:47
+sheet:79  NOTE batter_side: NO DEFINITION (built-in or new?); 2 call lines in 2 files: build-11/lead-handcount.py:20, build-11/lead-handcount.v1.py:19
+sheet:102  NOTE now: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:112  NOTE inches: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:126  NOTE warn: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:136  NOTE report: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:144  NOTE Error: NO DEFINITION (built-in or new?); 2 call lines in 2 files: artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:189, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:189
+sheet:147  NOTE error: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:149  NOTE render: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:176  NOTE clear: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-11/lead_patch_plan.py:8, build-11/lead_patch_plan.py:9
+sheet:186  NOTE abs: NO DEFINITION (built-in or new?); 40 call lines in 12 files: artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_ideal_miss.py:20, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_oracle.py:40, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_oracle.py:57, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_oracle.py:60, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_oracle.py:62, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_oracle.py:97
+sheet:194  swingAt: defined at artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:273, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:280, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:273, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:280; 0 call lines in 0 files
+sheet:195  NOTE swing_time: NO DEFINITION (built-in or new?); 10 call lines in 3 files: artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:161, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:193, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:276, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:282, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:161, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:193
+sheet:210  NOTE pose: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:215  NOTE timingPhrase: NO DEFINITION (built-in or new?); 4 call lines in 2 files: artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:288, artifacts/SHEET-10/plan-review-1/kept/proof-10/lead10_patch.py:290, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:288, artifacts/SHEET-10/plan-review-2/kept/proof-10/lead10_patch.py:290
+sheet:252  NOTE loadPage: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:253  NOTE pageDecl: NO DEFINITION (built-in or new?); 2 call lines in 1 files: build-11/lead_patch_plan_v3.py:15, build-11/lead_patch_plan_v3.py:20
+sheet:253  NAME: defined at build-11/lead_patch_plan_v3.py:22, build-11/lead_patch_plan_v3.py:23; 0 call lines in 0 files
+sheet:256  NOTE finish: NO DEFINITION (built-in or new?); 20 call lines in 14 files: artifacts/SHEET-9/astra-r1/park-home.js:62, artifacts/SHEET-9/astra-r1/park-home.js:173, artifacts/SHEET-9/astra-r1/park-home.js:174, artifacts/SHEET-9/astra-r1/park-home.js:421, artifacts/SHEET-9/plan-review-1/kept/park-home.js:9, artifacts/SHEET-9/plan-review-2/kept/park-home.js:11
+sheet:256  NOTE step: NO DEFINITION (built-in or new?); 3 call lines in 2 files: build-11/lead_patch_plan_v4b.py:11, build-11/lead_patch_sheets_v4.py:24, build-11/lead_patch_sheets_v4.py:30
+sheet:257  NOTE tap: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v3b.py:61
+sheet:276  NOTE tol: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:277  NOTE at: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:287  NOTE go: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:288  NOTE evaluate: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:318  NOTE readFileSync: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:364  NOTE assign: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:368  NOTE inCallZone: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:368  NOTE throwPitch: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:393  NOTE defineProperty: NO DEFINITION (built-in or new?); 0 call lines in 0 files
+sheet:424  NOTE selectCamera: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v4b.py:12
+sheet:425  NOTE nextAtBat: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v4b.py:10
+sheet:429  NOTE inTouchArea: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v3b.py:59
+sheet:433  NOTE parseFloat: NO DEFINITION (built-in or new?); 1 call lines in 1 files: build-11/lead_patch_plan_v3b.py:63
+C3 paths
+sheet:3  NOTE working/view-mock-astra/SHEET-11.md  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:4  NOTE working/stats-mock/stats-mock.html  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:5  NOTE working/view-mock-astra/  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:6  build-11/plan-11.v1.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/plan-11.v1.md
+sheet:6  artifacts/SHEET-11/plan-review-1/review.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/artifacts/SHEET-11/plan-review-1/review.md
+sheet:7  build-11/plan-11.v2.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/plan-11.v2.md
+sheet:8  NOTE artifacts/SHEET-11/plan-review-{2,3}/review.md  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:202  NOTE pitch.progress=elapsed/pitch.flightMs  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:225  build-11/lead-audit-taps.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-audit-taps.md
+sheet:249  NOTE stats-<zones/timing/spray/aim/log/summary/count>.js  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:263  build-11/lead-audit-taps.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-audit-taps.md
+sheet:306  build-11/base2.end  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/base2.end
+sheet:308  build-10/B5-physics.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/B5-physics.txt
+sheet:309  build-11/base.end  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/base.end
+sheet:311  build-11/lead_lf.py  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead_lf.py
+sheet:311  build-11/lead-lf.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-lf.txt
+sheet:321  NOTE build-11/shots-committed/  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:323  NOTE build-11/shots-pre11/  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:324  NOTE build-11/shots-after/  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:326  build-10/B4-home.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/B4-home.txt
+sheet:330  build-10/lead-pxdiff-dirs.py  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/lead-pxdiff-dirs.py
+sheet:331  build-10/B4-shots-run2-vs-run1.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/B4-shots-run2-vs-run1.txt
+sheet:332  build-10/B4-shots-verdict.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/B4-shots-verdict.txt
+sheet:337  build-10/run-capped.ps1  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/run-capped.ps1
+sheet:341  build-11/lead-proto-pagedecl.mjs  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto-pagedecl.mjs
+sheet:342  build-11/lead-proto2.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto2.txt
+sheet:348  build-11/lead-proto-field.html  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto-field.html
+sheet:350  build-11/stats-expected.json  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/stats-expected.json
+sheet:373  NOTE build-11/B1.done  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:374  build-11/lead-proto-pagedecl.mjs  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto-pagedecl.mjs
+sheet:375  build-11/lead-proto3.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto3.txt
+sheet:388  build-11/lead-proto-blocked.mjs  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto-blocked.mjs
+sheet:397  build-11/lead-proto-blocked.mjs  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto-blocked.mjs
+sheet:398  build-11/lead-proto4.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto4.txt
+sheet:402  build-11/stats-fixture.json  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/stats-fixture.json
+sheet:404  build-11/stats-expected.json  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/stats-expected.json
+sheet:404  build-11/lead-handcount.py  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-handcount.py
+sheet:414  NOTE build-11/stats-mutants.py  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:422  build-10/run-capped.ps1  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-10/run-capped.ps1
+sheet:440  NOTE build-11/B1-mut-T1.py  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:452  build-11/sheet-B1.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/sheet-B1.md
+sheet:455  NOTE build-11/B1-mut-T1.py  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:457  build-11/sheet-B2a.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/sheet-B2a.md
+sheet:459  NOTE build-11/stats-mutants.py  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:461  NOTE build-11/B1.done  MISSING (new file?) - tried: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra, E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11
+sheet:462  build-11/sheet-B2b.md  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/sheet-B2b.md
+sheet:512  build-11/lead-proto3.txt  found: E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/build-11/lead-proto3.txt
+claims: C1 7 citations, 5 snippets, 1 skipped, 3 flags, 0 unparsed, 4 bare; C2 57 names, 50 no definition; C3 47 paths, 15 missing

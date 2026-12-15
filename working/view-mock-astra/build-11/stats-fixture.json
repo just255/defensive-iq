@@ -1,0 +1,661 @@
+{
+ "now": "2026-12-15T21:00:00",
+ "records": [
+  {
+   "t": "2026-12-14T20:00:00",
+   "level": "hs",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 0,
+   "zx": 0.2,
+   "zy": 0.1,
+   "inZone": true,
+   "swing": {
+    "ms": 20,
+    "aimIn": 1.12,
+    "aimX": 0.5,
+    "aimY": 1.0,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 99.0,
+    "launch": 22,
+    "spray": -10,
+    "ruling": null,
+    "landing": [
+     -150,
+     -300
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T20:01:00",
+   "level": "hs",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 0,
+   "zx": -0.5,
+   "zy": -0.6,
+   "inZone": true,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T20:02:00",
+   "level": "hs",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 1,
+   "zx": 1.4,
+   "zy": 0.3,
+   "inZone": false,
+   "swing": {
+    "ms": -30,
+    "aimIn": 2.33,
+    "aimX": 1.2,
+    "aimY": -2.0,
+    "kind": "swinging_strike",
+    "contact": false,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": false,
+    "exit": 0,
+    "launch": 0,
+    "spray": 0,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T20:03:00",
+   "level": "hs",
+   "kind": "curveball",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 2,
+   "zx": -1.3,
+   "zy": -1.2,
+   "inZone": false,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T23:59:59",
+   "level": "13u",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 2,
+   "strikes": 2,
+   "zx": 0.9,
+   "zy": 0.95,
+   "inZone": true,
+   "swing": {
+    "ms": 12,
+    "aimIn": 0.5,
+    "aimX": -0.3,
+    "aimY": 0.4,
+    "kind": "foul",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 60.0,
+    "launch": 70,
+    "spray": 5,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T21:00:00",
+   "level": "13u",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 3,
+   "strikes": 1,
+   "zx": 0,
+   "zy": 0,
+   "inZone": true,
+   "swing": {
+    "ms": -25,
+    "aimIn": 2.48,
+    "aimX": 1.9,
+    "aimY": -1.6,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 85.0,
+    "launch": 8,
+    "spray": 2,
+    "ruling": null,
+    "landing": [
+     10,
+     -200
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T21:01:00",
+   "level": "mlb",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 0,
+   "zx": 1.05,
+   "zy": 0.5,
+   "inZone": true,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-14T21:02:00",
+   "level": "mlb",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 1,
+   "zx": -0.7,
+   "zy": 1.3,
+   "inZone": false,
+   "swing": {
+    "ms": 7.5,
+    "aimIn": 1.0,
+    "aimX": 0.6,
+    "aimY": 0.8,
+    "kind": "swinging_strike",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 70.0,
+    "launch": 40,
+    "spray": -3,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T00:00:00",
+   "level": "hs",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 0,
+   "zx": 0.3,
+   "zy": -0.8,
+   "inZone": true,
+   "swing": {
+    "ms": 30,
+    "aimIn": 1.26,
+    "aimX": 0.4,
+    "aimY": 1.2,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 95.0,
+    "launch": 28,
+    "spray": 30,
+    "ruling": null,
+    "landing": [
+     200,
+     -280
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:00:00",
+   "level": "hs",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 1,
+   "zx": -0.9,
+   "zy": 0.9,
+   "inZone": true,
+   "swing": {
+    "ms": 8.0,
+    "aimIn": 2.06,
+    "aimX": -0.5,
+    "aimY": 2.0,
+    "kind": "swinging_strike",
+    "contact": false,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": false,
+    "exit": 0,
+    "launch": 0,
+    "spray": 0,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:01:00",
+   "level": "hs",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 2,
+   "zx": 0.5,
+   "zy": 0.5,
+   "inZone": true,
+   "swing": {
+    "ms": 14,
+    "aimIn": 1.53,
+    "aimX": 0.3,
+    "aimY": 1.5,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 88.0,
+    "launch": 15,
+    "spray": 50,
+    "ruling": "foul",
+    "landing": [
+     250,
+     -150
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:02:00",
+   "level": "hs",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 2,
+   "zx": -0.2,
+   "zy": 0.2,
+   "inZone": true,
+   "swing": {
+    "ms": -40,
+    "aimIn": 2.26,
+    "aimX": 2.2,
+    "aimY": -0.5,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 94.9,
+    "launch": 5,
+    "spray": -20,
+    "ruling": null,
+    "landing": [
+     -40,
+     -100
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:03:00",
+   "level": "hs",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 2,
+   "strikes": 0,
+   "zx": 1.2,
+   "zy": -0.4,
+   "inZone": false,
+   "swing": {
+    "ms": -18,
+    "aimIn": 2.52,
+    "aimX": 2.5,
+    "aimY": 0.3,
+    "kind": "swinging_strike",
+    "contact": false,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": false,
+    "exit": 0,
+    "launch": 0,
+    "spray": 0,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:04:00",
+   "level": "hs",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 0,
+   "zx": 0.1,
+   "zy": 1.1,
+   "inZone": false,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:05:00",
+   "level": "hs",
+   "kind": "curveball",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 0,
+   "zx": -0.4,
+   "zy": 0.4,
+   "inZone": true,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:06:00",
+   "level": "hs",
+   "kind": "curveball",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 0,
+   "zx": 0.6,
+   "zy": -0.3,
+   "inZone": true,
+   "swing": {
+    "ms": -5,
+    "aimIn": 2.72,
+    "aimX": 0.8,
+    "aimY": 2.6,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 101.3,
+    "launch": 30,
+    "spray": 1,
+    "ruling": null,
+    "landing": [
+     5,
+     -380
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:07:00",
+   "level": "mlb",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 3,
+   "strikes": 2,
+   "zx": 0,
+   "zy": 1.6,
+   "inZone": false,
+   "swing": {
+    "ms": 22,
+    "aimIn": 0.98,
+    "aimX": -0.4,
+    "aimY": -0.9,
+    "kind": "swinging_strike",
+    "contact": false,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": false,
+    "exit": 0,
+    "launch": 0,
+    "spray": 0,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:08:00",
+   "level": "mlb",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 1,
+   "zx": -1.6,
+   "zy": 0,
+   "inZone": false,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:09:00",
+   "level": "mlb",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 2,
+   "strikes": 1,
+   "zx": -0.1,
+   "zy": -0.1,
+   "inZone": true,
+   "swing": {
+    "ms": -9,
+    "aimIn": 0.63,
+    "aimX": 0.6,
+    "aimY": 0.2,
+    "kind": "foul",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 55.0,
+    "launch": 75,
+    "spray": 0,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:10:00",
+   "level": "13u",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 0,
+   "zx": 0.7,
+   "zy": -0.9,
+   "inZone": true,
+   "swing": {
+    "ms": 10,
+    "aimIn": 1.14,
+    "aimX": 0.9,
+    "aimY": 0.7,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 90.0,
+    "launch": 12,
+    "spray": 25,
+    "ruling": null,
+    "landing": [
+     120,
+     -230
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:11:00",
+   "level": "13u",
+   "kind": "four-seam",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 0,
+   "zx": -0.6,
+   "zy": -0.7,
+   "inZone": true,
+   "swing": null,
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:12:00",
+   "level": "13u",
+   "kind": "curveball",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 1,
+   "zx": 0.9,
+   "zy": 1.5,
+   "inZone": false,
+   "swing": {
+    "ms": -12,
+    "aimIn": 2.6,
+    "aimX": -1.0,
+    "aimY": -2.4,
+    "kind": "swinging_strike",
+    "contact": false,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": false,
+    "exit": 0,
+    "launch": 0,
+    "spray": 0,
+    "ruling": null,
+    "landing": null
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:13:00",
+   "level": "13u",
+   "kind": "curveball",
+   "mph": 90.0,
+   "balls": 1,
+   "strikes": 1,
+   "zx": -0.3,
+   "zy": 0.7,
+   "inZone": true,
+   "swing": {
+    "ms": -3,
+    "aimIn": 0.9,
+    "aimX": 0.0,
+    "aimY": 0.9,
+    "kind": "in_play",
+    "contact": true,
+    "timingMiss": false,
+    "off": [
+     0,
+     0
+    ],
+    "taper": 0,
+    "sweet": false,
+    "onBarrel": true,
+    "exit": 78.0,
+    "launch": -5,
+    "spray": -35,
+    "ruling": null,
+    "landing": [
+     -60,
+     -70
+    ]
+   },
+   "text": "fixture"
+  },
+  {
+   "t": "2026-12-15T09:14:00",
+   "level": "youth",
+   "kind": "changeup",
+   "mph": 90.0,
+   "balls": 0,
+   "strikes": 2,
+   "zx": 1.8,
+   "zy": -1.5,
+   "inZone": false,
+   "swing": null,
+   "text": "fixture"
+  }
+ ]
+}

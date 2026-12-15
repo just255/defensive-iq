@@ -1,0 +1,155 @@
+ working/view-mock-astra/SHEET-11.md       | 55 +++++++++++++++++++++++++++++
+ working/view-mock-astra/contact-probe.mjs |  7 ++--
+ working/view-mock-astra/index.html        | 37 ++++++++++++--------
+ working/view-mock-astra/shoot.mjs         | 58 ++++++++++++++++++++-----------
+ working/view-mock-astra/tl-blocks.mjs     |  7 ++--
+ 5 files changed, 124 insertions(+), 40 deletions(-)
+
+diff --git a/working/view-mock-astra/contact-probe.mjs b/working/view-mock-astra/contact-probe.mjs
+index 16d5dd1..e19269c 100644
+--- a/working/view-mock-astra/contact-probe.mjs
++++ b/working/view-mock-astra/contact-probe.mjs
+@@ -116,0 +117 @@ function pitchMix(n) {
++// The row's `offMs` is the judged contact's offset, so the tap goes CONTACT_POSE_MS before it (SHEET-11).
+@@ -118,2 +119,2 @@ function prepareTap(pitch, offMs, dxD, dyD, follow) {
+-  const { game, RELEASE, LATE_TAP_MS, PITCH_TYPES, screen, pitchAt, baseball, inTouchArea, TL, L, zoneOf, pitchXY }
+-    = proof;
++  const { game, RELEASE, LATE_TAP_MS, PITCH_TYPES, screen, pitchAt, baseball, inTouchArea, TL, L, zoneOf, pitchXY,
++    CONTACT_POSE_MS } = proof;
+@@ -125 +126 @@ function prepareTap(pitch, offMs, dxD, dyD, follow) {
+-  const elapsed = p.flightMs + offMs;
++  const elapsed = p.flightMs + offMs - CONTACT_POSE_MS;
+diff --git a/working/view-mock-astra/index.html b/working/view-mock-astra/index.html
+index 17d56c2..7ae8e45 100644
+--- a/working/view-mock-astra/index.html
++++ b/working/view-mock-astra/index.html
+@@ -4885,2 +4885,3 @@ const PITCH_TYPES = [
+-// Taps count until the bare FOUL window after the ball reaches the plate, Tin game's own take cutoff (at_bat.gd:2137,
+-// SHEET-10): every later swing misses anyway.
++// The judged contact (the tap plus CONTACT_POSE_MS, `swingAt`) counts until the bare FOUL window after the ball
++// reaches the plate, Tin game's own take cutoff (at_bat.gd:2137, SHEET-10), so a tap counts until LATE_TAP_MS -
++// CONTACT_POSE_MS: every later swing misses anyway.
+@@ -6423 +6424 @@ function poseBatter(td) {
+-  hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.contact.t_contact : null));
++  hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null));
+@@ -6610,3 +6611,3 @@ function pitchAt(pitch, ms) {
+-// The swing (SHEET-5): the tap IS the contact moment (bb-1454), so Tin League's click is set one swing time before
+-// the tap - contact.gd:55 adds it back - and the tap's plate-plane point is the batter's aim, clamped to the level's
+-// zone (SHEET-10).
++// The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS` (the whip time;
++// bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
++// tap's plate-plane point is the batter's aim, clamped to the level's zone (SHEET-10).
+@@ -6614,2 +6615,2 @@ function swingAt(pitch, point, elapsedMs, level = L) {
+-  const type = swingType(level), tap = elapsedMs / 1000;
+-  const contact = TL.Contact.resolve(pitch.path, { type, click_t: tap - TL.Swing.swing_time(type),
++  const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
++  const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
+@@ -6617 +6618,2 @@ function swingAt(pitch, point, elapsedMs, level = L) {
+-  return { point, timingMs: elapsedMs - pitch.flightMs, aimIn: point.distanceTo(pitch.crossing) / IN, contact };
++  return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
++    aimIn: point.distanceTo(pitch.crossing) / IN, contact };
+@@ -6797,4 +6799,4 @@ function placeLandingRing(s) {
+-// The field a ball went to, from where the play decided it: the three outfielders' thirds of the fair fan, which
+-// runs from -FOUL_LINE_DEG to +FOUL_LINE_DEG, so center is the middle third either side of 0.
+-function fieldOf(play) {
+-  const bearing = TL.Field.bearing_of(play.sample(play.t_ball).ball);
++// The field a bearing (deg) falls in, from where the play decided it: the three outfielders' thirds of the fair
++// fan, which runs from -FOUL_LINE_DEG to +FOUL_LINE_DEG, so center is the middle third either side of 0 (its edges
++// included).
++const fieldOfBearing = (bearing) => {
+@@ -6802,0 +6805,4 @@ function fieldOf(play) {
++};
++// The field the play decided the ball went to (the result text's field).
++function fieldOf(play) {
++  return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
+@@ -7050 +7056 @@ function handlePointer(event) {
+-  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS)*pitch.stretch) return;
++  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
+@@ -7063 +7069,2 @@ function handlePointer(event) {
+-  // A ball in play is simulated at once, from the contact; the animation then plays it from the tap's moment.
++  // A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
++  // tap plus CONTACT_POSE_MS).
+diff --git a/working/view-mock-astra/shoot.mjs b/working/view-mock-astra/shoot.mjs
+index 27ff9df..eb15958 100644
+--- a/working/view-mock-astra/shoot.mjs
++++ b/working/view-mock-astra/shoot.mjs
+@@ -14,0 +15 @@ import { BACKSTOP_SHEET_FT } from './backstop-sheet.mjs';
++import { testTapTiming } from './tap-timing-proof.mjs';
+@@ -316,0 +318,4 @@ async function runTests(spec,page,baseUrl) {
++    // T1 on its own load, first, so testRules' seeded pitches and tally are untouched.
++    await go(testPage+'?level=13u&seed=check-94');
++    await evaluate(RIG_INSTALL);
++    console.log('Tap timing',JSON.stringify(await evaluate('('+testTapTiming.toString()+')()')));
+@@ -454 +459 @@ async function playPitch(number,ab,missEarlyMs) {
+-  const {game,screen,SWING_CONTACT}=proof, $=id=>document.getElementById(id);
++  const {game,screen,SWING_CONTACT,CONTACT_POSE_MS}=proof, $=id=>document.getElementById(id);
+@@ -487 +492 @@ async function playPitch(number,ab,missEarlyMs) {
+-      const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21);
++      const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21)-CONTACT_POSE_MS;
+@@ -578 +583,2 @@ function testRules() {
+-  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS,plateTarget}=proof;
++  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS,plateTarget,
++    CONTACT_POSE_MS}=proof;
+@@ -623 +629 @@ function testRules() {
+-      tap(pos.x,pos.y,p.releaseAt+p.flightMs-14);
++      tap(pos.x,pos.y,p.releaseAt+p.flightMs-14-CONTACT_POSE_MS);
+@@ -627 +633 @@ function testRules() {
+-      tap(pos.x,pos.y,p.releaseAt+p.flightMs+LATE_TAP_MS-1);
++      tap(pos.x,pos.y,p.releaseAt+p.flightMs+LATE_TAP_MS-CONTACT_POSE_MS-1);
+@@ -656 +662,2 @@ function testRules() {
+-  const at=(dy,dx=0,ms=0)=>{const pt=q.crossing.clone();pt.x+=dx*.0254;pt.y+=dy*.0254;return proof.swingAt(q,pt,q.flightMs+ms).contact};
++  const at=(dy,dx=0,ms=0)=>{const pt=q.crossing.clone();pt.x+=dx*.0254;pt.y+=dy*.0254;
++    return proof.swingAt(q,pt,q.flightMs+ms-CONTACT_POSE_MS).contact};
+@@ -681 +688 @@ function testRules() {
+-  tap(pos.x,pos.y,p.releaseAt+4*(p.flightMs+11));
++  tap(pos.x,pos.y,p.releaseAt+4*(p.flightMs+11-CONTACT_POSE_MS));
+@@ -712 +719 @@ function ownerSwing() {
+-    Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs-8});
++    Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs-8-proof.CONTACT_POSE_MS});
+@@ -715 +722 @@ function ownerSwing() {
+-    kit.step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.2)+1);
++    kit.finish();
+@@ -742 +749 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
+-  Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs+ms});
++  Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs+ms-proof.CONTACT_POSE_MS});
+@@ -995,2 +1002,3 @@ function rigHelpers() {
+-  // A touch at (x, y) CSS px in the field; returns the event's time stamp (the page's tap time).
+-  const tap=(x,y)=>{
++  // A touch at (x, y) CSS px in the field, at page time `stamp` when given (else now); returns the event's time stamp
++  // (the page's tap time).
++  const tap=(x,y,stamp)=>{
+@@ -999,0 +1008 @@ function rigHelpers() {
++    if(stamp!==undefined) Object.defineProperty(e,'timeStamp',{value:stamp});
+@@ -1111 +1120,2 @@ const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+
+-// no flight: the call (`inZone`) and the swing given, then the page's own result.
++// no flight: the call (`inZone`) and the swing given, then the page's own result. `finish` steps the clock past the
++// current pitch's end (the play's end, or 200 ms past the plate), on the slow clock too.
+@@ -1121 +1131,6 @@ function pageKit() {
+-  window.kit={stop,step,sim};
++  // The pitch clock past the current pitch's end: its play's end, or 200 ms past the plate with no play.
++  const finish=()=>{
++    const p=proof.game.pitch, play=proof.game.play;
++    step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.2)*p.stretch+1);
++  };
++  window.kit={stop,step,sim,finish};
+@@ -1136 +1151 @@ function rigPure() {
+-    ['latest',RELEASE+(L.fastballMs+LATE_TAP_MS)/1000],['in the load',LOAD_START+.3]];
++    ['latest',RELEASE+(L.fastballMs+LATE_TAP_MS-CONTACT_POSE_MS)/1000],['in the load',LOAD_START+.3]];
+@@ -1182 +1197 @@ async function rigLive(missEarlyMs) {
+-  const {game,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S}=proof;
++  const {game,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S,CONTACT_POSE_MS}=proof;
+@@ -1187 +1202,2 @@ async function rigLive(missEarlyMs) {
+-  // A tap on the pitch's plate crossing `early` ms of pitch clock before it gets there; returns the tap's time.
++  // A tap whose judged contact (the tap plus CONTACT_POSE_MS) is `early` ms of pitch clock before the pitch's plate
++  // crossing; returns the tap's time.
+@@ -1189 +1205,2 @@ async function rigLive(missEarlyMs) {
+-    await new Promise(resolve=>setTimeout(resolve,Math.max(0,p.releaseAt+p.stretch*(p.flightMs-early)-performance.now())));
++    await new Promise(resolve=>setTimeout(resolve,
++      Math.max(0,p.releaseAt+p.stretch*(p.flightMs-early-CONTACT_POSE_MS)-performance.now())));
+@@ -1260 +1277 @@ function rigLevels(U_OFFSET_FRAMES) {
+-    LATE_TAP_MS,TOP_HAND_MAX_REACH}=proof;
++    LATE_TAP_MS,TOP_HAND_MAX_REACH,CONTACT_POSE_MS}=proof;
+@@ -1356 +1373,2 @@ function rigLevels(U_OFFSET_FRAMES) {
+-    const q=throwAt(0,0,slowest), end=RELEASE+(q.flightMs+LATE_TAP_MS)/1000+WHIP_S+hitter.duration-SWING_CONTACT;
++    const q=throwAt(0,0,slowest),
++      end=RELEASE+(q.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)/1000+WHIP_S+hitter.duration-SWING_CONTACT;

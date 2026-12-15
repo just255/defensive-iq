@@ -1,0 +1,13 @@
+file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:60
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+                                ^
+
+Error: Error: T1 judged on time
+    at check (<anonymous>:2:37)
+    at testTapTiming (<anonymous>:12:3)
+    at <anonymous>:30:3
+    at evaluate (file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:60:33)
+    at async runTests (file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:321:45)
+    at async file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:2137:7
+
+Node.js v24.12.0

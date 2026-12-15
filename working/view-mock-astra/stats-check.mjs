@@ -138,6 +138,21 @@ const throwPitch = pageDecl(PAGE, "throwPitch", { TL, plateTarget, toTL, fromTL,
 const swingType = pageDecl(PAGE, "swingType", { TL });
 const batterFor = pageDecl(PAGE, "batterFor", { BATTER, IN, TL });
 const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, swingType, zoneOf, batterFor });
+// The page's own pitch maker (SHEET-12: Tin's rated pitcher throws each pitch, and his effort sets its speed), read
+// with what it reads, so S1's pitches are thrown at speeds the page throws (orchestrator ruling 2b,
+// build-11/orchestrator-rulings.md). `seed` is the page's `?seed=` value, fixed here.
+const PITCH_BASES = pageDecl(PAGE, "PITCH_BASES", { TL });
+const makePitch = pageDecl(PAGE, "makePitch", {
+	TL, seed: "stats-s1", seededRandom: pageDecl(PAGE, "seededRandom"), zoneOf,
+	pitchesOf: pageDecl(PAGE, "pitchesOf", { PITCH_TYPES }),
+	PITCHER_CARD: pageDecl(PAGE, "PITCHER_CARD",
+		{ TL, PITCH_TYPES, PITCHER_CONTROL: pageDecl(PAGE, "PITCHER_CONTROL") }),
+	PITCHER_TIREDNESS: pageDecl(PAGE, "PITCHER_TIREDNESS"), METER_DIALS: pageDecl(PAGE, "METER_DIALS", { TL }),
+	PITCH_BASES, BATTER, PITCH_TYPES, pitchXY: pageDecl(PAGE, "pitchXY"), inCallZone,
+	pitchLeverage: pageDecl(PAGE, "pitchLeverage", { TL, PITCH_BASES }),
+});
+// The first pitch numbers searched for a page pitch of the wanted kind (a level throws 2 or 3 kinds).
+const MAX_PITCH_NUMBER = 40;
 // Passed explicitly to throwPitch, inCallZone and swingAt, so their `level = L` default is never evaluated.
 const LEVEL_KEY = "13u";
 const LEVEL = LEVELS[LEVEL_KEY];
@@ -145,9 +160,19 @@ const LEVEL = LEVELS[LEVEL_KEY];
 const AT = Date.UTC(2026, 11, 15, 20, 0, 0);
 
 // A page-shaped pitch of PITCH_TYPES[type] at the Count's (x, y) (makePitch's fields), thrown from TL's own release
-// point for the page's right-handed pitcher.
-function pitchOf(type, x, y) {
-	const pitch = { type: PITCH_TYPES[type], speed: LEVEL.mph * PITCH_TYPES[type].speedRatio, x, y };
+// point for the page's right-handed pitcher. Its speed is the page's own: makePitch's at `balls`-`strikes`, from the
+// first pitch number whose kind is `type`'s; only the location is the fixture's.
+function pitchOf(type, x, y, balls, strikes) {
+	const kind = PITCH_TYPES[type].kind;
+	let made = null;
+	for (let number = 1; number <= MAX_PITCH_NUMBER && made === null; number++) {
+		const p = makePitch(LEVEL, balls, strikes, number);
+		made = p.type.kind === kind ? p : null;
+	}
+	if (made === null) {
+		throw new Error(`S1: makePitch threw no ${kind} at ${balls}-${strikes} in pitches 1-${MAX_PITCH_NUMBER}`);
+	}
+	const pitch = { type: made.type, speed: made.speed, x, y };
 	pitch.inZone = inCallZone(pitch, LEVEL);
 	return throwPitch(pitch, fromTL(TL.Field.release_point(TL.Field.RIGHT)), LEVEL);
 }
@@ -192,7 +217,7 @@ const S1_INPUTS = [
 	{ type: 0, x: 0, y: 0, tap: [-30, 0, 0], cls: "in play ruled foul", ruling: "FOUL", balls: 0, strikes: 1 },
 	{ type: 0, x: 0, y: 0, tap: [12, 1, 0], cls: "in play fair", ruling: "FAIR", balls: 2, strikes: 2 },
 ].map((spec, i) => {
-	const pitch = pitchOf(spec.type, spec.x, spec.y);
+	const pitch = pitchOf(spec.type, spec.x, spec.y, spec.balls, spec.strikes);
 	const swing = spec.tap === null ? null : swingOf(pitch, spec.tap);
 	const play = spec.ruling === null ? null : { ruling: TL.Play[spec.ruling] };
 	const name = `${pitch.type.kind} at (${spec.x}, ${spec.y}) ${swing ? `dt dx dy ${spec.tap.join(" ")}` : "no swing"}`;

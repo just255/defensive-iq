@@ -1,0 +1,208 @@
+start 2026-12-15T03:35:19.141070+00:00 tag lead5
+script sha256 7bb1db987e846803a1b2e1e1b7b1041bb49bff13aa9212ab242dc7b2d9f637fc
+before f5ef53f4b55d7032fd060398f0c0bb636ecb1e5927ea2ba4b5acdb6036a05d6e index.html
+before 05f5c09afedf57d23b3dd1228bba3e8626a74e0f6bdcd95914e8bfa7fd6e213a stats-filter.js
+before 0e63418b6d958c717991213371e90e3193f71583a403ca00238d8c3f6067dd1f stats-math.js
+before 8baa03250032e23dcb776720735f651df717fea40818e0c0671be06f1371fd6d stats-record.js
+before 4089e07c29e85b232ccbecd75d546eb55bb7fc6627af61c72118b2ef22617e3e stats-store.js
+before b478fd481dca97ee45d94e58e8eb9946e9b25b1569aa448d70f246b95b0e079b stats-text.js
+M0-control - hits 0 rc 0 fails 0 -> CONTROL PASSES; last: STATS: PASS 143
+M1 stats-math.js hits 1 rc 1 fails 8 -> KILLED by expected row; last: STATS: FAIL S4 C1 outcome of each pitch; S4 C1 summary and swing decisions; S8 C1 spray fair, foul, not shown; S9 C1 by count; S4 C3 outcome of each pitch; S4 C3 summary and swing decisions; S8 C3 spray fair, foul, not shown; S9 C3 by count
+  expected: [FAIL] S4 C1 outcome of each pitch
+  [FAIL] S4 C1 outcome of each pitch
+  [FAIL] S4 C1 summary and swing decisions
+  [FAIL] S8 C1 spray fair, foul, not shown
+  [FAIL] S9 C1 by count
+  [FAIL] S4 C3 outcome of each pitch
+  [FAIL] S4 C3 summary and swing decisions
+  [FAIL] S8 C3 spray fair, foul, not shown
+  [FAIL] S9 C3 by count
+M2 stats-math.js hits 1 rc 1 fails 13 -> KILLED by expected row; last: STATS: FAIL S4 C1 outcome of each pitch; S6 C1 histogram bars and best outcome; S6 C1 habit head, average, spread and hard-hit share; S4 C2 outcome of each pitch; S6 C2 histogram bars and best outcome; S6 C2 habit head, average, spread and hard-hit share; S4 C3 outcome of each pitch; S6 C3 histogram bars and best outcome; S6 C3 habit head, average, spread and hard-hit share; S4 C4 outcome of each pitch; S6 C4 histogram bars and best outcome; S6 C4 habit head, average, spread and hard-hit share; S4 hard-hit edge: 95.0 mph is hard, 94.9 is not
+  expected: [FAIL] S4 hard-hit edge: 95.0 mph is hard, 94.9 is not
+  [FAIL] S4 C1 outcome of each pitch
+  [FAIL] S6 C1 histogram bars and best outcome
+  [FAIL] S6 C1 habit head, average, spread and hard-hit share
+  [FAIL] S4 C2 outcome of each pitch
+  [FAIL] S6 C2 histogram bars and best outcome
+  [FAIL] S6 C2 habit head, average, spread and hard-hit share
+  [FAIL] S4 C3 outcome of each pitch
+  [FAIL] S6 C3 histogram bars and best outcome
+  [FAIL] S6 C3 habit head, average, spread and hard-hit share
+  [FAIL] S4 C4 outcome of each pitch
+  [FAIL] S6 C4 histogram bars and best outcome
+  [FAIL] S6 C4 habit head, average, spread and hard-hit share
+  [FAIL] S4 hard-hit edge: 95.0 mph is hard, 94.9 is not
+M3 stats-math.js hits 1 rc 1 fails 6 -> KILLED by expected row; last: STATS: FAIL S5 C1 zone cell of each pitch; S5 C1 zone metric swingPct, gray under the minimum sample; S5 C1 zone metric swings, gray under the minimum sample; S5 C3 zone cell of each pitch; S5 C3 zone metric swingPct, gray under the minimum sample; S5 C3 zone metric swings, gray under the minimum sample
+  expected: [FAIL] S5 C1 zone cell of each pitch
+  [FAIL] S5 C1 zone cell of each pitch
+  [FAIL] S5 C1 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C1 zone metric swings, gray under the minimum sample
+  [FAIL] S5 C3 zone cell of each pitch
+  [FAIL] S5 C3 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C3 zone metric swings, gray under the minimum sample
+M4 stats-math.js hits 1 rc 1 fails 18 -> KILLED by expected row; last: STATS: FAIL S5 C1 zone cell of each pitch; S5 C1 zone metric contact, gray under the minimum sample; S5 C1 zone metric whiff, gray under the minimum sample; S5 C1 zone metric swingPct, gray under the minimum sample; S5 C1 zone metric swings, gray under the minimum sample; S5 C2 zone cell of each pitch; S5 C2 zone metric swingPct, gray under the minimum sample; S5 C2 zone metric swings, gray under the minimum sample; S5 C3 zone cell of each pitch; S5 C3 zone metric contact, gray under the minimum sample; S5 C3 zone metric whiff, gray under the minimum sample; S5 C3 zone metric swingPct, gray under the minimum sample; S5 C3 zone metric swings, gray under the minimum sample; S5 C4 zone cell of each pitch; S5 C4 zone metric contact, gray under the minimum sample; S5 C4 zone metric whiff, gray under the minimum sample; S5 C4 zone metric swingPct, gray under the minimum sample; S5 C4 zone metric swings, gray under the minimum sample
+  expected: [FAIL] S5 C1 zone cell of each pitch
+  [FAIL] S5 C1 zone cell of each pitch
+  [FAIL] S5 C1 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C1 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C1 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C1 zone metric swings, gray under the minimum sample
+  [FAIL] S5 C2 zone cell of each pitch
+  [FAIL] S5 C2 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C2 zone metric swings, gray under the minimum sample
+  [FAIL] S5 C3 zone cell of each pitch
+  [FAIL] S5 C3 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C3 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C3 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C3 zone metric swings, gray under the minimum sample
+  [FAIL] S5 C4 zone cell of each pitch
+  [FAIL] S5 C4 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C4 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C4 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C4 zone metric swings, gray under the minimum sample
+M5 stats-math.js hits 1 rc 1 fails 8 -> KILLED by expected row; last: STATS: FAIL S4 C1 summary and swing decisions; S9 C1 by count; S4 C2 summary and swing decisions; S9 C2 by count; S4 C3 summary and swing decisions; S9 C3 by count; S4 C4 summary and swing decisions; S9 C4 by count
+  expected: [FAIL] S4 C1 summary and swing decisions
+  [FAIL] S4 C1 summary and swing decisions
+  [FAIL] S9 C1 by count
+  [FAIL] S4 C2 summary and swing decisions
+  [FAIL] S9 C2 by count
+  [FAIL] S4 C3 summary and swing decisions
+  [FAIL] S9 C3 by count
+  [FAIL] S4 C4 summary and swing decisions
+  [FAIL] S9 C4 by count
+M6 stats-math.js hits 1 rc 1 fails 2 -> KILLED by expected row; last: STATS: FAIL S4 C3 summary and swing decisions; S4 C4 summary and swing decisions
+  expected: [FAIL] S4 C3 summary and swing decisions
+  [FAIL] S4 C3 summary and swing decisions
+  [FAIL] S4 C4 summary and swing decisions
+M7 stats-filter.js hits 1 rc 1 fails 17 -> KILLED by expected row; last: STATS: FAIL S3 span today keeps now's local day, its first and last ms; S3 kind changeup, level 13u, today together; S4 C4 filter selects the hand count's pitches; S4 C4 outcome of each pitch; S4 C4 summary and swing decisions; S5 C4 zone cell of each pitch; S5 C4 zone metric contact, gray under the minimum sample; S5 C4 zone metric whiff, gray under the minimum sample; S5 C4 zone metric swingPct, gray under the minimum sample; S5 C4 zone metric swings, gray under the minimum sample; S6 C4 histogram bars and best outcome; S6 C4 habit head, average, spread and hard-hit share; S6 C4 per-type timing leans; S6 C4 average ms of the timing sample; S7 C4 aim averages; S8 C4 spray fair, foul, not shown; S9 C4 by count
+  expected: [FAIL] S3 span today keeps now's local day, its first and last ms
+  [FAIL] S3 span today keeps now's local day, its first and last ms
+  [FAIL] S3 kind changeup, level 13u, today together
+  [FAIL] S4 C4 filter selects the hand count's pitches
+  [FAIL] S4 C4 outcome of each pitch
+  [FAIL] S4 C4 summary and swing decisions
+  [FAIL] S5 C4 zone cell of each pitch
+  [FAIL] S5 C4 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C4 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C4 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C4 zone metric swings, gray under the minimum sample
+  [FAIL] S6 C4 histogram bars and best outcome
+  [FAIL] S6 C4 habit head, average, spread and hard-hit share
+  [FAIL] S6 C4 per-type timing leans
+  [FAIL] S6 C4 average ms of the timing sample
+  [FAIL] S7 C4 aim averages
+  [FAIL] S8 C4 spray fair, foul, not shown
+  [FAIL] S9 C4 by count
+M8 stats-filter.js hits 1 rc 1 fails 58 -> KILLED by expected row; last: STATS: FAIL S3 kind four-seam keeps only that type, of every level and day; S3 kind, level and span all keep every record; S3 span today keeps now's local day, its first and last ms; S4 C1 filter selects the hand count's pitches; S4 C1 outcome of each pitch; S4 C1 summary and swing decisions; S5 C1 zone cell of each pitch; S5 C1 zone metric contact, gray under the minimum sample; S5 C1 zone metric whiff, gray under the minimum sample; S5 C1 zone metric exit, gray under the minimum sample; S5 C1 zone metric swingPct, gray under the minimum sample; S5 C1 zone metric swings, gray under the minimum sample; S6 C1 histogram bars and best outcome; S6 C1 habit head, average, spread and hard-hit share; S6 C1 per-type timing leans; S6 C1 average ms of the timing sample; S7 C1 aim averages; S7 C1 per-type aim leans; S8 C1 spray fair, foul, not shown; S8 C1 spray pull, center, oppo; S8 C1 each ball's feet and bearing; S9 C1 by count; S4 C3 filter selects the hand count's pitches; S4 C3 outcome of each pitch; S4 C3 summary and swing decisions; S5 C3 zone cell of each pitch; S5 C3 zone metric contact, gray under the minimum sample; S5 C3 zone metric whiff, gray under the minimum sample; S5 C3 zone metric exit, gray under the minimum sample; S5 C3 zone metric swingPct, gray under the minimum sample; S5 C3 zone metric swings, gray under the minimum sample; S6 C3 histogram bars and best outcome; S6 C3 habit head, average, spread and hard-hit share; S6 C3 per-type timing leans; S6 C3 average ms of the timing sample; S7 C3 aim averages; S8 C3 spray fair, foul, not shown; S8 C3 spray pull, center, oppo; S8 C3 each ball's feet and bearing; S9 C3 by count; S4 C4 filter selects the hand count's pitches; S4 C4 outcome of each pitch; S4 C4 summary and swing decisions; S5 C4 zone cell of each pitch; S5 C4 zone metric contact, gray under the minimum sample; S5 C4 zone metric whiff, gray under the minimum sample; S5 C4 zone metric exit, gray under the minimum sample; S5 C4 zone metric swingPct, gray under the minimum sample; S5 C4 zone metric swings, gray under the minimum sample; S6 C4 histogram bars and best outcome; S6 C4 habit head, average, spread and hard-hit share; S6 C4 per-type timing leans; S6 C4 average ms of the timing sample; S7 C4 aim averages; S8 C4 spray fair, foul, not shown; S8 C4 spray pull, center, oppo; S8 C4 each ball's feet and bearing; S9 C4 by count
+  expected: [FAIL] S3 kind four-seam keeps only that type, of every level and day
+  [FAIL] S3 kind four-seam keeps only that type, of every level and day
+  [FAIL] S3 kind, level and span all keep every record
+  [FAIL] S3 span today keeps now's local day, its first and last ms
+  [FAIL] S4 C1 filter selects the hand count's pitches
+  [FAIL] S4 C1 outcome of each pitch
+  [FAIL] S4 C1 summary and swing decisions
+  [FAIL] S5 C1 zone cell of each pitch
+  [FAIL] S5 C1 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C1 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C1 zone metric exit, gray under the minimum sample
+  [FAIL] S5 C1 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C1 zone metric swings, gray under the minimum sample
+  [FAIL] S6 C1 histogram bars and best outcome
+  [FAIL] S6 C1 habit head, average, spread and hard-hit share
+  [FAIL] S6 C1 per-type timing leans
+  [FAIL] S6 C1 average ms of the timing sample
+  [FAIL] S7 C1 aim averages
+  [FAIL] S7 C1 per-type aim leans
+  [FAIL] S8 C1 spray fair, foul, not shown
+  [FAIL] S8 C1 spray pull, center, oppo
+  [FAIL] S8 C1 each ball's feet and bearing
+  [FAIL] S9 C1 by count
+  [FAIL] S4 C3 filter selects the hand count's pitches
+  [FAIL] S4 C3 outcome of each pitch
+  [FAIL] S4 C3 summary and swing decisions
+  [FAIL] S5 C3 zone cell of each pitch
+  [FAIL] S5 C3 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C3 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C3 zone metric exit, gray under the minimum sample
+  [FAIL] S5 C3 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C3 zone metric swings, gray under the minimum sample
+  [FAIL] S6 C3 histogram bars and best outcome
+  [FAIL] S6 C3 habit head, average, spread and hard-hit share
+  [FAIL] S6 C3 per-type timing leans
+  [FAIL] S6 C3 average ms of the timing sample
+  [FAIL] S7 C3 aim averages
+  [FAIL] S8 C3 spray fair, foul, not shown
+  [FAIL] S8 C3 spray pull, center, oppo
+  [FAIL] S8 C3 each ball's feet and bearing
+  [FAIL] S9 C3 by count
+  [FAIL] S4 C4 filter selects the hand count's pitches
+  [FAIL] S4 C4 outcome of each pitch
+  [FAIL] S4 C4 summary and swing decisions
+  [FAIL] S5 C4 zone cell of each pitch
+  [FAIL] S5 C4 zone metric contact, gray under the minimum sample
+  [FAIL] S5 C4 zone metric whiff, gray under the minimum sample
+  [FAIL] S5 C4 zone metric exit, gray under the minimum sample
+  [FAIL] S5 C4 zone metric swingPct, gray under the minimum sample
+  [FAIL] S5 C4 zone metric swings, gray under the minimum sample
+  [FAIL] S6 C4 histogram bars and best outcome
+  [FAIL] S6 C4 habit head, average, spread and hard-hit share
+  [FAIL] S6 C4 per-type timing leans
+  [FAIL] S6 C4 average ms of the timing sample
+  [FAIL] S7 C4 aim averages
+  [FAIL] S8 C4 spray fair, foul, not shown
+  [FAIL] S8 C4 spray pull, center, oppo
+  [FAIL] S8 C4 each ball's feet and bearing
+  [FAIL] S9 C4 by count
+M9 stats-store.js hits 1 rc 1 fails 4 -> KILLED by expected row; last: STATS: FAIL S2 stored value with unparsable JSON: problem named, value left byte-equal, one warning; S2 stored value with no records array: problem named, value left byte-equal, one warning; S2 stored value with a record lacking a field: problem named, value left byte-equal, one warning; S2 stored value with version 2: problem named, value left byte-equal, one warning
+  expected: [FAIL] S2 stored value with version 2: problem named, value left byte-equal, one warning
+  [FAIL] S2 stored value with unparsable JSON: problem named, value left byte-equal, one warning
+  [FAIL] S2 stored value with no records array: problem named, value left byte-equal, one warning
+  [FAIL] S2 stored value with a record lacking a field: problem named, value left byte-equal, one warning
+  [FAIL] S2 stored value with version 2: problem named, value left byte-equal, one warning
+M10 stats-math.js hits 1 rc 1 fails 4 -> KILLED by expected row; last: STATS: FAIL S6 C1 histogram bars and best outcome; S6 C2 histogram bars and best outcome; S6 C3 histogram bars and best outcome; S6 C4 histogram bars and best outcome
+  expected: [FAIL] S6 C1 histogram bars and best outcome
+  [FAIL] S6 C1 histogram bars and best outcome
+  [FAIL] S6 C2 histogram bars and best outcome
+  [FAIL] S6 C3 histogram bars and best outcome
+  [FAIL] S6 C4 histogram bars and best outcome
+M11 stats-math.js hits 1 rc 1 fails 1 -> KILLED by expected row; last: STATS: FAIL S6 per-type timing lean edge: a type's mean of 7.99 ms names none, 8.0 and -8.0 name one
+  expected: [FAIL] S6 per-type timing lean edge: a type's mean of 7.99 ms names none, 8.0 and -8.0 name one
+  [FAIL] S6 per-type timing lean edge: a type's mean of 7.99 ms names none, 8.0 and -8.0 name one
+M12 stats-math.js hits 1 rc 1 fails 3 -> KILLED by expected row; last: STATS: FAIL S7 C1 per-type aim leans; S7 C2 per-type aim leans; S7 C4 per-type aim leans
+  expected: [FAIL] S7 C1 per-type aim leans
+  [FAIL] S7 C1 per-type aim leans
+  [FAIL] S7 C2 per-type aim leans
+  [FAIL] S7 C4 per-type aim leans
+M13 stats-math.js hits 1 rc 1 fails 4 -> KILLED by expected row; last: STATS: FAIL S9 C1 by count; S9 C2 by count; S9 C3 by count; S9 C4 by count
+  expected: [FAIL] S9 C1 by count
+  [FAIL] S9 C1 by count
+  [FAIL] S9 C2 by count
+  [FAIL] S9 C3 by count
+  [FAIL] S9 C4 by count
+M14 stats-math.js hits 1 rc 1 fails 1 -> KILLED by expected row; last: STATS: FAIL S7 C1 per-type aim leans
+  expected: [FAIL] S7 C1 per-type aim leans
+  [FAIL] S7 C1 per-type aim leans
+M15 stats-math.js hits 1 rc 1 fails 3 -> KILLED by expected row; last: STATS: FAIL S8 C1 spray pull, center, oppo; S8 C2 spray pull, center, oppo; S8 C3 spray pull, center, oppo
+  expected: [FAIL] S8 C1 spray pull, center, oppo
+  [FAIL] S8 C1 spray pull, center, oppo
+  [FAIL] S8 C2 spray pull, center, oppo
+  [FAIL] S8 C3 spray pull, center, oppo
+M16 stats-record.js hits 1 rc 1 fails 5 -> KILLED by expected row; last: STATS: FAIL S1 record whiff: every field equals its source after rounding; S1 record foul tip: every field equals its source after rounding; S1 record foul straight back: every field equals its source after rounding; S1 record in play ruled foul: every field equals its source after rounding; S1 record in play fair: every field equals its source after rounding
+  expected: [FAIL] S1 record whiff: every field equals its source after rounding
+  [FAIL] S1 record whiff: every field equals its source after rounding
+  [FAIL] S1 record foul tip: every field equals its source after rounding
+  [FAIL] S1 record foul straight back: every field equals its source after rounding
+  [FAIL] S1 record in play ruled foul: every field equals its source after rounding
+  [FAIL] S1 record in play fair: every field equals its source after rounding
+M17 stats-record.js hits 1 rc 1 fails 1 -> KILLED by expected row; last: STATS: FAIL S1 record.hand with pitch.type missing records nothing, reports it, one console.error
+  expected: [FAIL] S1 record.hand with pitch.type missing records nothing, reports it, one console.error
+  [FAIL] S1 record.hand with pitch.type missing records nothing, reports it, one console.error
+after  f5ef53f4b55d7032fd060398f0c0bb636ecb1e5927ea2ba4b5acdb6036a05d6e index.html
+after  05f5c09afedf57d23b3dd1228bba3e8626a74e0f6bdcd95914e8bfa7fd6e213a stats-filter.js
+after  0e63418b6d958c717991213371e90e3193f71583a403ca00238d8c3f6067dd1f stats-math.js
+after  8baa03250032e23dcb776720735f651df717fea40818e0c0671be06f1371fd6d stats-record.js
+after  4089e07c29e85b232ccbecd75d546eb55bb7fc6627af61c72118b2ef22617e3e stats-store.js
+after  b478fd481dca97ee45d94e58e8eb9946e9b25b1569aa448d70f246b95b0e079b stats-text.js
+real files changed: 0 []
+mutants 17, control 1, not as expected 0
+end 2026-12-15T03:35:43.813649+00:00

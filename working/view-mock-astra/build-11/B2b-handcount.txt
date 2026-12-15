@@ -1,0 +1,5 @@
+C1 pitches 24 swings 16 habit You are on time on average (1 ms early) | leans: late on fastballs (+15 ms), early on changeups (-24 ms) | aim: outside on changeups (+1.7 in) | spray 7 1 3
+C2 pitches 12 swings 8 habit You are on time on average (3 ms early) | leans: late on fastballs (+18 ms) | aim:  | spray 4 1 0
+C3 pitches 11 swings 8 habit You are consistently late: 15 ms on average | leans:  | aim:  | spray 3 1 2
+C4 pitches 16 swings 11 habit You are on time on average (0 ms early) | leans: late on fastballs (+17 ms) | aim:  | spray 5 1 1
+C5 pitches 0 swings 0 habit None | leans: None | aim:  | spray 0 0 0

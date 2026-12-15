@@ -1,0 +1,6 @@
+changeup 3-1 n=6 speed 56.655 effort 0.921 rated 57.200
+four-seam 0-2 n=4 speed 64.409 effort 0.924 rated 65.000
+four-seam 1-1 n=3 speed 64.936 effort 0.992 rated 65.000
+four-seam 2-0 n=3 speed 64.936 effort 0.992 rated 65.000
+four-seam 0-1 n=3 speed 64.936 effort 0.992 rated 65.000
+four-seam 2-2 n=4 speed 64.409 effort 0.924 rated 65.000

@@ -1,0 +1,12 @@
+Look start {"distance":73.15,"y":25.02,"polar":70,"azimuth":0,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+After drag {"distance":73.15,"y":25.02,"polar":70,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+After pinch {"distance":12.19,"y":4.17,"polar":70,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":12.13,"polar":6,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":1.27,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":12.13,"polar":6,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":1.27,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Vertical drag {"distance":12.19,"y":1.27,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Wheel 4000 {"distance":114.3,"y":11.95,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Wheel -9000 {"distance":12,"y":1.25,"polar":84,"azimuth":-135.3,"min":12,"max":114.3,"phase":"ready","ready":false,"swing":false}
+Look test: ok (A and B restored exactly, no pitch or swing in look, Look disabled during a pitch)
+Console errors: 0

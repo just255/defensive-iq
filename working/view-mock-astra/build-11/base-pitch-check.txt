@@ -1,0 +1,2 @@
+[FAIL] P0 loadTL loads tl-physics, tl-play, tl-pitching; TL.Pitch/PitchingPlans/PitchMiss present, Field.in_zone gone | Error: file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/index.html has no <script id="tl-physics"> block     at loadTL (file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/tl-blocks.mjs:24:10)     at file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/pitch-check.mjs:98:8
+PITCH: FAIL P0

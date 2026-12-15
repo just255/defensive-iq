@@ -1,0 +1,12 @@
+file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/tl-blocks.mjs:24
+			throw new Error(`${page} has no <script id="${id}"> block`);
+			      ^
+
+Error: file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/index.html has no <script id="tl-physics"> block
+    at loadTL (file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/tl-blocks.mjs:24:10)
+    at file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/backstop-check.mjs:25:12
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.12.0

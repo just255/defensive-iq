@@ -1,0 +1,2 @@
+camera {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"Zone W × H\n60.6% × 54.0%\nRatio W:H\n0.85\nPitcher\n11.9%\nHorizon\n39.8%"}
+Console errors: 0

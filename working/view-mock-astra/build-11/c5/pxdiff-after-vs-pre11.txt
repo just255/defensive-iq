@@ -1,0 +1,48 @@
+A build-11/c5/shots-pre11 vs B shots
+A-13u.png: 0 px changed, max channel delta 0, box None
+A-mlb.png: 1 px changed, max channel delta 1, box (674, 607, 675, 608)
+A-youth.png: 2 px changed, max channel delta 1, box (735, 590, 736, 592)
+B-13u.png: 0 px changed, max channel delta 0, box None
+B-mlb.png: 0 px changed, max channel delta 0, box None
+batter-390.png: 39356 px changed, max channel delta 5, box (26, 0, 754, 1546)
+batter-390x664.png: 0 px changed, max channel delta 0, box None
+batter-390x750.png: 0 px changed, max channel delta 0, box None
+batter-412.png: 0 px changed, max channel delta 0, box None
+batter-412x780.png: 0 px changed, max channel delta 0, box None
+camera.png: 0 px changed, max channel delta 0, box None
+delivery-sheet.png: 0 px changed, max channel delta 0, box None
+follow-fly.png: 35331 px changed, max channel delta 5, box (26, 0, 754, 1452)
+follow-grounder.png: 0 px changed, max channel delta 0, box None
+follow-return.png: 0 px changed, max channel delta 0, box None
+glove-closeup.png: 0 px changed, max channel delta 0, box None
+hit-flight.png: 0 px changed, max channel delta 0, box None
+hit-grounder.png: 0 px changed, max channel delta 0, box None
+hit-popup.png: 35344 px changed, max channel delta 5, box (26, 0, 754, 1452)
+hit-result.png: 0 px changed, max channel delta 0, box None
+home-backstop-13u.png: 0 px changed, max channel delta 0, box None
+home-backstop-hs.png: 0 px changed, max channel delta 0, box None
+home-backstop-mlb.png: 0 px changed, max channel delta 0, box None
+home-backstop-youth.png: 35332 px changed, max channel delta 5, box (26, 0, 754, 1462)
+home-look-13u.png: 0 px changed, max channel delta 0, box None
+home-look-hs.png: 0 px changed, max channel delta 0, box None
+home-look-mlb.png: 0 px changed, max channel delta 0, box None
+home-look-youth.png: 0 px changed, max channel delta 0, box None
+home-night.png: 0 px changed, max channel delta 0, box None
+home-press-box.png: 0 px changed, max channel delta 0, box None
+home-stands.png: 0 px changed, max channel delta 0, box None
+look-center.png: 35581 px changed, max channel delta 5, box (26, 0, 754, 1462)
+look-first.png: 35580 px changed, max channel delta 5, box (26, 0, 754, 1462)
+look-home.png: 35581 px changed, max channel delta 5, box (26, 0, 754, 1462)
+look-third.png: 0 px changed, max channel delta 0, box None
+strategy-0-2-waste.png: 0 px changed, max channel delta 0, box None
+strategy-1-2-expand.png: 0 px changed, max channel delta 0, box None
+strategy-3-0-attack.png: 0 px changed, max channel delta 0, box None
+swing-contact-a.png: 39365 px changed, max channel delta 5, box (26, 0, 754, 1546)
+swing-contact.png: 0 px changed, max channel delta 0, box None
+swing-follow.png: 0 px changed, max channel delta 0, box None
+swing-hold.png: 39170 px changed, max channel delta 5, box (26, 0, 754, 1546)
+swing-late.png: 2236 px changed, max channel delta 238, box (118, 566, 649, 1454)
+swing-live-contact.png: 5165 px changed, max channel delta 238, box (74, 428, 637, 1426)
+swing-load.png: 35321 px changed, max channel delta 5, box (26, 0, 754, 1452)
+swing-miss.png: 2513 px changed, max channel delta 238, box (112, 517, 636, 1426)
+swing-stance.png: 0 px changed, max channel delta 0, box None

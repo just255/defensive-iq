@@ -1,0 +1,9 @@
+look-home camera at x 0.0 y 25.0 z 30.3 m, 73.2 m from the target
+look-home {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+look-first camera at x 68.7 y 25.0 z -38.4 m, 73.2 m from the target
+look-first {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+look-center camera at x 0.0 y 25.0 z -107.1 m, 73.2 m from the target
+look-center {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+look-third camera at x -68.7 y 25.0 z -38.4 m, 73.2 m from the target
+look-third {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+Console errors: 0

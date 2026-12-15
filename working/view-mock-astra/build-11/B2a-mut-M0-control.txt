@@ -1,0 +1,46 @@
+[PASS] S0 every param of stats-expected.json has a page reader | 7 params, unread: []
+[PASS] S0 param onTimeMs | page 8, hand count 8
+[PASS] S0 param hardHitMph | page 95, hand count 95
+[PASS] S0 param strikesForOut | page 3, hand count 3
+[PASS] S0 param ballRIn | page 1.45, hand count 1.45
+[PASS] S0 param bats | page "R", hand count "R"
+[PASS] S0 param foulLineDeg | page 45, hand count 45
+[PASS] S0 param pitchTypes | page [["four-seam","Fastball"],["changeup","Changeup"],["curveball","Curveball"]], hand count [["four-seam","Fastball"],["changeup","Changeup"],["curveball","Curveball"]]
+[PASS] S0 pageDecl of a name the page lacks throws naming it | pageDecl: build-11/mut-M0-control/index.html has 0 top-level declarations of NO_SUCH_NAME, want 1
+[PASS] S0 pageDecl of LATE_TAP_MS without TL throws naming it and the error | pageDecl: LATE_TAP_MS at build-11/mut-M0-control/index.html line 4888: TL is not defined
+[PASS] S0 loadPage of a block the page lacks throws naming it | build-11/mut-M0-control/index.html has no <script id="no-such-block"> block
+[PASS] S0 loadPage of a file the page's folder lacks throws naming it | loadPage: no-such-file.js beside build-11/mut-M0-control/index.html could not be read: ENOENT: no such file or directory, open 'E:\dev\defensive-iq-wt\sheet-11\working\view-mock-astra\build-11\mut-M0-control\no-such-file.js'
+[PASS] S1 input changeup at (1.6, -0.4) no swing is take | class take
+[PASS] S1 record take: every field equals its source after rounding | 11 fields, 0 wrong; keys [balls,inZone,kind,level,mph,strikes,swing,t,text,zx,zy], swing []
+[PASS] S1 input four-seam at (0, 0) dt dx dy 0 0 4 is whiff | class whiff
+[PASS] S1 record whiff: every field equals its source after rounding | 27 fields, 0 wrong; keys [balls,inZone,kind,level,mph,strikes,swing,t,text,zx,zy], swing [aimIn,aimX,aimY,contact,exit,kind,landing,launch,ms,off,onBarrel,ruling,spray,sweet,taper,timingMiss]
+[PASS] S1 input four-seam at (0, 0) dt dx dy 0 0 3.75 is foul tip | class foul tip
+[PASS] S1 record foul tip: every field equals its source after rounding | 27 fields, 0 wrong; keys [balls,inZone,kind,level,mph,strikes,swing,t,text,zx,zy], swing [aimIn,aimX,aimY,contact,exit,kind,landing,launch,ms,off,onBarrel,ruling,spray,sweet,taper,timingMiss]
+[PASS] S1 input four-seam at (0, 0) dt dx dy 0 0 3 is foul straight back | class foul straight back
+[PASS] S1 record foul straight back: every field equals its source after rounding | 27 fields, 0 wrong; keys [balls,inZone,kind,level,mph,strikes,swing,t,text,zx,zy], swing [aimIn,aimX,aimY,contact,exit,kind,landing,launch,ms,off,onBarrel,ruling,spray,sweet,taper,timingMiss]
+[PASS] S1 input four-seam at (0, 0) dt dx dy -30 0 0 is in play ruled foul | class in play ruled foul
+[PASS] S1 record in play ruled foul: every field equals its source after rounding | 28 fields, 0 wrong; keys [balls,inZone,kind,level,mph,strikes,swing,t,text,zx,zy], swing [aimIn,aimX,aimY,contact,exit,kind,landing,launch,ms,off,onBarrel,ruling,spray,sweet,taper,timingMiss]
+[PASS] S1 input four-seam at (0, 0) dt dx dy 12 1 0 is in play fair | class in play fair
+[PASS] S1 record in play fair: every field equals its source after rounding | 28 fields, 0 wrong; keys [balls,inZone,kind,level,mph,strikes,swing,t,text,zx,zy], swing [aimIn,aimX,aimY,contact,exit,kind,landing,launch,ms,off,onBarrel,ruling,spray,sweet,taper,timingMiss]
+[PASS] S1 record.of with pitch.type missing throws naming it | record.of: pitch.type.kind missing
+[PASS] S1 record.hand with pitch.type missing records nothing, reports it, one console.error | records 0, problem "A pitch could not be recorded: record.of: pitch.type.kind missing", errors ["Count stats: pitch not recorded: record.of: pitch.type.kind missing"]
+[PASS] S1 record.hand adds the record of a resolved pitch to the store | records 1, problem null, errors 0
+[PASS] S2 problemOf: null for a whole record, else the first field it lacks | got [null,null,"swing.landing","mph","swing"]
+[PASS] S2 round trip: records added to a store are read back by a new store over the same storage | read back 2, problems null null, warnings 
+[PASS] S2 stored format: one key count-stats holding {"version": 1, "records": [...]} oldest first | keys [count-stats], value {"version":1,"records":[{"t":1797364800000,"level":"13u","ki...
+[PASS] S2 stored value with unparsable JSON: problem named, value left byte-equal, one warning | problem "Saved stats could not be read and were left as they are; Reset clears them", warnings 1, read 0, writes 0, value equal true
+[PASS] S2 stored value with no records array: problem named, value left byte-equal, one warning | problem "Saved stats could not be read and were left as they are; Reset clears them", warnings 1, read 0, writes 0, value equal true
+[PASS] S2 stored value with a record lacking a field: problem named, value left byte-equal, one warning | problem "Saved stats could not be read and were left as they are; Reset clears them", warnings 1, read 0, writes 0, value equal true
+[PASS] S2 stored value with version 2: problem named, value left byte-equal, one warning | problem "Saved stats are version 2; this page reads version 1", warnings 1, read 0, writes 0, value equal true
+[PASS] S2 a write that throws keeps the record in memory and names the problem once | records 1, problem "Stats are not saved on this device: quota by the check", warnings Count stats: Stats are not saved on this device: quota by the check
+[PASS] S2 clear (Reset) writes an empty version-1 value over a foreign one and clears the problem | problem before "Saved stats are version 2; this page reads version 1", after null, cleared {"version":1,"records":[]}
+[PASS] S2 blocked storage: store.main keeps records in memory and says why, one warning (T-13) | problem "Stats are not saved on this device (storage blocked): blocked by the check", warnings 1, same true, records 1
+[PASS] S3 kind four-seam keeps only that type, of every level and day | selected "acf", want "acf"
+[PASS] S3 level 13u keeps only that level, of every type and day | selected "bce", want "bce"
+[PASS] S3 kind, level and span all keep every record | selected "abcdef", want "abcdef"
+[PASS] S3 span today keeps now's local day, its first and last ms | selected "cde", want "cde"
+[PASS] S3 kind changeup, level 13u, today together | selected "e", want "e"
+[PASS] S3 an unknown kind throws | filter.select: kind "no-such-kind" is not "all" or a kind of page.pitchTypes
+[PASS] S3 an unknown level throws | filter.select: level "no-such-level" is not "all" or a key of page.levels
+[PASS] S3 an unknown span throws | filter.select: span "week" is not "today" or "all"
+STATS: PASS 45

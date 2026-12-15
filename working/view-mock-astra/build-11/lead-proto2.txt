@@ -1,0 +1,5 @@
+{"ON_TIME_MS":8,"HARD_HIT_MPH":95,"CONTACT_POSE_MS":50,"ballRIn":1.45,"PITCH_TYPES":[["four-seam","Fastball"],["changeup","Changeup"],["curveball","Curveball"]],"BATTER":{"bats":"R","power":50},"LEVELS_wallFt":{"youth":225,"13u":300,"hs":380,"mlb":400},"fenceFt_at_0_20_45":{"youth":[225,225,225],"13u":[300,300,300],"hs":[380,380,380],"mlb":[400,400,400]},"bearing_ground":["-26.5651","335.4102"]}
+field left left center center center right right
+throws: pageDecl: <page> has 0 top-level declarations of NO_SUCH_NAME, want 1
+throws: pageDecl: LATE_TAP_MS at <page> line 4887: TL is not defined
+read fieldOf function

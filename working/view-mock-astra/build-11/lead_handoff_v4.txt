@@ -1,0 +1,26 @@
+## Progress (handoff)
+Written 2026-12-15 02:49Z (`date -u`) by SHEET-11 lead 4 (chain c20261215T02114575535f), started by hand from
+`build-11/handoff-lead-3.md`.
+**Done and verified:** (tracker) B1 (chain c20261215T0226311c6819, `build-11/B1.done`), B2a (c20261215T022631259526,
+`build-11/B2a.done`), B2b (c20261215T02375176bb59, `build-11/B2b.done`), lead T1 (`build-11/after12.end`). Lead checks:
+each builder's files 0 CRLF, no new 120+ line, sha256 equal to its done file (`build-11/lead_verify_files.py`); B1's
+diff read against sheet-B1; `node --check` (capped) rc 0 on shoot.mjs, contact-probe.mjs, tap-timing-proof.mjs
+(`build-11/lead-chk-*`); combined suite `build-11/after12.end`: PHYSICS 725/725, PLAY 85, PITCH 10, BACKSTOP 28 (txt
+byte-equal to base2 for physics/pitch/backstop), STATS: PASS 143, all .err empty. Mutants M1-M17 all killed by their
+expected [FAIL] row (`build-11/B2a-mutants.txt`, `build-11/B2b-2-mutants.txt`). Plan v4 PASSED plan review 4. First
+worker started 2026-12-15 02:26:31Z. Test plan (review-4 TEST PLAN v3): T-4, T-5, T-6, T-7, T-10, T-11, T-13, T-15,
+T-16 pass in node; T-1, T-2, T-3, T-8 (Chrome half), T-9, T-12, T-14 not run (Chrome gate).
+**Done (claimed, unproven):** none. Rulings: S10 (log order) moves to B3 with `stats-log.js` (plan section 8);
+B2a's six choices accepted (its report); lead edit to `shoot.mjs` playPitch's stale tap comment.
+**Tree state:** code edited: `index.html`, `shoot.mjs`, `contact-probe.mjs`, `tl-blocks.mjs`; new:
+`tap-timing-proof.mjs`, `stats-record.js`, `stats-store.js`, `stats-filter.js`, `stats-math.js`, `stats-text.js`,
+`stats-check.mjs`; scratch `index-pre11.html`, `shoot-pre11.mjs`, `contact-probe-pre11.mjs`, `index-mutT1.html`
+(delete after section 7a's comparison); the 21 CRLF->LF files (`build-11/lead-lf.txt`); `?? build-11/`, `?? artifacts/`.
+**Next:** B3 needs a worker sheet (plan section 8: stats-kit/zones/timing/spray/aim/log + render rows + S10), then its
+review; B4 waits for the owner's mock verdict (bb-q1236); C (section 7a base and after runs, T1 + `index-mutT1.html`,
+shot pairs) waits for "chrome ok".
+**Verdicts received:** orchestrator Q1 = A, Q3 = A, Q2 pending a mock (plan section 0). Plan reviews 1-3 FAIL, 4 PASS
+(`artifacts/SHEET-11/plan-review-{1,2,3,4}/review.md`).
+**Dead ends:** first base run failed on the worktree's CRLF checkout (`build-11/base.end`). A `localStorage` getter
+defined on a vm context object from outside is not seen inside (it read undefined); define it with
+`vm.runInContext` instead (`lead-proto-blocked.mjs`).

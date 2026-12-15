@@ -1,0 +1,96 @@
+specs: home physics strategy A-13u B-13u A-mlb B-mlb A-youth camera glove-closeup delivery-sheet swing swing-rig check owner sweep hit follow look look-test batter test 
+start 03:36:46Z base home
+base home rc=1 errlines=9 fails=5  | last=[PASS] H-AB 8 A/B views, 0 px
+start 03:37:22Z base physics
+base physics rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:37:32Z base strategy
+base strategy rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:38:05Z base A-13u
+base A-13u rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:38:15Z base B-13u
+base B-13u rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:38:25Z base A-mlb
+base A-mlb rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:38:36Z base B-mlb
+base B-mlb rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:38:46Z base A-youth
+base A-youth rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:38:56Z base camera
+base camera rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:39:07Z base glove-closeup
+base glove-closeup rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:39:16Z base delivery-sheet
+base delivery-sheet rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:39:26Z base swing
+base swing rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:40:09Z base swing-rig
+base swing-rig rc=1 errlines=13 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:41:25Z base check
+base check rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:41:34Z base owner
+base owner rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:41:43Z base sweep
+base sweep rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:43:38Z base hit
+base hit rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:44:00Z base follow
+base follow rc=1 errlines=11 fails=0  | last=follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+start 03:44:38Z base look
+base look rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:44:58Z base look-test
+base look-test rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:45:21Z base batter
+base batter rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:46:29Z base test
+base test rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 03:47:03Z base probe
+base probe rc=0 errlines=0 fails=0  | last=
+start 04:42:59Z after home
+after home rc=1 errlines=9 fails=5  | last=[PASS] H-AB 8 A/B views, 0 px
+start 04:43:36Z after physics
+after physics rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:43:45Z after strategy
+after strategy rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:44:19Z after A-13u
+after A-13u rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:44:29Z after B-13u
+after B-13u rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:44:39Z after A-mlb
+after A-mlb rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:44:49Z after B-mlb
+after B-mlb rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:45:00Z after A-youth
+after A-youth rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:45:10Z after camera
+after camera rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:45:20Z after glove-closeup
+after glove-closeup rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:45:30Z after delivery-sheet
+after delivery-sheet rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:45:40Z after swing
+after swing rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:46:20Z after swing-rig
+after swing-rig rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:47:40Z after check
+after check rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:47:53Z after owner
+after owner rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:48:02Z after sweep
+after sweep rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:49:59Z after hit
+after hit rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:50:21Z after follow
+after follow rc=1 errlines=11 fails=0  | last=follow-fly {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+start 04:50:59Z after look
+after look rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:51:19Z after look-test
+after look-test rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:51:42Z after batter
+after batter rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:52:49Z after test
+after test rc=0 errlines=0 fails=0 Console errors: 0 | last=Console errors: 0
+start 04:53:23Z after probe
+after probe rc=0 errlines=0 fails=0  | last=
+start 05:52:43Z mutT1 check
+mutT1 check rc=1 errlines=11 fails=0  | last=
+done 05:52:48Z

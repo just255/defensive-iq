@@ -1,0 +1,86 @@
+step0 start Tue Dec 15 02:26:57 UTC 2026
+freeze index.html de56f69e0b3db25e231874b52de3249dab7381a99ebb46e8d58821ea9e5aacb4 -> index-pre11.html de56f69e0b3db25e231874b52de3249dab7381a99ebb46e8d58821ea9e5aacb4 equal=True
+freeze shoot.mjs 7f963d5b5cd64f21c8cddcf87b101128a279d32dbf01bc2235275da448e738f0 -> shoot-pre11.mjs 7f963d5b5cd64f21c8cddcf87b101128a279d32dbf01bc2235275da448e738f0 equal=True
+freeze swap "readFileSync('shoot.mjs'" hits=1
+freeze swap "readFileSync('index.html'" hits=1
+freeze contact-probe.mjs 28cb788b478f2e8084b2cf568f645af134a3b3a7841e883d3df4f27bbf01e3fe -> contact-probe-pre11.mjs a16e64acf2b917a31412a8d14d21c9ca38db5e887c016d3c014ad1f93444817c
+step0 done Tue Dec 15 02:27:09 UTC 2026
+steps1-5 done Tue Dec 15 02:27:53 UTC 2026
+NOTE step5 grep: fieldOfBearing 2 hits (6802 def, 6808 use), sheet says 3; third only inside it in app module (TL block 3000-3005 own local) Tue Dec 15 02:28:06 UTC 2026
+steps6-8 done Tue Dec 15 02:29:49 UTC 2026
+diff --stat files: 4
+crlf index.html 0
+crlf shoot.mjs 0
+crlf contact-probe.mjs 0
+crlf tap-timing-proof.mjs 0
+crlf index-pre11.html 0
+crlf shoot-pre11.mjs 0
+crlf contact-probe-pre11.mjs 0
+crlf index-mutT1.html 0
+crlf build-11/B1_freeze.py 0
+crlf build-11/B1-mut-T1.py 0
+crlf build-11/B1_checks.py 0
+diff + lines 63, >=120 chars: 1
+  long: 143   // A ball in play is simulated at once, from the contact; 
+new tap-timing-proof.mjs lines 36, >=120 chars: [24]
+new build-11/B1_freeze.py lines 58, >=120 chars: 0
+new build-11/B1-mut-T1.py lines 27, >=120 chars: 0
+new build-11/B1_checks.py lines 62, >=120 chars: 0
+grep index.html 'contact.t_contact': 2 hits
+  6688: const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact, field: pla
+  6690: play.t_contact = contact.t_contact;
+grep index.html 'tapMs': 2 hits
+  6424: hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null));
+  6618: return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
+grep index.html 'CONTACT_POSE_MS': 8 hits
+  4885: // The judged contact (the tap plus CONTACT_POSE_MS, `swingAt`) counts until the bare FOUL window af
+  4887: // CONTACT_POSE_MS: every later swing misses anyway.
+  6260: const CONTACT_POSE_MS = 50, DISPLAY_HZ = 60;
+  6261: const WHIP_S = CONTACT_POSE_MS / 1000 - 1 / DISPLAY_HZ;
+  6611: // The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS`
+  6615: const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
+  7056: if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.
+  7069: // A ball in play is simulated at once, from the contact; the animation then plays it from the judge
+grep index.html 'fieldOfBearing': 2 hits
+  6802: const fieldOfBearing = (bearing) => {
+  6808: return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
+B1_checks bad=2
+rerun checks after wrapping index.html:7069 comment and tap-timing-proof.mjs:24 Tue Dec 15 02:30:17 UTC 2026
+diff --stat files: 5
+crlf index.html 0
+crlf shoot.mjs 0
+crlf contact-probe.mjs 0
+crlf tap-timing-proof.mjs 0
+crlf index-pre11.html 0
+crlf shoot-pre11.mjs 0
+crlf contact-probe-pre11.mjs 0
+crlf index-mutT1.html 0
+crlf build-11/B1_freeze.py 0
+crlf build-11/B1-mut-T1.py 0
+crlf build-11/B1_checks.py 0
+diff + lines 64, >=120 chars: 0
+new tap-timing-proof.mjs lines 37, >=120 chars: 0
+new build-11/B1_freeze.py lines 58, >=120 chars: 0
+new build-11/B1-mut-T1.py lines 27, >=120 chars: 0
+new build-11/B1_checks.py lines 62, >=120 chars: 0
+grep index.html 'contact.t_contact': 2 hits
+  6688: const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact, field: pla
+  6690: play.t_contact = contact.t_contact;
+grep index.html 'tapMs': 2 hits
+  6424: hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null));
+  6618: return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
+grep index.html 'CONTACT_POSE_MS': 8 hits
+  4885: // The judged contact (the tap plus CONTACT_POSE_MS, `swingAt`) counts until the bare FOUL window af
+  4887: // CONTACT_POSE_MS: every later swing misses anyway.
+  6260: const CONTACT_POSE_MS = 50, DISPLAY_HZ = 60;
+  6261: const WHIP_S = CONTACT_POSE_MS / 1000 - 1 / DISPLAY_HZ;
+  6611: // The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS`
+  6615: const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
+  7056: if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.
+  7070: // tap plus CONTACT_POSE_MS).
+grep index.html 'fieldOfBearing': 2 hits
+  6802: const fieldOfBearing = (bearing) => {
+  6808: return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
+B1_checks bad=0
+step9 mutant regenerated after wrap: index.html c59221c0... index-mutT1.html dbab1362... Tue Dec 15 02:30:23 UTC 2026
+step10 checks done (B1_checks bad=0 on rerun) Tue Dec 15 02:30:37 UTC 2026

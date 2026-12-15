@@ -1,0 +1,2 @@
+B-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H23.3% × 24.0%\n        Ratio W:H0.74\n        Pitcher5.9%\n        Horizon35.8%\n      "}
+Console errors: 0

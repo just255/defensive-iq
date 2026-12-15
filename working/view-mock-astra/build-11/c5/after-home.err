@@ -1,0 +1,11 @@
+file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:2083
+  if(failed.length) throw Error('home failed: '+failed.join(' '));
+                          ^
+
+Error: home failed: H-v8 A-13u H-v8 B-13u H-v8 A-mlb H-v8 B-mlb H-v8 A-youth
+    at homeSpec (file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:2083:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async runTests (file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:159:23)
+    at async file:///E:/dev/defensive-iq-wt/sheet-11/working/view-mock-astra/shoot.mjs:2137:7
+
+Node.js v24.12.0

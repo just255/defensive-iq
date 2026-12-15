@@ -1,0 +1,29 @@
+home: base rc 1 pass 10 fail 5 err 9 [no Console errors line] | after rc 1 pass 10 fail 5 err 9 [no Console errors line]
+  both: H-v8 A-13u
+  both: H-v8 A-mlb
+  both: H-v8 A-youth
+  both: H-v8 B-13u
+  both: H-v8 B-mlb
+physics: base rc 0 pass 122 fail 0 err 0 [Console errors: 0] | after rc 0 pass 122 fail 0 err 0 [Console errors: 0]
+strategy: base rc 0 pass 52 fail 0 err 0 [Console errors: 0] | after rc 0 pass 52 fail 0 err 0 [Console errors: 0]
+A-13u: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+B-13u: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+A-mlb: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+B-mlb: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+A-youth: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+camera: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+glove-closeup: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+delivery-sheet: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+swing: base rc 0 pass 8 fail 0 err 0 [Console errors: 0] | after rc 0 pass 8 fail 0 err 0 [Console errors: 0]
+swing-rig: base rc 1 pass 78 fail 0 err 13 [Console errors: 0] | after rc 0 pass 78 fail 0 err 0 [Console errors: 0]
+check: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+owner: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+sweep: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+hit: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+follow: base rc 1 pass 0 fail 0 err 11 [no Console errors line] | after rc 1 pass 0 fail 0 err 11 [no Console errors line]
+look: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+look-test: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+batter: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+test: base rc 0 pass 0 fail 0 err 0 [Console errors: 0] | after rc 0 pass 0 fail 0 err 0 [Console errors: 0]
+probe: base rc 0 pass 0 fail 0 err 0 [no Console errors line] | after rc 0 pass 0 fail 0 err 0 [no Console errors line]
+mutT1 check: rc 1; first T1 failure line: Error: Error: T1 judged on time

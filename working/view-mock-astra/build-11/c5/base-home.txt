@@ -1,0 +1,50 @@
+A-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H60.6% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+[FAIL] H-v8 A-13u 9882 px, max delta 189 box {"x0":23,"x1":755,"y0":20,"y1":1635} (pass: delta <= 1)
+B-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+[FAIL] H-v8 B-13u 114822 px, max delta 189 box {"x0":23,"x1":755,"y0":0,"y1":1635} (pass: delta <= 1)
+A-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[FAIL] H-v8 A-mlb 9671 px, max delta 186 box {"x0":23,"x1":755,"y0":20,"y1":1635} (pass: delta <= 1)
+B-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H23.3% × 24.0%\n        Ratio W:H0.74\n        Pitcher5.9%\n        Horizon35.8%\n      "}
+[FAIL] H-v8 B-mlb 7785 px, max delta 198 box {"x0":23,"x1":755,"y0":20,"y1":1635} (pass: delta <= 1)
+A-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.750 m","-4.7°","53%"],"readout":"\n        Zone W × H65.9% × 53.0%\n        Ratio W:H0.95\n        Pitcher12.2%\n        Horizon40.8%\n      "}
+[FAIL] H-v8 A-youth 9736 px, max delta 183 box {"x0":23,"x1":755,"y0":20,"y1":1635} (pass: delta <= 1)
+[PASS] H-B1 youth faceZ 7.62 (table 7.62, physics 7.62, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B2 youth padding top 1.2192 (sheet 4 ft = 1.2192) net top 7.3152 (sheet 24 ft = 7.3152), within 0.01
+[PASS] H-B1 13u faceZ 18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B2 13u padding top 1.2192 (sheet 4 ft = 1.2192) net top 7.3152 (sheet 24 ft = 7.3152), within 0.01
+[PASS] H-B1 hs faceZ 18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B2 hs padding top 1.2192 (sheet 4 ft = 1.2192) net top 7.3152 (sheet 24 ft = 7.3152), within 0.01
+[PASS] H-B1 mlb faceZ 18.288 (table 18.288, physics 18.288, within 0.01) width 24.384 (2 x 12.192) faceCoverage 1 (>= 0.99)
+[PASS] H-B2 mlb padding top 1.2192 (sheet 4 ft = 1.2192) net top 7.3152 (sheet 24 ft = 7.3152), within 0.01
+A-youth calls 59 -> 61 tris 70676 -> 71636 pixels 0
+B-youth calls 74 -> 76 tris 98660 -> 99620 pixels 0
+home-look-youth calls 78 -> 85 tris 105608 -> 115632 pixels null
+home-look-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-youth calls 61 -> 69 tris 71840 -> 81952 pixels null
+home-backstop-youth {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-13u calls 58 -> 58 tris 67148 -> 67148 pixels 0
+B-13u calls 75 -> 75 tris 98804 -> 98804 pixels 0
+home-look-13u calls 80 -> 85 tris 105632 -> 106692 pixels null
+home-look-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-13u calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-13u {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-hs calls 59 -> 59 tris 70676 -> 70676 pixels 0
+B-hs calls 76 -> 76 tris 99056 -> 99056 pixels 0
+home-look-hs calls 80 -> 86 tris 105632 -> 111120 pixels null
+home-look-hs {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-hs calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-hs {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.140 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+A-mlb calls 59 -> 59 tris 70676 -> 70676 pixels 0
+B-mlb calls 74 -> 74 tris 95780 -> 95780 pixels 0
+home-look-mlb calls 80 -> 86 tris 105632 -> 111120 pixels null
+home-look-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-backstop-mlb calls 63 -> 71 tris 75380 -> 85492 pixels null
+home-backstop-mlb {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.170 m","-14.5°","24%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+home-stands calls 66 -> 74 tris 78932 -> 89044 pixels null
+home-stands {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H33.2% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+home-press-box calls 11 -> 19 tris 35890 -> 46002 pixels null
+home-press-box {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.815 m","-4.7°","54%"],"readout":"\n        Zone W × H33.2% × 54.0%\n        Ratio W:H0.85\n        Pitcher11.9%\n        Horizon39.8%\n      "}
+home-night calls 46 -> 54 tris 68608 -> 78720 pixels null
+home-night {"viewport":[1280,900],"frame":[704,508],"scroll":1280,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H27.9% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+[PASS] H-perf 19 views; most calls home-backstop-youth +8 calls +10112 tris; most tris home-backstop-youth +8 calls +10112 tris
+[PASS] H-AB 8 A/B views, 0 px

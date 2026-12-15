@@ -1,0 +1,11 @@
+[PASS] P0 loadTL loads tl-physics, tl-play, tl-pitching; TL.Pitch/PitchingPlans/PitchMiss present, Field.in_zone gone | present Pitch PitchingPlans PitchMiss; Field.in_zone absent true
+[PASS] P1 situation over 12 counts x every history (0-3 of the Count's kinds), D-T3's rows, family of every kind | inputs 496, failed 0, histories 40
+[PASS] P2 intent at all 12 counts | inputs 12, failed 0
+[PASS] P3 every aim's rings on AIM_RING and its x ring >= 0 (5 zones x the Count's kinds x their cells x 5 intents) | inputs 276, failed 0, zones DEFAULT youth 13u hs mlb, worst ring error 1.11e-15
+[PASS] P4 band names and middles, the to/from-rings round trip, each band edge in its band and just past it in the next | inputs 60, failed 0
+[PASS] P5 PitchRoles.weights on every WEIGHT_CASES row | inputs 38, failed 0, worst 0.00e+0
+[PASS] P6 draw order: choose takes randf, randf, randi; offset 16 randfn, 32 uniforms (5 situations x 2 lists) | inputs 30, failed 0, situations 5, lists 2
+[PASS] P7 the miss: 200000 offset draws per league - mean length, long axis, SD ratio, kurtosis | inputs 8, failed 0, pro: mean -0.100%, axis 125.087 deg, ratio 0.6325, kurtosis 0.583; college: mean -0.009%, axis 125.206 deg, ratio 0.6301, kurtosis 0.600
+[PASS] P8 in_zone on DEFAULT_ZONE at the grown edges written out from BALL_R_M (4 edges x 3 points x on/past) | inputs 24, failed 0
+[PASS] P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length | inputs 37, failed 0
+PITCH: PASS 10
