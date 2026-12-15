@@ -49,6 +49,19 @@ for hub in (0, -2, -4, 2, 4):
             if fit is None or s < fit[0]:
                 fit = (s, hub, D, vb, e)
 print("exit speeds: hub %d in, drop %.4f per mph, bat %.1f mph, misses" % fit[1:4], [round(v, 1) for v in fit[4]])
+# The same curve with the lab's DROP (fitted to MLB's published maximums, check-lab.js), bat speed free.
+LAB_DROP = .00041
+rows = []
+for vb in [60 + .1 * i for i in range(200)]:
+    e = []
+    for x, want in EV.items():
+        b = vb * (35.15 - x) / (35.15 - x0)
+        r = M_BALL * ((L - x * IN) - 6 * IN) ** 2 / (13328 * OZ * IN ** 2)
+        q = (p - k * (x - x0) ** 2 - LAB_DROP * (85 + b - 100) - r) / (1 + r)
+        e.append(q * 85 + (1 + q) * b - want)
+    rows.append((sum(v * v for v in e), vb, e))
+_, vb, e = min(rows)
+print("exit speeds at the lab's drop %.5f: bat %.1f mph, misses" % (LAB_DROP, vb), [round(v, 1) for v in e])
 # Nathan's swing cases (collision-check.py), struck on the sweet spot of a 34 in, 32 oz bat: the liveliness each needs.
 from importlib import import_module
 cc = import_module("collision-check")

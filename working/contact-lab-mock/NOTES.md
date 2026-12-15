@@ -116,3 +116,30 @@ also meets the liveliness Nathan's swing cases need (within 0.006; tee 0.015), t
 Best exit speed by bat speed: 60 mph 89.7, 70 100.3, 80 110.7, 90 121.0 (Statcast's hardest ever is 122.9, per batted_ball.gd).
 Nathan's swings through the page's code: 99.9/29.4, 99.7/30.0, 100.3/29.3, 100.3/9.9, tee 87.7/32.9 (check-lab.js).
 Open: an average hitter's middle fly ball is 30 ft shorter than Tin's, so home-run rate needs a look before this goes to a game.
+
+## The top end, and no hard limits (2026-12-15, bb-1536, bb-q1253) - supersedes the exit speeds above
+Owner: "i honestly don't want any hard coded limits. I'd prefer real physics ... the max ever recorded is ~123", and "it's like
+6ft for every 1mph". The lab was about 6 mph low at the top: DROP (liveliness lost per mph of closing speed) came from Nathan's
+swing cases, which assume a collision efficiency near 0.20. MLB's published maximums (mlb.com glossary, Squared-Up Rate) need 0.23.
+DROP is now 0.00041 (was 0.00111), a least-squares FIT to the three maximums; 0.513 at 100 mph is unchanged.
+
+| Swing / pitch (release) mph | MLB maximum | Lab |
+|---|---|---|
+| 75.6 / 98.8 | 113.4 | 113.4 |
+| 78.6 / 98.4 | 117.4 | 116.8 |
+| 67 / 77.2 | 98.7 | 99.8 |
+
+Best exit speed on a 95 mph pitch: 60 94.7, 70 106.3, 75 112.1, 80 117.9, 84 122.5, 90 129.4. So 122.9, the hardest ever, takes
+about an 84 mph swing (held out of the fit, but no source opened for that swing's real bat speed).
+Distance, 1.1 in under: 60 mph 343 ft, 70 399, 80 453, 85 478: 5.4 ft and 1.13 mph of exit speed per mph of bat speed (owner's
+figure: about 6 ft). An average hitter's middle fly ball is 399 ft against Tin League's 406 (was 376).
+Cost of the fit: Nathan's swings now read high on exit speed (104.7 / 103.0 / 105.2 / 105.3 against 100-101; tee 86.5 against
+88.4). Launch still agrees (29.1 / 29.7 / 29.0 / 10.0 / 32.9 against 29.6 / 30.3 / 29-30 / 12 / 33.3). The two sources disagree
+about efficiency; MLB's is measured on the field, so the lab follows it. Barrel curve: within 0.8 mph of the study from 4 to 9 in
+off the tip, 2.2 high at 3 in (fit-barrel.py, pitch speed assumed).
+
+Limits removed from Physics only (Tin League and Count keep theirs, because that is how they play): bat-tilt range, widest spray
+75 deg, timing-slide cap, foul-tip cutoff (a thin touch now goes back past the catcher by itself: launch beyond 90 deg either way),
+the pull rule's stop at 30 deg (now one smooth curve through the same three points), slider ends (bat 20 to 120 mph).
+Kept: friction, the end of the bat, liveliness not below zero, rulebook sizes; and the 90 ms swing-and-miss window, which is a game rule.
+Still not verified: spin on flat swings and topped balls, pull exit speeds.

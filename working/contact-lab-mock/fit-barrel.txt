@@ -5,6 +5,7 @@ rod, balance 0.65: MOI about 6 in 12188 oz-in2, effective mass there 0.651 (free
 rod, balance 0.66: MOI about 6 in 12464 oz-in2, effective mass there 0.665 (free)
 liveliness at 100 mph = 0.5130 - 0.0091 (inches from 6.20 in off the tip)^2, worst miss 0.0019
 exit speeds: hub 0 in, drop 0.0018 per mph, bat 76.0 mph, misses [0.6, -0.2, -0.3, -0.3, -0.5, -0.6, -0.3, -0.4, -0.1, 0.3, 0.8]
+exit speeds at the lab's drop 0.00041: bat 66.3 mph, misses [2.2, 0.7, 0.3, -0.1, -0.5, -0.7, -0.6, -0.8, -0.5, -0.1, 0.4]
 34 in, 32 oz: MOI about 6 in 11530 oz-in2, effective mass at the sweet spot 0.675 kg
 fastball max dist  closing 155.8 mph needs 0.457
 curve max dist     closing 140.7 mph needs 0.474

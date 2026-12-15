@@ -82,7 +82,7 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touc
     <p class="note">Try one</p>
     <div class="row" id="tries"></div>
     <svg id="arc" role="img" aria-label="The ball's flight from the side"></svg>
-    <p class="note">Physics uses Tin League's swing rules, then works out the hit from the bat and the ball, with no speed ceiling. It's checked against physicist Alan Nathan's published swings. Tin League and Count show what each game does today. The flight is the same code in all three. Right-handed batter and pitcher, no wind. "Lands" is where the ball first touches down; fielders and rolling aren't included.</p>
+    <p class="note">Physics uses Tin League's swing rules, then works out the hit from the bat and the ball, with no ceiling on speed, launch or direction. Its hardest hits are matched to MLB's published maximum exit speeds, and its launch angles to physicist Alan Nathan's published swings. Tin League and Count show what each game does today. The flight is the same code in all three. Right-handed batter and pitcher, no wind. "Lands" is where the ball first touches down; fielders and rolling aren't included.</p>
   </section>
 </div>
 </main>
@@ -1396,6 +1396,10 @@ const REACH = TL.Bat.BAT_R + TL.Bat.BALL_R, RAD = Math.PI / 180, clamp = (v, a, 
 const BASE = { oval: TL.HitOval.of_hitter(TL.HitOval.AVERAGE), slide: TL.HitOval.TIMING_RADIUS, win: 1000 * TL.Contact.WINDOW_CONTACT, gain: TL.Contact.LAUNCH_PER_PHI, tilt: TL.Launch.VBA_LEAGUE, cor: TL.Bat.BBCOR_WOOD, tip: TL.Contact.FOUL_TIP, back: TL.Contact.FOUL_BACK };
 // Whose rules: what comes off the bat.
 const COUNT = 0, PHYSICS = 1, TIN_NOW = 2;
+// The games' own limits: the widest spray, how far timing slides the oval, and how flat or steep the bat may lie. They hold
+// in the Tin League and Count sets; Physics has none of them (bb-1536).
+const LIMITS = { spray: TL.BattedBall.MAX_SPRAY_DEG, slide: TL.HitOval.SLIDE_CAP };
+const held = (s, v, a, b) => s.phys === PHYSICS ? v : clamp(v, a, b), limitOf = (s, k) => s.phys === PHYSICS ? Infinity : LIMITS[k];
 // The lab places the barrel directly, so the game's "clamp the tap to the zone" step is left out here.
 TL.HitOval.clamp_to_reach = at => at;
 
@@ -1413,7 +1417,7 @@ function fresh(level = 'mlb') {
 
 
 const ovalOf = s => { const o = BASE.oval, w = s.ow / 100, h = s.oh / 100; return { rx: o.rx * w, ry: o.ry * h, core_rx: o.core_rx * w, core_ry: o.core_ry * h }; };
-const slideOf = s => clamp(s.dt / 1000 / TL.HitOval.TIMING_FULL, -TL.HitOval.SLIDE_CAP, TL.HitOval.SLIDE_CAP) * BASE.slide * s.slide / 100;
+const slideOf = s => held(s, s.dt / 1000 / TL.HitOval.TIMING_FULL, -LIMITS.slide, LIMITS.slide) * BASE.slide * s.slide / 100;
 // PROPOSED RULES, not in the Count today. Each has a strength slider on the Rules tab; 0 is today's game.
 // 1. The swing fits the pitch: steeper low and inside, flatter high and outside. Tin League's attack_for
 //    (batted_ball.gd TILT_AUTO_PER_ZONE 4, TILT_PER_PLATE_HALF 3, ADAPT 0.4-1.2, an average hitter 0.8).
@@ -1425,7 +1429,7 @@ const attackAt = s => s.attack + fitOf(s);
 // Tin League's vba_miss: a barrel steeper than the pitch wants lifts the ball, a flatter one tops it. Degrees of launch.
 function poseOf(s) {
   const wants = TIN.VBA_LEAGUE + zoneY(s) * TIN.VBA_DEMAND_PER_ZONE + plateX(s) * TIN.VBA_DEMAND_PER_PLATE_HALF;
-  const has = clamp(s.tilt + (zoneY(s) * TIN.VBA_PER_ZONE + plateX(s) * TIN.VBA_PER_PLATE_HALF) * ADAPT, TIN.VBA_STEEPEST, TIN.VBA_FLATTEST);
+  const has = held(s, s.tilt + (zoneY(s) * TIN.VBA_PER_ZONE + plateX(s) * TIN.VBA_PER_PLATE_HALF) * ADAPT, TIN.VBA_STEEPEST, TIN.VBA_FLATTEST);
   return TIN.LAUNCH_PER_VBA_MISS * (wants - has) * s.pose / 100;
 }
 // Tin League's oval turns with the swing: the barrel end drops by the attack angle, and timing slides it along that line.
@@ -1471,8 +1475,8 @@ function batMph(s) {
 const OBLIQUE = { GRIP: 0.3, ROLL: 3.2e-4 };
 // The barrel, from a measured wood bat (Nathan, Smith and Russell, ISEA 2026; fit-barrel.py): liveliness COR at 100 mph, best
 // TIP of the length in from the end, falling FALL per square inch either side as the bat vibrates, and DROP per mph of closing
-// speed. MOI is its swing weight about a point PIVOT from the knob; another bat's is scaled by the game's own bat shape.
-const WOOD = { COR: 0.513, AT: 100, TIP: 6.2 / 35.15, FALL: 0.0091, DROP: 0.00111, PIVOT: 6 / M, MOI: 13328 / TL.Units.KG_TO_OZ / M / M, LENGTH: 35.15 / M, MASS: 33.95 / TL.Units.KG_TO_OZ };
+// speed, fitted to MLB's published maximum exit speeds (check-lab.js `mlb`). MOI is its swing weight about a point PIVOT from the knob; another bat's is scaled by the game's own bat shape.
+const WOOD = { COR: 0.513, AT: 100, TIP: 6.2 / 35.15, FALL: 0.0091, DROP: 0.00041, PIVOT: 6 / M, MOI: 13328 / TL.Units.KG_TO_OZ / M / M, LENGTH: 35.15 / M, MASS: 33.95 / TL.Units.KG_TO_OZ };
 const swingWeight = b => b._i_cm + b.mass * (b._z_cm - WOOD.PIVOT) ** 2, sweetOf = b => b.length * (1 - WOOD.TIP);
 const moiOf = b => WOOD.MOI * swingWeight(b) / swingWeight(TL.Bat.make(WOOD.LENGTH, WOOD.MASS));
 function collide({ q, meff, roll, vb, vp, attack, descent, spinIn, off }) {
@@ -1511,9 +1515,9 @@ function tinHit(s, c, attack) {
 
 // One swing. The game's own code decides whether and where the bat meets the ball, and flies it.
 // 4. Pulling adds exit speed: the ball is met out front, where the bat is fastest. Squared-up balls in the air averaged
-//    101.5 mph pulled, 99.0 straight, 94.2 opposite (FanGraphs, Andrews, 2024-06-12); read as full effect 30 degrees out.
-const PULL = { plus: 101.5 / 99.0 - 1, minus: 94.2 / 99.0 - 1, full: 30 };
-const pullOf = dir => (dir < 0 ? PULL.plus : PULL.minus) * Math.min(1, Math.abs(dir) / PULL.full);
+//    101.5 mph pulled, 99.0 straight, 94.2 opposite (FanGraphs, Andrews, 2024-06-12); read as 30 degrees either side, joined by one smooth curve.
+const PULL = { pulled: 101.5 / 99.0 - 1, other: 94.2 / 99.0 - 1, at: 30 };
+const pullOf = dir => { const u = dir / PULL.at; return (PULL.other - PULL.pulled) / 2 * u + (PULL.other + PULL.pulled) / 2 * u * u; };
 // The fence: Tin League's shape (325 ft left, 395 center, 330 right) scaled to the level's center field; the Count still
 // has a circle (the shaped fence is approved, bb-1496).
 const fence = (level, bearing) => LEVELS[level].wallFt / FTM * TL.Park.radius_at(bearing) / TL.Park.radius_at(0);
@@ -1524,7 +1528,9 @@ function hit(s, withPath = true, quick = false) {
   TL.Swing.TYPES.lab = { time_s: 0.2, bat_mph: batMph(s), attack_deg: attack };
   TL.Bat.BBCOR_WOOD = s.cor; TL.Launch.VBA_LEAGUE = s.tilt;
   TL.HitOval.of_hitter = () => ovalOf(s); TL.HitOval.TIMING_RADIUS = BASE.slide * s.slide / 100;
-  TL.Contact.FOUL_TIP = s.phys === COUNT ? BASE.tip : TIN.TIP_OFF_Y; TL.Contact.FOUL_BACK = s.phys === COUNT ? BASE.back : TIN.TIP_OFF_Y;
+  // In Physics every touch is struck and flown: a thin one goes back past the catcher by itself, with no cutoff.
+  const tip = { [COUNT]: [BASE.tip, BASE.back], [TIN_NOW]: [TIN.TIP_OFF_Y, TIN.TIP_OFF_Y] }[s.phys] ?? [Infinity, Infinity];
+  [TL.Contact.FOUL_TIP, TL.Contact.FOUL_BACK] = tip; TL.BattedBall.MAX_SPRAY_DEG = limitOf(s, 'spray'); TL.HitOval.SLIDE_CAP = limitOf(s, 'slide');
   TL.Contact.WINDOW_CONTACT = s.win / 1000; TL.Contact.LAUNCH_PER_PHI = s.gain;
   const c = TL.Contact.resolve(path, { type: 'lab', click_t: t + s.dt / 1000 - 0.2, zone: { bottom: 0, top: 9 },
     aim: new TL.Vec2(ball.x - relOf(s)[0] / M, ball.y - offIn(s) / (REACH * M) * ovalOf(s).ry) }, batterOf(s));
@@ -1568,7 +1574,7 @@ const SHADE = { miss: '#26323a', foul: '#5d6b73', ground: '#b98a5a', good: '#9ed
 const at = (s, dt) => kindOf(hit({ ...s, dt }, false, true));
 function kindOf(r) {
   if (!r.c.contact) return 'miss';
-  if (r.c.kind !== 'in_play' || Math.abs(r.dir) > TL.Field.FOUL_LINE_DEG) return 'foul';
+  if (r.c.kind !== 'in_play' || Math.abs(r.la) > 90 || Math.abs(r.dir) > TL.Field.FOUL_LINE_DEG) return 'foul';
   return r.la < TL.BallType.LINE_DRIVE_FROM ? 'ground' : r.la <= GOOD_TO ? 'good' : 'high';
 }
 // Timing room, ms: how much of the timing range gives a fair ball launched 10 to 35 degrees.
@@ -1581,22 +1587,22 @@ const prop = (k, f) => ({ get: s => s[k], set: (s, v) => { s[k] = v; }, fmt: f }
 const TABS = {
   Pitch: [
     { id: 'kind', label: 'Pitch', pick: PITCH_TYPES.map(t => [t.kind, t.name]) },
-    { id: 'mph', label: 'Speed out of the hand', min: 40, max: 105, step: 0.5, by: 5, ...prop('mph', v => v.toFixed(1) + ' mph') },
-    { id: 'rpm', label: 'Pitch spin', min: 0, max: 3500, step: 50, by: 500, ...prop('rpm', v => v + ' rpm') },
-    { id: 'high', label: 'Height at the plate', min: 10, max: 50, step: 0.5, by: 6, ...prop('high', v => v.toFixed(1) + ' in') },
-    { id: 'side', label: 'Inside or outside', min: -12, max: 12, step: 0.5, by: 4, ...prop('side', v => side(v, 'outside', 'inside', 'middle')) }],
+    { id: 'mph', label: 'Speed out of the hand', min: 40, max: 120, step: 0.5, by: 5, ...prop('mph', v => v.toFixed(1) + ' mph') },
+    { id: 'rpm', label: 'Pitch spin', min: 0, max: 4000, step: 50, by: 500, ...prop('rpm', v => v + ' rpm') },
+    { id: 'high', label: 'Height at the plate', min: 4, max: 60, step: 0.5, by: 6, ...prop('high', v => v.toFixed(1) + ' in') },
+    { id: 'side', label: 'Inside or outside', min: -20, max: 20, step: 0.5, by: 4, ...prop('side', v => side(v, 'outside', 'inside', 'middle')) }],
   Swing: [
-    { id: 'bat', label: "Bat speed with this level's bat", min: 30, max: 90, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
-    { id: 'attack', label: 'Attack angle on a middle pitch', min: -15, max: 35, step: 0.5, by: 5, ...prop('attack', v => v.toFixed(1) + '° ' + (v < 0 ? 'down' : 'up')) },
+    { id: 'bat', label: "Bat speed with this level's bat", min: 20, max: 120, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
+    { id: 'attack', label: 'Attack angle on a middle pitch', min: -45, max: 60, step: 0.5, by: 5, ...prop('attack', v => v.toFixed(1) + '° ' + (v < 0 ? 'down' : 'up')) },
     { id: 'dt', label: 'Timing', min: -100, max: 100, step: 1, by: 10, ...prop('dt', when) },
-    { id: 'tilt', label: 'Bat tilt (barrel below the hands)', min: -60, max: 0, step: 1, by: 10, ...prop('tilt', v => deg(-v)) }],
+    { id: 'tilt', label: 'Bat tilt (barrel below the hands)', min: -90, max: 20, step: 1, by: 10, ...prop('tilt', v => deg(-v)) }],
   Contact: [
     { id: 'off', label: 'Bat under or over the ball', min: -2.7, max: 2.7, step: 0.05, by: 0.25, get: offIn, set: setOff, fmt: v => side(v, 'under', 'over', 'dead center') },
-    { id: 'bar', label: 'Spot along the barrel', min: -6, max: 6, step: 0.1, by: 1, get: barIn, set: setBar, fmt: v => side(v, 'toward the end', 'toward the hands', 'sweet spot') }],
+    { id: 'bar', label: 'Spot along the barrel', min: -12, max: 10, step: 0.1, by: 1, get: barIn, set: setBar, fmt: v => side(v, 'toward the end', 'toward the hands', 'sweet spot') }],
   Bat: [
-    { id: 'len', label: 'Length', min: 26, max: 36, step: 0.5, by: 1, ...prop('len', v => v.toFixed(1) + ' in') },
-    { id: 'oz', label: 'Weight', min: 14, max: 40, step: 0.5, by: 2, ...prop('oz', v => v.toFixed(1) + ' oz') },
-    { id: 'cor', label: 'Bat liveliness (BBCOR)', min: 0.35, max: 0.65, step: 0.005, by: 0.05, ...prop('cor', v => v.toFixed(3)) }],
+    { id: 'len', label: 'Length', min: 24, max: 42, step: 0.5, by: 1, ...prop('len', v => v.toFixed(1) + ' in') },
+    { id: 'oz', label: 'Weight', min: 12, max: 56, step: 0.5, by: 2, ...prop('oz', v => v.toFixed(1) + ' oz') },
+    { id: 'cor', label: 'Bat liveliness (BBCOR)', min: 0.3, max: 0.8, step: 0.005, by: 0.05, ...prop('cor', v => v.toFixed(3)) }],
   Rules: [
     { id: 'heavy', only: [COUNT, PHYSICS], label: 'Heavier bats swing slower', min: 0, max: 200, step: 10, by: 50, ...prop('heavy', v => v ? v + '%' : 'off') },
     { id: 'fit', label: 'Swing fits the pitch height and side', min: 0, max: 250, step: 10, by: 50, ...prop('fit', v => v ? v + '%' : 'off') },
@@ -1611,6 +1617,7 @@ const TABS = {
     { id: 'win', label: 'Fair window, pitch down the middle', min: 10, max: 90, step: 1, by: 10, ...prop('win', v => '±' + v + ' ms') },
     { id: 'gain', label: 'Launch per degree of offset', only: [COUNT], min: 0.5, max: 1.6, step: 0.05, by: 0.1, ...prop('gain', v => v.toFixed(2)) }]
 };
+const ends = (t, id) => { const d = TABS[t].find(x => x.id === id); return [d.min, d.max]; };
 // A rule that plays no part in the chosen set is hidden.
 const shown = () => TABS[tab].filter(d => !d.only || d.only.includes(S.phys));
 const TRIES = { 'Barrel it': {}, 'Top it': { off: -0.8 }, 'Pop it up': { off: 1.9 }, 'Off the end': { bar: 4.5 }, 'Jammed': { bar: -4.5 }, 'Pull it': { dt: -30, off: 1.1 }, 'Go the other way': { dt: 30, off: 1.1 }, 'Uppercut': { attack: 22, off: 1.1 } };
@@ -1623,7 +1630,7 @@ function word(r) {
   const c = r.c;
   if (!c.contact) return Math.abs(c.dt_ms) > 1000 * TL.Contact.foul_window(S.side / M) ? `Swing and a miss: too ${c.dt_ms < 0 ? 'early' : 'late'}` : 'Swing and a miss';
   if (c.kind !== 'in_play') return c.kind === 'foul' ? 'Fouled straight back' : 'Foul tip';
-  if (r.la > 90) return 'Fouled straight back';
+  if (Math.abs(r.la) > 90) return r.la > 0 ? 'Fouled straight back' : 'Foul tip';
   if (r.over) return 'Home run';
   return KIND[TL.BallType.of(r.la)] + (r.fair ? ', fair' : ', foul') + (r.ev >= HARD_HIT_MPH ? ', hard-hit' : '');
 }
@@ -1670,7 +1677,7 @@ function drawClose() {
   <text x="${W - 8}" y="${H - 10}" text-anchor="end" style="fill:var(--blue)">Pitch ${R.plate.toFixed(0)} mph, ${Math.abs(R.descent).toFixed(0)}° ${R.descent < 0 ? 'down' : 'up'}</text>`;
 }
 function drawBarrel() {
-  const el = $('barrel'), [W, H] = size(el), bat = TL.Bat.of_batter(batterOf(S)), z0 = 0.30, z1 = 36 / M + 0.02, kx = (W - 20) / (z1 - z0), ky = Math.min(kx, H * 0.42 / 0.04);
+  const el = $('barrel'), [W, H] = size(el), bat = TL.Bat.of_batter(batterOf(S)), z0 = 0.30, z1 = Math.max(36, S.len) / M + 0.02, kx = (W - 20) / (z1 - z0), ky = Math.min(kx, H * 0.42 / 0.04);
   const X = z => 10 + (z - z0) * kx, zs = S.phys === PHYSICS ? sweetOf(bat) : bat.sweet_spot() * bat.length, zb = zs + barIn(S) / M, up = [], dn = [];
   for (let i = 0; i <= 24; i++) { const z = z0 + (bat.length - z0) * i / 24, r = bat.radius_at(z) * ky * (i === 24 ? 0.8 : 1); up.push(X(z) + ' ' + (H / 2 - r)); dn.unshift(X(z) + ' ' + (H / 2 + r)); }
   el.geo = { X, kx, zs, z0 };
@@ -1796,15 +1803,15 @@ function drag(id, start, move) {
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => { st = null; });
 }
 drag('close', p => ({ tilt: Math.hypot(p[0] - closeGeo.hx, p[1] - closeGeo.hy) < 32, off: offIn(S) }), (p, s) => {
-  if (s.tilt) S.attack = clamp(Math.round(2 * (Math.atan2(p[1] - closeGeo.by, Math.max(8, closeGeo.bx - p[0])) / RAD - fitOf(S))) / 2, -15, 35);
-  else setOff(S, clamp(s.off + (p[1] - s.p[1]) / closeGeo.k * M, -2.7, 2.7));
+  if (s.tilt) S.attack = clamp(Math.round(2 * (Math.atan2(p[1] - closeGeo.by, Math.max(8, closeGeo.bx - p[0])) / RAD - fitOf(S))) / 2, ...ends('Swing', 'attack'));
+  else setOff(S, clamp(s.off + (p[1] - s.p[1]) / closeGeo.k * M, ...ends('Contact', 'off')));
 });
-drag('barrel', () => ({ bar: barIn(S) }), (p, s) => setBar(S, clamp(s.bar + (p[0] - s.p[0]) / $('barrel').geo.kx * M, -6, 6)));
+drag('barrel', () => ({ bar: barIn(S) }), (p, s) => setBar(S, clamp(s.bar + (p[0] - s.p[0]) / $('barrel').geo.kx * M, ...ends('Contact', 'bar'))));
 drag('strip', p => { S.dt = clamp(Math.round(p[0] / $('strip').geo.W * 182 - 91), -90, 90); update(); return {}; }, p => { S.dt = clamp(Math.round(p[0] / $('strip').geo.W * 182 - 91), -90, 90); });
 drag('tap', () => ({ ex: S.ex, ey: S.ey }), (p, s) => { const k = $('tap').geo.k; S.ex = clamp(s.ex + (p[0] - s.p[0]) / k, -16, 16); S.ey = clamp(s.ey - (p[1] - s.p[1]) / k, -7, 7); });
 drawTabs(); draw();
 const ro = new ResizeObserver(update); ro.observe($('close')); ro.observe($('tap'));
-globalThis.lab = { SETS, sweetOf, strike, batMph, standard, room, gapIn, attackAt, pathOf, hit, fresh, setOff, setBar, offIn, barIn, get S() { return S; }, get R() { return R; } };
+globalThis.lab = { SETS, WOOD, TL, pullOf, sweetOf, strike, batMph, standard, room, gapIn, attackAt, pathOf, hit, fresh, setOff, setBar, offIn, barIn, get S() { return S; }, get R() { return R; } };
 }
 </script>
 </body>
