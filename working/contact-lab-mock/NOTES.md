@@ -33,3 +33,28 @@ opposite 30 ms late 101 mph, 352 ft. Before rule 4: 106 mph everywhere, 390 / 38
   2,000-3,000.
 - A deep fly 45 ms early or late starts fair (40 deg) and hooks foul before it lands, so the +-50 ms window is narrower
   for long balls. The lab's timing strip judges by starting direction and does not show this.
+
+## Does the lab match real physics? (2026-12-15, owner asked) NO for launch angle and backspin; yes for the rest below
+Sources opened: Nathan "Optimizing the Swing" (Tables 1-2) and "Part Deux" (baseball.physics.illinois.edu, PDFs read with
+pdftotext); "Going Deep on Goin' Deep" (Hardball Times 2016); "Why Does a Fly Ball Carry Better to Centerfield".
+Independent model: `collision-check.py` (oblique rigid collision with friction, written from mechanics, no game code; 3
+numbers fitted to Nathan's 5 cases: q 0.20, tangential restitution 0.3, bat roll inertia 3.2e-4). Output: collision-check.txt.
+
+| Swing (70 mph bat) | Nathan launch | Independent | Count / lab | tin-look |
+|---|---|---|---|---|
+| fastball, attack 18.8, 1.09 in under | 29.6 | 29.8 | 44.4 | 35.8 |
+| curveball, 17.8, 1.03 | 30.3 | 30.2 | 41.9 | 33.5 |
+| home-run optimum, 24, 1.05 | 29-30 | 29.6 | 48.6 | 37.8 |
+| line-drive optimum, 10, 0.50 | 12 | 10.1 | 21.5 | 14.0 |
+
+Backspin: fastball Nathan 2,421, independent 2,405, Count 1,448; curveball 2,285 / 2,282 / 4,097.
+Held-out cases (attack 0; figures from tin-look's batted_ball.gd notes, not re-opened): 0.5 in 98 mph 8 deg -> 99.8, 8.0;
+1.0 in 96 mph 22 deg -> 94.7, 23.1. Misses: tee exit speed 82.6 vs 88.4 (one fixed q; the ball is livelier at low speed).
+Cause: launch = attack x1.0 + 1.1 x centerline angle. Attack must count far less.
+
+Good: carry 103 mph/27 deg/2,000 rpm 395 ft (Statcast 101-105 mph, 25-30 deg averages 401); 4.8 ft per mph (about 5);
+no spin 342 ft (336), 3,000 rpm 402 (403; model summary). With Nathan's own exit numbers 392 ft vs 408, 4% short.
+Timing rule at full strength: attack 24, 4 in late gives 1.40 in (Nathan 1.4). Exit speed within about 2-5 mph (98.2 vs
+100.6, 95.9 vs 100.4, 105.2 vs 100).
+Weak: 1,500 rpm of sidespin costs 5 ft, Nathan 12. Bat weight changes without slowing the swing, so heavier always wins.
+Not verified: off-center barrel losses; pull exit speeds (from a page summary).
