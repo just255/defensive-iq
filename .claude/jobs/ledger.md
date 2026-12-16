@@ -21,3 +21,4 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (sheet review 1) | gpt-6.2-sol | 3,462,966 in / 18,937 out (Codex) | - | 8.4 | FAIL; findings in `artifacts/SHEET-20/sheet-review-1.md` (cause: sheet) |
 | 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (build) | gpt-6.2-sol | 3,026,572 in / 18,821 out (Codex) | - | 7.9 | DONE; node and browser checks pass; HELD: the owner wants cutoffs, not bases (bb-1568; cause: ruling) |
 | 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (work review 1) | gpt-6.2-sol | not recorded | - | 6 | STOPPED by me after bb-1568 |
+| 2026-12-16 | the Count SHEET-20 rev 3 (cutoffs) | Codex gpt-6.2-astra high (sheet review 2) | gpt-6.2-astra | not started | - | - | Waiting: Codex usage limit until 2026-12-16 04:04; gathering, prototype and sheet by the orchestrator |

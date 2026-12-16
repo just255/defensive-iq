@@ -1,0 +1,8 @@
+cutoff throws 307 no throw 0 []
+0 26.29 0.21 Youth 75 12 0 single 1 CF 164ft@0 -> 138ft@0
+0.05 34.65 0.27 Youth 85 6 20 single 1 RF 169ft@23 -> 139ft@16
+0.25 47.21 0.38 MLB 92 2 20 single 1 RF 227ft@23 -> 185ft@17
+0.5 56.88 0.46 MLB 92 12 20 single 1 RF 253ft@24 -> 201ft@18
+0.75 68.17 0.58 13U 99.5 18 -20 single 1 LF 293ft@-24 -> 228ft@-19
+0.95 124.64 1.1 HS 108 18 8 double 1 CF 375ft@11 -> 254ft@5
+1 149.14 1.33 MLB 108 24 32 triple 1 RF 397ft@40 -> 247ft@40

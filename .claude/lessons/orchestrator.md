@@ -25,3 +25,5 @@
   and `scripts/game/responsibility.gd`. I had opened `relay.gd` and left it for later without asking. Cost: one build (3.0M Codex tokens in).
 - **The drawn park bends with one function.** Everything past the infield is built round a 100 m circle (`padding`, `terraces`, `lights`), so one radial bend at load reshapes it (`artifacts/SHEET-21/scripts/wallproto2.py`, pictures `cmp-mlb.png`). Place a light tower whole; bent part by part, the corner lamps shear off their frames.
 - **A copy of `shoot.mjs` in a `build-*/` folder runs from that folder:** it changes to its own folder first, so give `PAGE` and output paths relative to it.
+- **Read `run.jsonl` a minute after starting Codex, before telling the owner it is working.** The SHEET-20 rev 3 review hit Codex's usage limit on its first request (2026-12-15 23:41, limit resets 04:04); `agent_run.py` waits silently, and I told the
+  owner "Codex is reviewing the plan now" 13 minutes later. A `turn.failed` line in `<out-dir>/run.jsonl` is the sign.

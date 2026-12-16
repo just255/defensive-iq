@@ -1,0 +1,12 @@
+== base
+owner's swing: 1B 3.0%, 2B 67.0%, 3B 5.3%, inside-park HR 22.0%, out 2.7% | 300 balls, play 8.8 s
+youth  1B 15.3%, out 84.7% | 1158 balls, play 2.4 s
+13u    1B 22.0%, 2B 0.2%, out 77.8% | 1140 balls, play 3.1 s
+hs     1B 28.4%, 2B 2.7%, 3B 0.1%, inside-park HR 0.1%, out 68.8% | 1120 balls, play 3.5 s
+mlb    1B 25.8%, 2B 7.4%, 3B 0.1%, inside-park HR 2.2%, out 64.5% | 1124 balls, play 4.1 s
+== cut
+owner's swing: 1B 3.0%, 2B 94.3%, out 2.7% | 300 balls, play 7.2 s
+youth  1B 15.3%, out 84.7% | 1158 balls, play 2.4 s
+13u    1B 22.0%, 2B 0.2%, out 77.8% | 1140 balls, play 3.2 s
+hs     1B 28.4%, 2B 2.9%, out 68.8% | 1120 balls, play 3.8 s
+mlb    1B 25.7%, 2B 8.5%, 3B 1.3%, out 64.5% | 1124 balls, play 4.1 s

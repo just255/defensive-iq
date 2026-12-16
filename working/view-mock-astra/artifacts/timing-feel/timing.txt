@@ -1,0 +1,35 @@
+node timing.mjs <page> run from build-19/, live page b12dedb, MLB fastball down the middle, tap on the ball, 2026-12-15
+slide 50%, tap 33% MLB fastball 94.2 mph, aim on the ball
+   -95 ms swinging_strike 0 mph 0 deg up 0 deg spray
+   -80 ms in_play 81 mph 9 deg up -72 deg spray
+   -65 ms in_play 97 mph 9 deg up -58 deg spray
+   -50 ms in_play 104 mph 9 deg up -45 deg spray
+   -40 ms in_play 105 mph 9 deg up -36 deg spray
+   -30 ms in_play 106 mph 9 deg up -27 deg spray
+   -20 ms in_play 106 mph 9 deg up -18 deg spray
+   -10 ms in_play 107 mph 9 deg up -9 deg spray
+     0 ms in_play 107 mph 9 deg up 0 deg spray
+    10 ms in_play 107 mph 9 deg up 9 deg spray
+    20 ms in_play 106 mph 9 deg up 18 deg spray
+    30 ms in_play 106 mph 9 deg up 27 deg spray
+    40 ms in_play 105 mph 9 deg up 36 deg spray
+    50 ms in_play 103 mph 9 deg up 45 deg spray
+    65 ms in_play 96 mph 9 deg up 59 deg spray
+    80 ms in_play 81 mph 9 deg up 72 deg spray
+both 100% MLB fastball 94.2 mph, aim on the ball
+   -95 ms swinging_strike 0 mph 0 deg up 0 deg spray
+   -80 ms swinging_strike 0 mph 0 deg up 0 deg spray
+   -65 ms swinging_strike 0 mph 0 deg up 0 deg spray
+   -50 ms in_play 60 mph 9 deg up -45 deg spray
+   -40 ms in_play 81 mph 9 deg up -36 deg spray
+   -30 ms in_play 103 mph 9 deg up -27 deg spray
+   -20 ms in_play 105 mph 9 deg up -18 deg spray
+   -10 ms in_play 106 mph 9 deg up -9 deg spray
+     0 ms in_play 107 mph 9 deg up 0 deg spray
+    10 ms in_play 106 mph 9 deg up 9 deg spray
+    20 ms in_play 105 mph 9 deg up 18 deg spray
+    30 ms in_play 102 mph 9 deg up 27 deg spray
+    40 ms in_play 81 mph 9 deg up 36 deg spray
+    50 ms in_play 60 mph 9 deg up 45 deg spray
+    65 ms swinging_strike 0 mph 0 deg up 0 deg spray
+    80 ms swinging_strike 0 mph 0 deg up 0 deg spray

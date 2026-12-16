@@ -1,0 +1,13 @@
+You review a job sheet before anyone builds it. Read only: change no file. Do not start Chrome, shoot.mjs or a server. Never run Python from standard input.
+
+Folder J = E:/dev/defensive-iq/working/view-mock-astra. The sheet is J/SHEET-20.md. The base page is J/build-21/base.html (the live commit); J/index.html holds a rejected earlier version and will be replaced. The prototype is J/artifacts/SHEET-20/rev3/cutoff.py, its output page J/build-21/cut.html, its measurements in J/artifacts/SHEET-20/rev3/. Tin League's originals, reading only: E:/dev/tin-league/sim/play/.
+
+Judge the sheet, not the idea; the owner's quoted words are settled. Check against the code:
+1. Every claim about existing code, and every number in rows T1 to T9: run them on base.html and cut.html with small node scripts (J/build-21/rows.mjs and geo.mjs show how).
+2. Items 1 to 8 in every state the code can reach: the batter running, standing, past a base; `_choose` called again before the release; a caught fly; a dive; an empty or carried delivery at contact; the cutoff man still running, or not yet started, when the ball comes; a ball the outfielder fields near the infield; random runner errors. Can a play loop, throw an error, never end, or end with the ball in the air?
+3. Does it change any out, ruling or scoring it should not, or the words shown (`out_words`, `playText`), or the stats record?
+4. Every reader in J of the plan, `throw`, `to_base`, `decision`, `role` that the sheet leaves out.
+5. The Placement table: is each home right, and is any rule written twice?
+6. Checks that could not fail, wrong versions that would survive, choices left to the builder, contradictions.
+
+Return: PASS or FAIL on line 1, then findings, blocking first, each with file:line evidence and the exact replacement text you propose for the sheet. Then list what you ran. Under 700 words.
