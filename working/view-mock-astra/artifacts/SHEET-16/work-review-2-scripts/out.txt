@@ -1,0 +1,31 @@
+BASE old 0 0 new 0 0
+tilt sign flipped | old rc 1 27 | new rc 1 27 | new rows - | older rows same: true
+slide horizontal | old rc 1 5 | new rc 1 5 | new rows - | older rows same: true
+slide turned wrong way | old rc 1 8 | new rc 1 8 | new rows - | older rows same: true
+read not turned | old rc 1 29 | new rc 1 29 | new rows - | older rows same: true
+read turned wrong way | old rc 1 30 | new rc 1 30 | new rows - | older rows same: true
+height sign flipped | old rc 1 9 | new rc 1 11 | new rows O19,O20 | older rows same: true
+side sign flipped | old rc 1 16 | new rc 1 18 | new rows O19,O20 | older rows same: true
+adapt fixed at 1 | old rc 1 18 | new rc 1 20 | new rows O19,O20 | older rows same: true
+adapt on height only | old rc 1 15 | new rc 1 17 | new rows O19,O20 | older rows same: true
+launch at own tilt | old rc 1 4 | new rc 1 4 | new rows - | older rows same: true
+spin at own tilt | old rc 0 0 | new rc 1 1 | new rows O20 | older rows same: true
+clamp after slide | old rc 1 3 | new rc 1 3 | new rows - | older rows same: true
+aim not clamped | old rc 1 4 | new rc 1 4 | new rows - | older rows same: true
+location read at the tap | old rc 1 12 | new rc 1 12 | new rows - | older rows same: true
+zone_y on the fixed zone | old rc 0 0 | new rc 1 1 | new rows O19 | older rows same: true
+zone_y not centred | old rc 1 25 | new rc 1 27 | new rows O19,O20 | older rows same: true
+per zone 4 to 5 | old rc 1 10 | new rc 1 12 | new rows O19,O20 | older rows same: true
+per plate 3 to 2 | old rc 1 15 | new rc 1 17 | new rows O19,O20 | older rows same: true
+hitter contact ignored in resolve | old rc 1 16 | new rc 1 18 | new rows O19,O20 | older rows same: true
+contact not clamped in attack_for | old rc 0 0 | new rc 0 0 | new rows - | older rows same: true
+oval tilt at own tilt | old rc 1 10 | new rc 1 10 | new rows - | older rows same: true
+timing_miss on a level oval | old rc 1 1 | new rc 1 1 | new rows - | older rows same: true
+Vec2.rotated transposed | old rc 1 27 | new rc 1 27 | new rows - | older rows same: true
+X spin fed launch_deg | old rc 0 0 | new rc 0 0 | new rows - | older rows same: true
+X zone bottom fixed, own top | old rc 0 0 | new rc 0 0 | new rows - | older rows same: true
+X zone top fixed, own bottom | old rc 0 0 | new rc 1 1 | new rows O19 | older rows same: true
+X clamp on the fixed zone | old rc 0 0 | new rc 0 0 | new rows - | older rows same: true
+X GRIP 0.40 to 0.45 | old rc 1 150 | new rc 1 151 | new rows O20 | older rows same: true
+X spin_in dropped | old rc 0 0 | new rc 1 1 | new rows O20 | older rows same: true
+X attack negated in spin | old rc 0 0 | new rc 1 1 | new rows O20 | older rows same: true

@@ -1,0 +1,338 @@
+index.html be9ba77fb48e5038da56c42da9b3748802732d6ab40d3ae65799d14a789d3863 
+physics-check.mjs cb3da731d96e3397ba0d7d0fe78dec0032c324f8ed6d285656ea963f02fa2131
+BASE rc 0 PHYSICS: PASS 725/725
+
+== the two named mutants
+zone_y on the fixed zone: KILLED rc 1, 1 FAIL lines
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 5.80119229186379
+spin at own tilt: KILLED rc 1, 1 FAIL lines
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -746.0810959921705 rpm vs -510.168103967624, own plane -746.0807930538099
+
+== every mutant of work-review-scripts/m1.json
+1/23 tilt sign flipped: KILLED rc 1, 27 FAIL lines
+      FAIL barrel: u.x 0.5 meets the END (batter R): 102.03747421908697; want 105.75618737221012, other 105.49876146300183
+      FAIL barrel: u.x -0.5 meets the handle (batter R): 101.8084490653939; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x 0.5 meets the handle (batter L): 101.8084490653939; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x -0.5 meets the END (batter L): 102.03747421908697; want 105.75618737221012, other 105.49876146300183
+      FAIL off_y +0.4 exits at cos(asin(0.4)) of head-on: 98.80898593144425 vs 97.93394726181279
+      FAIL power: a mishit (u.y 0.9) is NOT faster than a squared-up normal: 65.65677920613366 vs 106.85469676977866
+      FAIL foul bands: off_y 0.955 is a foul tip: a strike, with contact: foul, contact true, off_y 0.9082590160460917
+      FAIL foul bands: off_y 0.755 is a foul back, NOT in play: in_play, contact true, off_y 0.7180477037851308
+      FAIL foul bands: off_y -0.955 is a foul tip: a strike, with contact: foul, contact true, off_y -0.9082590160460917
+      FAIL foul bands: off_y -0.755 is a foul back, NOT in play: in_play, contact true, off_y -0.7180477037851308
+      FAIL O1 ASPECT: off (0, 1.01) does NOT contact: swinging_strike, off.y 0.9605671269178561
+      FAIL O1 ASPECT: off (0, -1.01) does NOT contact: swinging_strike, off.y -0.9605671269178561
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (0.99, 0) is on the barrel, taper 0: inside true, onBarrel false, taper 0.2534519446039194
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.28550821284507544
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 1
+      FAIL O5 FOUL window: -62 ms at x -0.3 contacts: swinging_strike, oval hit false
+      FAIL O5 FOUL window: -64 ms at x -0.3 does NOT contact though the oval hits: swinging_strike, oval hit false
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: swinging_strike, exit 0 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: in_play, exit 77.5606284490767 vs 54.42307414639426, taper 0.3724094795383326
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4582273405379478
+      FAIL O9 the read on a miss: off, taper, sweet, onBarrel, slide_m and dt_ms are defined: swinging_strike, [object Object], 0, false, true, 0, 0
+      FAIL O10 timing_miss: a miss off the oval at dt 0 is NOT a timing miss: swinging_strike, timing_miss false
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m below the aim is met: swinging_strike, off (0.990109767597202, -0.9955630348806961)
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m above the aim is missed: in_play, off (1.1200849310117778, 0.4193184680180442)
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10870599995527286, 0.0283157791964484
+2/23 slide horizontal: KILLED rc 1, 5 FAIL lines
+      FAIL O4 slide: aimed on the ball 20 ms slides 0.1123333 m, off.x -0.666667: slide_m 0.11233333333333345, off.x -0.6584589013252102
+      FAIL O4 slide: aimed on the ball -20 ms slides -0.1123333 m, off.x 0.666667: slide_m -0.11233333333333345, off.x 0.6584589013252102
+      FAIL O4 slide: aimed on the ball 52 ms contacts: swinging_strike, off.x -1.7119931434455444, taper 1
+      FAIL O4 slide: aimed on the ball -52 ms contacts: swinging_strike, off.x 1.7119931434455444, taper 1
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.11233333333333345, 0
+3/23 slide turned wrong way: KILLED rc 1, 8 FAIL lines
+      FAIL O4 slide: aimed on the ball 20 ms slides 0.1123333 m, off.x -0.666667: slide_m 0.11233333333333345, off.x -0.6340377075365397
+      FAIL O4 slide: aimed on the ball -20 ms slides -0.1123333 m, off.x 0.666667: slide_m -0.11233333333333345, off.x 0.6340377075365397
+      FAIL O4 slide: aimed on the ball 52 ms contacts: swinging_strike, off.x -1.6484980395950013, taper 1
+      FAIL O4 slide: aimed on the ball -52 ms contacts: swinging_strike, off.x 1.6484980395950013, taper 1
+      FAIL O5 FOUL window: -62 ms at x -0.3 contacts: swinging_strike, oval hit false
+      FAIL O5 FOUL window: -64 ms at x -0.3 does NOT contact though the oval hits: swinging_strike, oval hit false
+      FAIL O14D timing_miss: aimed on a pitch 0.30 m across 64 ms late misses, a timing miss: swinging_strike, timing_miss true
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10870599995527286, 0.0283157791964484
+4/23 read not turned: KILLED rc 1, 29 FAIL lines
+      FAIL barrel: u.x 0.5 meets the END (batter R): 104.81719226525385; want 105.75618737221012, other 105.49876146300183
+      FAIL barrel: u.x -0.5 meets the handle (batter R): 104.56715944959025; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x 0.5 meets the handle (batter L): 104.56715944959025; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x -0.5 meets the END (batter L): 104.81719226525385; want 105.75618737221012, other 105.49876146300183
+      FAIL off_y +0.4 exits at cos(asin(0.4)) of head-on: 98.16187918021069 vs 97.93394726181279
+      FAIL power: a mishit (u.y 0.9) is NOT faster than a squared-up normal: 53.73355120660509 vs 106.85469676977866
+      FAIL foul bands: off_y 0.955 is a foul tip: a strike, with contact: foul, contact true, off_y 0.9432423761483621
+      FAIL foul bands: off_y 0.755 is a foul back, NOT in play: in_play, contact true, off_y 0.7457047057508002
+      FAIL foul bands: off_y -0.955 is a foul tip: a strike, with contact: foul, contact true, off_y -0.9432423761483621
+      FAIL foul bands: off_y -0.755 is a foul back, NOT in play: in_play, contact true, off_y -0.7457047057508002
+      FAIL O1 ASPECT: off (0, 1.01) does NOT contact: swinging_strike, off.y 0.9975652355076919
+      FAIL O1 ASPECT: off (0, -1.01) does NOT contact: swinging_strike, off.y -0.9975652355076919
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (0.99, 0) is on the barrel, taper 0: inside true, onBarrel false, taper 0.05914988511369478
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.08728085922373503
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.7764897249197392
+      FAIL O4 slide: aimed on the ball 20 ms slides 0.1123333 m, off.x -0.666667: slide_m 0.11233333333333345, off.x -0.6584589013252102
+      FAIL O4 slide: aimed on the ball -20 ms slides -0.1123333 m, off.x 0.666667: slide_m -0.11233333333333345, off.x 0.6584589013252102
+      FAIL O4 slide: aimed on the ball 52 ms contacts: swinging_strike, off.x -1.7119931434455444, taper 1
+      FAIL O4 slide: aimed on the ball -52 ms contacts: swinging_strike, off.x 1.7119931434455444, taper 1
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2994957911455187 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0925904732610339 vs 1.0891418686197276, taper 0.12345396434804486 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 64.52590123094578 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: in_play, exit 62.46686063354879 vs 54.42307414639426, taper 0.6639905735862311
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4895202265842047
+      FAIL O9 the read on a miss: off, taper, sweet, onBarrel, slide_m and dt_ms are defined: swinging_strike, [object Object], 0.9975236297479704, false, false, 0, 0
+      FAIL O10 timing_miss: a miss off the oval at dt 0 is NOT a timing miss: swinging_strike, timing_miss false
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m above the aim is missed: in_play, off (1.0682492581602374, 0.7162590811419213)
+5/23 read turned wrong way: KILLED rc 1, 30 FAIL lines
+      FAIL barrel: u.x 0.5 meets the END (batter R): 102.03747421908697; want 105.75618737221012, other 105.49876146300183
+      FAIL barrel: u.x -0.5 meets the handle (batter R): 101.8084490653939; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x 0.5 meets the handle (batter L): 101.8084490653939; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x -0.5 meets the END (batter L): 102.03747421908697; want 105.75618737221012, other 105.49876146300183
+      FAIL off_y +0.4 exits at cos(asin(0.4)) of head-on: 98.80898593144425 vs 97.93394726181279
+      FAIL power: a mishit (u.y 0.9) is NOT faster than a squared-up normal: 65.65677920613366 vs 106.85469676977866
+      FAIL foul bands: off_y 0.955 is a foul tip: a strike, with contact: foul, contact true, off_y 0.9082590160460917
+      FAIL foul bands: off_y 0.755 is a foul back, NOT in play: in_play, contact true, off_y 0.7180477037851308
+      FAIL foul bands: off_y -0.955 is a foul tip: a strike, with contact: foul, contact true, off_y -0.9082590160460917
+      FAIL foul bands: off_y -0.755 is a foul back, NOT in play: in_play, contact true, off_y -0.7180477037851308
+      FAIL O1 ASPECT: off (0, 1.01) does NOT contact: swinging_strike, off.y 0.9605671269178561
+      FAIL O1 ASPECT: off (0, -1.01) does NOT contact: swinging_strike, off.y -0.9605671269178561
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (0.99, 0) is on the barrel, taper 0: inside true, onBarrel false, taper 0.2534519446039194
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.28550821284507544
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 1
+      FAIL O4 slide: aimed on the ball 20 ms slides 0.1123333 m, off.x -0.666667: slide_m 0.11233333333333345, off.x -0.6340377075365397
+      FAIL O4 slide: aimed on the ball -20 ms slides -0.1123333 m, off.x 0.666667: slide_m -0.11233333333333345, off.x 0.6340377075365397
+      FAIL O4 slide: aimed on the ball 52 ms contacts: swinging_strike, off.x -1.6484980395950013, taper 1
+      FAIL O4 slide: aimed on the ball -52 ms contacts: swinging_strike, off.x 1.6484980395950013, taper 1
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: swinging_strike, exit 0 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: in_play, exit 77.5606284490767 vs 54.42307414639426, taper 0.3724094795383326
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4582273405379478
+      FAIL O9 the read on a miss: off, taper, sweet, onBarrel, slide_m and dt_ms are defined: swinging_strike, [object Object], 0, false, true, 0, 0
+      FAIL O10 timing_miss: a miss off the oval at dt 0 is NOT a timing miss: swinging_strike, timing_miss false
+      FAIL O14A timing_miss: aimed on a pitch 5 in under the zone 30 ms late misses, NOT a timing miss: in_play, timing_miss false
+      FAIL O14D timing_miss: aimed on a pitch 0.30 m across 64 ms late misses, a timing miss: swinging_strike, timing_miss true
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m below the aim is met: swinging_strike, off (0.990109767597202, -0.9955630348806961)
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m above the aim is missed: in_play, off (1.1200849310117778, 0.4193184680180442)
+6/23 height sign flipped: KILLED rc 1, 11 FAIL lines
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2957376401086544 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0891419149438764 vs 1.0891418686197276, taper 0.1601935334130038 vs 0.16019402009140007
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 8.199991883737768, launch 8.199942195563914
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 3.39998379758243, launch 3.4000408115901966
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 14.599976933510192, launch 14.599976933510192
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 9.799962707598343, launch 9.800069052162302
+      FAIL O16 tilt: contact 0 swings at a low inside ball on a 11.8 deg plane: 8.6
+      FAIL O16 tilt: contact 1 swings at a low inside ball on a 17.4 deg plane: 7.8
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.11118486554157603, -0.016021967802971715
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 9.79996833743169
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -780.1371380325586 rpm vs -510.168103967624, own plane -746.0807930538099
+7/23 side sign flipped: KILLED rc 1, 18 FAIL lines
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.045740940511913276
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.7147967763378245
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2628378401497586 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0626396561906961 vs 1.0891418686197276, taper 0.41371906044488954 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 67.95618412989512 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: swinging_strike, exit 0 vs 54.42307414639426, taper 1
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4954851755285734
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 9.800008116262232, launch 9.799958647387095
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 14.60001620241757, launch 14.600258529970079
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 3.4000230664898092, launch 3.4000230664898092
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 8.200037292401657, launch 8.200126405744342
+      FAIL O16 tilt: contact 0 swings at a low inside ball on a 11.8 deg plane: 9.4
+      FAIL O16 tilt: contact 1 swings at a low inside ball on a 17.4 deg plane: 10.2
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.11069415122116286, -0.019120216086753072
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 8.20003166256831
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -712.1004517945083 rpm vs -510.168103967624, own plane -746.0807930538099
+8/23 adapt fixed at 1: KILLED rc 1, 20 FAIL lines
+      FAIL perfect launches at the attack angle (normal swing, changeup 85 mph): 8.999890524258149 vs 9
+      FAIL perfect launches at the attack angle (power swing, changeup 85 mph): 12.999890524258149 vs 13
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.9875510913018398
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.9875513097923186
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.013846706253750025
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6674291016969887
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2563725924614761 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0906196831852717 vs 1.0891418686197276, taper 0.14457600935420223 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 70.78958186037872 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: foul, exit 55.077300480424654 vs 54.42307414639426, taper 0.9580348532700793
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4999294216827679
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 15.999992063500112, launch 15.999943806795518
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 9.999978825070565, launch 10.000145761680017
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 8.000010434185182, launch 8.000010434185182
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 2.0000196912079105, launch 2.0000414962322393
+      FAIL O16 tilt: contact 0 swings at a low inside ball on a 11.8 deg plane: 16
+      FAIL O16 tilt: contact 1 swings at a low inside ball on a 17.4 deg plane: 16
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10798173479937449, -0.030963248012690125
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 2.0000047712340496
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -452.03066062235513 rpm vs -510.168103967624, own plane -746.0807930538099
+9/23 adapt on height only: KILLED rc 1, 17 FAIL lines
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.9875510998002969
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.9875469741384247
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.013846711186762468
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6674291090232446
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0906196875641634 vs 1.0891418686197276, taper 0.14457596280063095 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 70.78958140940358 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: foul, exit 55.07730119103202 vs 54.42307414639426, taper 0.958034724856845
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4999294210044338
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 15.199991842617322, launch 15.19994339741655
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 9.199978917261312, launch 9.200132618953155
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 8.800006507455437, launch 8.800006507455437
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 2.8000130605369122, launch 2.8000435814613116
+      FAIL O16 tilt: contact 0 swings at a low inside ball on a 11.8 deg plane: 13.6
+      FAIL O16 tilt: contact 1 swings at a low inside ball on a 17.4 deg plane: 16.8
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10840352373898028, -0.029452568966902404
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 2.8000003362896067
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -485.20476950393424 rpm vs -510.168103967624, own plane -746.0807930538099
+10/23 launch at own tilt: KILLED rc 1, 4 FAIL lines
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 14.59999365080009, launch 8.999951419623539
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 9.799983060056451, launch 9.000163630900063
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 8.200008347348145, launch 9
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 3.400015752966328, launch 9.000037054121078
+11/23 spin at own tilt: KILLED rc 1, 1 FAIL lines
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -746.0810959921705 rpm vs -510.168103967624, own plane -746.0807930538099
+12/23 clamp after slide: KILLED rc 1, 3 FAIL lines
+      FAIL O4 slide: aimed on the ball 53 ms does NOT contact, a timing miss: in_play, timing_miss false, off.x -1.308757772781303
+      FAIL O4 slide: aimed on the ball -53 ms does NOT contact, a timing miss: in_play, timing_miss false, off.x 1.3087702768663196
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10870599995527286, 0
+13/23 aim not clamped: KILLED rc 1, 4 FAIL lines
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: in_play, off.y 0 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel true, off.x 0 vs 1.0891418686197276, taper 0 vs 0.16019402009140007
+      FAIL O14A timing_miss: aimed on a pitch 5 in under the zone 30 ms late misses, NOT a timing miss: in_play, timing_miss false
+      FAIL O14D timing_miss: aimed on a pitch 0.30 m across 64 ms late misses, a timing miss: swinging_strike, timing_miss true
+14/23 location read at the tap: KILLED rc 1, 12 FAIL lines
+      FAIL barrel: u.x 0.5 meets the END (batter R): 105.7491943377919; want 105.75618737221012, other 105.49876146300183
+      FAIL barrel: u.x -0.5 meets the handle (batter R): 105.49182405400408; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x 0.5 meets the handle (batter L): 105.49182405400408; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x -0.5 meets the END (batter L): 105.7491943377919; want 105.75618737221012, other 105.49876146300183
+      FAIL power: a mishit (u.y 0.9) is NOT faster than a squared-up normal: 48.77555829998629 vs 106.85469676977866
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.017853399411935422
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6814385855590841
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 69.93430715724233 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: swinging_strike, exit 0 vs 54.42307414639426, taper 1
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.498627184893549
+15/23 zone_y on the fixed zone: KILLED rc 1, 1 FAIL lines
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 5.80119229186379
+16/23 zone_y not centred: KILLED rc 1, 27 FAIL lines
+      FAIL perfect launches at the attack angle (normal swing, four-seam 94 mph): 5.799995827310655 vs 9
+      FAIL perfect launches at the attack angle (power swing, four-seam 94 mph): 9.799995827310655 vs 13
+      FAIL perfect launches at the attack angle (normal swing, changeup 85 mph): 5.7999124194065175 vs 9
+      FAIL perfect launches at the attack angle (power swing, changeup 85 mph): 9.799912419406517 vs 13
+      FAIL barrel: u.x 0.5 meets the END (batter R): 105.63714096614667; want 105.75618737221012, other 105.49876146300183
+      FAIL barrel: u.x -0.5 meets the handle (batter R): 105.38066083509676; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x 0.5 meets the handle (batter L): 105.38066083509676; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x -0.5 meets the END (batter L): 105.63714096614667; want 105.75618737221012, other 105.49876146300183
+      FAIL off_y +0.4 exits at cos(asin(0.4)) of head-on: 97.96435124427101 vs 97.93394726181279
+      FAIL power: a mishit (u.y 0.9) is NOT faster than a squared-up normal: 49.06190328260793 vs 106.85469676977866
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.030230074011020697
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6917608359899646
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2779770413947311 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.092285630633751 vs 1.0891418686197276, taper 0.1267436133544379 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 69.31331749092499 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: foul, exit 56.98228408410079 vs 54.42307414639426, taper 0.8315054529638811
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4976611462729716
+      FAIL O15 tilt: a ball middle is swung at on a 9 deg plane and leaves square contact at it: in_play, attack 5.799995827310655, launch 5.799995827310655
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 11.39999365080009, launch 11.399944439793478
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 6.59998306005645, launch 6.600093554791537
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 5.000008347348145, launch 5.000008347348145
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 0.200015752966328, launch 0.20001793405752283
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.1101171310763089, -0.02220349570002006
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 0.20000381698723935
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -644.3924687422085 rpm vs -510.168103967624, own plane -746.0807930538099
+17/23 per zone 4 to 5: KILLED rc 1, 12 FAIL lines
+      FAIL perfect launches at the attack angle (normal swing, changeup 85 mph): 8.999895479381815 vs 9
+      FAIL perfect launches at the attack angle (power swing, changeup 85 mph): 12.999895479381815 vs 13
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2563725754472232 vs -1.2628379658047266
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 15.39999387168288, launch 15.399945472722596
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 10.599982967865705, launch 10.600159809516292
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 7.40001227407789, launch 7.40001227407789
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 2.6000223836373264, launch 2.6000507261616685
+      FAIL O16 tilt: contact 0 swings at a low inside ball on a 11.8 deg plane: 12.2
+      FAIL O16 tilt: contact 1 swings at a low inside ball on a 17.4 deg plane: 18.6
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10830005359964677, -0.02983079228065255
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 2.6000082519316834
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -476.8990865316942 rpm vs -510.168103967624, own plane -746.0807930538099
+18/23 per plate 3 to 2: KILLED rc 1, 17 FAIL lines
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.988238720951356
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.9882313889656458
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.014245847602032475
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6680218858776054
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0865338395357182 vs 1.0891418686197276, taper 0.18731474763975933 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 70.75310504870554 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: swinging_strike, exit 0 vs 54.42307414639426, taper 1
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4998745269954272
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 13.799996061710448, launch 13.799947309389207
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 10.599988583783304, launch 10.600165425526512
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 7.400010800538423, launch 7.400010800538423
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 4.200019342872217, launch 4.200065101477527
+      FAIL O16 tilt: contact 0 swings at a low inside ball on a 11.8 deg plane: 11.4
+      FAIL O16 tilt: contact 1 swings at a low inside ball on a 17.4 deg plane: 16.2
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10909075261831773, -0.02679525090285234
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 4.200008457917418
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -543.5587625556288 rpm vs -510.168103967624, own plane -746.0807930538099
+19/23 hitter contact ignored in resolve: KILLED rc 1, 18 FAIL lines
+      FAIL perfect launches at the attack angle (normal swing, changeup 85 mph): 8.999868629109779 vs 9
+      FAIL perfect launches at the attack angle (power swing, changeup 85 mph): 12.999868629109779 vs 13
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.9902020128754965
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, in_play, onBarrel false, taper 0.990202885675867
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.01538545958098721
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6697143789156577
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.2493919414406007 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0916869800391162 vs 1.0891418686197276, taper 0.13317970164376583 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 70.64909702054011 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: foul, exit 55.28358203748335 vs 54.42307414639426, taper 0.9313319489810636
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4997176933728034
+      FAIL O15 tilt: a ball low inside is swung at on a 14.6 deg plane and leaves square contact at it: in_play, attack 17.399990476200134, launch 17.39994257197758
+      FAIL O15 tilt: a ball low outside is swung at on a 9.8 deg plane and leaves square contact at it: in_play, attack 10.199974590084677, launch 10.200144830369533
+      FAIL O15 tilt: a ball high inside is swung at on a 8.2 deg plane and leaves square contact at it: in_play, attack 7.800012521022219, launch 7.800012521022219
+      FAIL O15 tilt: a ball high outside is swung at on a 3.4 deg plane and leaves square contact at it: in_play, attack 0.6000236294494936, launch 0.6000301723591019
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10719300248708663, -0.0335922311789682
+      FAIL O19 tilt: in Youth's zone a ball high outside is swung at on a 3.4 deg plane: attack 0.6000057254808606
+      FAIL O20 tilt: square contact low inside spins off the pitch's plane, NOT the swing's own: in_play, -394.29888877291353 rpm vs -510.168103967624, own plane -746.0807930538099
+20/23 contact not clamped in attack_for: SURVIVED rc 0, 0 FAIL lines
+21/23 oval tilt at own tilt: KILLED rc 1, 10 FAIL lines
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.021520115868427798
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 0.6788252545900741
+      FAIL O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses: swinging_strike, off.y -1.283496841566883 vs -1.2628379658047266
+      FAIL O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel: in_play, onBarrel false, off.x 1.0791388714852468 vs 1.0891418686197276, taper 0.26137491136255775 vs 0.16019402009140007
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: in_play, exit 70.09276814190483 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: swinging_strike, exit 0 vs 54.42307414639426, taper 1
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4988708797539214
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.1109503235935206, -0.017572804906185957
+22/23 timing_miss on a level oval: KILLED rc 1, 1 FAIL lines
+      FAIL O10 timing_miss: a miss off the oval at dt 0 is NOT a timing miss: swinging_strike, timing_miss true
+23/23 Vec2.rotated transposed: KILLED rc 1, 27 FAIL lines
+      FAIL barrel: u.x 0.5 meets the END (batter R): 102.03747421908697; want 105.75618737221012, other 105.49876146300183
+      FAIL barrel: u.x -0.5 meets the handle (batter R): 101.8084490653939; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x 0.5 meets the handle (batter L): 101.8084490653939; want 105.49876146300183, other 105.75618737221012
+      FAIL barrel: u.x -0.5 meets the END (batter L): 102.03747421908697; want 105.75618737221012, other 105.49876146300183
+      FAIL off_y +0.4 exits at cos(asin(0.4)) of head-on: 98.80898593144425 vs 97.93394726181279
+      FAIL power: a mishit (u.y 0.9) is NOT faster than a squared-up normal: 65.65677920613366 vs 106.85469676977866
+      FAIL foul bands: off_y 0.955 is a foul tip: a strike, with contact: foul, contact true, off_y 0.9082590160460917
+      FAIL foul bands: off_y 0.755 is a foul back, NOT in play: in_play, contact true, off_y 0.7180477037851308
+      FAIL foul bands: off_y -0.955 is a foul tip: a strike, with contact: foul, contact true, off_y -0.9082590160460917
+      FAIL foul bands: off_y -0.755 is a foul back, NOT in play: in_play, contact true, off_y -0.7180477037851308
+      FAIL O1 ASPECT: off (0, 1.01) does NOT contact: swinging_strike, off.y 0.9605671269178561
+      FAIL O1 ASPECT: off (0, -1.01) does NOT contact: swinging_strike, off.y -0.9605671269178561
+      FAIL O2 TAPER_X: off (1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O2 TAPER_X: off (-1.74, 0) contacts off the barrel, taper 0.986667: inside true, swinging_strike, onBarrel false, taper 1
+      FAIL O3 barrel edge: off (0.99, 0) is on the barrel, taper 0: inside true, onBarrel false, taper 0.2534519446039194
+      FAIL O3 barrel edge: off (1.01, 0) is NOT on the barrel, taper 0.013333: inside true, onBarrel false, taper 0.28550821284507544
+      FAIL O3 barrel edge: off (1.5, 0) is NOT on the barrel, taper 0.666667: inside true, onBarrel false, taper 1
+      FAIL O5 FOUL window: -62 ms at x -0.3 contacts: swinging_strike, oval hit false
+      FAIL O5 FOUL window: -64 ms at x -0.3 does NOT contact though the oval hits: swinging_strike, oval hit false
+      FAIL O7a taper exit: off (1.5, 0) above the floor exits lerped toward it by the taper: swinging_strike, exit 0 vs 70.8365351886579
+      FAIL O7b taper exit: off (0.9, 0.85) below the floor keeps its speed: in_play, exit 77.5606284490767 vs 54.42307414639426, taper 0.3724094795383326
+      FAIL O8 u.x clamp: off (1.5, 0) is struck at u.x 1, read at off.x 1.5: inside true, u.x 1, off.x 1.4582273405379478
+      FAIL O9 the read on a miss: off, taper, sweet, onBarrel, slide_m and dt_ms are defined: swinging_strike, [object Object], 0, false, true, 0, 0
+      FAIL O10 timing_miss: a miss off the oval at dt 0 is NOT a timing miss: swinging_strike, timing_miss false
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m below the aim is met: swinging_strike, off (0.990109767597202, -0.9955630348806961)
+      FAIL O17 tilt: a ball 0.18 m out and 0.07 m above the aim is missed: in_play, off (1.1200849310117778, 0.4193184680180442)
+      FAIL O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down: 0.10870599995527286, 0.0283157791964484
+
+TALLY: 23 run, 22 killed, 1 survived, 0 bad

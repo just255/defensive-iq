@@ -1,0 +1,53 @@
+launch_velocity: rows 65, passed 65, columns checked 4 (260 values), failures 0
+    worst abs 5.114e-5 (row 28 vz_mph: js -79.469049, csv -79.4691)
+    worst rel 6.525e-6 (row 49 vx_mph: js -7.377352, csv -7.3774)
+wall_at: rows 61, passed 61, columns checked 1 (61 values), failures 0
+    worst abs 6.738e-5 (row 46 wall_ft: js 342.666667, csv 342.6666)
+    worst rel 1.966e-7 (row 46 wall_ft: js 342.666667, csv 342.6666)
+flight: rows 140, passed 140, columns checked 3 (420 values), failures 0, one-step passes 0 (hang_s)
+    worst abs 5.825e-4 (row 122 distance_ft: js 392.410917, csv 392.4115)
+    worst rel 2.000e-4 (row 37 hang_s: js 0.166667, csv 0.1667)
+spin_of_contact: rows 153, passed 153, columns checked 1 (153 values), failures 0
+    worst abs 4.406e-4 (row 28 backspin_rpm: js 5242.290059, csv 5242.2905)
+    worst rel 3.460e-5 (row 145 backspin_rpm: js -0.553819, csv -0.5538)
+spin_of_pitch: rows 66, passed 66, columns checked 1 (66 values), failures 0
+    worst abs 4.959e-5 (row 17 spin_rpm: js 2461.531950, csv 2461.5319)
+    worst rel 4.309e-8 (row 53 spin_rpm: js 729.577769, csv 729.5778)
+pitch_movement: rows 83, passed 83, columns checked 4 (332 values), failures 0
+    worst abs 7.591e-5 (row 9 ride_in: js 21.124624, csv 21.1247)
+    worst rel 3.459e-4 (row 45 ride_in: js -0.047516, csv -0.0475)
+pitch_travel: rows 46, passed 46, columns checked 2 (92 values), failures 0
+    worst abs 5.000e-5 (row 29 travel_s: js 0.468750, csv 0.4688)
+    worst rel 1.091e-4 (row 34 travel_s: js 0.443548, csv 0.4435)
+bat: rows 111, passed 111, columns checked 6 (666 values), failures 0
+    worst abs 5.000e-5 (row 7 sweet_spot_in: js 24.281250, csv 24.2813)
+    worst rel 6.497e-3 (row 73 efficiency: js 0.003577, csv 0.0036)
+tolerance: |js - csv| <= max(0.001 * |csv|, 0.002); flight hang_s may also differ by one Flight.STEP (0.008333 s)
+contact perfect: 24/24 passed
+contact barrel: 8/8 passed
+contact spray: 8/8 passed
+contact offset_y: 6/6 passed
+contact power: 2/2 passed
+contact foul_bands: 8/8 passed
+contact inverse: 2/2 passed
+    O2 precondition: off (1.74, 0): aim (-0.0911, 0.8042) at least 0.001 m inside the plate's edge and inside the zone: true
+    O2 precondition: off (-1.74, 0): aim (0.0880, 0.7121) at least 0.001 m inside the plate's edge and inside the zone: true
+    O2 precondition: off (1.76, 0): aim (-0.0945, 0.8046) at least 0.001 m inside the plate's edge and inside the zone: true
+    O2 precondition: off (-1.76, 0): aim (0.0914, 0.7114) at least 0.001 m inside the plate's edge and inside the zone: true
+    O3 precondition: off (0.99, 0): aim (0.0344, 0.7893) at least 0.001 m inside the plate's edge and inside the zone: true
+    O3 precondition: off (1.01, 0): aim (0.0310, 0.7897) at least 0.001 m inside the plate's edge and inside the zone: true
+    O3 precondition: off (1.5, 0): aim (-0.0510, 0.7994) at least 0.001 m inside the plate's edge and inside the zone: true
+    O5 precondition: pitch to x 0.3: crossing x 0.3000 m at or past the plate's edge: true
+    O5 precondition: pitch to x -0.3: crossing x -0.2995 m at or past the plate's edge: true
+    O7a precondition: off (1.5, 0): aim (-0.0510, 0.7994) at least 0.001 m inside the plate's edge and inside the zone: true
+    O7a precondition: pre 102.5096 mph above the 55 mph floor: true
+    O7b precondition: off (0.9, 0.85): aim (0.0396, 0.7050) at least 0.001 m inside the plate's edge and inside the zone: true
+    O7b precondition: pre 54.4231 mph below the 55 mph floor: true
+    O8 precondition: off (1.5, 0): aim (-0.0510, 0.7994) at least 0.001 m inside the plate's edge and inside the zone: true
+    O14A precondition: ball 0.1270 m under the zone's bottom, more than ry 0.09772999999999998: the aim held at the bottom misses, an aim on the ball would hit: true
+    O14D precondition: the slid oval hits: true; the FOUL window 63 ms is under 64 ms: true
+contact oval: 48/48 passed
+contact bat_angle: 28/28 passed
+contact skipped: edge (float32 aims), tilt_mirror (needs Ball.fly)
+CONTACT: 134/134 passed
+PHYSICS: PASS 725/725

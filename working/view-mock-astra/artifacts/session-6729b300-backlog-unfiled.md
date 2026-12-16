@@ -70,3 +70,11 @@ Each line came from an agent report; priority as the agent gave it. File each in
   Godot build running (build-16/head-test1.err, test.err). Make it tolerate load or retry.
 - P3 the hit oval is right-handed only: the tilt, the slide and `off.x` must be mirrored together before a left-handed batter bats.
 - P2 the debug view does not show the timing window, so it can draw the ball inside the barrel on a swing called a miss.
+
+## SHEET-16 work review (a1219b86) - backlog notes
+- P3 contact-probe.mjs:46 predicts "foul tip (dy -0.962)" 3.7 in below the zone; the tilted oval reads about -0.935, a foul back. The table's other
+  figures are the level oval's too.
+- P3 `shoot.mjs oval` compares the read with `o.shape`, never the drawn ring: a wrong turn in `ovalRing` would pass.
+- P3 SHEET-10.md:48 still says "swing-plane tilt 0" with no pointer to SHEET-16.
+- (round 2, a8419e6b) P3 three wrong versions `physics-check.mjs` still passes: spin fed `launch_deg` (needs an off-center row), the aim clamped to TL's
+  zone, `zone_y` with TL's bottom (needs a low Youth ball). The page is right in all three.

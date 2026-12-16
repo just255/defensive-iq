@@ -1,0 +1,175 @@
+// The node checks' shared kit (physics-check.mjs, play-check.mjs, pitch-check.mjs, backstop-check.mjs,
+// stats-check.mjs): the one place the ports' sources, the page's sibling scripts, its LEVELS table and its other
+// top-level declarations are read, the seeded uniform, and the [PASS]/[FAIL] tally.
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import vm from "node:vm";
+
+// The page the node checks read when none is given: the index.html beside this file.
+export const DEFAULT_PAGE = new URL("index.html", import.meta.url);
+
+// The page a check was given as its first argument (a path, e.g. a mutant copy), else DEFAULT_PAGE.
+export function argPage() {
+	return process.argv[2] ?? DEFAULT_PAGE;
+}
+
+// Runs the page's classic script blocks `<script id="<id>">`, in `ids` order, in ONE vm context, so the checks test
+// the code the page runs, and returns the `globalThis.TL` they built. `page` is a URL or a path (a string is resolved
+// from the current directory); the default is DEFAULT_PAGE. Throws if a block is missing.
+export function loadTL(ids, page = DEFAULT_PAGE) {
+	return loadPage(ids, page).TL;
+}
+
+// Runs the page's classic script blocks `<script id="<id>">`, in `ids` order, then each sibling script of `files` (a
+// path relative to the page's folder, e.g. "stats-record.js"), in `files` order, all in ONE vm context, and returns
+// that context (its globals: `TL`, `CountStats`, ...). `page` is a URL or a path (a string is resolved from the
+// current directory). Throws naming the block id or the file it could not find, read or run.
+export function loadPage(ids, page = DEFAULT_PAGE, files = []) {
+	const text = readFileSync(page, "utf8");
+	const context = vm.createContext({ console });
+	const run = (source, filename, what) => {
+		try {
+			vm.runInContext(source, context, { filename });
+		} catch (e) {
+			throw new Error(`loadPage: ${what} threw: ${e.message}`, { cause: e });
+		}
+	};
+	for (const id of ids) {
+		const found = text.match(new RegExp(`<script id="${id}">\\n([\\s\\S]*?)\\n</script>`));
+		if (!found) {
+			throw new Error(`${page} has no <script id="${id}"> block`);
+		}
+		run(found[1], `${id}.js`, `block ${id} of ${page}`);
+	}
+	const folder = page instanceof URL ? page : pathToFileURL(resolve(page));
+	for (const file of files) {
+		let source;
+		try {
+			source = readFileSync(new URL(file, folder), "utf8");
+		} catch (e) {
+			throw new Error(`loadPage: ${file} beside ${page} could not be read: ${e.message}`, { cause: e });
+		}
+		run(source, file, `${file} beside ${page}`);
+	}
+	return context;
+}
+
+// The page's `const LEVELS = {` table, the one reader of its text for the node checks: per row key ("youth", "13u",
+// ...), {label, baseFt, wallFt, backstopFt, zone: [bottom, top]} read from the row's first line. Throws on a row that
+// lacks one of them, or on a table with fewer than four rows.
+export function pageLevels(page = DEFAULT_PAGE) {
+	const text = readFileSync(page, "utf8");
+	const table = text.match(/^const LEVELS = \{\n([\s\S]*?)\n\};$/m);
+	if (!table) {
+		throw new Error(`pageLevels: ${page} has no "const LEVELS = {" table`);
+	}
+	const fields = {
+		label: [/\blabel:\s*"([^"]+)"/, String],
+		baseFt: [/\bbaseFt:\s*([\d.]+)/, Number],
+		wallFt: [/\bwallFt:\s*([\d.]+)/, Number],
+		backstopFt: [/\bbackstopFt:\s*([\d.]+)/, Number],
+		zone: [/\bzone:\s*\[([\d.]+),\s*([\d.]+)\]/, null],
+	};
+	const levels = {};
+	// A row's first line has exactly two leading spaces; its continuation (`           bat: {`) has more.
+	for (const row of table[1].matchAll(/^ {2}"?(\w+)"?:\s*\{(.*)$/gm)) {
+		const level = {};
+		for (const [name, [pattern, as]] of Object.entries(fields)) {
+			const found = row[2].match(pattern);
+			if (!found) {
+				throw new Error(`pageLevels: LEVELS row ${row[1]} has no ${name}`);
+			}
+			level[name] = as ? as(found[1]) : [Number(found[1]), Number(found[2])];
+		}
+		levels[row[1]] = level;
+	}
+	if (Object.keys(levels).length < 4) {
+		throw new Error(`pageLevels: LEVELS has ${Object.keys(levels).length} rows, want at least 4`);
+	}
+	return levels;
+}
+
+// The page's top-level number `name` (read by pageDecl, so `const <name> = <expression>;`, exactly one such line),
+// e.g. FENCE_H. Throws when pageDecl does, or when the value is not a finite number.
+export function pageNumber(page, name) {
+	const value = pageDecl(page, name);
+	if (!Number.isFinite(value)) {
+		throw new Error(`pageNumber: ${name} at ${page} is ${String(value)}, not a finite number`);
+	}
+	return value;
+}
+
+// The value of the page's ONE top-level declaration of `name`: a line starting `const ... <name> = ` (a single line,
+// a later declarator, or a multi-line array, object or arrow function, ended by the line where the brackets balance
+// and a `;` closes it) or `function <name>(` (ended where its body's braces balance). The statement is evaluated in a
+// fresh vm context holding only `scope`, so the caller passes what it reads (e.g. `{TL}`, `{IN, ZONE_WIDTH_IN}`).
+// Throws naming the page and the name when no line or more than one line declares it, when the declaration has no
+// end, or when evaluating it throws (with the line number and the error). Limit: the bracket count also counts
+// brackets inside strings and comments, so a declaration with an unbalanced bracket in a string cannot be read - it
+// throws, it never misreads.
+export function pageDecl(page, name, scope = {}) {
+	const lines = readFileSync(page, "utf8").split("\n");
+	const head = new RegExp(`^(?:const (?:.*[ ,])?${name} = |function ${name}\\()`);
+	const starts = lines.flatMap((line, i) => (head.test(line) ? [i] : []));
+	if (starts.length !== 1) {
+		throw new Error(`pageDecl: ${page} has ${starts.length} top-level declarations of ${name}, want 1`);
+	}
+	const isFunction = lines[starts[0]].startsWith("function ");
+	let depth = 0;
+	let opened = false;
+	for (let i = starts[0]; i < lines.length; i++) {
+		for (const c of lines[i]) {
+			depth += "([{".includes(c) ? 1 : ")]}".includes(c) ? -1 : 0;
+			opened ||= c === "{";
+		}
+		const ends = isFunction ? opened && depth === 0 : depth === 0 && /;\s*(\/\/.*)?$/.test(lines[i]);
+		if (ends) {
+			const statement = lines.slice(starts[0], i + 1).join("\n");
+			try {
+				return vm.runInContext(`${statement}\n${name}`, vm.createContext({ ...scope }));
+			} catch (e) {
+				throw new Error(`pageDecl: ${name} at ${page} line ${starts[0] + 1}: ${e.message}`);
+			}
+		}
+	}
+	throw new Error(`pageDecl: ${name} at ${page} line ${starts[0] + 1}: no end of declaration`);
+}
+
+// A seeded uniform in [0, 1): mulberry32 (the page's own kind of generator; Godot's PCG is not reproduced).
+export function mulberry32(seed) {
+	let a = seed >>> 0;
+	return function () {
+		a = (a + 0x6d2b79f5) >>> 0;
+		let t = a;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+// A tally of named checks: `check` prints one `[PASS] name` or `[FAIL] name` line (with ` | detail` when given) and
+// counts it; `row(name, body)` runs `body() -> [ok, detail]` as one check, an exception being that row's [FAIL] (never
+// a crash); `passed()` is the passes so far and `failures` the failed names.
+export function checker() {
+	let passed = 0;
+	const failures = [];
+	function check(name, ok, detail = "") {
+		if (ok) {
+			passed += 1;
+		} else {
+			failures.push(name);
+		}
+		console.log(`${ok ? "[PASS]" : "[FAIL]"} ${name}${detail ? " | " + detail : ""}`);
+	}
+	function row(name, body) {
+		try {
+			const [ok, detail] = body();
+			check(name, ok, detail);
+		} catch (e) {
+			check(name, false, e && e.stack ? e.stack.split("\n").slice(0, 3).join(" ") : String(e));
+		}
+	}
+	return { check, row, passed: () => passed, failures };
+}

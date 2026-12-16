@@ -1,0 +1,28 @@
+OWNER'S SWING (tap 0.75 in over, 1.55 in high, 49 ms early)
+  tap x1.00 timing slide x1.00: in_play 57 mph -20 deg
+  tap x1.00 timing slide x0.50: in_play 93 mph -20 deg
+  tap x1.00 timing slide x0.33: in_play 94 mph -20 deg
+  tap x0.50 timing slide x1.00: in_play 62 mph -6 deg
+  tap x0.50 timing slide x0.50: in_play 100 mph -6 deg
+  tap x0.50 timing slide x0.33: in_play 101 mph -6 deg
+  tap x0.33 timing slide x1.00: in_play 63 mph -2 deg
+  tap x0.33 timing slide x0.50: in_play 101 mph -2 deg
+  tap x0.33 timing slide x0.33: in_play 102 mph -2 deg
+  tap x0.25 timing slide x1.00: in_play 63 mph 0 deg
+  tap x0.25 timing slide x0.50: in_play 102 mph 0 deg
+  tap x0.25 timing slide x0.33: in_play 103 mph 0 deg
+
+MIDDLE PITCH, ON TIME: vertical tap miss, in (+ = tap above the ball)
+  tap x1.00: -6: MISS | -4: MISS | -3: foul 66 mph 64 deg | -2: in_play 89 mph 43 deg | -1: in_play 101 mph 25 deg | 0: in_play 104 mph 9 deg | 1: in_play 101 mph -7 deg | 2: in_play 89 mph -25 deg | 3: foul 66 mph -46 deg | 4: MISS | 6: MISS
+      line drive 10-25 deg: -1.0 to -0.1 (0.9 in tall); 0-35 deg: -1.6 to 0.5 (2.1 in tall); any contact in play: -2.9 to 2.9 (5.8 in tall)
+  tap x0.50: -6: foul 66 mph 64 deg | -4: in_play 89 mph 43 deg | -3: in_play 96 mph 34 deg | -2: in_play 101 mph 25 deg | -1: in_play 103 mph 17 deg | 0: in_play 104 mph 9 deg | 1: in_play 103 mph 1 deg | 2: in_play 101 mph -7 deg | 3: in_play 96 mph -16 deg | 4: in_play 89 mph -25 deg | 6: foul 66 mph -46 deg
+      line drive 10-25 deg: -1.9 to -0.1 (1.8 in tall); 0-35 deg: -3.1 to 1.1 (4.2 in tall); any contact in play: -5.8 to 5.8 (11.7 in tall)
+  tap x0.33: -6: in_play 89 mph 43 deg | -4: in_play 98 mph 31 deg | -3: in_play 101 mph 25 deg | -2: in_play 103 mph 20 deg | -1: in_play 104 mph 14 deg | 0: in_play 104 mph 9 deg | 1: in_play 104 mph 4 deg | 2: in_play 103 mph -2 deg | 3: in_play 101 mph -7 deg | 4: in_play 98 mph -13 deg | 6: in_play 89 mph -25 deg
+      line drive 10-25 deg: -2.9 to -0.2 (2.7 in tall); 0-35 deg: -4.7 to 1.7 (6.3 in tall); any contact in play: -8.8 to 8.8 (17.5 in tall)
+  tap x0.25: -6: in_play 96 mph 34 deg | -4: in_play 101 mph 25 deg | -3: in_play 102 mph 21 deg | -2: in_play 103 mph 17 deg | -1: in_play 104 mph 13 deg | 0: in_play 104 mph 9 deg | 1: in_play 104 mph 5 deg | 2: in_play 103 mph 1 deg | 3: in_play 102 mph -3 deg | 4: in_play 101 mph -7 deg | 6: in_play 96 mph -16 deg
+      line drive 10-25 deg: -3.9 to -0.3 (3.6 in tall); 0-35 deg: -6.2 to 2.2 (8.4 in tall); any contact in play: -9.0 to 9.0 (18.0 in tall)
+
+MIDDLE PITCH, TAP ON THE BALL: timing only
+  slide x1.00: -49: in_play 62 mph 9 deg spray -44 | -40: in_play 81 mph 9 deg spray -36 | -30: in_play 101 mph 9 deg spray -27 | -20: in_play 103 mph 9 deg spray -18 | -10: in_play 104 mph 9 deg spray -9 | 0: in_play 104 mph 9 deg spray 0 | 10: in_play 103 mph 9 deg spray 9 | 20: in_play 101 mph 9 deg spray 18 | 30: in_play 98 mph 9 deg spray 27 | 40: in_play 79 mph 9 deg spray 36 | 49: in_play 62 mph 9 deg spray 44
+  slide x0.50: -49: in_play 102 mph 9 deg spray -44 | -40: in_play 103 mph 9 deg spray -36 | -30: in_play 104 mph 9 deg spray -27 | -20: in_play 104 mph 9 deg spray -18 | -10: in_play 104 mph 9 deg spray -9 | 0: in_play 104 mph 9 deg spray 0 | 10: in_play 104 mph 9 deg spray 9 | 20: in_play 103 mph 9 deg spray 18 | 30: in_play 102 mph 9 deg spray 27 | 40: in_play 101 mph 9 deg spray 36 | 49: in_play 100 mph 9 deg spray 44
+  slide x0.33: -49: in_play 103 mph 9 deg spray -44 | -40: in_play 104 mph 9 deg spray -36 | -30: in_play 104 mph 9 deg spray -27 | -20: in_play 104 mph 9 deg spray -18 | -10: in_play 104 mph 9 deg spray -9 | 0: in_play 104 mph 9 deg spray 0 | 10: in_play 104 mph 9 deg spray 9 | 20: in_play 104 mph 9 deg spray 18 | 30: in_play 103 mph 9 deg spray 27 | 40: in_play 103 mph 9 deg spray 36 | 49: in_play 102 mph 9 deg spray 44

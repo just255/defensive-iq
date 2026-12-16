@@ -1,0 +1,8 @@
+C:/Users/just_/AppData/Local/Temp/live.html
+  -49 ms: in_play 58.7 mph -17 deg spray -36; slid -10.8 in; off x 1.52 y -0.40 barrel false sweet false
+  -20 ms: in_play 94.6 mph -17 deg spray -10; slid -4.4 in; off x 0.55 y -0.40 barrel true sweet false
+  0 ms: in_play 95.1 mph -17 deg spray 8; slid 0.0 in; off x -0.11 y -0.40 barrel true sweet true
+index.html
+  -49 ms: in_play 56.5 mph -20 deg spray -36; slid -10.8 in; off x 1.55 y -0.42 barrel false sweet false
+  -20 ms: in_play 93.5 mph -20 deg spray -10; slid -4.4 in; off x 0.58 y -0.42 barrel true sweet false
+  0 ms: in_play 94.1 mph -20 deg spray 8; slid 0.0 in; off x -0.08 y -0.42 barrel true sweet true

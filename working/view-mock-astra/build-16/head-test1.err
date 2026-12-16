@@ -1,0 +1,11 @@
+file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:60
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+                                ^
+
+Error: Error: {"t":2071.7999999970198,"start":3964.89999999851,"end":4832.89999999851,"expected":848.4941861772304}
+    at realClock (<anonymous>:22:55)
+    at evaluate (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:60:33)
+    at async runTests (file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:469:17)
+    at async file:///E:/dev/defensive-iq/working/view-mock-astra/shoot.mjs:2167:7
+
+Node.js v24.12.0

@@ -1,0 +1,1129 @@
+// Checks the JavaScript port in tl-physics.js against Tin League's committed physics baselines and its contact
+// invariants. Run: node physics-check.mjs   (exit 0 on PASS, 1 on any failure; last line PHYSICS: PASS/FAIL)
+//
+// BASELINES. Each of the 8 CSVs in TL's tests/physics/baseline/ is regenerated row for row the way TL's generator
+// makes it (tests/physics/sweeps.gd `specs`, `rows`, `columns`, `evaluate`): the same base, the same `lin` axes in the
+// same order, the same function and fixed arguments, the same unit conversions. The generated inputs are checked
+// against the CSV's input cells, then every output column is compared.
+//
+// TOLERANCE: a value passes if |js - csv| <= max(REL_TOL * |csv|, ABS_TOL). The CSV is rounded to 4 decimals
+// (csv.gd:17, `snappedf`), and Godot's Vector3 is float32 where this port uses doubles.
+// ONE COLUMN ALSO GETS ONE INTEGRATOR STEP: flight.csv `hang_s`, which is a count of Flight.STEP increments
+// (flight.gd:105-111, `t += STEP` per step, no interpolation), so float32 rounding that moves the landing across one
+// step boundary moves it by exactly STEP. It passes if | |js - csv| - STEP | is within the same tolerance. No other
+// column is a step count: pitch_movement `travel_s` is interpolated to the plate (sweeps.gd:536-540), and apex and
+// distance are positions.
+//
+// CONTACT: groups ported from TL's tests/batting/contact_cases.gd, with its own sheet numbers and tolerances; then
+// Tin game's hit oval (SHEET-10) and tin-look's spray (SHEET-15).
+
+import { readFileSync } from "node:fs";
+import { argPage, loadTL } from "./tl-blocks.mjs";
+
+const BASELINE_DIR = "E:/dev/tin-league/tests/physics/baseline/";
+const REL_TOL = 1e-3;
+const ABS_TOL = 2e-3;
+// The CSV's inputs are lin() values written to 4 decimals (csv.gd:17); a generated input matches within half a unit.
+const INPUT_TOL = 5e-5;
+
+// The port's source is the page's own classic script block `<script id="tl-physics">` in index.html, read by
+// tl-blocks.mjs (the one place the ports' sources are read), so the checks test the code the page runs. A page given
+// as the first argument (a mutant copy) is read instead: node physics-check.mjs <page>.
+const TL = loadTL(["tl-physics"], argPage());
+if (!TL) {
+	throw new Error("tl-physics.js did not set globalThis.TL");
+}
+const { Vec2, Vec3, Units: U, Field, Arsenal, PitchPath, Spin, Bat, Swing, HitOval, Contact, BattedBall, Launch, Flight } = TL;
+
+// ---- tests/physics/sweeps.gd ----
+
+// `n` values from `a` to `b` inclusive (sweeps.gd:42-49).
+function lin(a, b, n) {
+	if (n <= 1) {
+		return [a];
+	}
+	const out = [];
+	for (let i = 0; i < n; i++) {
+		out.push(a + (b - a) * i / (n - 1));
+	}
+	return out;
+}
+
+// Fly a pitch from release to z = 0, interpolated onto the plane (sweeps.gd:515-545). A test helper of TL's, so it
+// lives here and not in the port.
+function fly_to_plate(pos, vel, spin) {
+	let p = pos;
+	let v = vel;
+	let t = 0.0;
+	let guard = 0;
+	while (guard < 4000) {
+		guard += 1;
+		const r = Flight.step(p, v, Flight.STEP, spin);
+		const np = r[0];
+		if (np.z >= 0.0) {
+			let f = 0.0;
+			if (Math.abs(np.z - p.z) > 0.000001) {
+				f = (0.0 - p.z) / (np.z - p.z);
+			}
+			const fc = Math.min(Math.max(f, 0.0), 1.0);
+			p = p.lerp(np, fc);
+			t += Flight.STEP * fc;
+			break;
+		}
+		p = np;
+		v = r[1];
+		t += Flight.STEP;
+	}
+	return [p, t];
+}
+
+// The 8 specs this port is checked on, as sweeps.gd states them (base, axes in order, outputs), with its `evaluate`
+// branch for each. Line numbers are sweeps.gd's.
+const SPECS = [
+	{
+		name: "launch_velocity", // :87-106, evaluate :558-562
+		base: { mph: 95.0, launch_deg: 27.0, spray_deg: 15.0 },
+		axes: { mph: lin(40.0, 120.0, 17), launch_deg: lin(-20.0, 60.0, 17), spray_deg: lin(-75.0, 75.0, 31) },
+		outputs: ["vx_mph", "vy_mph", "vz_mph", "speed_mph"],
+		evaluate(v) {
+			const vel = Launch.launch_velocity(v.mph, v.launch_deg, v.spray_deg);
+			return { vx_mph: U.mph(vel.x), vy_mph: U.mph(vel.y), vz_mph: U.mph(vel.z), speed_mph: U.mph(vel.length()) };
+		},
+	},
+	{
+		name: "wall_at", // :109-115, evaluate :564-565
+		base: { angle_deg: 0.0 },
+		axes: { angle_deg: lin(-75.0, 75.0, 61) },
+		outputs: ["wall_ft"],
+		evaluate(v) {
+			return { wall_ft: U.ft(Launch.wall_at(v.angle_deg)) };
+		},
+	},
+	{
+		name: "flight", // :128-166, evaluate :567-576
+		base: { mph: 100.0, launch_deg: 27.0, spray_deg: 0.0, backspin_rpm: 2000.0, height_ft: 3.28 },
+		axes: {
+			mph: lin(40.0, 125.0, 35), launch_deg: lin(-10.0, 70.0, 33), spray_deg: lin(-45.0, 45.0, 19),
+			backspin_rpm: lin(-2000.0, 6000.0, 41), height_ft: lin(0.5, 6.0, 12),
+		},
+		outputs: ["distance_ft", "hang_s", "apex_ft"],
+		stepColumns: ["hang_s"],
+		evaluate(v) {
+			const vel = Launch.launch_velocity(v.mph, v.launch_deg, v.spray_deg);
+			const spin = Spin.vector_for_backspin(vel, v.backspin_rpm);
+			const start = new Vec3(0.0, v.height_ft / U.M_TO_FT, 0.0);
+			const p = Flight.predict(start, vel, 15.0, spin);
+			return { distance_ft: U.ft(p.distance), hang_s: p.hang, apex_ft: U.ft(p.apex) };
+		},
+	},
+	{
+		name: "spin_of_contact", // :176-190, evaluate :578-585
+		base: { undercut_in: 0.0, pitch_mph: 95.0, exit_mph: 100.0, attack_deg: 10.0, descent_deg: -6.0, spin_in_rpm: 0.0 },
+		axes: {
+			undercut_in: lin(-2.8, 2.8, 29), pitch_mph: lin(60.0, 105.0, 19), exit_mph: lin(40.0, 120.0, 33),
+			attack_deg: lin(-15.0, 35.0, 21), descent_deg: lin(-20.0, 5.0, 26), spin_in_rpm: lin(-3000.0, 3000.0, 25),
+		},
+		outputs: ["backspin_rpm"],
+		evaluate(v) {
+			const rad = Spin.of_contact(v.undercut_in / U.M_TO_IN, v.pitch_mph * U.MPH_TO_MS, v.exit_mph * U.MPH_TO_MS,
+				v.attack_deg, v.descent_deg, v.spin_in_rpm * Spin.RPM_TO_RAD);
+			return { backspin_rpm: Spin.backspin_rpm(rad) };
+		},
+	},
+	{
+		name: "spin_of_pitch", // :193-216, evaluate :587-592
+		base: { rpm: 2300.0, tilt: 25.0, efficiency: 0.97 },
+		axes: { rpm: lin(1200.0, 3200.0, 21), tilt: lin(0.0, 345.0, 24), efficiency: lin(0.0, 1.0, 21) },
+		outputs: ["spin_rpm"],
+		evaluate(v) {
+			const rad = Spin.of_pitch({ rpm: v.rpm, tilt: v.tilt, efficiency: v.efficiency });
+			// `outgoing` false: the pitch on its way IN (sweeps.gd:590-592).
+			return { spin_rpm: Spin.backspin_rpm(rad, false) };
+		},
+	},
+	{
+		name: "pitch_movement", // :232-261, evaluate :594-613
+		base: { mph: 93.0, rpm: 2300.0, tilt_deg: 0.0, efficiency: 1.0 },
+		axes: {
+			mph: lin(70.0, 102.0, 17), rpm: lin(1200.0, 3200.0, 21), tilt_deg: lin(0.0, 345.0, 24),
+			efficiency: lin(0.0, 1.0, 21),
+		},
+		outputs: ["ride_in", "run_in", "break_in", "travel_s"],
+		evaluate(v) {
+			// Flown twice, with the spin and without: break IS the difference (sweeps.gd:595-597). The 1.8 m start
+			// height is the generator's own (sweeps.gd:599).
+			const start = new Vec3(0.0, 1.8, -Arsenal.MOUND_FT / U.M_TO_FT);
+			const vel = new Vec3(0.0, 0.0, v.mph * U.MPH_TO_MS);
+			const spin = Spin.pitch_axis(vel, v.rpm, v.tilt_deg, v.efficiency);
+			const withSpin = fly_to_plate(start, vel, spin);
+			const without = fly_to_plate(start, vel, Vec3.ZERO);
+			const pw = withSpin[0];
+			const pn = without[0];
+			const ride = (pw.y - pn.y) * U.M_TO_IN;
+			// Run negated: -x is a right-hander's arm side (sweeps.gd:607-610).
+			const run = -(pw.x - pn.x) * U.M_TO_IN;
+			return { ride_in: ride, run_in: run, break_in: Math.sqrt(ride * ride + run * run), travel_s: withSpin[1] };
+		},
+	},
+	{
+		name: "pitch_travel", // :457-463, evaluate :659-661
+		base: { mph: 95.0 },
+		axes: { mph: lin(60.0, 105.0, 46) },
+		outputs: ["travel_s", "reaction_ms"],
+		evaluate(v) {
+			const t = Arsenal.travel_seconds(v.mph);
+			return { travel_s: t, reaction_ms: t * 1000.0 };
+		},
+	},
+	{
+		name: "bat", // :475-511, evaluate :663-677
+		base: { length_in: 34.0, mass_oz: 32.0, z_in: 26.6, strength: 1.0, pitch_mph: 95.0 },
+		axes: {
+			length_in: lin(30.0, 36.0, 25), mass_oz: lin(26.0, 38.0, 25), z_in: lin(12.0, 36.0, 25),
+			strength: lin(0.6, 1.4, 17), pitch_mph: lin(60.0, 105.0, 19),
+		},
+		outputs: ["eff_mass_oz", "efficiency", "omega_rad_s", "exit_mph", "sweet_spot_frac", "sweet_spot_in"],
+		evaluate(v) {
+			const b = Bat.make(v.length_in / U.M_TO_IN, v.mass_oz / U.KG_TO_OZ);
+			const z = v.z_in / U.M_TO_IN;
+			const w = b.omega(v.strength);
+			const vp = v.pitch_mph * U.MPH_TO_MS;
+			return {
+				eff_mass_oz: b.effective_mass(z) * U.KG_TO_OZ,
+				efficiency: b.efficiency(z),
+				omega_rad_s: w,
+				exit_mph: U.mph(b.exit_speed(z, w, vp)),
+				sweet_spot_frac: b.sweet_spot(v.strength, vp),
+				sweet_spot_in: b.sweet_spot(v.strength, vp) * b.length * U.M_TO_IN,
+			};
+		},
+	},
+];
+
+// One row per (axis, value), the other inputs pinned at base (sweeps.gd:56-70).
+function specRows(spec) {
+	const out = [];
+	for (const axis of Object.keys(spec.axes)) {
+		for (const value of spec.axes[axis]) {
+			const v = { ...spec.base, [axis]: value };
+			out.push({ axis, inputs: v, outputs: spec.evaluate(v) });
+		}
+	}
+	return out;
+}
+
+function readCsv(name) {
+	const lines = readFileSync(BASELINE_DIR + name + ".csv", "utf8").split(/\r?\n/).filter((l) => l !== "");
+	const header = lines[0].split(",");
+	const rows = lines.slice(1).map((l) => l.split(","));
+	return { header, rows };
+}
+
+function tolerance(csv) {
+	return Math.max(REL_TOL * Math.abs(csv), ABS_TOL);
+}
+
+// Compare one spec with its CSV. Returns {rows, checked, failures, stepPasses, worstAbs, worstRel} and the lines.
+function checkSpec(spec) {
+	const { header, rows } = readCsv(spec.name);
+	const wantHeader = ["axis", ...Object.keys(spec.base), ...spec.outputs];
+	const failures = [];
+	if (header.join(",") !== wantHeader.join(",")) {
+		failures.push(`header ${header.join(",")} is not the spec's ${wantHeader.join(",")}`);
+		return { rows: rows.length, passed: 0, checked: 0, failures, stepPasses: 0, worstAbs: null, worstRel: null };
+	}
+	const generated = specRows(spec);
+	if (generated.length !== rows.length) {
+		failures.push(`the spec makes ${generated.length} rows, the CSV has ${rows.length}`);
+	}
+	let checked = 0;
+	let stepPasses = 0;
+	let passed = 0;
+	let worstAbs = { err: -1 };
+	let worstRel = { err: -1 };
+	const n = Math.min(generated.length, rows.length);
+	for (let r = 0; r < n; r++) {
+		const g = generated[r];
+		const cells = rows[r];
+		const rowFails = [];
+		const inputsText = Object.keys(spec.base).map((k) => `${k}=${g.inputs[k]}`).join(" ");
+		if (cells.length !== header.length) {
+			rowFails.push(`${cells.length} cells, header has ${header.length}`);
+		}
+		if (cells[0] !== g.axis) {
+			rowFails.push(`axis ${cells[0]} vs generated ${g.axis}`);
+		}
+		Object.keys(spec.base).forEach((k, i) => {
+			const csvIn = Number(cells[1 + i]);
+			if (!(Math.abs(csvIn - g.inputs[k]) <= INPUT_TOL)) {
+				rowFails.push(`input ${k}: csv ${cells[1 + i]} vs generated ${g.inputs[k]}`);
+			}
+		});
+		const firstOut = 1 + Object.keys(spec.base).length;
+		spec.outputs.forEach((col, i) => {
+			const csv = Number(cells[firstOut + i]);
+			const js = g.outputs[col];
+			checked += 1;
+			const err = Math.abs(js - csv);
+			const tol = tolerance(csv);
+			if (err > worstAbs.err) {
+				worstAbs = { err, row: r + 1, col, js, csv };
+			}
+			// A relative error against a CSV zero says nothing; those rows count only in the absolute worst.
+			const rel = err / Math.abs(csv);
+			if (csv !== 0 && rel > worstRel.err) {
+				worstRel = { err: rel, row: r + 1, col, js, csv };
+			}
+			if (err <= tol) {
+				return;
+			}
+			if ((spec.stepColumns || []).includes(col) && Math.abs(err - Flight.STEP) <= tol) {
+				stepPasses += 1;
+				return;
+			}
+			rowFails.push(`${col}: js ${js} vs csv ${csv} (|diff| ${err.toExponential(3)} > tol ${tol.toExponential(3)})`);
+		});
+		if (rowFails.length === 0) {
+			passed += 1;
+		} else {
+			failures.push(`row ${r + 1} [${g.axis}; ${inputsText}]: ${rowFails.join("; ")}`);
+		}
+	}
+	return { rows: rows.length, passed, checked, failures, stepPasses, worstAbs, worstRel };
+}
+
+function fmtWorst(w) {
+	if (!w || w.err < 0) {
+		return "n/a";
+	}
+	return `${w.err.toExponential(3)} (row ${w.row} ${w.col}: js ${w.js.toFixed(6)}, csv ${w.csv})`;
+}
+
+// ---- tests/batting/contact_cases.gd: the sheet's numbers, never the code's (contact_cases.gd:7-11) ----
+
+const SHEET_SWING_S = { normal: 0.200, power: 0.230 };
+const SHEET_BAT_MPH = { normal: 70.0, power: 74.0 };
+const SHEET_ATTACK_DEG = { normal: 9.0, power: 13.0 };
+const SHEET_POWER_MPH_MIN = -4.0;
+const SHEET_POWER_MPH_SPAN = 8.0;
+const SHEET_RATING_MAX = 99.0;
+const SHEET_BARREL_M = 0.10;
+const SHEET_FOUL_TIP = 0.95;
+const SHEET_FOUL_BACK = 0.75;
+// Tin game's hit oval for the Count's one average hitter (SHEET-10 call 1; hit_oval.gd:33,47,55,195,206,229;
+// hitter.gd:94-95,101-102; contact.gd:75; batted_ball.gd:103): rx is his reach at vision 0.5 plus half the barrel,
+// ry is rx by the aspect, the neck reaches TAPER_X radii, and the core is his sweet zone. The timing slide moves the
+// oval TIMING_RADIUS per TIMING_FULL, at most SLIDE_CAP radii; TIMING_RADIUS is a fixed reference distance that
+// equals SHEET_RX by number only (hit_oval.gd:194). A ball off the neck loses exit speed toward EV_FLOOR, from above
+// only (SHEET-10 call 8).
+const SHEET_RX = 0.070 + (0.115 - 0.070) * 0.5 + 0.076;
+const SHEET_RY = 0.58 * SHEET_RX;
+const SHEET_TAPER_X = 1.75;
+const SHEET_CORE_RX = 0.082215;
+const SHEET_TIMING_FULL = 0.030;
+const SHEET_TIMING_RADIUS = 0.1685;
+const SHEET_SLIDE_CAP = 3.0;
+const SHEET_EV_FLOOR = 55.0;
+// The swing plane steepens 4 deg from the zone's middle to its bottom and 3 deg from the plate's middle to its inside
+// edge, of which a hitter manages a share, 0.40 at contact 0 to 1.20 at contact 1 (SHEET-16; batted_ball.gd:1004,
+// 1021, 1102-1103): 0.8 for the average hitter.
+const SHEET_TILT_PER_ZONE = 4.0;
+const SHEET_TILT_PER_PLATE_HALF = 3.0;
+const SHEET_ADAPT = 0.8;
+// Tin's plate half-width, the x bound clamp_to_reach holds an aim to (batted_ball.gd's PLATE_HALF, 8.5 in).
+const SHEET_PLATE_HALF = 8.5 / U.M_TO_IN;
+// The zone every test swing carries: clamp_to_reach pins the aim to the plate and to this height.
+const SHEET_ZONE = { bottom: Field.ZONE_BOTTOM, top: Field.ZONE_TOP };
+const FOUL_MARGIN = 0.005;
+const FOUR_SEAM_MPH = 94.0;
+const CHANGEUP_MPH = 85.0;
+// Statcast bat tracking: max exit ~ 1.23 bat + 0.23 pitch; a perfect swing within 1.5 mph (contact_cases.gd:46-50).
+const MAX_EV_BAT = 1.23;
+const MAX_EV_PITCH = 0.23;
+const MAX_EV_TOL = 1.5;
+const EXIT_TOL = 0.001; // mph
+const LAUNCH_TOL = 0.0001; // deg
+// A pitch to a corner crosses a hair off it, and the aim is clamped to the corner.
+const CORNER_TOL = 0.001; // deg
+const INVERSE_TOL = 1e-9;
+// The oval rows' tolerances (plan-10 MUST-PLAN 3): its radii and slides, and a value the plan gives to 6 decimals.
+const OVAL_TOL = 1e-7;
+const SIX_PLACES_TOL = 1e-6;
+// The oval rows across the plate use pitches this far to either side (m), so an aim off by up to 1.76 radii stays
+// AIM_INSIDE_M inside the plate's edge and clamp_to_reach cannot move it (plan-10 MUST-PLAN 3, review 1 finding 1).
+const SIDE_PITCH_X = 0.20;
+const AIM_INSIDE_M = 0.001;
+const GROUND_BALL_DEG = 10.0;
+
+const NORMAL = "normal";
+const POWER = "power";
+const RIGHT = "R";
+const LEFT = "L";
+
+// A test batter, every rating 50 (contact_cases.gd:82-84).
+function batter(bats) {
+	return { name: "Test Batter", bats, power: 50, eye: 50 };
+}
+
+// tests/pitching/pitch_cases.gd:57-58: the middle of the zone, on the front plane.
+function middle() {
+	return new Vec2(0.0, (Field.ZONE_BOTTOM + Field.ZONE_TOP) / 2.0);
+}
+
+function pitch(kind, mph, target) {
+	return PitchPath.make(RIGHT, PitchPath.kind_row(kind), mph, 1.0, target);
+}
+
+function sheetBatMph(type, b) {
+	return SHEET_BAT_MPH[type] + SHEET_POWER_MPH_MIN + SHEET_POWER_MPH_SPAN * b.power / SHEET_RATING_MAX;
+}
+
+function clamp(v, lo, hi) {
+	return Math.min(Math.max(v, lo), hi);
+}
+
+// The swing plane, deg, of a swing of `type` at a ball crossing at `c` (m), in the sheet's zone.
+function sheetAttack(type, c) {
+	const zoneY = (c.y - (SHEET_ZONE.bottom + SHEET_ZONE.top) / 2.0) / ((SHEET_ZONE.top - SHEET_ZONE.bottom) / 2.0);
+	return SHEET_ATTACK_DEG[type]
+		- SHEET_ADAPT * (zoneY * SHEET_TILT_PER_ZONE + c.x / SHEET_PLATE_HALF * SHEET_TILT_PER_PLATE_HALF);
+}
+
+// `along` m toward the bat's end and `across` m square to it, for a plane of `attack` deg, as a plate vector: the
+// barrel's end (+x) drops as the plane steepens (hit_oval.gd:243-255).
+function sheetAlongBat(attack, along, across) {
+	const a = attack * Math.PI / 180.0;
+	return new Vec2(along * Math.cos(a) + across * Math.sin(a), across * Math.cos(a) - along * Math.sin(a));
+}
+
+// The plate vector `d` read in the bat's frame, in the oval's radii: sheetAlongBat undone.
+function sheetOff(attack, d) {
+	const a = attack * Math.PI / 180.0;
+	return new Vec2((d.x * Math.cos(a) - d.y * Math.sin(a)) / SHEET_RX, (d.x * Math.sin(a) + d.y * Math.cos(a)) / SHEET_RY);
+}
+
+// The oval centre's shift along the bat (m) for a swing `dt` s late (hit_oval.gd:209-231).
+function sheetSlide(dt) {
+	return clamp(dt / SHEET_TIMING_FULL, -SHEET_SLIDE_CAP, SHEET_SLIDE_CAP) * SHEET_TIMING_RADIUS;
+}
+
+// The taper of a ball `ox`, `oy` radii off the oval's centre: 0 on the barrel, rising to 1 at the neck's end
+// (hit_oval.gd:150-157).
+function sheetTaper(ox, oy) {
+	if (Math.hypot(ox, oy) <= 1.0) {
+		return 0.0;
+	}
+	const neck = 1.0 / SHEET_TAPER_X;
+	return clamp((Math.hypot(ox / SHEET_TAPER_X, oy) - neck) / (1.0 - neck), 0.0, 1.0);
+}
+
+function plate(p) {
+	const t = p.time_at_z(Field.FRONT_Z);
+	return { t, p: p.position_at(t), v: p.velocity_at(t) };
+}
+
+// The swing of `type` that meets `p` `dt` s late, its aim `aim` (a plane point, m), in the sheet's zone.
+function swingAimed(p, type, dt, aim) {
+	return { type, click_t: plate(p).t + dt - SHEET_SWING_S[type], aim, zone: SHEET_ZONE };
+}
+
+// The swing that meets `p` with timing `dt` and offset `u` (in the oval's radii): the aim that puts the ball at `u`
+// in the slid oval (SHEET-10 MUST-PLAN 3).
+function swingAt(p, type, dt, u) {
+	const c = plate(p).p;
+	const toBall = sheetAlongBat(sheetAttack(type, c), u.x * SHEET_RX + sheetSlide(dt), u.y * SHEET_RY);
+	return swingAimed(p, type, dt, new Vec2(c.x - toBall.x, c.y - toBall.y));
+}
+
+function resolveAt(p, type, b, dt, u) {
+	return Contact.resolve(p, swingAt(p, type, dt, u), b);
+}
+
+function modelExitMph(type, b, p, along_m) {
+	const bat = new Bat();
+	const z_ss = bat.sweet_spot() * bat.length;
+	const w = U.ms(sheetBatMph(type, b)) / z_ss;
+	return U.mph(bat.exit_speed(z_ss + along_m, w, p.plate_speed()));
+}
+
+// contact_cases.gd:135-171
+function groupPerfect() {
+	const out = [];
+	const b = batter(RIGHT);
+	for (const [kind, mph] of [["four-seam", FOUR_SEAM_MPH], ["changeup", CHANGEUP_MPH]]) {
+		const p = pitch(kind, mph, middle());
+		const pitchMph = U.mph(p.plate_speed());
+		for (const type of [NORMAL, POWER]) {
+			const where = `${type} swing, ${kind} ${mph} mph`;
+			const r = resolveAt(p, type, b, 0.0, Vec2.ZERO);
+			const headOn = modelExitMph(type, b, p, 0.0);
+			out.push([`perfect exit = bat model head-on (${where})`,
+				r.kind === "in_play" && Math.abs(r.exit_mph - headOn) <= EXIT_TOL, `${r.kind} ${r.exit_mph} vs ${headOn}`]);
+			const relation = MAX_EV_BAT * sheetBatMph(type, b) + MAX_EV_PITCH * pitchMph;
+			out.push([`perfect within 1.5 mph of 1.23 bat + 0.23 pitch (${where})`,
+				Math.abs(r.exit_mph - relation) <= MAX_EV_TOL, `${r.exit_mph} vs ${relation}`]);
+			const mishit = resolveAt(p, type, b, 0.0, new Vec2(0.0, 0.6));
+			out.push([`... mishit off_y 0.6 NOT within 1.5 mph (${where})`,
+				mishit.contact && Math.abs(mishit.exit_mph - relation) > MAX_EV_TOL, `${mishit.exit_mph} vs ${relation}`]);
+			const attack = SHEET_ATTACK_DEG[type];
+			out.push([`perfect launches at the attack angle (${where})`,
+				Math.abs(r.launch_deg - attack) <= LAUNCH_TOL, `${r.launch_deg} vs ${attack}`]);
+			const under = resolveAt(p, type, b, 0.0, new Vec2(0.0, 0.3));
+			out.push([`... off_y 0.3 does NOT launch at the attack angle (${where})`,
+				under.contact && Math.abs(under.launch_deg - attack) > LAUNCH_TOL, `${under.launch_deg}`]);
+			const start = r.state.contact_at || new Vec3(Infinity, Infinity, Infinity);
+			const crossing = p.crossing();
+			out.push([`perfect flight starts at the crossing, not the fallback (${where})`,
+				start.distance_to(crossing) <= 1e-5 && start.distance_to(new Vec3(0.0, 1.0, 0.0)) > 0.1,
+				`${start.distance_to(crossing)}`]);
+		}
+	}
+	return out;
+}
+
+// contact_cases.gd:174-199
+function groupBarrel() {
+	const out = [];
+	const p = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	for (const bats of [RIGHT, LEFT]) {
+		const b = batter(bats);
+		const center = resolveAt(p, NORMAL, b, 0.0, Vec2.ZERO).exit_mph;
+		const toEnd = modelExitMph(NORMAL, b, p, SHEET_BARREL_M * 0.5);
+		const toHandle = modelExitMph(NORMAL, b, p, -SHEET_BARREL_M * 0.5);
+		for (const ux of [0.5, -0.5]) {
+			const off = resolveAt(p, NORMAL, b, 0.0, new Vec2(ux, 0.0)).exit_mph;
+			out.push([`barrel: u.x ${ux} hits softer (batter ${bats})`, off < center, `${off} vs ${center}`]);
+			const farther = ux * Field.batter_side(bats) < 0.0;
+			const want = farther ? toEnd : toHandle;
+			const other = farther ? toHandle : toEnd;
+			out.push([`barrel: u.x ${ux} meets the ${farther ? "END" : "handle"} (batter ${bats})`,
+				Math.abs(off - want) <= EXIT_TOL && Math.abs(off - other) > EXIT_TOL, `${off}; want ${want}, other ${other}`]);
+		}
+	}
+	return out;
+}
+
+// contact_cases.gd:202-224
+function groupSpray() {
+	const out = [];
+	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const sixIn = 6.0 / U.M_TO_IN;
+	for (const bats of [RIGHT, LEFT]) {
+		const b = batter(bats);
+		const pull = Field.batter_side(bats);
+		const early = resolveAt(mid, NORMAL, b, -0.020, Vec2.ZERO).spray_deg;
+		const late = resolveAt(mid, NORMAL, b, 0.020, Vec2.ZERO).spray_deg;
+		out.push([`spray: 20 ms early pulls (batter ${bats})`, early * pull > 0.0, `${early}`]);
+		out.push([`spray: 20 ms late does NOT pull (batter ${bats})`, late * pull < 0.0, `${late}`]);
+		const inside = pitch("four-seam", FOUR_SEAM_MPH, new Vec2(pull * sixIn, middle().y));
+		const outside = pitch("four-seam", FOUR_SEAM_MPH, new Vec2(-pull * sixIn, middle().y));
+		const sIn = resolveAt(inside, NORMAL, b, 0.0, Vec2.ZERO).spray_deg;
+		const sOut = resolveAt(outside, NORMAL, b, 0.0, Vec2.ZERO).spray_deg;
+		out.push([`spray: 6 in inside pulls more than 6 in outside (batter ${bats})`, sIn * pull > sOut * pull,
+			`${sIn} vs ${sOut}`]);
+		out.push([`spray: 6 in outside does NOT pull (batter ${bats})`, sOut * pull < 0.0, `${sOut}`]);
+	}
+	return out;
+}
+
+// ---- Tin game's spray (tin-look, E:/dev/baseball-game-tin HEAD 148e8f15; SHEET-15): tests/physics/cases.gd and
+// tests/game/actions/swinging.gd, the sheet's numbers, never the code's ----
+
+// Tin's naming band: a spray past it is called left or right field (batted_ball.gd:46, read by both test files).
+const TIN_SIDE_DEG = 15.0;
+// swinging.gd:41-42: the spray grid's timings (ms) and plate spots (plate half-widths, + first base).
+const TIN_TIMINGS_MS = [-40.0, -20.0, -5.0, 0.0, 5.0, 20.0, 40.0];
+const TIN_SPOTS = [["inside", -1.0], ["middle", 0.0], ["outside", 1.0]];
+// The Count's rows (SHEET-15 MUST-PLAN 1 and 3): tin-look's numbers and the left-handed mirror, each expected value
+// from build-15/lead15_rows.py (an independent Python copy of the rule): [bats, dt s, x m, spray deg].
+const SPRAY_ROWS = [
+	[RIGHT, -0.030, -0.10, -37.1899], [RIGHT, 0.030, -0.10, 16.8101], [LEFT, -0.030, 0.10, 37.1899],
+	[LEFT, 0.030, 0.10, -16.8101], [RIGHT, -0.020, 0.10, -7.8101], [LEFT, -0.020, 0.10, 28.1899],
+];
+// The timing slope, the location slope and the clamp, deg (batted_ball.gd:38, 225-233, 253; lead15_rows.py).
+const SPRAY_PER_10_MS = 9.0;
+const SPRAY_AT_PLATE_HALF = 22.0;
+const SPRAY_CLAMP = 75.0;
+const SPRAY_TOL = 1e-4; // deg; lead15_rows.py prints 4 decimals
+// The timing the slope row reads (10 ms, s), and the resolve row's tolerance (deg): a mid-plate four-seam's ball is
+// not exactly at x 0 when the bat meets it (1.1e-4 deg of location term: build-15/r2all-M1.txt and r2all-M4.txt print
+// the resolve rows' values, 18.000108...).
+const SPRAY_STEP_S = 0.010;
+const SPRAY_RESOLVE_TOL = 0.01;
+// The Count's fair window (bb-1525): mid-plate fair to +-50 ms, foul past it (one step of FAIR_STEP_S beyond).
+const FAIR_EDGE_S = 0.050;
+const FAIR_STEP_S = 0.0005;
+
+// cases.gd `_timing` :300-342 and `_foul_agreement` :479-522; swinging.gd :215-286 (the rows both files hold are
+// ported once: cases.gd's "inside EDGE pitch is called left field" (:330-340) is swinging.gd's "squaring up an inside
+// pitch pulls it" (:236-239), and cases.gd's "ball tiered FOUL at 50 ms is on the line" (:499-502) is swinging.gd's
+// "timed to the edge of the contact window is exactly foul" (:283-286), kept in swinging.gd's signed form; its name
+// says "on the foul line", since the Count calls a ball on the line fair, SHEET-15 R2 and Proof). Not
+// ported: cases.gd's one-frame row (:344-358), Tin's frame grid (a Count tap carries its own time stamp).
+function groupBatAngle() {
+	const out = [];
+	const angle = BattedBall.bat_angle;
+	let asym = 0.0;
+	for (const d of [-0.04, -0.02, 0.02, 0.04]) {
+		for (const x of [-0.15, 0.0, 0.15]) {
+			asym = Math.max(asym, Math.abs(angle(d, x) + angle(-d, -x)));
+		}
+	}
+	out.push(["spray is odd-symmetric in timing and location", asym < 0.01, `worst asymmetry ${asym}`]);
+	const inside = angle(0.0, -0.15);
+	const away = angle(0.0, 0.15);
+	out.push(["squaring up an inside pitch still pulls it", inside < -1.0, `${inside}`]);
+	out.push(["squaring up an outside pitch still goes oppo", away > 1.0, `${away}`]);
+	// _foul_agreement: searched, not divided (cases.gd:483-487). Tin's rows say "tier"; in the Count WINDOW_CONTACT is
+	// the spray's width only, and the FOUL tier stays SHEET-10's (SHEET-15 R2), so the rows name the width.
+	const widthMs = Contact.WINDOW_CONTACT * Contact.MS_PER_S;
+	let geomMs = 0.0;
+	while (geomMs < 300.0) {
+		if (Math.abs(BattedBall.timing_spray(geomMs / Contact.MS_PER_S)) >= Field.FOUL_LINE_DEG) {
+			break;
+		}
+		geomMs += 0.05;
+	}
+	out.push(["the spray's width (WINDOW_CONTACT) is 50 ms", Math.abs(widthMs - 50.0) < 0.01, `${widthMs} ms`]);
+	out.push(["and the spray reaches the foul line at that width", Math.abs(geomMs - widthMs) < 0.2,
+		`geometry ${geomMs} ms vs width ${widthMs} ms`]);
+	const pullS = -0.020;
+	const midPull = Math.abs(angle(pullS, 0.0));
+	const inPull = Math.abs(angle(pullS, -SHEET_PLATE_HALF));
+	out.push(["an inside pitch sprays further to the pull side than a middle one", inPull > midPull + 5.0,
+		`at ${-pullS * Contact.MS_PER_S} ms early: inside ${inPull} vs middle ${midPull}`]);
+	// swinging.gd's grid: [spot][timing], x = spot * PLATE_HALF.
+	const grid = TIN_SPOTS.map(([, s]) => TIN_TIMINGS_MS.map((ms) => angle(ms / Contact.MS_PER_S, s * SHEET_PLATE_HALF)));
+	const at0 = TIN_TIMINGS_MS.indexOf(0.0);
+	out.push([`squaring up an inside pitch pulls it past ${TIN_SIDE_DEG} deg toward left field`, grid[0][at0] < -TIN_SIDE_DEG,
+		`${grid[0][at0]}`]);
+	out.push(["and squaring up an outside pitch goes the other way", grid[2][at0] > TIN_SIDE_DEG, `${grid[2][at0]}`]);
+	const flat = TIN_SPOTS.filter((_, i) => Math.abs(grid[i].at(-1) - grid[i][0]) < 20.0).map(([n]) => n);
+	const backwards = TIN_SPOTS.filter((_, i) => grid[i].some((v, j) => j > 0 && v < grid[i][j - 1] - 0.001))
+		.map(([n]) => n);
+	out.push(["timing moves the ball at every location", flat.length === 0, `too flat: ${flat}`]);
+	out.push(["and later always means more toward the opposite field", backwards.length === 0,
+		`not monotonic: ${backwards}`]);
+	const perMs = Math.abs(angle(0.001, 0.0) - angle(0.0, 0.0));
+	out.push(["and a millisecond of timing is worth about what the barrel turns", perMs > 0.4 && perMs < 2.0,
+		`${perMs} deg/ms`]);
+	const atEdge = angle(Contact.WINDOW_CONTACT, 0.0);
+	// Tin says "exactly foul" (its FOUL tier starts here); in the Count the tier stays SHEET-10's and a ball on the line
+	// is fair (`in_fan` <=), so the row says where the spray is, not what is called.
+	out.push(["a ball timed to the edge of the spray's width is on the foul line",
+		Math.abs(atEdge - Field.FOUL_LINE_DEG) < 0.5, `${atEdge} deg against ${Field.FOUL_LINE_DEG}`]);
+	// The Count's rows: tin-look's numbers, the clamp, the left-handed mirror, the fair window.
+	const slope = BattedBall.timing_spray(SPRAY_STEP_S);
+	out.push([`timing slope: ${SPRAY_STEP_S * Contact.MS_PER_S} ms late sprays ${SPRAY_PER_10_MS} deg`,
+		Math.abs(slope - SPRAY_PER_10_MS) <= SPRAY_TOL, `${slope}`]);
+	const perHalf = BattedBall.location_spray(SHEET_PLATE_HALF);
+	out.push([`location slope: the plate's edge sprays ${SPRAY_AT_PLATE_HALF} deg`, Math.abs(perHalf - SPRAY_AT_PLATE_HALF) <= SPRAY_TOL,
+		`${perHalf}`]);
+	const clampS = 0.080;
+	const hi = angle(clampS, SHEET_PLATE_HALF);
+	const lo = angle(-clampS, -SHEET_PLATE_HALF);
+	out.push([`clamp: ${clampS * Contact.MS_PER_S} ms late at the first-base edge stops at ${SPRAY_CLAMP} deg, its mirror at -${SPRAY_CLAMP}`,
+		Math.abs(hi - SPRAY_CLAMP) <= SPRAY_TOL && Math.abs(lo + SPRAY_CLAMP) <= SPRAY_TOL, `${hi}, ${lo}`]);
+	for (const [bats, dt, x, want] of SPRAY_ROWS) {
+		const got = Contact._spray(dt, x, bats);
+		out.push([`sign: batter ${bats} ${dt * Contact.MS_PER_S} ms at x ${x} m sprays ${want} deg`,
+			Math.abs(got - want) <= SPRAY_TOL, `${got}`]);
+	}
+	let mirror = 0.0;
+	for (const dt of [-0.045, -0.02, 0.02, 0.045]) {
+		for (const x of [-SHEET_PLATE_HALF, -0.10, 0.0, 0.10, SHEET_PLATE_HALF]) {
+			mirror = Math.max(mirror, Math.abs(Contact._spray(dt, x, LEFT) + Contact._spray(dt, -x, RIGHT)));
+		}
+	}
+	out.push(["a left-handed batter's spray is the right-handed one's mirror image", mirror <= SPRAY_TOL, `${mirror}`]);
+	for (const bats of [RIGHT, LEFT]) {
+		for (const dir of [-1.0, 1.0]) {
+			const onEdge = Contact._spray(dir * FAIR_EDGE_S, 0.0, bats);
+			const past = Contact._spray(dir * (FAIR_EDGE_S + FAIR_STEP_S), 0.0, bats);
+			out.push([`fair window: mid-plate ${dir < 0 ? "early" : "late"} is fair at ${FAIR_EDGE_S * Contact.MS_PER_S} ms, foul past it (batter ${bats})`,
+				Math.abs(onEdge) <= Field.FOUL_LINE_DEG && Math.abs(past) > Field.FOUL_LINE_DEG, `${onEdge}, ${past}`]);
+		}
+	}
+	// Contact.resolve hands _spray its timing in seconds: 20 ms early at mid-plate is the timing term's 18 deg, pulled
+	// (a timing passed in ms would saturate at the clamp with the same sign, which groupSpray's sign rows accept).
+	// The pull side's sign, typed: a right-handed batter pulls to left field (negative), a left-handed one to right.
+	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const earlyS = -2.0 * SPRAY_STEP_S;
+	for (const [bats, pullSign] of [[RIGHT, -1.0], [LEFT, 1.0]]) {
+		const got = resolveAt(mid, NORMAL, batter(bats), earlyS, Vec2.ZERO).spray_deg;
+		const want = pullSign * 2.0 * SPRAY_PER_10_MS;
+		out.push([`resolve: ${-earlyS * Contact.MS_PER_S} ms early at mid-plate sprays ${want} deg (batter ${bats})`,
+			Math.abs(got - want) <= SPRAY_RESOLVE_TOL, `${got}`]);
+	}
+	return out;
+}
+
+// contact_cases.gd:227-253. TL's sign: off_y > 0 is the bat UNDER the ball (contact low on the ball) -> higher launch
+// and more backspin; off_y < 0 is the bat OVER it -> a topspun ground ball.
+function groupOffsetY() {
+	const out = [];
+	const p = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const b = batter(RIGHT);
+	const square = resolveAt(p, NORMAL, b, 0.0, Vec2.ZERO);
+	const under = resolveAt(p, NORMAL, b, 0.0, new Vec2(0.0, 0.4));
+	const over = resolveAt(p, NORMAL, b, 0.0, new Vec2(0.0, -0.5));
+	const rpm = (r) => r.state.spin_rpm;
+	out.push(["off_y +0.4 launches higher than off_y 0", under.launch_deg > square.launch_deg,
+		`${under.launch_deg} vs ${square.launch_deg}`]);
+	out.push(["off_y +0.4 carries more backspin than off_y 0", rpm(under) > rpm(square), `${rpm(under)} vs ${rpm(square)}`]);
+	out.push(["off_y +0.4 is NOT a ground ball and has backspin", under.launch_deg >= GROUND_BALL_DEG && rpm(under) > 0.0,
+		`${under.launch_deg}, ${rpm(under)}`]);
+	out.push(["off_y -0.5 is a ground ball with topspin",
+		over.kind === "in_play" && over.launch_deg < GROUND_BALL_DEG && rpm(over) < 0.0,
+		`${over.kind} ${over.launch_deg}, ${rpm(over)}`]);
+	const glancing = modelExitMph(NORMAL, b, p, 0.0) * Math.cos(Math.asin(0.4));
+	out.push(["off_y +0.4 exits at cos(asin(0.4)) of head-on", Math.abs(under.exit_mph - glancing) <= EXIT_TOL,
+		`${under.exit_mph} vs ${glancing}`]);
+	out.push(["square contact does NOT lose cos(asin(0.4))", Math.abs(square.exit_mph - glancing) > EXIT_TOL,
+		`${square.exit_mph} vs ${glancing}`]);
+	return out;
+}
+
+// contact_cases.gd:281-313
+function groupPower() {
+	const out = [];
+	const p = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const b = batter(RIGHT);
+	const normal = resolveAt(p, NORMAL, b, 0.0, Vec2.ZERO);
+	const power = resolveAt(p, POWER, b, 0.0, Vec2.ZERO);
+	out.push(["power: perfect contact is faster", power.exit_mph > normal.exit_mph, `${power.exit_mph} vs ${normal.exit_mph}`]);
+	const mishit = resolveAt(p, POWER, b, 0.0, new Vec2(0.0, 0.9));
+	const mishitWant = modelExitMph(POWER, b, p, 0.0) * Math.cos(Math.asin(0.9));
+	const squareWant = modelExitMph(NORMAL, b, p, 0.0);
+	out.push(["power: a mishit (u.y 0.9) is NOT faster than a squared-up normal",
+		Math.abs(mishit.exit_mph - mishitWant) <= EXIT_TOL && Math.abs(normal.exit_mph - squareWant) <= EXIT_TOL
+		&& mishit.exit_mph < normal.exit_mph, `${mishit.exit_mph} vs ${normal.exit_mph}`]);
+	return out;
+}
+
+// contact_cases.gd:361-377
+function groupFoulBands() {
+	const out = [];
+	const p = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const b = batter(RIGHT);
+	for (const sign of [1.0, -1.0]) {
+		for (const [bound, kind, what] of [
+			[SHEET_FOUL_TIP + FOUL_MARGIN, "swinging_strike", "a foul tip: a strike, with contact"],
+			[SHEET_FOUL_TIP - FOUL_MARGIN, "foul", "a foul back, NOT a foul tip"],
+			[SHEET_FOUL_BACK + FOUL_MARGIN, "foul", "a foul back, NOT in play"],
+			[SHEET_FOUL_BACK - FOUL_MARGIN, "in_play", "in play, NOT a foul back"]]) {
+			const offY = sign * bound;
+			const r = resolveAt(p, NORMAL, b, 0.0, new Vec2(0.0, offY));
+			out.push([`foul bands: off_y ${offY.toFixed(3)} is ${what}`, r.kind === kind && r.contact,
+				`${r.kind}, contact ${r.contact}, off_y ${r.off_y}`]);
+		}
+	}
+	return out;
+}
+
+// contact_cases.gd:380-393
+function groupInverse() {
+	const out = [];
+	const attack = SHEET_ATTACK_DEG[NORMAL];
+	let worst = 0.0;
+	for (const offY of [-0.7, -0.3, 0.0, 0.3, 0.7]) {
+		const launch = attack + Contact.LAUNCH_PER_PHI * Math.asin(offY) * 180.0 / Math.PI;
+		worst = Math.max(worst, Math.abs(Contact.off_y_for_launch(launch, attack) - offY));
+	}
+	out.push(["A2: off_y_for_launch inverts the launch formula within 1e-9", worst <= INVERSE_TOL, `${worst}`]);
+	const level = Contact.off_y_for_launch(attack + Contact.LAUNCH_PER_PHI * Math.asin(0.3) * 180.0 / Math.PI, 0.0);
+	out.push(["A2: ... and NOT against a different attack angle", Math.abs(level - 0.3) > INVERSE_TOL, `${level}`]);
+	return out;
+}
+
+// ---- Tin game's hit oval, the Count's contact test: rows O0-O14 of plan-10 MUST-PLAN 3 and final review 1 (SHEET-10),
+// and O15-O18, its tilt (SHEET-16); every expected value from the sheet values above, never read from TL ----
+
+// Prints a row's precondition under its row id, and returns whether it holds; the row FAILs without it.
+function precondition(id, text, holds) {
+	console.log(`    ${id} precondition: ${text}: ${holds}`);
+	return holds;
+}
+
+// The four-seam pitch at the middle's height, `x` m across the plate.
+function pitchAcross(x) {
+	return pitch("four-seam", FOUR_SEAM_MPH, new Vec2(x, middle().y));
+}
+
+// The four-seam pitch 5 in under the zone, over the plate's middle.
+function underZone() {
+	return pitch("four-seam", FOUR_SEAM_MPH, new Vec2(0.0, SHEET_ZONE.bottom - 5.0 / U.M_TO_IN));
+}
+
+// A NORMAL swing on time at the SIDE_PITCH_X pitch on `off.x`'s side, aimed so the oval reads `off`. `inside` is the
+// row's precondition (printed under `id`): the aim is AIM_INSIDE_M inside the plate and inside the zone, so
+// clamp_to_reach leaves it alone.
+function sideSwing(id, b, off) {
+	const p = pitchAcross(Math.sign(off.x) * SIDE_PITCH_X);
+	const s = swingAt(p, NORMAL, 0.0, off);
+	const inside = precondition(id, `off (${off.x}, ${off.y}): aim (${s.aim.x.toFixed(4)}, ${s.aim.y.toFixed(4)}) at `
+		+ `least ${AIM_INSIDE_M} m inside the plate's edge and inside the zone`,
+		Math.abs(s.aim.x) <= Field.PLATE_HALF - AIM_INSIDE_M && s.aim.y >= SHEET_ZONE.bottom && s.aim.y <= SHEET_ZONE.top);
+	return { p, r: Contact.resolve(p, s, b), inside };
+}
+
+// A NORMAL swing `dt` s late aimed ON the ball's crossing, not compensated for the slide.
+function resolveOnBall(p, b, dt) {
+	const c = plate(p).p;
+	return Contact.resolve(p, swingAimed(p, NORMAL, dt, new Vec2(c.x, c.y)), b);
+}
+
+// The exit speed before the neck's loss for a ball met `off` radii off the oval: the bat model at the barrel point
+// (u.x clamped to the barrel) times the glancing cos(asin off.y).
+function preTaperMph(p, b, off) {
+	return modelExitMph(NORMAL, b, p, SHEET_BARREL_M * Math.min(off.x, 1.0)) * Math.cos(Math.asin(off.y));
+}
+
+function msText(dt) {
+	return `${(dt * Contact.MS_PER_S).toFixed(0)} ms`;
+}
+
+// O0: the average hitter's oval.
+function ovalSize() {
+	const o = HitOval.of_hitter(HitOval.AVERAGE);
+	// The core keeps the oval's aspect.
+	const coreRy = SHEET_CORE_RX * (SHEET_RY / SHEET_RX);
+	return [["O0 size: the average hitter's rx, ry, core_rx, core_ry are the sheet's",
+		Math.abs(o.rx - SHEET_RX) <= OVAL_TOL && Math.abs(o.ry - SHEET_RY) <= OVAL_TOL
+		&& Math.abs(o.core_rx - SHEET_CORE_RX) <= OVAL_TOL && Math.abs(o.core_ry - coreRy) <= OVAL_TOL,
+		`rx ${o.rx} vs ${SHEET_RX}, ry ${o.ry} vs ${SHEET_RY}, core_rx ${o.core_rx} vs ${SHEET_CORE_RX}, `
+		+ `core_ry ${o.core_ry} vs ${coreRy}`]];
+}
+
+// O1: the oval's height is ASPECT of its width.
+function ovalAspect(mid, b) {
+	const out = [];
+	for (const y of [0.99, -0.99]) {
+		const r = resolveAt(mid, NORMAL, b, 0.0, new Vec2(0.0, y));
+		out.push([`O1 ASPECT: off (0, ${y}) contacts on the barrel`, r.contact && r.oval.onBarrel,
+			`${r.kind}, onBarrel ${r.oval.onBarrel}, off.y ${r.oval.off.y}`]);
+	}
+	for (const y of [1.01, -1.01]) {
+		const r = resolveAt(mid, NORMAL, b, 0.0, new Vec2(0.0, y));
+		out.push([`O1 ASPECT: off (0, ${y}) does NOT contact`, !r.contact, `${r.kind}, off.y ${r.oval.off.y}`]);
+	}
+	return out;
+}
+
+// O2: the neck reaches TAPER_X radii along x.
+function ovalTaperX(b) {
+	const out = [];
+	const neckTaper = 0.986667;
+	for (const x of [1.74, -1.74]) {
+		const { r, inside } = sideSwing("O2", b, new Vec2(x, 0.0));
+		out.push([`O2 TAPER_X: off (${x}, 0) contacts off the barrel, taper ${neckTaper}`,
+			inside && r.contact && !r.oval.onBarrel && Math.abs(r.oval.taper - neckTaper) <= SIX_PLACES_TOL,
+			`inside ${inside}, ${r.kind}, onBarrel ${r.oval.onBarrel}, taper ${r.oval.taper}`]);
+	}
+	for (const x of [1.76, -1.76]) {
+		const { r, inside } = sideSwing("O2", b, new Vec2(x, 0.0));
+		out.push([`O2 TAPER_X: off (${x}, 0) does NOT contact`, inside && !r.contact,
+			`inside ${inside}, ${r.kind}, off.x ${r.oval.off.x}`]);
+	}
+	return out;
+}
+
+// O3: the barrel's edge, where the taper starts.
+function ovalBarrelEdge(b) {
+	const out = [];
+	for (const [x, onBarrel, taper] of [[0.99, true, 0.0], [1.01, false, 0.013333], [1.5, false, 0.666667]]) {
+		const { r, inside } = sideSwing("O3", b, new Vec2(x, 0.0));
+		out.push([`O3 barrel edge: off (${x}, 0) is ${onBarrel ? "" : "NOT "}on the barrel, taper ${taper}`,
+			inside && r.oval.onBarrel === onBarrel && Math.abs(r.oval.taper - taper) <= SIX_PLACES_TOL,
+			`inside ${inside}, onBarrel ${r.oval.onBarrel}, taper ${r.oval.taper}`]);
+	}
+	return out;
+}
+
+// O4: the timing slide, on a swing aimed on the ball: late slides the oval toward the bat's end, and too far misses
+// on timing.
+function ovalSlide(mid, b) {
+	const out = [];
+	for (const [dt, slide, offX] of [[0.020, 0.1123333, -0.666667], [-0.020, -0.1123333, 0.666667]]) {
+		const r = resolveOnBall(mid, b, dt);
+		out.push([`O4 slide: aimed on the ball ${msText(dt)} slides ${slide} m, off.x ${offX}`,
+			Math.abs(r.oval.slide_m - slide) <= OVAL_TOL && Math.abs(r.oval.off.x - offX) <= SIX_PLACES_TOL,
+			`slide_m ${r.oval.slide_m}, off.x ${r.oval.off.x}`]);
+	}
+	for (const dt of [0.052, -0.052]) {
+		const r = resolveOnBall(mid, b, dt);
+		out.push([`O4 slide: aimed on the ball ${msText(dt)} contacts`, r.contact,
+			`${r.kind}, off.x ${r.oval.off.x}, taper ${r.oval.taper}`]);
+	}
+	for (const dt of [0.053, -0.053]) {
+		const r = resolveOnBall(mid, b, dt);
+		out.push([`O4 slide: aimed on the ball ${msText(dt)} does NOT contact, a timing miss`,
+			!r.contact && r.timing_miss === true, `${r.kind}, timing_miss ${r.timing_miss}, off.x ${r.oval.off.x}`]);
+	}
+	return out;
+}
+
+// O5: the FOUL window narrows toward the plate's edge: past it a swing misses though the oval hits.
+function ovalWindow(b) {
+	const out = [];
+	for (const side of [1.0, -1.0]) {
+		const x = side * 0.30;
+		const p = pitchAcross(x);
+		const cx = plate(p).p.x;
+		const atEdge = precondition("O5", `pitch to x ${x}: crossing x ${cx.toFixed(4)} m at or past the plate's edge`,
+			Math.abs(cx) >= Field.PLATE_HALF);
+		const inWindow = resolveAt(p, NORMAL, b, side * 0.062, Vec2.ZERO);
+		out.push([`O5 FOUL window: ${msText(side * 0.062)} at x ${x} contacts`, atEdge && inWindow.contact,
+			`${inWindow.kind}, oval hit ${inWindow.oval.hit}`]);
+		const past = resolveAt(p, NORMAL, b, side * 0.064, Vec2.ZERO);
+		out.push([`O5 FOUL window: ${msText(side * 0.064)} at x ${x} does NOT contact though the oval hits`,
+			atEdge && !past.contact && past.oval.hit, `${past.kind}, oval hit ${past.oval.hit}`]);
+	}
+	return out;
+}
+
+// O6: clamp_to_reach pins an aim on the ball to the zone's height and the plate's width, margin 0.
+function ovalClamp(b) {
+	const low = underZone();
+	const r = resolveOnBall(low, b, 0.0);
+	const lowC = plate(low).p;
+	const wantY = sheetOff(sheetAttack(NORMAL, lowC), new Vec2(0.0, lowC.y - SHEET_ZONE.bottom)).y;
+	const wide = pitchAcross(0.40);
+	const w = resolveOnBall(wide, b, 0.0);
+	const wideC = plate(wide).p;
+	const want = sheetOff(sheetAttack(NORMAL, wideC), new Vec2(wideC.x - SHEET_PLATE_HALF, 0.0));
+	const wantTaper = sheetTaper(want.x, want.y);
+	return [
+		["O6 clamp: aimed on a pitch 5 in under the zone, the aim is held at the zone's bottom and misses",
+			!r.contact && Math.abs(r.oval.off.y - wantY) <= OVAL_TOL, `${r.kind}, off.y ${r.oval.off.y} vs ${wantY}`],
+		["O6 clamp: aimed on a pitch 0.40 m across, the aim is held at the plate's edge, met off the barrel",
+			w.contact && !w.oval.onBarrel && Math.abs(w.oval.off.x - want.x) <= OVAL_TOL
+			&& Math.abs(w.oval.taper - wantTaper) <= OVAL_TOL,
+			`${w.kind}, onBarrel ${w.oval.onBarrel}, off.x ${w.oval.off.x} vs ${want.x}, taper ${w.oval.taper} vs ${wantTaper}`],
+	];
+}
+
+// O7: a ball off the neck loses exit speed toward the floor by its taper, only from above the floor.
+function ovalTaperExit(b) {
+	const fast = new Vec2(1.5, 0.0);
+	const f = sideSwing("O7a", b, fast);
+	const fastPre = preTaperMph(f.p, b, fast);
+	const above = precondition("O7a", `pre ${fastPre.toFixed(4)} mph above the ${SHEET_EV_FLOOR} mph floor`,
+		fastPre > SHEET_EV_FLOOR);
+	const fastWant = fastPre + (SHEET_EV_FLOOR - fastPre) * sheetTaper(fast.x, fast.y);
+	const slow = new Vec2(0.9, 0.85);
+	const s = sideSwing("O7b", b, slow);
+	const slowPre = preTaperMph(s.p, b, slow);
+	const below = precondition("O7b", `pre ${slowPre.toFixed(4)} mph below the ${SHEET_EV_FLOOR} mph floor`,
+		slowPre < SHEET_EV_FLOOR);
+	return [
+		[`O7a taper exit: off (${fast.x}, ${fast.y}) above the floor exits lerped toward it by the taper`,
+			f.inside && above && f.r.contact && Math.abs(f.r.exit_mph - fastWant) <= EXIT_TOL,
+			`${f.r.kind}, exit ${f.r.exit_mph} vs ${fastWant}`],
+		[`O7b taper exit: off (${slow.x}, ${slow.y}) below the floor keeps its speed`,
+			s.inside && below && s.r.contact && Math.abs(s.r.exit_mph - slowPre) <= EXIT_TOL,
+			`${s.r.kind}, exit ${s.r.exit_mph} vs ${slowPre}, taper ${s.r.oval.taper}`],
+	];
+}
+
+// O8: the collision's u.x is the oval's off.x clamped to the barrel.
+function ovalUxClamp(b) {
+	const off = new Vec2(1.5, 0.0);
+	const { r, inside } = sideSwing("O8", b, off);
+	return [[`O8 u.x clamp: off (${off.x}, 0) is struck at u.x 1, read at off.x ${off.x}`,
+		inside && r.u.x === 1.0 && Math.abs(r.oval.off.x - off.x) <= OVAL_TOL,
+		`inside ${inside}, u.x ${r.u.x}, off.x ${r.oval.off.x}`]];
+}
+
+// O9, O10: a miss off the oval still carries the read, and is not a timing miss.
+function ovalMissRead(mid, b) {
+	const r = resolveAt(mid, NORMAL, b, 0.0, new Vec2(0.0, 1.01));
+	const o = r.oval;
+	const read = [o.off, o.taper, o.sweet, o.onBarrel, o.slide_m, r.dt_ms];
+	return [
+		["O9 the read on a miss: off, taper, sweet, onBarrel, slide_m and dt_ms are defined",
+			!r.contact && read.every((v) => v !== undefined), `${r.kind}, ${read.map(String).join(", ")}`],
+		["O10 timing_miss: a miss off the oval at dt 0 is NOT a timing miss", !r.contact && r.timing_miss === false,
+			`${r.kind}, timing_miss ${r.timing_miss}`],
+	];
+}
+
+// O11: the sweet core, SHEET_CORE_RX of the oval's SHEET_RX.
+function ovalSweet(mid, b) {
+	const out = [];
+	for (const [x, sweet] of [[0.4, true], [0.6, false]]) {
+		const r = resolveAt(mid, NORMAL, b, 0.0, new Vec2(x, 0.0));
+		out.push([`O11 sweet: off (${x}, 0) is ${sweet ? "" : "NOT "}sweet`, r.oval.sweet === sweet, `sweet ${r.oval.sweet}`]);
+	}
+	return out;
+}
+
+// O12: a swing must carry its zone.
+function ovalNoZone(mid, b) {
+	const want = "Contact.resolve: the swing carries no zone";
+	const swing = swingAt(mid, NORMAL, 0.0, Vec2.ZERO);
+	delete swing.zone;
+	let got = "no throw";
+	try {
+		Contact.resolve(mid, swing, b);
+	} catch (e) {
+		got = e.message;
+	}
+	return [["O12 a swing with no zone throws", got === want, got]];
+}
+
+// O13: the slide stops at SLIDE_CAP radii.
+function ovalSlideCap(mid, b) {
+	const out = [];
+	for (const [dt, slide] of [[-0.120, -0.5055], [0.120, 0.5055]]) {
+		const r = resolveOnBall(mid, b, dt);
+		out.push([`O13 slide cap: aimed on the ball ${msText(dt)} slides ${slide} m`,
+			Math.abs(r.oval.slide_m - slide) <= OVAL_TOL, `slide_m ${r.oval.slide_m}`]);
+	}
+	return out;
+}
+
+// O14 (final review 1): timing_miss is the oval's read at zero delta from the CLAMPED aim (SHEET-10 call 8). (A) A
+// ball out of reach is not a timing miss though the swing is late; (D) a ball the slid oval meets is a timing miss
+// past the FOUL window.
+function ovalTimingMiss(b) {
+	const lateA = 0.030;
+	const low = underZone();
+	const under = SHEET_ZONE.bottom - plate(low).p.y;
+	const reachA = precondition("O14A", `ball ${under.toFixed(4)} m under the zone's bottom, more than ry ${SHEET_RY}: `
+		+ "the aim held at the bottom misses, an aim on the ball would hit", under > SHEET_RY);
+	const a = resolveOnBall(low, b, lateA);
+	const lateD = 0.064;
+	const wide = pitchAcross(0.30);
+	const d = resolveOnBall(wide, b, lateD);
+	const windowS = Contact.foul_window(plate(wide).p.x);
+	const setD = precondition("O14D", `the slid oval hits: ${d.oval.hit}; the FOUL window ${msText(windowS)} is under `
+		+ msText(lateD), d.oval.hit === true && windowS < lateD);
+	return [
+		[`O14A timing_miss: aimed on a pitch 5 in under the zone ${msText(lateA)} late misses, NOT a timing miss`,
+			reachA && !a.contact && a.timing_miss === false, `${a.kind}, timing_miss ${a.timing_miss}`],
+		[`O14D timing_miss: aimed on a pitch 0.30 m across ${msText(lateD)} late misses, a timing miss`,
+			setD && !d.contact && d.timing_miss === true, `${d.kind}, timing_miss ${d.timing_miss}`],
+	];
+}
+
+// O15: the swing plane at the zone's middle and corners, typed, and the launch of a ball met square there.
+function tiltByLocation(b) {
+	const { bottom, top } = SHEET_ZONE;
+	const out = [];
+	for (const [name, x, y, want] of [["middle", 0.0, middle().y, 9.0], ["low inside", -SHEET_PLATE_HALF, bottom, 14.6],
+		["low outside", SHEET_PLATE_HALF, bottom, 9.8], ["high inside", -SHEET_PLATE_HALF, top, 8.2],
+		["high outside", SHEET_PLATE_HALF, top, 3.4]]) {
+		const r = resolveAt(pitch("four-seam", FOUR_SEAM_MPH, new Vec2(x, y)), NORMAL, b, 0.0, Vec2.ZERO);
+		out.push([`O15 tilt: a ball ${name} is swung at on a ${want} deg plane and leaves square contact at it`,
+			r.kind === "in_play" && Math.abs(r.attack_deg - want) <= CORNER_TOL && Math.abs(r.launch_deg - want) <= CORNER_TOL,
+			`${r.kind}, attack ${r.attack_deg}, launch ${r.launch_deg}`]);
+	}
+	return out;
+}
+
+// O16: how much of the pitch a hitter's plane follows is his contact rating, low and inside.
+function tiltByContact() {
+	return [[0.0, 11.8], [1.0, 17.4]].map(([contact, want]) => {
+		const got = BattedBall.attack_for(SHEET_ATTACK_DEG[NORMAL], -1.0, -SHEET_PLATE_HALF, contact);
+		return [`O16 tilt: contact ${contact} swings at a low inside ball on a ${want} deg plane`,
+			Math.abs(got - want) <= LAUNCH_TOL, `${got}`];
+	});
+}
+
+// O17: the barrel's end is the low end. Of two balls equally far out from the aim the lower meets the tilted bat and
+// the higher does not; a level oval would meet both, one turned the other way only the higher.
+function tiltDirection(mid, b) {
+	const c = plate(mid).p;
+	return [[-0.07, true], [0.07, false]].map(([dy, hit]) => {
+		const r = Contact.resolve(mid, swingAimed(mid, NORMAL, 0.0, new Vec2(c.x - 0.18, c.y - dy)), b);
+		return [`O17 tilt: a ball 0.18 m out and ${Math.abs(dy)} m ${dy < 0 ? "below" : "above"} the aim is ${hit ? "met" : "missed"}`,
+			r.oval.hit === hit && r.contact === hit, `${r.kind}, off (${r.oval.off.x}, ${r.oval.off.y})`];
+	});
+}
+
+// O18: timing slides the oval along the tilted bat: 20 ms late on a low inside ball (14.6 deg) is out and DOWN.
+function tiltSlide(b) {
+	const p = pitch("four-seam", FOUR_SEAM_MPH, new Vec2(-SHEET_PLATE_HALF, SHEET_ZONE.bottom));
+	const { aimed, centre } = resolveOnBall(p, b, 0.020).oval;
+	const d = centre.sub(aimed);
+	return [["O18 tilt: 20 ms late on a low inside ball slides the oval 0.108706 m out and 0.028316 m down",
+		Math.abs(d.x - 0.108706) <= SIX_PLACES_TOL && Math.abs(d.y + 0.028316) <= SIX_PLACES_TOL, `${d.x}, ${d.y}`]];
+}
+
+// plan-10 MUST-PLAN 3's 34 rows (O0-O13), final review 1's O14 and SHEET-16's O15-O18: on the four-seam to the middle
+// unless a row names its pitch.
+function groupOval() {
+	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const b = batter(RIGHT);
+	return [
+		...ovalSize(), ...ovalAspect(mid, b), ...ovalTaperX(b), ...ovalBarrelEdge(b), ...ovalSlide(mid, b),
+		...ovalWindow(b), ...ovalClamp(b), ...ovalTaperExit(b), ...ovalUxClamp(b), ...ovalMissRead(mid, b),
+		...ovalSweet(mid, b), ...ovalNoZone(mid, b), ...ovalSlideCap(mid, b), ...ovalTimingMiss(b),
+		...tiltByLocation(b), ...tiltByContact(), ...tiltDirection(mid, b), ...tiltSlide(b),
+	];
+}
+
+// Ported: every group of contact_cases.gd `all()` (:66-79) but `edge` (its "exactly R" is the nearest FLOAT32 aim,
+// tests/f32.gd - a float32 property this double port does not have), `tilt_mirror` (flies with `Ball.fly`, the
+// ground game, not ported), and `plane`, `timing` and power's disc rows (the hit oval replaced the meeting point and
+// the disc, SHEET-10). Then `oval`: Tin game's hit oval (plan-10 MUST-PLAN 3), and `bat_angle`: tin-look's spray
+// (SHEET-15).
+const CONTACT_GROUPS = [
+	["perfect", groupPerfect], ["barrel", groupBarrel], ["spray", groupSpray], ["offset_y", groupOffsetY],
+	["power", groupPower], ["foul_bands", groupFoulBands], ["inverse", groupInverse], ["oval", groupOval],
+	["bat_angle", groupBatAngle],
+];
+const CONTACT_SKIPPED = ["edge (float32 aims)", "tilt_mirror (needs Ball.fly)"];
+
+// ---- run ----
+
+let totalRows = 0;
+let totalPassed = 0;
+let anyFail = false;
+for (const spec of SPECS) {
+	const r = checkSpec(spec);
+	totalRows += r.rows;
+	totalPassed += r.passed;
+	console.log(`${spec.name}: rows ${r.rows}, passed ${r.passed}, columns checked ${spec.outputs.length} `
+		+ `(${r.checked} values), failures ${r.failures.length}`
+		+ (spec.stepColumns ? `, one-step passes ${r.stepPasses} (${spec.stepColumns.join(",")})` : ""));
+	console.log(`    worst abs ${fmtWorst(r.worstAbs)}`);
+	console.log(`    worst rel ${fmtWorst(r.worstRel)}`);
+	for (const f of r.failures) {
+		console.log(`    FAIL ${f}`);
+	}
+	if (r.failures.length > 0 || r.checked === 0) {
+		anyFail = true;
+	}
+}
+console.log(`tolerance: |js - csv| <= max(${REL_TOL} * |csv|, ${ABS_TOL}); flight hang_s may also differ by one `
+	+ `Flight.STEP (${Flight.STEP.toFixed(6)} s)`);
+
+let contactCases = 0;
+let contactFails = 0;
+for (const [name, fn] of CONTACT_GROUPS) {
+	const cases = fn();
+	const fails = cases.filter((c) => !c[1]);
+	contactCases += cases.length;
+	contactFails += fails.length;
+	console.log(`contact ${name}: ${cases.length - fails.length}/${cases.length} passed`);
+	for (const f of fails) {
+		console.log(`    FAIL ${f[0]}: ${f[2]}`);
+	}
+	if (cases.length === 0) {
+		contactFails += 1;
+		console.log(`    FAIL group ${name} produced no cases`);
+	}
+}
+console.log(`contact skipped: ${CONTACT_SKIPPED.join(", ")}`);
+console.log(`CONTACT: ${contactCases - contactFails}/${contactCases} passed`);
+if (contactFails > 0) {
+	anyFail = true;
+}
+
+if (anyFail || totalRows === 0) {
+	console.log(`PHYSICS: FAIL ${totalPassed}/${totalRows} rows, contact ${contactCases - contactFails}/${contactCases}`);
+	process.exit(1);
+}
+console.log(`PHYSICS: PASS ${totalPassed}/${totalRows}`);

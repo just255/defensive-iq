@@ -261,9 +261,10 @@ async function runTests(spec,page,baseUrl) {
       p.baseball.position.copy(g.pitch.crossing); g.result={text:'Oval check',terminal:false};
       g.phase='review'; p.render();
       const o=g.swing.contact.oval, b=g.pitch.crossing;
-      // The ball read against the DRAWN centre must give the read's own offset.
-      const s=p.TL.HitOval.of_hitter(p.TL.HitOval.AVERAGE);
-      return {off:[o.off.x,o.off.y],drawn:[(b.x-o.centre.x)/s.rx,(b.y-o.centre.y)/s.ry],slide_in:o.slide_m/.0254,hit:o.hit,
+      // The ball read against the DRAWN centre and tilt must give the read's own offset.
+      const s=o.shape, c=Math.cos(s.tilt), n=Math.sin(s.tilt), x=b.x-o.centre.x, y=b.y-o.centre.y;
+      return {off:[o.off.x,o.off.y],drawn:[(x*c+y*n)/s.rx,(y*c-x*n)/s.ry],slide_in:o.slide_m/.0254,hit:o.hit,
+        tilt_deg:s.tilt*180/Math.PI,attack_deg:g.swing.contact.attack_deg,
         inches:[2*s.rx/.0254,2*s.ry/.0254,2*s.core_rx/.0254,2*s.core_ry/.0254]};
     })()`);
     console.log('oval',JSON.stringify(row));

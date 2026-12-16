@@ -459,6 +459,11 @@
 		}
 		lerp(b, w) { return new Vec2(lerpf(this.x, b.x, w), lerpf(this.y, b.y, w)); }
 		distance_to(b) { return this.sub(b).length(); }
+		// Godot's Vector2.rotated: `angle` rad, counterclockwise with +y up.
+		rotated(angle) {
+			const c = Math.cos(angle), s = Math.sin(angle);
+			return new Vec2(this.x * c - this.y * s, this.x * s + this.y * c);
+		}
 	}
 	Vec2.ZERO = Object.freeze(new Vec2(0.0, 0.0));
 
@@ -1376,10 +1381,10 @@
 	// ---- Tin game (baseball-game-tin, scripts/game/ at HEAD): the hit oval, the Count's contact test (SHEET-10, owner
 	// bb-1479). Ported: hit_oval.gd's constants, size_from, read and slide (drawn only in the debug view, drawHitOval);
 	// hitter.gd's contact_reach and sweet_half; swing_types.gd's NORMAL window and speed; aim_modes.gd's
-	// clamp_to_reach. Not ported: the swing-plane tilt (SHEET-10 call 2 sets it to 0, so the oval is never rotated),
-	// the other swing types, and oval_gate.gd's is_tip (call 6). The oval lies in the contact plane, Field.FRONT_Z: x
-	// along the plate (+x first base, the outside for a right-hander), y the absolute height (hit_oval.gd:23-25,
-	// 242-249). ----
+	// clamp_to_reach; the swing plane's tilt (SHEET-16, bb-1543). Not ported: the other swing types, and oval_gate.gd's
+	// is_tip (call 6). The oval lies in the contact plane, Field.FRONT_Z: x along the plate (+x first base, the outside
+	// for a right-hander), y the absolute height (hit_oval.gd:23-25, 242-249). Right-handed batters only: the tilt,
+	// the slide and `off.x` all take +x as the bat's end. ----
 	const HitOval = {
 		// Vertical radius as a fraction of the horizontal: the bat is a line (hit_oval.gd:31-33).
 		ASPECT: 0.58,
@@ -1400,6 +1405,9 @@
 		TIMING_RADIUS: 0.1685,
 		TIMING_FULL: 0.030,
 		SLIDE_CAP: 3.0,
+		// A right-hander's barrel is at +x and sits below his hands, so more uppercut drops that end: the plane's angle
+		// turns the oval clockwise (tilt_sign, hit_oval.gd:243-255).
+		TILT_SIGN: -1.0,
 		// How far the barrel can be corrected toward the ball (m) across vision 0..1 (hitter.gd:94-95), and the
 		// sweet zone's half-width across contact 0..1 (hitter.gd:101-102).
 		VISION_REACH_WORST: 0.070,
@@ -1426,19 +1434,23 @@
 			return HitOval.size_from(HitOval.contact_reach(hitter) * HitOval.NORMAL_WINDOW, HitOval.sweet_half(hitter),
 				hitter.contact);
 		},
-		// The radii, m: {rx, ry, core_rx, core_ry} (hit_oval.gd:109-120).
+		// `oval` turned by a swing plane of `attack_deg`: `tilt`, rad (_apply_tilt, at_bat_coverage.gd:334-337).
+		tilted(oval, attack_deg) {
+			return { ...oval, tilt: deg_to_rad(attack_deg * HitOval.TILT_SIGN) };
+		},
+		// The level oval's radii, m: {rx, ry, core_rx, core_ry, tilt} (hit_oval.gd:109-120).
 		size_from(reach, sweet, contact) {
 			const rx = Math.max(HitOval.RX_MIN, reach + HitOval.BARREL_HALF);
 			const f = lerpf(HitOval.CORE_WORST, HitOval.CORE_BEST, clampf(contact, 0.0, 1.0));
 			const cap = rx * HitOval.CORE_MAX;
 			const core_rx = Math.min(Math.min(rx * f, cap) + sweet * HitOval.SWEET_WIDEN, cap);
-			return { rx: rx, ry: rx * HitOval.ASPECT, core_rx: core_rx, core_ry: core_rx * HitOval.ASPECT };
+			return { rx: rx, ry: rx * HitOval.ASPECT, core_rx: core_rx, core_ry: core_rx * HitOval.ASPECT, tilt: 0.0 };
 		},
-		// Where `ball` sits against `oval` centred at `centre` (hit_oval.gd:140-166): `off` in radii (+x toward the
-		// bat's end, +y the ball above the bat), `hit` inside the taper, `onBarrel` inside the oval, `taper` 0 on the
+		// Where `ball` sits against `oval` centred at `centre`, in the bat's own frame (hit_oval.gd:140-166): `off` in
+		// radii (+x toward the bat's end, +y the ball above the bat), `hit` inside the taper, `onBarrel` inside the oval, `taper` 0 on the
 		// barrel rising to 1 at the neck's end, `sweet` inside the core.
 		read(oval, centre, ball) {
-			const rel = ball.sub(centre);
+			const rel = ball.sub(centre).rotated(-oval.tilt);
 			const off = new Vec2(rel.x / oval.rx, rel.y / oval.ry);
 			const d = off.length();
 			const td = new Vec2(rel.x / (oval.rx * HitOval.TAPER_X), off.y).length();
@@ -1447,10 +1459,18 @@
 			const taper = d > 1.0 ? clampf((td - neck) / (1.0 - neck), 0.0, 1.0) : 0.0;
 			return { hit: td <= 1.0, off: off, taper: taper, onBarrel: d <= 1.0, sweet: core <= 1.0 };
 		},
-		// The centre's shift along x (m) for a swing `delta_s` late, negative early: late slides toward the outside.
-		// Never clamped after (hit_oval.gd:209-231, oval_gate.gd:30-35).
+		// The centre's shift along the bat (m) for a swing `delta_s` late, negative early: late slides toward the
+		// bat's end. Never clamped after (hit_oval.gd:209-231, oval_gate.gd:30-35).
 		slide(delta_s) {
 			return clampf(delta_s / HitOval.TIMING_FULL, -HitOval.SLIDE_CAP, HitOval.SLIDE_CAP) * HitOval.TIMING_RADIUS;
+		},
+		// `centre` moved `shift` m along the tilted bat, so timing has a vertical part too (hit_oval.gd:215-231).
+		slid(oval, centre, shift) {
+			return centre.add(new Vec2(shift, 0.0).rotated(oval.tilt));
+		},
+		// Where the ball crosses vertically, -1 at the bottom of `zone`, +1 at the top (hit_oval.gd:234-239).
+		zone_y(y, zone) {
+			return (y - (zone.bottom + zone.top) * 0.5) / Math.max(0.01, (zone.top - zone.bottom) * 0.5);
 		},
 		// The aim pinned to the plate's width and the zone's height, margin 0; `zone` {bottom, top} m
 		// (aim_modes.gd:356-375).
@@ -1493,7 +1513,8 @@
 		// window misses. kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off`
 		// with x clamped to the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval`
 		// is the read on every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval
-		// would not have made at zero delta (SHEET-10 call 8).
+		// would not have made at zero delta (SHEET-10 call 8). `attack_deg` is the swing plane at this pitch: the swing's
+		// own tilt adjusted for where the ball crosses (BattedBall.attack_for); it turns the oval and launches the ball.
 		resolve(pitch, swing, batter) {
 			if (!swing.zone) {
 				throw new Error("Contact.resolve: the swing carries no zone");
@@ -1502,15 +1523,18 @@
 			const at = Contact.at_plate(pitch);
 			const t_contact = Number(swing.click_t) + Swing.swing_time(type);
 			const dt = t_contact - Number(at.t);
-			const attack = Swing.attack_deg(type);
-			const oval = HitOval.of_hitter(HitOval.AVERAGE);
+			const hitter = HitOval.AVERAGE;
 			const ball = new Vec2(at.p.x, at.p.y);
+			const attack = BattedBall.attack_for(Swing.attack_deg(type), HitOval.zone_y(ball.y, swing.zone), ball.x,
+				hitter.contact);
+			const oval = HitOval.tilted(HitOval.of_hitter(hitter), attack);
 			const aimed = HitOval.clamp_to_reach(swing.aim, swing.zone);
 			const slide_m = HitOval.slide(dt);
-			const centre = aimed.add(new Vec2(slide_m, 0.0));
+			const centre = HitOval.slid(oval, aimed, slide_m);
 			const read = HitOval.read(oval, centre, ball);
 			read.slide_m = slide_m;
-			// Where the oval was aimed and where the timing left it, for the debug view (drawHitOval).
+			// The oval judged, where it was aimed and where the timing left it, for the debug view (drawHitOval).
+			read.shape = oval;
 			read.aimed = aimed;
 			read.centre = centre;
 			// On the neck the ball is struck at the barrel's end (SHEET-10 call 6).
@@ -1518,6 +1542,7 @@
 			const out = {
 				kind: "swinging_strike", contact: false, dt_ms: dt * Contact.MS_PER_S, u: u, off_y: u.y, oval: read,
 				timing_miss: false, exit_mph: 0.0, launch_deg: 0.0, spray_deg: 0.0, state: {}, t_contact: t_contact,
+				attack_deg: attack,
 			};
 			if (Math.abs(dt) > Contact.foul_window(at.p.x) || !read.hit) {
 				out.timing_miss = HitOval.read(oval, aimed, ball).hit;
@@ -1614,7 +1639,8 @@
 	// ---- Tin game scripts/game/batted_ball.gd (tin-look, E:/dev/baseball-game-tin HEAD 148e8f15; SHEET-15): the
 	// spray from the swing's timing and the pitch's location, for the NORMAL swing (the Count's only one). Its foul line
 	// is Field.FOUL_LINE_DEG (batted_ball.gd:37, the same value) and its plate half-width Field.PLATE_HALF (:254, the
-	// same value). Not ported: `spray_per_frame` (a report on Tin's frame grid, :236-243; a Count tap carries its own
+	// same value). And `attack_for`, the swing plane at a pitch (E:/dev/baseball-game-collision a649fb49; SHEET-16).
+	// Not ported: `spray_per_frame` (a report on Tin's frame grid, :236-243; a Count tap carries its own
 	// time stamp) and `timing_shift` (removed in tin-look, :290-313). ----
 	const BattedBall = {
 		// The largest spray either way, deg (batted_ball.gd:38).
@@ -1624,7 +1650,22 @@
 		SPRAY_TIMING_SHAPE: 1.0,
 		// Spray per plate half-width of location, deg (batted_ball.gd:245-253).
 		SPRAY_PER_PLATE_HALF: 22.0,
+		// Degrees the swing plane steepens at the zone's bottom against its middle, and at the plate's inside edge
+		// against its middle (batted_ball.gd:1003-1021).
+		TILT_AUTO_PER_ZONE: 4.0,
+		TILT_PER_PLATE_HALF: 3.0,
+		// The share of both a hitter manages, across contact 0..1 (batted_ball.gd:1098-1103).
+		ADAPT_WORST: 0.40,
+		ADAPT_BEST: 1.20,
 
+		// The swing plane, deg, of a right-handed batter whose own swing tilts `swing_tilt`, at a ball crossing `zone_y`
+		// (-1 the zone's bottom, +1 its top) and `contact_x` m across: steeper low and inside, flatter high and outside
+		// (batted_ball.gd:1106-1124). Not ported: its clamp, which no ball within the bat's reach comes near.
+		attack_for(swing_tilt, zone_y, contact_x, contact) {
+			const adapt = lerpf(BattedBall.ADAPT_WORST, BattedBall.ADAPT_BEST, clampf(contact, 0.0, 1.0));
+			return swing_tilt - (zone_y * BattedBall.TILT_AUTO_PER_ZONE
+				+ contact_x / Field.PLATE_HALF * BattedBall.TILT_PER_PLATE_HALF) * adapt;
+		},
 		// Spray from timing alone, deg, of a swing `delta` s off (negative early): odd in delta, early pulls, the foul
 		// line exactly at the CONTACT window. Not narrowed toward the plate's edge: tin-look reads window_for, not
 		// window_scale (batted_ball.gd:227-233). The 0.001 s floor is tin-look's own guard against a zero window (the
@@ -7442,10 +7483,12 @@ function ellipse(context, x, y, rx, ry, fill, stroke, width = 1) {
   }
 }
 
-function drawSweetSpot(point) {
+// The tap's marker: the barrel at the swing's tilt on this pitch (the screen's y runs down).
+function drawSweetSpot({point,contact}) {
+  const {x,y}=screen(point);
   ctx.save();
-  ctx.translate(point.x, point.y);
-  ctx.rotate(-.24);
+  ctx.translate(x,y);
+  ctx.rotate(-contact.oval.shape.tilt);
   ctx.lineCap = "round";
   shape(ctx, [[-11, 0], [11, 0]], null, "#221b22", 10.5);
   shape(ctx, [[-11, 0], [11, 0]], null, "#ffb8a6", 6.5);
@@ -7499,42 +7542,46 @@ function markBall(position) {
 // Debug view of the hit oval (the Camera panel's "Hit oval", or ?oval=1), at true size on the plate plane. Three
 // rings: the sweet core, the barrel, and the weak contact off its ends (HitOval.read). Before a tap the oval waits at
 // the middle of the zone; after it, it sits where the tap put it; in review the dashed one is the tap's and the solid
-// one is where the timing slid it, the oval the pitch was judged against.
+// one is where the timing slid it, the oval the pitch was judged against. It waits at the swing's own tilt; after a
+// tap it has the pitch's (BattedBall.attack_for).
 const OVAL_COLORS={core:'#7dffb2',barrel:'#ffe27a',ends:'#ff9d7a'};
 const OVAL_TEXT_TOP=64;   // px from the canvas top, under the count
 const ovalSwitch=$('show-oval');
 ovalSwitch.checked=query.get('oval')==='1';
 ovalSwitch.onchange=()=>drawOverlay();
-function ovalRing(at,rx,ry,color,width) {
-  trail(Array.from({length:73},(_,i)=>v(at.x+rx*cos(i*PI/36),at.y+ry*sin(i*PI/36),0)),color,width);
-}
-function ovalRings(at,size,width) {
-  ovalRing(at,size.rx*TL.HitOval.TAPER_X,size.ry,OVAL_COLORS.ends,width);
-  ovalRing(at,size.rx,size.ry,OVAL_COLORS.barrel,width);
-  ovalRing(at,size.core_rx,size.core_ry,OVAL_COLORS.core,width);
+function ovalRing(at,rx,ry,tilt,color,width) {
+  trail(Array.from({length:73},(_,i)=>{
+    const rim=new TL.Vec2(rx*cos(i*PI/36),ry*sin(i*PI/36)).rotated(tilt);
+    return v(at.x+rim.x,at.y+rim.y,0);
+  }),color,width);
 }
 function drawHitOval({phase,swing}) {
   if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
-  const size=TL.HitOval.of_hitter(TL.HitOval.AVERAGE), read=swing?.contact.oval, review=phase==='review';
+  const read=swing?.contact.oval, review=phase==='review';
   if(review && !read) return;
+  const attack=swing?.contact.attack_deg ?? TL.Swing.attack_deg(swingType(L));
+  const size=read?.shape ?? TL.HitOval.tilted(TL.HitOval.of_hitter(TL.HitOval.AVERAGE),attack);
+  const at=read ? review ? read.centre : read.aimed : {x:0,y:(L.zone[0]+L.zone[1])/2};
+  const rings=[['ends','Weak, off the ends',size.rx*TL.HitOval.TAPER_X,size.ry],['barrel','Barrel',size.rx,size.ry],
+    ['core','Sweet core',size.core_rx,size.core_ry]];
   ctx.save();
   if(read && review) {
     ctx.setLineDash([4,4]);
     ctx.globalAlpha=.6;
-    ovalRing(read.aimed,size.rx,size.ry,OVAL_COLORS.barrel,1.25);
+    ovalRing(read.aimed,size.rx,size.ry,size.tilt,OVAL_COLORS.barrel,1.25);
     ctx.setLineDash([]);
     ctx.globalAlpha=1;
   }
-  ovalRings(read ? review ? read.centre : read.aimed : {x:0,y:(L.zone[0]+L.zone[1])/2},size,2);
-  const inches=(rx,ry)=>`${(2*rx/IN).toFixed(1)} x ${(2*ry/IN).toFixed(1)} in`;
+  for(const [key,,rx,ry] of rings) ovalRing(at,rx,ry,size.tilt,OVAL_COLORS[key],2);
   ctx.font='600 11px system-ui,sans-serif';
   ctx.textAlign='left';
-  [['core','Sweet core '+inches(size.core_rx,size.core_ry)],['barrel','Barrel '+inches(size.rx,size.ry)],
-    ['ends','Weak, off the ends '+inches(size.rx*TL.HitOval.TAPER_X,size.ry)]].forEach(([key,text],i)=>{
+  const labels=rings.toReversed().map(([key,name,rx,ry])=>
+    [OVAL_COLORS[key],`${name} ${(2*rx/IN).toFixed(1)} x ${(2*ry/IN).toFixed(1)} in`]);
+  [...labels,['#fff3d8',`Swing tilt ${attack.toFixed(1)}°`]].forEach(([color,text],i)=>{
     ctx.lineWidth=3;
     ctx.strokeStyle='#08191d';
     ctx.strokeText(text,10,OVAL_TEXT_TOP+15*i);
-    ctx.fillStyle=OVAL_COLORS[key];
+    ctx.fillStyle=color;
     ctx.fillText(text,10,OVAL_TEXT_TOP+15*i);
   });
   ctx.restore();
@@ -7558,7 +7605,7 @@ function drawReview(pitch,swing,play) {
     const tap=screen(swing.point), error=[[tap.x,tap.y],[plate.x,plate.y]];
     shape(ctx,error,null,'#0c172a99',4);
     shape(ctx,error,null,'#fff3d8',2);
-    drawSweetSpot(tap);
+    drawSweetSpot(swing);
   }
   ellipse(ctx,plate.x,plate.y,6.5,6.5,pitch.type.color,'#142430',2);
   ellipse(ctx,plate.x,plate.y,1.7,1.7,'#fff4d9');
@@ -7584,7 +7631,7 @@ function drawOverlay() {
         ctx.restore();
       }
     }
-    if(swing) drawSweetSpot(screen(swing.point));
+    if(swing) drawSweetSpot(swing);
   }
   if(phase==='play') {
     ctx.save();
