@@ -5728,9 +5728,9 @@ const PITCH_BASES = TL.Regulation.EMPTY_BASES;
 // reaches the plate, Tin game's own take cutoff (at_bat.gd:2137, SHEET-10), so a tap counts until LATE_TAP_MS -
 // CONTACT_POSE_MS: every later swing misses anyway.
 const LATE_TAP_MS = TL.Contact.MS_PER_S * TL.Contact.WINDOW_FOUL;
-// The batter (SHEET-5): right-handed, power 50, Tin League's NORMAL swing (swing.gd:19-22). His contact test is the
-// hit oval's average hitter (TL.HitOval.AVERAGE, SHEET-10).
-const BATTER = { bats: "R", power: 50 };
+// The batter (SHEET-5): right-handed, a slugger (power 99, bb-1590), Tin League's NORMAL swing (swing.gd:19-22). His
+// contact test is the hit oval's average hitter (TL.HitOval.AVERAGE, SHEET-10).
+const BATTER = { bats: "R", power: 99 };
 // Statcast's Barrel (mlb.com/glossary/statcast/barrel, read 2026-12-14): at least 98 mph; launch angle 26-30 deg at
 // 98, 25-31 at 99, 24-33 at 100, then widening "two to three degrees" per mph to 8-50 at 116 and above. MLB gives
 // only these points; between 100 and 116 the edges are interpolated straight (about 2.1 deg per mph).
@@ -5750,7 +5750,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 28;
+const VERSION = 29;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);

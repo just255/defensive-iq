@@ -289,7 +289,7 @@ const OWNER_TAP = [-49, 0.75, 1.55];
 const OWNER_AIM_IN = Math.hypot(0.75, 1.55);
 const OWNER_AIM_TOL = 1e-6;
 const FORGIVING = { tap: 1 / 3, slide: 1 / 4 };
-for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 0, 0], ["mlb", FORGIVING, 101, -2]]) {
+for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 0, 0], ["mlb", FORGIVING, 106, -2]]) {
 	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph ? `${mph} mph, ${deg} deg` : "a miss"}`, () => {
 
 		const pitch = throwPitch({ type: PITCH_TYPES[0], speed: 80.9, x: 0.3706, y: -0.3084 },
@@ -344,8 +344,8 @@ row("LEVEL Youth 20 ms late in real time is 13.6 ms late in the swing", () => {
 	const swing = swingAt(pitch, pitch.crossing, pitchTime(pitch, stamp), START);
 	return [Math.abs(swing.timingMs - 13.6) < 1e-9, `${swing.timingMs.toFixed(3)} ms`];
 });
-for (const [part, rows] of [[1, [[0, 107, 0], [-15, 103, -27], [-20, 81, -36], [20, null, 36], [-30, 0, 0], [30, 0, 0]]],
-	[START.slide, [[-30, 103, -27], [-40, 81, -36]]]]) {
+for (const [part, rows] of [[1, [[0, 112, 0], [-15, 108, -27], [-20, 84, -36], [20, null, 36], [-30, 0, 0], [30, 0, 0]]],
+	[START.slide, [[-30, 108, -27], [-40, 84, -36]]]]) {
 	for (const [ms, mph, spray] of rows) {
 		row(`T7 timing slider at ${part * 100}%, ${ms} ms: ${mph === 0 ? "a miss" : `${mph ?? "any"} mph, ${spray} deg`}`, () => {
 
