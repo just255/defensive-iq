@@ -9,3 +9,4 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-15 | the Count SHEET-17 | reviewer a03847e4 (work review 2) | claude-opus-5-5 | 149,457 | 17 | 11.7 | PASS |
 | 2026-12-15 | the Count SHEET-17 | TOTAL (Claude agents) | - | 1,354,150 | - | - | PASS, pushed as ed74e13. Bounced 2: the sheet review and work review 1; causes sheet 2, worker 1. Plus Astra's bat art: 920,127 in / 14,760 out (Codex) |
 | 2026-12-16 | the Count SHEET-18 | reviewer af8fa1da (sheet review 1) | claude-opus-5-5 | 151,198 | 8 | 4.0 | FAIL, 6 blocking; all applied in rev 2 (cause: sheet) |
+| 2026-12-16 | the Count SHEET-18 | builder adde7bd5 (build) | claude-opus-5-5 | 276,592 | 23 | 22.6 | DONE; all rows pass, 8 wrong versions fail their rows; work review 1 running |

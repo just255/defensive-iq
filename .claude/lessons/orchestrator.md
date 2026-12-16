@@ -7,3 +7,10 @@
 - **Before a row reuses a helper from another spec file, check that it is exported, what it returns on BOTH sides, and that its file is in the Fence.** `outlineGap` returns 0 for every inside point, and `forgive-proof.mjs`'s
   canvas recorder was a local function (finding 3).
 - **Give every check in the after list a run in the before list** (finding 5), and say how a changed picture goes back without git (finding 6).
+- **A row cannot ask for a tap the page refuses.** `handlePointer` returns early at or past `LATE_TAP_MS` (90 ms), so SHEET-18's 100 ms late row had to set `game.swing` itself (`artifacts/SHEET-18/build-report.md`, "What the sheet got wrong").
+- **A "redraws by itself" row uses `listen()` from `overlay-marks.mjs`, never `record()`**, which renders and so hides a missing redraw (same report, LESSONS).
+- **Pick swings whose tap is off the ball when a wrong version moves the center:** on the ball and on time, the ball's and the bat's centers are the same point and the wrong version looks right (same report, LESSONS).
+- **Prove "contact did not change" with `hit`, `follow` and `forgive`, not `swing`**, which taps in real time (10 ms early in one run, 21 in the next). A spec that printed "Console errors: 0" and then exited 1 with `EPERM` on its `.headless-*`
+  folder failed only its cleanup: read the `.err`, repeat the run, remove the folder (same report).
+- **The bat has two angles.** The attack angle (about 9 deg) is the way the barrel moves and sets the launch; the bat's lean (`vba_for`, about -32 deg) is how it is held and turns the oval. SHEET-16 read the owner's "swing tilt" (bb-1543) as the first and got the
+  oval wrong until bb-1556. When the owner names an angle, say in plain words which of the two is meant.
