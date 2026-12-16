@@ -213,3 +213,7 @@ LESSONS
 - (afd56eb2) A lead's stored `proto/*.diff` files mix normal and unified formats; check `head -3` before comparing.
   A reviewer's own scratch apply copies can be the only exact baseline of a prior plan version; keep a copy per round.
 - (a2c60927) same two lessons as the SHEET-15 lead's (filed in session-6729b300-backlog-unfiled.md).
+- (a2f31d77, oval debug view review) A debug view of one test can contradict the result when a second test decides it: the oval covered the
+  ball but the timing window made it a miss in 90 of 1,925 swings. When building or reviewing a debug view, search for outcomes that contradict
+  the picture. The same day the owner read "in the sweet spot" off the tap marker for a swing 49 ms early (bb-q1260).
+- (orchestrator) List the evidence folder before naming its files in a review prompt: `build-oval/` held only `oval` and `test` logs.

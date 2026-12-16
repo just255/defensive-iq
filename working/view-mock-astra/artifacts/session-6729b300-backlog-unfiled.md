@@ -64,3 +64,9 @@ Each line came from an agent report; priority as the agent gave it. File each in
 - P3 the +-50 ms edge sits exactly on the foul line; a mid-plate ball carries ~1e-4 deg of location term (no play effect).
 - P3 team-reviewer skill should name the case where the prompt asks for a verdict file; a read-only reviewer cannot run
   mutants under the CPU cap from the C: scratchpad (relative -NodeArgs rule).
+
+## Oval debug view review (a2f31d77) and SHEET-16 build - backlog notes
+- P2 `shoot.mjs test` fails now and then on its real-time clock check on a busy PC: the live page failed 1 of 3, the tilt build 2 of 4, with a
+  Godot build running (build-16/head-test1.err, test.err). Make it tolerate load or retry.
+- P3 the hit oval is right-handed only: the tilt, the slide and `off.x` must be mirrored together before a left-handed batter bats.
+- P2 the debug view does not show the timing window, so it can draw the ball inside the barrel on a swing called a miss.
