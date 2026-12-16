@@ -2672,8 +2672,9 @@
 		// Outfield: mean from Statcast's jump, SD a starting value (body.gd:33-46).
 		REACT_OF_MEAN: 0.6464,
 		REACT_OF_SD: 0.1527,
-		// Infield, P and C: the orchestrator's values (body.gd:47-50).
-		REACT_IF_MEAN: 0.25,
+		// Infield, P and C: the orchestrator's values (body.gd:47-50). COUNT EXTENSION: the mean was 0.25, with no source;
+		// at 0.35 ground balls get through about as often as real ones do (the owner's report, 2026-12-16).
+		REACT_IF_MEAN: 0.35,
 		REACT_IF_SD: 0.08,
 		// COUNT EXTENSION: seconds added to the reaction of a fielder who is not set at contact: the pitcher has just
 		// finished his delivery and the catcher is in his crouch. Tin game's own rule and values
@@ -2682,6 +2683,9 @@
 		// Reach, the orchestrator's values (body.gd:52-58); a dive's get-up (body.gd:59-61).
 		REACH_M: 0.9,
 		REACH_HIGH_M: 2.4,
+		// COUNT EXTENSION: his shoulder, m. Above it the arm swings in an arc, so the higher the ball the less he reaches
+		// to the side: REACH_M at the shoulder, nothing at REACH_HIGH_M.
+		SHOULDER_M: 1.5,
 		DIVE_M: 1.5,
 		LOW_M: 1.5,
 		DIVE_GETUP_S: 1.0,
@@ -2838,8 +2842,14 @@
 			}
 			return path.length;
 		},
-		_reachable(over, gap, run) {
-			return over <= Body.REACH_M && gap - (Body.REACH_M - over) <= run;
+		// How far to the side (m) he reaches a ball `y` m up.
+		side_reach(y) {
+			const up = clampf((y - Body.SHOULDER_M) / (Body.REACH_HIGH_M - Body.SHOULDER_M), 0.0, 1.0);
+			return Body.REACH_M * Math.sqrt(1.0 - up * up);
+		},
+		_reachable(over, gap, run, y) {
+			const reach = Read.side_reach(y);
+			return over <= reach && gap - (reach - over) <= run;
 		},
 		// One fielder's earliest standing, dive and pickup samples, or -1 (read.gd:69-95).
 		options(path, spot, vmax, reaction, last_i, park = TL_PARK) {
@@ -2859,13 +2869,13 @@
 				const gap = Field.ground_distance(b.add(off).sub(spot));
 				const run = Body.run_distance(tau - reaction, vmax);
 				if (i < touch) {
-					if (out.standing < 0 && b.y <= Body.REACH_HIGH_M && Read._reachable(over, gap, run)) {
+					if (out.standing < 0 && b.y <= Body.REACH_HIGH_M && Read._reachable(over, gap, run, b.y)) {
 						out.standing = i;
 					}
 					if (out.dive < 0 && b.y <= Body.LOW_M && over === 0.0 && gap - Body.REACH_M - Body.DIVE_M <= run) {
 						out.dive = i;
 					}
-				} else if (b.y <= Body.LOW_M && Read._reachable(over, gap, run)) {
+				} else if (b.y <= Body.LOW_M && Read._reachable(over, gap, run, b.y)) {
 					out.pickup = i;
 					break;
 				}
@@ -5494,7 +5504,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 22;
+const VERSION = 23;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -6836,7 +6846,29 @@ async function loadDelivery(player) {
   function place() {
     pose(0);
     body.scale.setScalar(scale());
+    move({x:0,z:0},0);
+  }
+  // The ground's height (m) at x, z: the mound's drawn shape, then the grass.
+  function groundAt(x,z) {
+    const r=Math.hypot(x-hill.position.x,z-hill.position.z), i=moundShape.findIndex(p=>r<p.x);
+    if(i<=0) return i===0 ? L.moundH : 0;
+    const a=moundShape[i-1], b=moundShape[i];
+    return L.moundH*mix(a.y,b.y,(r-a.x)/(b.x-a.x));
+  }
+  // During a play: `moved` (m, x and z) from where his delivery leaves him, turned `turn` rad about his hips from home.
+  const hips=()=>bones.Hips.getWorldPosition(v());
+  function move(moved,turn) {
     body.position.set(0,L.moundH,-rubber);
+    body.rotation.y=0;
+    body.updateMatrixWorld(true);
+    const from=hips();
+    body.rotation.y=turn;
+    body.updateMatrixWorld(true);
+    const now=hips();
+    body.position.x+=from.x-now.x+moved.x;
+    body.position.z+=from.z-now.z+moved.z;
+    body.position.y=mix(L.moundH,groundAt(from.x+moved.x,from.z+moved.z),THREE.MathUtils.smoothstep(Math.hypot(moved.x,moved.z),0,1));
+    body.updateMatrixWorld(true);
   }
   function inHand(t) {
     // Roll out of the curled fingers as the index and middle fingers open.
@@ -6844,7 +6876,7 @@ async function loadDelivery(player) {
     grip.position.set(.7,9.3+6.6*open,4.4+1.5*open);
     return grip.getWorldPosition(v());
   }
-  return {pose,place,inHand,scale,duration};
+  return {pose,place,move,hips,inHand,scale,duration};
 }
 const delivery = await loadDelivery(uniform(scene));
 
@@ -7323,16 +7355,32 @@ function standAt(player, at, facing) {
 function placeFielders(level = L) {
   const spots = TL.Defense.place(TL.PlayCount.situation(), playField(level));
   fielders.forEach((player, i) => standAt(player, fromTL(spots[DRAWN[i]]), v(0, 0, PLATE_DEPTH)));
+  delivery.move({ x: 0, z: 0 }, pitcherTurn = 0);
+}
+// The pitcher in a play: the delivery's clip goes on while he turns to watch the ball, at most PITCHER_TURN_RATE, and
+// goes where the simulation has him.
+const PITCHER_TURN_RATE = 5;  // rad/s
+let pitcherTurn = 0;
+function showPitcher(play, now, dt) {
+  const at = s => fromTL(s.fielders.find(f => f.position === "P").pos);
+  const from = at(play.sample(play.t_contact)), to = at(now), moved = { x: to.x - from.x, z: to.z - from.z };
+  delivery.move(moved, pitcherTurn);
+  const ball = baseball.position.clone().sub(delivery.hips());
+  const off = Math.atan2(ball.x, ball.z) - pitcherTurn, shortest = Math.atan2(sin(off), cos(off));
+  const most = PITCHER_TURN_RATE * Math.max(0, dt);
+  pitcherTurn += THREE.MathUtils.clamp(shortest, -most, most);
+  delivery.move(moved, pitcherTurn);
 }
 // One frame of the play at `t` (pitch clock, s): the ball and the fielders, each facing the ball. Returns the sample.
 function showPlay(play, t) {
-  const s = play.sample(t);
+  const s = play.sample(t), dt = t - (play.now ?? play.t_contact);
   play.now = t;
   baseball.position.copy(fromTL(s.ball));
   baseball.visible = true;
   for (const [i, name] of DRAWN.entries()) {
     standAt(fielders[i], fromTL(s.fielders.find(f => f.position === name).pos), baseball.position);
   }
+  showPitcher(play, s, dt);
   return s;
 }
 

@@ -47,9 +47,11 @@ function kitLaunch(mph, deg, spray) {
 	return state;
 }
 
-// Every fielder's reaction at its league mean, in position order (play_kit.gd:100-104).
+// Every fielder's reaction at Tin's mean, in position order (play_kit.gd:100-104). The infield's is the value the recorded
+// plays were made with, not the Count's own.
+const RECORDED_REACT_IF_S = 0.25;
 function meanReactions() {
-	return Defense.POSITIONS.map((p) => (Defense.is_outfielder(p) ? Body.REACT_OF_MEAN : Body.REACT_IF_MEAN));
+	return Defense.POSITIONS.map((p) => (Defense.is_outfielder(p) ? Body.REACT_OF_MEAN : RECORDED_REACT_IF_S));
 }
 
 // The ball's path alone (play_kit.gd:76-77).
@@ -218,7 +220,7 @@ const SHEET_UNDECIDED_S = 30.0;
 const NEVER_S = 60.0;
 const REACT_SEEDS = 200;
 const REACT_MEAN_TOL_S = 0.03;
-const SHEET_REACT_IF_MEAN = 0.25;
+const SHEET_REACT_IF_MEAN = 0.35;
 const SHEET_REACT_IF_SD = 0.08;
 const REACT_SD_TOL_S = 0.02;
 // What the pitcher and the catcher add to their reaction, s (Tin's fielding.gd:203), typed once here.
@@ -596,6 +598,10 @@ function outWording() {
 
 // The pitcher fields a soft ball back at him and is late for a hot one (the owner's report; Tin's SET_PENALTY).
 function pitcherSet() {
+	const near = (a, b) => Math.abs(a - b) < 1e-9;
+	check("P2 he reaches 0.9 m to the side at his shoulder and below, less above it, nothing at 2.4 m",
+		near(Read.side_reach(0.3), 0.9) && near(Read.side_reach(1.5), 0.9) && near(Read.side_reach(2.04), 0.72)
+			&& near(Read.side_reach(2.4), 0.0), `${[0.3, 1.5, 2.04, 2.4].map((y) => Read.side_reach(y).toFixed(3))}`);
 	const SEEDS = 60;
 	const field = { baseFt: 90.0, wallFt: 400.0, tlSpots: true, fenceH: 3.0, backstopFt: 60.0 };
 	const share = (mph, deg) => {
