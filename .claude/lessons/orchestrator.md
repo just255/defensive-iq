@@ -52,3 +52,17 @@
   power 50 the best ball to center carries 382 ft against a 399 ft wall; at 99, 405 ft (`build-19/hr-why.mjs`). The
   sweep went from 1.2% to 3.7% of fair balls. A power change moves `stats-check`'s typed speeds only.
 - **A menu screenshot taken right after a load catches the fade-in** (2026-12-16): wait 4 s before the picture.
+- **A quiet Codex run may be waiting out its limit** (2026-12-16): `agent_run.py` prints nothing until the end, so a
+  run with an empty `last.txt` can have stopped in its first minute. Read the last line of its `run.jsonl`: it names the
+  limit and the hour it lifts. Its files may already be usable; the seven signs were.
+- **The owner's taste in screen parts (2026-12-16, bb-1596 to bb-1604):** a pull-up drawer for the menu was "awful" as
+  drawn; a floating banner lost to a button inside the bar that was already there; cameras went into an existing pill;
+  a small copy of the logo lost to the real logo; words ("Bases empty") lost to a picture (the diamond). So: reuse the
+  part already on the screen before adding a new one.
+- **A gradient inside a hidden (`display: none`) SVG paints nothing** (2026-12-16): the header's copy of the logo lost
+  its cream fill. Shared art lives in its own zero-size SVG outside both users (`svg.art` in `index.html`).
+- **The sign mocks embed three.js in their import map (1 MB)**; the live page loads it from the CDN. Copying a mock over
+  `index.html` must put the live import map back, and the three version-check lines in `watchVersion`.
+- **The worktree's push is refused after a ledger commit from the main folder.** Reset the worktree to `origin/main`,
+  check out only the changed files from the refused commit, and commit again (`git commit -C`).
+- **chrome-devtools saves screenshots only under its workspace roots:** use the session scratchpad, not `E:/`.
