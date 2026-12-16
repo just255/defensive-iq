@@ -48,3 +48,7 @@
 - **When a rule becomes the same for every level, the browser specs need the same sweep as the Node checks**
   (2026-12-16, v28): the levels build updated the Node rows, but `forgive` still expected each level's old bat, and
   `follow` a 13U ground ball that used to be a single. Both were stale tests, not page bugs (commit a9b2fd9).
+- **Home runs at v29 (2026-12-16, bb-1590):** the hitter's power was what kept them rare, not the wall or the air. At
+  power 50 the best ball to center carries 382 ft against a 399 ft wall; at 99, 405 ft (`build-19/hr-why.mjs`). The
+  sweep went from 1.2% to 3.7% of fair balls. A power change moves `stats-check`'s typed speeds only.
+- **A menu screenshot taken right after a load catches the fade-in** (2026-12-16): wait 4 s before the picture.
