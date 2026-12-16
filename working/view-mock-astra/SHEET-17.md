@@ -103,3 +103,15 @@ A contact row that changes at 1 and 1; a reader of `read.aimed`, `read.centre` o
 ## Calls (orchestrator's, vetoable; told to the owner)
 No bat on a miss. Scale before clamp. Readouts stay real. Both scales are the same at every level. A tap on the ball now connects out to 89 ms off (52 ms today), and contact is close to 100% on strikes
 (2,000 simulated HS swings with an ASSUMED 2.5 in and 25 ms error: 76% to 100% on a middle pitch, 56% to 86% 8 in outside). Stats records do not store the scales (P3, filed).
+
+## Fix round 1 (after work review 1, `artifacts/SHEET-17/work-review-1.md`, FAIL)
+1. **The review's marks never throw, in any camera** (finding 1). `screenRadius` measures along world x, so it goes negative once the camera turns or passes the plate. Fix it at its source: measure along the camera's own
+   right axis, so the radius is positive for any point ahead of the camera. All three callers (7677, 7730, 7816) use it; `markBall`'s `Math.max(...,0)` goes if it is then dead. At cameras A and B the radius must not change
+   (print it before and after).
+2. **A mark whose points are not all ahead of the camera is not drawn** (`ahead`): ball, pitch marker, bat, line, dot, each judged by its own points. `project()` mirrors points behind the camera.
+3. **One connecting swing in `forgive-proof.mjs`'s `SWINGS` becomes a foul** (finding 2), asserted to be a foul, and its picture is retaken. Keep the number of swings. The wrong version "bat only when `contact.kind` is
+   `in_play`" must fail `forgive`.
+4. No new test for 1 and 2. Confirm by hand in a scratch copy with the reviewer's steps: contact, "Look around", drag 280 px sideways, then zoom to 40 m: 0 console errors; the marks show whenever the plate is in front.
+   Save one picture of a turned view with the bat showing as `build-17/look-around.png`.
+Fence: `index.html`, `forgive-proof.mjs`, `shots/forgive-*.png`, `build-17/`, `NOTES-tests.md` if its line changes. Runs: `physics`, `stats`, `forgive`, `follow` (it draws `markBall`), plus a re-run of the earlier wrong
+versions this reaches: `mutb-t7-centre`, `mutb-t9-*`, `mutb-t10-*`. Put back every other picture in `shots/`.

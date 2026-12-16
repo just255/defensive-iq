@@ -1,0 +1,25 @@
+rv-foul {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":0,"dy":-3.6,"ms":0},"kind":"foul","exit_mph":37,"launch_deg":83.3,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null} ["foul",true,0.9241197745824294,-0.08489224974789755,-0.08489224974789755,8.999985154484186] Foul ball
+rv-foul {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","100%","100%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+rv-foultip {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":0,"dy":4.1,"ms":0},"kind":"swinging_strike","exit_mph":0,"launch_deg":0,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null} ["swinging_strike",false,-1.0524697432801657,0.09668283999118006,0.09668283999118006,8.999985154484186] Swinging strike — off target
+rv-foultip {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","100%","100%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+rv-low {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":1,"dy":1,"ms":15},"kind":"in_play","exit_mph":95.8,"launch_deg":-1.7,"spray_deg":31.1,"carry_ft":39,"ruling":"fielded","play_s":2.5,"hang_or_pickup_s":1.07} ["in_play",true,-0.09274548554107513,-0.29643229435564666,-0.29643229435564666,4.200026796621658] Groundout, 1B unassisted
+rv-low {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+rv-high {"level":"mlb","cam":"A","pitch":"Fastball 94.2","tap":{"dx":-1,"dy":2,"ms":-20},"kind":"in_play","exit_mph":105,"launch_deg":4.1,"spray_deg":-35.6,"carry_ft":92,"ruling":"fielded","play_s":2.58,"hang_or_pickup_s":0.71} ["in_play",true,-0.14829850941147169,0.40562224137573855,0.40562224137573855,13.479996816030527] Groundout, 3B to 1B
+rv-high {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+rv-orbit-0 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+rv-orbit drag 20 {"az":-15,"errors":0}
+rv-orbit drag 40 {"az":-15,"errors":0}
+rv-orbit drag 60 {"az":-30.1,"errors":0}
+rv-orbit drag 80 {"az":-45.1,"errors":0}
+rv-orbit drag 100 {"az":-60.1,"errors":0}
+rv-orbit drag 120 {"az":-75.2,"errors":1,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.0611289) is negative."}
+rv-orbit drag 140 {"az":-90.2,"errors":2,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.0971027) is negative."}
+rv-orbit drag 160 {"az":-105.2,"errors":3,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.116047) is negative."}
+rv-orbit drag 180 {"az":-120.3,"errors":4,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.125156) is negative."}
+rv-orbit drag 200 {"az":-135.3,"errors":5,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.129031) is negative."}
+rv-orbit drag 220 {"az":-150.3,"errors":6,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.130372) is negative."}
+rv-orbit drag 240 {"az":-165.3,"errors":7,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.130669) is negative."}
+rv-orbit-12 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+rv-orbit drag 260 {"az":-180.4,"errors":8,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.13065) is negative."}
+rv-orbit drag 280 {"az":164.6,"errors":9,"last":"Uncaught IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.130525) is negative."}
+Console errors: 10

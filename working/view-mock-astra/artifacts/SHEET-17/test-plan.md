@@ -21,3 +21,5 @@
 
 ## Change log
 - v1, sheet review 1, 2026-12-15
+
+Change log: v2, work review 1, 2026-12-15: T9's swings include a foul; its added wrong version is "bat only on a ball in play". All other rows unchanged.

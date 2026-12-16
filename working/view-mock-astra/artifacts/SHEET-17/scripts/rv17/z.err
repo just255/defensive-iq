@@ -1,0 +1,20 @@
+file:///C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/rv17/mA/shoot.mjs:64
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+                                ^
+
+Error: IndexSizeError: Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-3.1852) is negative.
+    at ellipse (http://127.0.0.1:54688/proof/?level=hs&seed=forgive:7486:11)
+    at drawSwing (http://127.0.0.1:54688/proof/?level=hs&seed=forgive:7678:7)
+    at drawReview (http://127.0.0.1:54688/proof/?level=hs&seed=forgive:7802:13)
+    at drawOverlay (http://127.0.0.1:54688/proof/?level=hs&seed=forgive:7809:24)
+    at OrbitControls.render (http://127.0.0.1:54688/proof/?level=hs&seed=forgive:8022:3)
+    at OrbitControls.dispatchEvent (https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js:291:16)
+    at OrbitControls.update (https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js:513:9)
+    at <anonymous>:1:93
+    at <anonymous>:1:142
+    at Object.evaluate (file:///C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/rv17/mA/shoot.mjs:64:33)
+    at async forgiveSpec (file:///C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/rv17/mA/forgive-proof.mjs:30:5)
+    at async runTests (file:///C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/rv17/mA/shoot.mjs:207:5)
+    at async file:///C:/Users/just_/AppData/Local/Temp/claude/s/312609936781/scratchpad/rv17/mA/shoot.mjs:2175:7
+
+Node.js v24.12.0

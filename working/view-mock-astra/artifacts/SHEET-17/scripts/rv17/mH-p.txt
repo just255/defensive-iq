@@ -1,0 +1,19 @@
+rv-head {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":1,"dy":-0.5,"ms":0},"kind":"in_play","exit_mph":96.3,"launch_deg":14.5,"spray_deg":0,"carry_ft":207,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":3} ["in_play",true,0.08769276095591264,-0.16067655392571165,-0.16067655392571165,8.999985154484186] Single to center field
+rv-head {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+rv-orbit-0 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+rv-orbit drag 20 {"az":-15,"errors":0}
+rv-orbit drag 40 {"az":-15,"errors":0}
+rv-orbit drag 60 {"az":-30.1,"errors":0}
+rv-orbit drag 80 {"az":-45.1,"errors":0}
+rv-orbit drag 100 {"az":-60.1,"errors":0}
+rv-orbit drag 120 {"az":-75.2,"errors":0}
+rv-orbit drag 140 {"az":-90.2,"errors":0}
+rv-orbit drag 160 {"az":-105.2,"errors":0}
+rv-orbit drag 180 {"az":-120.3,"errors":0}
+rv-orbit drag 200 {"az":-135.3,"errors":0}
+rv-orbit drag 220 {"az":-150.3,"errors":0}
+rv-orbit drag 240 {"az":-165.3,"errors":0}
+rv-orbit-12 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+rv-orbit drag 260 {"az":-180.4,"errors":0}
+rv-orbit drag 280 {"az":164.6,"errors":0}
+Console errors: 0

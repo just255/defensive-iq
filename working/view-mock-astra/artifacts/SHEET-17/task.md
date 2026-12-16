@@ -4,3 +4,5 @@
 - Code: index.html (Contact.resolve, HitOval, swingAt, drawSweetSpot, Camera panel), physics-check.mjs, stats-check.mjs:120-220, shoot.mjs, tap-timing-proof.mjs
 - Evidence: ../../build-16/tap-scale.txt, bat-place.txt, sweet-band.txt ; ../../build-15/aftershoot-follow.err ; ../../SHEET.md:60
 - Art: ../../build-17/bat-art/
+- `index.html` "Look around" code (`LOOK`, `orbit`, `selectCamera`), `build-10/run-capped.ps1`, `build-17/bat-final.js`
+- Work review 1: `work-review-1.md`, its scripts in `scripts/rv17/`
