@@ -24,3 +24,4 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-16 | the Count SHEET-20 rev 3 (cutoffs) | Codex gpt-6.2-astra high (sheet review 2) | gpt-6.2-astra | 3,171,832 in / 12,647 out (Codex) | - | 5.9 (after a 264.5 min limit wait) | FAIL, 6 findings (cause: sheet), applied in rev 4; `artifacts/SHEET-20/rev4/codex-review/review.txt` |
 | 2026-12-16 | the Count SHEET-20 rev 4 (cutoffs) | Codex gpt-6.2-sol xhigh (build) | gpt-6.2-sol | 5,324,056 in / 21,772 out (Codex) | - | 9.4 | DONE; T1 to T11 pass, play 120 rows, sweep equals the prototype; `artifacts/SHEET-20/build/build-report.md` |
 | 2026-12-16 | the Count SHEET-20 rev 4 (cutoffs) | Codex gpt-6.2-astra high (work review 1) | gpt-6.2-astra | running at the wrap | - | - | Waiting |
+| 2026-12-16 | the Count v18-v23: strict timing, pitcher, version bar, fielders (no sheet, bb-1572) | orchestrator | claude-opus-5-5 | - | - | - | PASS (node and browser checks), live v23 |

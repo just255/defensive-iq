@@ -1,0 +1,24 @@
+play keys: ruling,fair,hit,bases,scoring,out_how,fielder,ball_type,t_ball,t_end,events,throws,error,sample | caught out caught [ 'P' ]
+
+1. Up the middle (launch deg, side at the mound): share the PITCHER fields or catches
+ -8 deg 60 mph: 0ft 100%  2ft 100%  4ft 100%  6ft 100%  8ft 100%
+ -8 deg 80 mph: 0ft 100%  2ft 100%  4ft  90%  6ft   5%  8ft   0%
+ -8 deg 95 mph: 0ft 100%  2ft 100%  4ft  40%  6ft   0%  8ft   0%
+ -8 deg 105 mph: 0ft 100%  2ft 100%  4ft  25%  6ft   0%  8ft   0%
+ -3 deg 60 mph: 0ft 100%  2ft 100%  4ft 100%  6ft  88%  8ft  27%
+ -3 deg 80 mph: 0ft 100%  2ft 100%  4ft  53%  6ft   0%  8ft   0%
+ -3 deg 95 mph: 0ft 100%  2ft 100%  4ft  13%  6ft   0%  8ft   0%
+ -3 deg 105 mph: 0ft  98%  2ft  98%  4ft   3%  6ft   0%  8ft   0%
+  3 deg 60 mph: 0ft 100%  2ft 100%  4ft 100%  6ft 100%  8ft 100%
+  3 deg 80 mph: 0ft 100%  2ft 100%  4ft 100%  6ft 100%  8ft 100%
+  3 deg 95 mph: 0ft 100%  2ft 100%  4ft 100%  6ft  98%  8ft  98%
+  3 deg 105 mph: 0ft  98%  2ft  98%  4ft  98%  6ft  98%  8ft  93%
+  5 deg 60 mph: 0ft 100%  2ft 100%  4ft 100%  6ft 100%  8ft 100%
+  5 deg 80 mph: 0ft 100%  2ft 100%  4ft 100%  6ft 100%  8ft 100%
+  5 deg 95 mph: 0ft  98%  2ft  98%  4ft   3%  6ft   0%  8ft   0%
+  5 deg 105 mph: 0ft  98%  2ft  98%  4ft   3%  6ft   0%  8ft   0%
+
+2. All directions -40..40, 85-107 mph: hit share and who got outs
+ground -15..10   not out   20% (HR    0%) outs first touched by {"P":184,"SS":311,"3B":219,"1B":258,"2B":231,"C":2}
+line 10..25      not out   61% (HR    0%) outs first touched by {"RF":204,"CF":167,"LF":202,"SS":11,"2B":4,"C":1}
+fly 25..45       not out   22% (HR    0%) outs first touched by {"CF":427,"RF":370,"LF":374}

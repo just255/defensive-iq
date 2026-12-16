@@ -1,0 +1,15 @@
+power 50, rounded wall, tap 3 and 4 in under the ball: pitch side x timing
+  inside   -30:101/-47 in park,99/-47 in park  -20:103/-38 HR,101/-38 HR  -10:104/-29 in park,102/-29 HR  0:104/-20 caught,102/-20 caught  10:103/-11 in park,101/-11 in park  20:101/-2 caught,99/-2 caught  30:90/7 caught,85/7 caught
+  middle   -30:101/-27 caught,99/-27 caught  -20:103/-18 caught,101/-18 caught  -10:104/-9 in park,102/-9 caught  0:104/0 caught,102/0 caught  10:103/9 in park,101/9 in park  20:101/18 caught,99/18 caught  30:90/27 caught,85/27 caught
+  outside  -30:101/-7 caught,99/-7 caught  -20:103/2 caught,101/2 caught  -10:104/11 in park,102/11 in park  0:104/20 caught,102/20 caught  10:103/29 caught,101/29 in park  20:101/38 in park,99/38 in park  30:90/47 in park,85/47 in park
+power 75, rounded wall, tap 3 and 4 in under the ball: pitch side x timing
+  inside   -30:103/-47 in park,101/-47 in park  -20:105/-38 HR,103/-38 HR  -10:107/-29 HR,105/-29 HR  0:107/-20 caught,105/-20 HR  10:106/-11 in park,104/-11 in park  20:104/-2 caught,101/-2 caught  30:92/7 caught,86/7 caught
+  middle   -30:103/-27 caught,101/-27 in park  -20:105/-18 caught,103/-18 in park  -10:107/-9 in park,104/-9 in park  0:107/0 caught,104/0 caught  10:106/9 in park,103/9 in park  20:104/18 caught,101/18 caught  30:92/27 caught,86/27 caught
+  outside  -30:103/-7 caught,101/-7 caught  -20:105/2 caught,103/2 caught  -10:106/11 in park,104/11 in park  0:107/20 caught,104/20 caught  10:106/29 in park,103/29 in park  20:104/38 in park,101/38 in park  30:92/47 in park,86/47 in park
+power 99, rounded wall, tap 3 and 4 in under the ball: pitch side x timing
+  inside   -30:106/-47 in park,104/-47 in park  -20:108/-38 HR,106/-38 HR  -10:109/-29 HR,107/-29 HR  0:109/-20 in park,107/-20 HR  10:108/-11 in park,106/-11 in park  20:106/-2 caught,104/-2 caught  30:94/7 caught,88/7 caught
+  middle   -30:106/-27 caught,104/-27 HR  -20:108/-18 in park,106/-18 HR  -10:109/-9 in park,107/-9 in park  0:109/0 caught,107/0 caught  10:108/9 in park,106/9 in park  20:106/18 caught,103/18 caught  30:94/27 caught,88/27 caught
+  outside  -30:106/-7 caught,104/-7 caught  -20:108/2 caught,106/2 caught  -10:109/11 in park,107/11 in park  0:109/20 caught,107/20 in park  10:108/29 in park,106/29 in park  20:106/38 in park,103/38 in park  30:94/47 in park,88/47 in park
+power 50: 1200 in play, HR circle wall 0.0%, rounded 1.7%
+power 75: 1200 in play, HR circle wall 0.0%, rounded 3.0%
+power 99: 1200 in play, HR circle wall 0.0%, rounded 4.8%
