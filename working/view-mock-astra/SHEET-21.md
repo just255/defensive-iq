@@ -2,6 +2,9 @@
 
 Rev 1 (2026-12-15). Base: the commit that publishes SHEET-20. Built by Codex (owner bb-1564: "You can still use codex"). Line numbers are only where things were found.
 
+**REV 2 NEEDED (2026-12-15, bb-1569):** "The centerfield wall comes to a point, which is weird". Cause: Tin's fence distances are linear between 365, 395 and 368 ft (`Park.FENCE`), so they peak in a corner at 0 deg. Keep each level's distances at the two lines and in center, and make the wall one smooth curve between them, flat across center.
+Candidate to measure: line + (center - line) x cos(2 x bearing), each side with its own line; it passes close to the smoother 7-point fence of `E:/dev/baseball-game-tin/scripts/game/park.gd:45-53` (330 / 365 / 389 / 400). Items 1, 2 and 4, the tables, the sweep, the pictures and W1 to W6 all change with it.
+
 For: builder.
 
 **Owner:**
