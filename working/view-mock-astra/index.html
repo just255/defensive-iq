@@ -732,12 +732,6 @@
 			return b;
 		}
 
-		// COUNT EXTENSION: the batter's bat - the level's (`bat` {length_m, mass_kg}, built with Bat.make, bat.gd:71)
-		// or TL's reference bat. Contact and the page's drawn batter both read it.
-		static of_batter(batter) {
-			return batter.bat ? Bat.make(batter.bat.length_m, batter.bat.mass_kg) : new Bat();
-		}
-
 		// A linearly tapered rod, solved so the center of mass lands at CM_FRAC (bat.gd:83-89).
 		_recompute() {
 			const a = (Bat.CM_FRAC - 0.5) / (1.0 / 3.0 - Bat.CM_FRAC / 2.0);
@@ -1464,6 +1458,16 @@
 			const r = Park.solve(b);
 			return r > 0.0 ? r : 100.0;
 		},
+
+		// The Count's rounded wall as a share of center depth, with its slope per radian.
+		rounded_fence(bearing_deg) {
+			const limit = Field.FOUL_LINE_DEG;
+			const b = deg_to_rad(clampf(bearing_deg, -limit, limit));
+			const line = Park.FENCE.at(b < 0.0 ? 0 : -1).length() / Park.FENCE[6].length();
+			const rise = 1.0 - line;
+			return { share: line + rise * Math.cos(2.0 * b),
+				slope: Math.abs(bearing_deg) <= limit ? -2.0 * rise * Math.sin(2.0 * b) : 0.0 };
+		},
 	};
 
 	// ---- sim/physics/launch.gd: the velocity and spin a batted ball leaves with, its carry, and the fence ----
@@ -1794,9 +1798,8 @@
 
 		// Head-on exit speed, m/s, struck `u_x` along the barrel from the reference bat's sweet spot; +x is toward
 		// a right-hander's bat end (contact.gd:109-124).
-		// COUNT EXTENSION: the batter's bat is Bat.of_batter's (the level's, or TL's reference bat).
 		_head_on(type, batter, u_x, v_pitch) {
-			const bat = Bat.of_batter(batter);
+			const bat = new Bat();
 			const z_ss = bat.sweet_spot() * bat.length;
 			const w = Units.ms(Swing.bat_speed_mph(type, batter)) / z_ss;
 			const side = -Field.batter_side(batter.bats);
@@ -1941,10 +1944,7 @@
 //
 // Differences from TL, all deliberate (each repeated where it applies):
 // - THE PARK IS A PARAMETER. Every fence, wall, field or surface question goes to a `park` object (last argument,
-//   default `TL_PARK`, Tin League's own park). `PlayCount.park_of(field)` builds the Count's: a fence CIRCLE of
-//   `wallFt` between the foul lines, `fenceH` high, one foul-wall edge (the backstop, `backstopFt` back), no poles,
-//   TL's infield surfaces scaled by baseFt / TL's 90 ft and TL's 15 ft warning track inside the Count's fence
-//   (sub-sheet 5b, "The level's field").
+//   default `TL_PARK`, Tin League's own park). The Count uses its drawn fence and backstop.
 // - BASES EMPTY ONLY. `Play.make` throws on a runner on base. Left out because they cannot occur with the bases empty:
 //   runners on base (leads, halfway/tagging/frozen first moves, retouches `owe_after_catch`, the one-base cap
 //   `apply_caps`), double-play depth and holding the runner (defense.gd:60-64), force plays at 2B/3B/home and double
@@ -1980,11 +1980,6 @@
 	function flat(p) {
 		return new Vec2(p.x, p.z);
 	}
-
-	// TL's own values, read from tl-physics.js when this file loads - before the page sets a level - so the TL park
-	// and TL's fielder spots stay TL's whatever the page later sets (field.gd:36, field.gd:47).
-	const TL_BASE_FT = Field.BASE_FT;
-	const TL_RELEASE_Z = Field.RELEASE_Z;
 
 	// ---- Godot's RandomNumberGenerator over an injected uniform generator ----
 	function Rng(uniform) {
@@ -2267,7 +2262,7 @@
 		const centre = PARK_JSON.warning_inner.find((p) => p[0] === 0.0 && p[1] < 0.0);
 		return Park.solve(0.0) - Math.abs(centre[1]);
 	})();
-	// The surface layers that belong to the infield: they scale with the base distance (sub-sheet 5b).
+	// The Count shares Tin League's infield.
 	const INFIELD_LAYERS = ["home_circle", "mound", "infield_grass", "infield_skin"];
 
 	// The backstop the Count draws and plays against (SHEET-9): PARK_JSON's "backstop" foul-wall edge (TL's 80 ft
@@ -2277,48 +2272,36 @@
 		const a = PARK_JSON.foul_wall[k];
 		const b = PARK_JSON.foul_wall[k + 1];
 		return Object.freeze({ halfWidth: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.0, wallH: PARK_JSON.side_wall_h,
-			netH: PARK_JSON.net_h });
+			netH: PARK_JSON.net_h, distanceFt: 60 });
 	})();
 
-	// ---- The Count's park for one level (sub-sheet 5b, "The level's field"): a fence circle of `wallFt` round the
-	// plate's back point, between the foul lines (where TL's arc is; the page draws the padding there), `fenceH` m
-	// high; one foul-wall edge, the backstop (`backstopFt` behind the plate's back point, PARK_JSON's 80 ft wide, its
-	// net's height), no poles. Its surfaces: TL's infield polygons scaled by baseFt / TL's 90, TL's 15 ft warning
-	// track inside the fence, grass everywhere else (TL's fallback, surface.gd:228-236). `CAP_DEPTH` is TL's (only
-	// `Launch.clears_fence` reads it; the play never does). ----
-	function park_of(field) {
-		const D = field.backstopFt / U.M_TO_FT;
-		if (!(D > 0)) {
-			throw new Error("park_of: field.backstopFt must be a positive number of feet, got " + field.backstopFt);
-		}
-		const R = field.wallFt / U.M_TO_FT;
-		const s = field.baseFt / TL_BASE_FT;
-		const infield = {};
-		for (const key of INFIELD_LAYERS) {
-			infield[key] = shapes(PARK_JSON[key]).map((poly) => poly.map((p) => p.mul(s)));
-		}
-		const in_fan = (p) => Math.abs(Field.bearing_of(p)) <= Field.FOUL_LINE_DEG;
+	const WALL_FT = 400;
+	// The Count's fence and backstop, with Tin League's infield and warning track.
+	const COUNT_PARK = (function () {
+		const D = BACKSTOP.distanceFt / U.M_TO_FT;
+		const R = WALL_FT / U.M_TO_FT;
+		const infield = Object.fromEntries(INFIELD_LAYERS.map((key) => [key, shapes(PARK_JSON[key])]));
 		// The backstop: one foul-wall edge, kind backstop, D behind the plate's back point (+x to -x, as TL's edge 4->5),
 		// and the strip behind it, as wide as it, which is out of the field (the stand behind home stands there).
 		const wall = [new Vec2(BACKSTOP.halfWidth, D), new Vec2(-BACKSTOP.halfWidth, D)];
 		const behind_backstop = (p) => Math.abs(p.x) < BACKSTOP.halfWidth && p.y > D;
 		const park = {
-			name: "Count " + field.baseFt + " ft / " + field.wallFt + " ft",
-			FENCE_H: field.fenceH,
+			name: "Count",
+			FENCE_H: 3.0,
 			CAP_DEPTH: Park.CAP_DEPTH,
 			...WALL_KIND,
 			NET_H: BACKSTOP.netH,
 			// The fence's radius along a bearing, -1 past the foul lines (park.gd:144-148's contract).
 			solve(bearing_deg) {
-				return Math.abs(bearing_deg) <= Field.FOUL_LINE_DEG ? R : -1.0;
+				return Math.abs(bearing_deg) <= Field.FOUL_LINE_DEG ? park.radius_at(bearing_deg) : -1.0;
 			},
-			// Always a distance (park.gd:207-217's contract): a circle's is R on every bearing.
-			radius_at() {
-				return R;
+			// Past either foul line, use that line's distance.
+			radius_at(bearing_deg) {
+				return R * Park.rounded_fence(bearing_deg).share;
 			},
 			over_top: Park.over_top,
 			clears(centre_y, ball_r) {
-				return Park.over_top(centre_y, ball_r, field.fenceH);
+				return Park.over_top(centre_y, ball_r, park.FENCE_H);
 			},
 			POLES: [],
 			FOUL_WALL: wall,
@@ -2329,24 +2312,28 @@
 				}
 				const p = new Vec3(x, 0.0, z);
 				const d = Field.ground_distance(p);
+				const radius = park.solve(Field.bearing_of(p));
 				if (key === "warning_inner") {
-					return in_fan(p) && d < R - TRACK_WIDTH_M;
+					return d < radius - TRACK_WIDTH_M;
 				}
 				if (key === "warning_track" || key === "fair_grass") {
-					return in_fan(p) && d < R;
+					return d < radius;
 				}
 				return false;
 			},
-			// A circle's inward normal is toward home.
+			// The radius and its perpendicular give the inward normal to the curve.
 			wall_normal(p) {
 				const n = p.normalized();
-				return new Vec3(-n.x, 0.0, -n.y);
+				const bearing = rad_to_deg(Math.atan2(p.x, -p.y));
+				const { share, slope } = Park.rounded_fence(bearing);
+				return new Vec3(-share * n.x - slope * n.y, 0.0, -share * n.y + slope * n.x).normalized();
 			},
 			// The field of play: everything but beyond the fence (which stands only between the foul lines) and the
 			// strip behind the backstop.
 			in_field(p) {
 				const g = new Vec3(p.x, 0.0, p.y);
-				return !(in_fan(g) && Field.ground_distance(g) > R) && !behind_backstop(p);
+				const radius = park.solve(Field.bearing_of(g));
+				return (radius < 0.0 || Field.ground_distance(g) <= radius) && !behind_backstop(p);
 			},
 			// `p` on the field; else the strip's nearer edge; else the nearer of the fence (radially) and the foul line
 			// past the fence's end.
@@ -2361,9 +2348,10 @@
 					return p.sub(front).length_squared() <= p.sub(side).length_squared() ? front : side;
 				}
 				const g = new Vec3(p.x, 0.0, p.y);
-				const on_fence = p.normalized().mul(R);
+				const on_fence = p.normalized().mul(park.radius_at(Field.bearing_of(g)));
 				const side = Field.line_side(g);
-				const line = Field.ground_point(side * Field.FOUL_LINE_DEG, Math.max(R, Field.along_line(g, side)));
+				const line_bearing = side * Field.FOUL_LINE_DEG;
+				const line = Field.ground_point(line_bearing, Math.max(park.radius_at(line_bearing), Field.along_line(g, side)));
 				const on_line = flat(line);
 				return p.sub(on_fence).length_squared() <= p.sub(on_line).length_squared() ? on_fence : on_line;
 			},
@@ -2375,7 +2363,7 @@
 			},
 		};
 		return Object.freeze(park);
-	}
+	})();
 
 	// ---- sim/physics/surface.gd: what the ball bounces on, the fence and foul-wall rebounds, the poles ----
 	const Surface = {
@@ -2945,34 +2933,16 @@
 			return Defense.OUTFIELD.includes(position);
 		},
 		// Every fielder's spot, {position: Vec3}: P at TL's release distance, C behind the plate, the rest from
-		// defense.json (defense.gd:41-66). Bases empty: no double-play depth, nobody holding a runner. `level` (or
-		// null for TL's field) applies the Count's scaling, `level_spots`.
-		place(situation, level = null) {
+		// defense.json (defense.gd:41-66). Bases empty: no double-play depth, nobody holding a runner.
+		place(situation) {
 			const spots = {};
-			spots.P = new Vec3(0.0, 0.0, TL_RELEASE_Z);
+			spots.P = new Vec3(0.0, 0.0, Field.RELEASE_Z);
 			spots.C = new Vec3(0.0, 0.0, Defense.CATCHER_BEHIND_FT / U.M_TO_FT);
 			for (const position of Object.keys(Defense.SPOTS)) {
 				const spot = Defense.SPOTS[position];
 				spots[position] = Field.ground_point(spot.bearing_deg[situation.bats], spot.depth_ft / U.M_TO_FT);
 			}
-			return level === null ? spots : Defense.level_spots(spots, level);
-		},
-		// THE ORCHESTRATOR'S RULE (sub-sheet 5b), not TL's: on a level whose field differs from TL's, each infield
-		// spot (P, C, 1B, 2B, 3B, SS) scales by baseFt / TL's 90 and each outfield spot by wallFt / TL's fence distance
-		// on its bearing; `level.tlSpots` (MLB) keeps TL's spots unchanged.
-		level_spots(spots, level) {
-			if (level.tlSpots) {
-				return spots;
-			}
-			const out = {};
-			for (const position of Defense.POSITIONS) {
-				const spot = spots[position];
-				const scale = Defense.is_outfielder(position)
-					? level.wallFt / (Park.solve(Field.bearing_of(spot)) * U.M_TO_FT)
-					: level.baseFt / TL_BASE_FT;
-				out[position] = spot.mul(scale);
-			}
-			return out;
+			return spots;
 		},
 	};
 
@@ -3769,9 +3739,7 @@
 		// A play from contact (play.gd:132-185). `launch` {velocity, spin, contact_at}; `situation` {bats, bases,
 		// outs, speeds, runs_to_win}; `defense` nine {position, speed, arm}; `rng` an `Rng`. `reactions` and
 		// `runner_error` are TL's test seams (nine reactions in position order; one error for every runner decision).
-		// `park` and `level` are this port's: the park the ball meets, and the Count level's spot scaling (null: TL's).
-		static make(launch, t_contact_s, situation, defense, rng, reactions = [], runner_error = null, park = TL_PARK,
-			level = null) {
+		static make(launch, t_contact_s, situation, defense, rng, reactions = [], runner_error = null, park = TL_PARK) {
 			if (!(reactions.length === 0 || reactions.length === Defense.POSITIONS.length)) {
 				throw new Error("reactions: nine, or none");
 			}
@@ -3789,7 +3757,7 @@
 			if (Object.keys(by_position).length !== Defense.POSITIONS.length) {
 				throw new Error("a defense is nine players, one per position");
 			}
-			const spots = Defense.place(situation, level);
+			const spots = Defense.place(situation);
 			const readers = [];
 			for (let k = 0; k < Defense.POSITIONS.length; k++) {
 				const position = Defense.POSITIONS[k];
@@ -4553,6 +4521,8 @@
 	// ---- The Count's entry point (sub-sheet 5b, "Interface") ----
 	const BASE_NAMES = Object.freeze(["home", "first", "second", "third", "home"]);
 	const RELEASE_H_FT = 5.2; // relay.gd:24
+	const PITCHER_HEIGHT = 1.88;
+	const FIELDER_SCALE = PITCHER_HEIGHT / 1.84;
 	// The play's phase in one frame: the ball in the air untouched, loose on the ground (or off the wall), in a
 	// fielder's hand, thrown, or the play over.
 	const PHASES = Object.freeze({ AIR: "air", GROUND: "ground", HELD: "held", THROW: "throw", OVER: "over" });
@@ -4603,28 +4573,16 @@
 		return (thrown ? "thrown out at " : "out unassisted at ") + BASE_NAMES[rec.at];
 	}
 
-	// Simulate one batted ball, bases empty, from contact to the end of the play (sub-sheet 5b's interface).
-	// `field` carries the park and playerScale. `tlSpots` true keeps TL's fielder spots (MLB). `rng`
-	// () => [0,1); `reactions` (nine, position order) and `runner_error` (s) are TL's test seams.
+	// Simulate one batted ball, bases empty. rng () => [0,1); reactions and runner_error are test seams.
 	function simulate(opts) {
-		const field = opts.field;
-		const park = park_of(field);
-		const level = { baseFt: field.baseFt, wallFt: field.wallFt, tlSpots: field.tlSpots === true };
-		const saved_base_ft = Field.BASE_FT;
-		Field.BASE_FT = field.baseFt;
-		try {
-			const play = Play.make(opts.launch, opts.t_contact, count_situation(), count_defense(),
-				opts.rng ? Rng(opts.rng) : null, opts.reactions || [],
-				opts.runner_error === undefined ? null : opts.runner_error, park, level);
-			return record(play, opts.launch, field.playerScale ?? 1.0);
-		} finally {
-			Field.BASE_FT = saved_base_ft;
-		}
+		const play = Play.make(opts.launch, opts.t_contact, count_situation(), count_defense(),
+			opts.rng ? Rng(opts.rng) : null, opts.reactions || [], opts.runner_error ?? null, COUNT_PARK);
+		return record(play, opts.launch);
 	}
 
-	// Step the play to its end, one frame per Flight.STEP, and build the result and its `sample(t)`.
-	function record(play, launch, player_scale) {
-		const hand_y = RELEASE_H_FT * player_scale / U.M_TO_FT;
+	// Step the play to its end, one frame per Flight.STEP, and build the result and its sample(t).
+	function record(play, launch) {
+		const hand_y = RELEASE_H_FT * FIELDER_SCALE / U.M_TO_FT;
 		const frames = [snapshot(play)];
 		const throws = [];
 		while (!play.play_over && play.i < Play.LIMIT_STEPS) {
@@ -4693,7 +4651,10 @@
 	const PlayCount = Object.freeze({
 		BACKSTOP: BACKSTOP,
 		simulate: simulate,
-		park_of: park_of,
+		COUNT_PARK,
+		WALL_FT,
+		PITCHER_HEIGHT,
+		FIELDER_SCALE,
 		TL_PARK: TL_PARK,
 		Rng: Rng,
 		situation: count_situation,
@@ -4740,7 +4701,7 @@
 //   `Pitch.call_zone` / `in_zone` take the zone as an argument and are the one home of the grown-zone test: they
 //   replace tl-physics' `Field.in_zone` (field.gd:56-64, Tin League's one fixed zone), which had no caller.
 // - `Pitcher.mph_for(rated_mph, tiredness)` takes his rated speed as an argument where Tin reads `rated_mph(kind)`:
-//   the Count's rated speed is the level's (SHEET-12 R4).
+//   the Count supplies its own rated speed (SHEET-12 R4).
 // - `ComputerPitch.throw` is an EXTRACTION of session.gd:576-585's computer branch (Tin has no function of that name),
 //   and a card object stands in for the session's `pitcher.rating_of(kind)` and arm slot (see `ComputerPitch`).
 // - `Leverage.TABLE` is a slice of Tin's table (the Count's one game situation, SHEET-12 R3), pasted from
@@ -5209,7 +5170,7 @@
 			return pitcher;
 		},
 		// pitcher.gd:162-163 (@148e8f15): what he throws at, mph: his rated speed `rated_mph` less `Stamina.mph_loss` at
-		// tiredness `tiredness`, never below 0. Tin reads `rated_mph(kind)`; the Count's rated speed is the level's
+		// tiredness `tiredness`, never below 0. Tin reads `rated_mph(kind)`; the Count supplies its own rated speed
 		// (SHEET-12 R4), so it is an argument.
 		mph_for(rated_mph, tiredness) {
 			return Math.max(0.0, rated_mph - Stamina.mph_loss(tiredness));
@@ -5725,46 +5686,31 @@ const ON_TIME_MS = 8;
 const WAY_OFF_MS = 65;
 const TIMING_BAR_RANGE_MS = 150;
 
-// ---- Real-world sizes (meters). Heights per level are planning values, not sourced (see research doc Q2).
+// ---- Field sizes (meters).
 const FT = 0.3048, IN = 0.0254;
 const PLATE_W = ZONE_WIDTH_IN * IN, PLATE_DEPTH = 17 * IN, BALL_R = 1.45 * IN;
 // Where the (unmodeled) catcher's mitt stops the ball: 7 in behind the plate's
 // back point, 24 in behind its front edge. An estimate, not a sourced value.
 const CATCH_DEPTH = 24 * IN;
-// `bat`: the batter's swing per level (SHEET-5 section 1; sources in research-5-levels.md). MLB keeps Tin League's
-// NORMAL swing and reference bat (swing.gd:20, bat.gd:58-59). batMph for Youth, 13U and HS is the MIDPOINT of Blast
-// Motion's published practice-swing range for the age (blastmotion.com/blog/what-is-bat-speed-in-baseball/,
-// 2026-05-29: 11-12 40-52, 13-14 46-62, HS varsity 60-70 mph) - a range, not a published mean. Bat sizes: Youth
-// 30 in / 20 oz and HS 33 in / 30 oz from a retailer's sizing chart (baseballmonkey, undated; HS matches the NFHS
-// BBCOR -3 rule); 13U has no single published size, so it keeps TL's reference bat (null) - uncalibrated.
-// `backstopFt`: the plate's back point to the backstop's field face (SHEET-9 call 2; research
-// docs/research/park-behind-home.md: Youth 25 ft LL drawing Q1-LL1, the others 60 ft OBR 2.01 Q1-M1).
+// Pitch display speed shares are placeholders.
 const LEVELS = {
-  youth: { backstopFt: 25, label: "Youth", rubberFt: 50,   extFt: 4.5,  mph: 60,   zone: [0.38, 0.84], pitcherH: 1.50, moundH: 6 * IN,  baseFt: 70, wallFt: 225, curves: false,
-           bat: { mph: 46, lengthIn: 30, oz: 20 } },
-  "13u": { backstopFt: 60, label: "13U",   rubberFt: 60.5, extFt: 5,    mph: 65,   zone: [0.40, 0.91], pitcherH: 1.63, moundH: 10 * IN, baseFt: 90, wallFt: 300, curves: true,
-           bat: { mph: 54, lengthIn: null, oz: null } },
-  hs:    { backstopFt: 60, label: "HS",    rubberFt: 60.5, extFt: 5.5,  mph: 81.5, zone: [0.45, 1.04], pitcherH: 1.80, moundH: 10 * IN, baseFt: 90, wallFt: 380, curves: true,
-           bat: { mph: 65, lengthIn: 33, oz: 30 } },
-  mlb:   { backstopFt: 60, label: "MLB",   rubberFt: 60.5, extFt: 6.44, mph: 94.2, zone: [0.46, 1.07], pitcherH: 1.88, moundH: 10 * IN, baseFt: 90, wallFt: 400, curves: true,
-           bat: null }
+  youth: { label: "Youth", speedShare: 0.68 },
+  "13u": { label: "13U", speedShare: 0.78 },
+  hs:    { label: "HS", speedShare: 0.86 },
+  mlb:   { label: "MLB", speedShare: 1 }
 };
-// The drawn outfield padding: a circle of wallFt around the plate's back point, 3.0 m tall (the steelwork below:
-// 2.94 m pads plus the rail to 3.0 m). The batted ball is judged against what is drawn.
-const FENCE_H = 3.0;
+const { COUNT_PARK, BACKSTOP, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
+const MOUND_H = 10 * IN;
+const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
+const FASTBALL_MPH = 94.2;
 
-// Off-speed speed ratios are placeholders. `kind` is the Tin League arsenal row that gives the pitch its spin
-// (rpm, tilt, efficiency: arsenal.gd:41-64) and the name tl-pitching's pitcher chooses it by; the speed stays the
-// Count's per level.
+// Off-speed ratios are placeholders. Tin League's arsenal supplies spin and the pitcher's choice of kind.
 const PITCH_TYPES = [
   { name: "Fastball", kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
   { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
   { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
 ];
-// The Count's pitcher's card in Tin League's card shape (tl-pitching's `ComputerPitch`), ONE card at every level
-// (SHEET-12 R1; owner bb-1503: "I honestly don't think the level should differ other than speed and maybe distances
-// and break. The game should be fun, not unpredictable"): control 80 on every pitch of PITCH_TYPES, composure 80, no
-// arm slot (the pooled tilt) and the unrated reach-back tendency. IQ and full-speed cards wait (bb-q1209/q1210).
+// The Count's single pitcher card (SHEET-12 R1).
 const PITCHER_CONTROL = 80;
 const PITCHER_CARD = {
   control: Object.fromEntries(PITCH_TYPES.map(t => [t.kind, PITCHER_CONTROL])),
@@ -5804,7 +5750,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 27;
+const VERSION = 28;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -5850,7 +5796,8 @@ function paint(w,h,draw) {
 
 // All dimensions in meters. Front of the plate is the origin, +X is first base,
 // -Z is center field. Distances to the rubber, bases and fence start at the rear point.
-let back, rubber, wall;
+const rubber = TL.Arsenal.MOUND_FT * FT - PLATE_DEPTH, wall = COUNT_PARK.radius_at(0);
+let back;
 const diamond = group(scene);
 const sky = group(scene);
 const zone = group(scene);
@@ -5948,19 +5895,55 @@ function steelwork(parent,shade=0) {
   return {bay,box,beam,finish};
 }
 
-// Scale the plan from a 100 m radius. The inside face of the padding is
-// tangent to the measured wall circle, with a fixed three-meter rail height.
-const padding=group(sky), terraces=group(sky,0,3), lights=group(sky), signs=[];
+// Bend the plan in its group's frame before scaling it to the park.
+const PARK_PLAN_RADIUS = 100;
+const fenceAtAngle = angle => TL.Park.rounded_fence(TL.Builtins.rad_to_deg(angle));
+function bendStands(root) {
+  const m=new THREE.Matrix4(), bend=new THREE.Matrix4(), p=new THREE.Vector3();
+  for(const part of root.children) {
+    if(part.isInstancedMesh) {
+      for(let i=0;i<part.count;i++) {
+        part.getMatrixAt(i,m);
+        p.setFromMatrixPosition(m);
+        const angle=Math.atan2(p.x,-p.z), {share,slope}=fenceAtAngle(angle);
+        const x=sin(angle), z=-cos(angle), tx=-z, tz=x;
+        // Differentiate the radial bend at the box center, including its turn across the bay.
+        bend.set(share+slope*x*tx,0,slope*x*tz,0, 0,1,0,0,
+          slope*z*tx,0,share+slope*z*tz,0, 0,0,0,1);
+        m.premultiply(bend).setPosition(p.x*share,p.y,p.z*share);
+        part.setMatrixAt(i,m);
+      }
+      part.instanceMatrix.needsUpdate=true;
+      part.computeBoundingBox();
+      part.computeBoundingSphere();
+    } else {
+      part.updateMatrix();
+      const inverse=m.copy(part.matrix).invert();
+      const points=part.geometry.attributes.position;
+      for(let i=0;i<points.count;i++) {
+        p.fromBufferAttribute(points,i).applyMatrix4(part.matrix);
+        const {share}=fenceAtAngle(Math.atan2(p.x,-p.z));
+        p.set(p.x*share,p.y,p.z*share).applyMatrix4(inverse);
+        points.setXYZ(i,p.x,p.y,p.z);
+      }
+      points.needsUpdate=true;
+      part.geometry.computeBoundingBox();
+      part.geometry.computeBoundingSphere();
+    }
+  }
+}
+const padding=group(sky), terraces=group(sky,0,3), lights=group(sky);
 {
   const wallParts=steelwork(padding,.73), {bay,box}=wallParts;
   for(let i=-40;i<=40;i++) {
-    bay(i*.02,100);
+    bay(i*.02,PARK_PLAN_RADIUS);
     box(0,1.47,-.21,2.01,2.94,.32,0x123038);
     box(0,1.47,-.13,1.958,2.94,.26,i%3?0x285659:0x275355);
     box(-.955,1.5,.008,.04,2.78,.018,0x497072);
     box(0,2.93,-.14,2.012,.14,.42,0xffc062);
   }
   wallParts.finish();
+  bendStands(padding);
 
   // A pair of painted wordmarks on the padding, out past the zone corners.
   const lettering=paint(1024,256,(g,w,h)=>{
@@ -5972,7 +5955,15 @@ const padding=group(sky), terraces=group(sky,0,3), lights=group(sky), signs=[];
   });
   const sign=new THREE.MeshBasicMaterial({map:lettering,transparent:true,depthWrite:false,opacity:.82});
   const board=new THREE.PlaneGeometry(8.35,1.92);
-  signs.push(mesh(padding,board,sign),mesh(padding,board,sign));
+  for(const side of [-1,1]) {
+    const angle=side*.216, {share}=fenceAtAngle(angle);
+    const radius=PARK_PLAN_RADIUS*share-.18;
+    const x=sin(angle), z=-cos(angle);
+    const face=COUNT_PARK.wall_normal(new TL.Vec2(x,z));
+    const wordmark=mesh(padding,board,sign,radius*x,1.46,radius*z);
+    wordmark.rotation.y=Math.atan2(face.x,face.z);
+    wordmark.scale.y=1.12;
+  }
 }
 
 // The stands' row step (rise, run), shared by bleachers() and the stand behind home (parkHome).
@@ -6081,7 +6072,7 @@ const spectators=paint(1024,512,(g,w,h)=>{
       beam(.69,y-.29,1.38,y-.43,-.04,.56,amber?0xd3965b:0xb8624c);
       beam(1.34,y-.43,1.77,y-.41,.02,.37,amber?0xf3c77d:0xdc8965);
     }
-    bay(s*PI/4,100);
+    bay(s*PI/4,PARK_PLAN_RADIUS);
     box(0,4.16,0,.16,14.32,.19,0xf1b558);
     box(-s*.38,7.86,0,.63,6.76,.09,0xc99541);
     // Concrete return from the corner of the bleachers to foul territory.
@@ -6134,6 +6125,7 @@ const spectators=paint(1024,512,(g,w,h)=>{
   trunks.finish();
   terraces.add(trees);
 }
+bendStands(terraces);
 
 // Lamps are solid, with a single soft flare in front of each bank.
 // Neither the lighting of the players nor the grass shader depends on them.
@@ -6158,8 +6150,8 @@ const lampFlare=new THREE.PlaneGeometry(28,28);
   const rand=randomStream(613);
   for(const s of [-1,1]) {
     for(const [angle,r,y] of [[.195,112,20.1],[.416,111,24.8],[.764,106,25.3]]) {
-      const a=s*angle;
-      bay(a,r);
+      const a=s*angle, radius=r*fenceAtAngle(a).share;
+      bay(a,radius);
       for(const side of [-1,1]) {
         box(side*.36,y/2,0,.13,y,.26,0x70868e);
         beam(side*.32,y-4.15,side*2.98,y-1,0,.21,0x506872);
@@ -6175,7 +6167,7 @@ const lampFlare=new THREE.PlaneGeometry(28,28);
         const x=(i-4.5)*.79;
         box(x,y+j*.98,.36,.68,.84,.24,rand()<.24?0xffeac2:0xfffde4);
       }
-      mesh(lights,lampFlare,lampGlow,(r-.9)*sin(a),y,-(r-.9)*cos(a)).rotation.y=-a;
+      mesh(lights,lampFlare,lampGlow,(radius-.9)*sin(a),y,-(radius-.9)*cos(a)).rotation.y=-a;
     }
   }
   truss.finish();
@@ -6610,9 +6602,10 @@ function parkHome(kit) {
   mesh(home, panels, new THREE.MeshBasicMaterial({map: atlas}));
   return home;
 }
-// sky sits at the plate's back point (selectLevel), so home.position.z is the backstop distance.
+// Sky sits at the plate's back point.
 const home = parkHome({THREE, steelwork, crowd, mesh, lampGlow, lampFlare, paint, randomStream, STAND_STEP,
-  BACKSTOP: TL.PlayCount.BACKSTOP});
+  BACKSTOP});
+home.position.z=BACKSTOP.distanceFt*FT;
 sky.add(home);
 
 // A repeatable noise tile supplies everything from clay grains to tufts of grass.
@@ -7142,7 +7135,7 @@ async function loadDelivery(player) {
   body.add(rig);
   body.updateMatrixWorld(true);
   const height=new THREE.Box3().setFromObject(head,true).max.y;
-  function scale() { return L.pitcherH/height; }
+  function scale() { return PITCHER_HEIGHT/height; }
   function place() {
     pose(0);
     body.scale.setScalar(scale());
@@ -7151,14 +7144,14 @@ async function loadDelivery(player) {
   // The ground's height (m) at x, z: the mound's drawn shape, then the grass.
   function groundAt(x,z) {
     const r=Math.hypot(x-hill.position.x,z-hill.position.z), i=moundShape.findIndex(p=>r<p.x);
-    if(i<=0) return i===0 ? L.moundH : 0;
+    if(i<=0) return i===0 ? MOUND_H : 0;
     const a=moundShape[i-1], b=moundShape[i];
-    return L.moundH*mix(a.y,b.y,(r-a.x)/(b.x-a.x));
+    return MOUND_H*mix(a.y,b.y,(r-a.x)/(b.x-a.x));
   }
   // During a play: `moved` (m, x and z) from where his delivery leaves him, turned `turn` rad about his hips from home.
   const hips=()=>bones.Hips.getWorldPosition(v());
   function move(moved,turn) {
-    body.position.set(0,L.moundH,-rubber);
+    body.position.set(0,MOUND_H,-rubber);
     body.rotation.y=0;
     body.updateMatrixWorld(true);
     const from=hips();
@@ -7167,7 +7160,7 @@ async function loadDelivery(player) {
     const now=hips();
     body.position.x+=from.x-now.x+moved.x;
     body.position.z+=from.z-now.z+moved.z;
-    body.position.y=mix(L.moundH,groundAt(from.x+moved.x,from.z+moved.z),THREE.MathUtils.smoothstep(Math.hypot(moved.x,moved.z),0,1));
+    body.position.y=mix(MOUND_H,groundAt(from.x+moved.x,from.z+moved.z),THREE.MathUtils.smoothstep(Math.hypot(moved.x,moved.z),0,1));
     body.updateMatrixWorld(true);
   }
   function inHand(t) {
@@ -7291,7 +7284,7 @@ async function loadSwing(player) {
     const knob=bat.getWorldPosition(v());
     const dir=up.clone().applyQuaternion(bat.getWorldQuaternion(new THREE.Quaternion()));
     const length=BAT_LEN*body.scale.x;
-    const sweet=knob.clone().addScaledVector(dir,length*TL.Bat.of_batter(batterFor(L)).sweet_spot());
+    const sweet=knob.clone().addScaledVector(dir,length*new TL.Bat().sweet_spot());
     return {knob,dir,length,sweet};
   }
   // The top hand's place along the bat from the knob: the capture's own grip at the load frame, at scale 1.
@@ -7464,14 +7457,6 @@ function seededRandom(key) {
   };
 }
 
-// The pitches a level throws: PITCH_TYPES without the curveball where the level throws none.
-function pitchesOf(level) {
-  return PITCH_TYPES.filter(t => level.curves || t.kind !== 'curveball');
-}
-// The level's drawn zone in Tin League's shape (pitch.gd:211), metres on the plate plane.
-function zoneOf(level) {
-  return { half_width: PLATE_W / 2, bottom: level.zone[0], top: level.zone[1] };
-}
 // The Count's pitch frame (x in plate half-widths, + toward first base; y in zone half-heights, + low) and Tin
 // League's zone cell (x in half widths, y 0 at the zone's bottom to 1 at its top), each from the other.
 function cellOf({ x, y }) {
@@ -7481,12 +7466,12 @@ function pitchXY([ax, ay]) {
   return { x: ax, y: 1 - 2 * ay };
 }
 // Where the pitch crosses the plate plane, metres.
-function plateTarget(pitch, level) {
-  return new TL.Vec2(...TL.Pitch.zone_point(...cellOf(pitch), zoneOf(level)));
+function plateTarget(pitch) {
+  return new TL.Vec2(...TL.Pitch.zone_point(...cellOf(pitch), ZONE));
 }
 // Tin League's call: any part of the ball over any part of the drawn zone (pitch.gd:318-327, SHEET-8 call C1).
-function inCallZone(pitch, level) {
-  return TL.Pitch.in_zone(plateTarget(pitch, level), zoneOf(level));
+function inCallZone(pitch) {
+  return TL.Pitch.in_zone(plateTarget(pitch), ZONE);
 }
 
 // The Leverage Index of the Count's pitch at `outs` and `balls`-`strikes` (the Count's form of Tin League's
@@ -7500,24 +7485,24 @@ function pitchLeverage(outs, balls, strikes) {
 // Pitch `number` of the at-bat at `balls`-`strikes` after `kinds` (the at-bat's pitches so far): Tin League's
 // pitcher picks the kind and the aim (tl-pitching's PitchingPlans.choose), then throws it as Tin League's rated
 // computer pitcher does (TL.ComputerPitch.throw, SHEET-12): PITCHER_CARD, fresh, at the Leverage Index `li`, with the
-// level's speed for the kind as his rated speed; the landing moves the pitch off its aim (`miss`, metres) and his
+// Count's rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
 // effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
 // changed. `li` defaults to the Count's own (pitchLeverage); no caller passes it but a proof at LI 1 (SHEET-12 S12).
-function makePitch(level, balls, strikes, number, kinds = [], outs = 0, li = pitchLeverage(outs, balls, strikes)) {
+function makePitch(balls, strikes, number, kinds = [], outs = 0, li = pitchLeverage(outs, balls, strikes)) {
   const rng = TL.PlayCount.Rng(seededRandom(`${seed}|pitch|${number}`));
-  const zone = zoneOf(level);
+  const zone = ZONE;
   const plan = TL.PitchingPlans.choose({ balls, strikes }, kinds, 0, zone, rng,
-    TL.Pitcher.practice(pitchesOf(level).map(t => t.kind)), PITCH_BASES, outs,
+    TL.Pitcher.practice(PITCH_TYPES.map(t => t.kind)), PITCH_BASES, outs,
     BATTER.bats === TL.Field.RIGHT);
   const type = PITCH_TYPES.find(t => t.kind === plan.kind);
   const thrown = TL.ComputerPitch.throw(PITCHER_CARD, plan.kind, PITCHER_TIREDNESS, li, strikes, PITCH_BASES,
-    level.mph * type.speedRatio, METER_DIALS, rng.randf);
+    FASTBALL_MPH * type.speedRatio, METER_DIALS, rng.randf);
   const miss = thrown.shift;
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
   const { x, y } = pitchXY(TL.Pitch.zone_cell(aimM[0] + miss[0], aimM[1] + miss[1], zone));
   const pitch = { type, x, y, speed: thrown.mph, effort: thrown.effort, number,
     situation: plan.situation, intent: plan.intent, role: plan.role, aim: plan.aim, miss };
-  pitch.inZone = inCallZone(pitch, level);
+  pitch.inZone = inCallZone(pitch);
   return pitch;
 }
 
@@ -7527,21 +7512,10 @@ function makePitch(level, balls, strikes, number, kinds = [], outs = 0, li = pit
 // both, and both pitches travel toward +z, so the two frames differ only by PLATE_DEPTH along z.
 const toTL = p => new TL.Vec3(p.x, p.y, p.z - PLATE_DEPTH);
 const fromTL = p => v(p.x, p.y, p.z + PLATE_DEPTH);
-// The level's swing: TL's NORMAL type with the level's bat speed (LEVELS.bat); MLB is TL's own NORMAL.
-function swingType(level) {
-  if (!level.bat) return TL.Swing.NORMAL;
-  const key = 'normal-' + level.label;
-  TL.Swing.TYPES[key] ??= { ...TL.Swing.TYPES[TL.Swing.NORMAL], bat_mph: level.bat.mph };
-  return key;
-}
-function batterFor(level) {
-  const size = level.bat?.lengthIn;
-  return size ? { ...BATTER, bat: { length_m: size * IN, mass_kg: level.bat.oz / TL.Units.KG_TO_OZ } } : BATTER;
-}
 // The pitch, thrown by Tin League's physics from the animation's hand at the release frame to the Count's chosen
 // target on the plate plane (pitch_path.gd:45-79), in still standard air. Every later query reads this path.
-function throwPitch(pitch, release, level = L) {
-  const target = plateTarget(pitch, level);
+function throwPitch(pitch, release) {
+  const target = plateTarget(pitch);
   const path = TL.PitchPath.make('R', TL.PitchPath.kind_row(pitch.type.kind), pitch.speed, 1, target, toTL(release));
   return Object.assign(pitch, {
     release, path, flightMs: 1000 * path.time_at_z(TL.Field.FRONT_Z), crossing: fromTL(path.crossing()),
@@ -7555,13 +7529,13 @@ function pitchAt(pitch, ms) {
 }
 // The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS` (the whip time;
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
-// tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the level's zone
+// tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
-function swingAt(pitch, point, elapsedMs, scales, level = L) {
-  const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
+function swingAt(pitch, point, elapsedMs, scales) {
+  const type = TL.Swing.NORMAL, judged = elapsedMs + CONTACT_POSE_MS;
   const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
-    aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level), tap_scale: scales.tap,
-    slide_scale: scales.slide * TIMING_STRICTNESS }, batterFor(level));
+    aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
+    slide_scale: scales.slide * TIMING_STRICTNESS }, BATTER);
   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
     aimIn: point.distanceTo(pitch.crossing) / IN, contact };
 }
@@ -7624,19 +7598,10 @@ function takeResult(pitch) {
 }
 
 // ==== The play (Tin League's play layer, bases empty: TL.PlayCount in the tl-play section) ====
-function playerScale(level) {
-  return level.pitcherH / 1.84;
-}
-// The level's park for the play: the drawn fence and the level's bases. MLB keeps TL's fielder spots; the other
-// levels scale them to their field (tl-play section, Defense.level_spots).
-function playField(level = L) {
-  return { baseFt: level.baseFt, wallFt: level.wallFt, fenceH: FENCE_H, tlSpots: level === LEVELS.mlb,
-    backstopFt: level.backstopFt, playerScale: playerScale(level) };
-}
 // Simulate the batted ball from contact to the end of the play, with the Count's seeded random for the fielders'
 // reactions and the runner's decisions. `frames` keeps the ball every 1/60 s for the drawn trail.
-function simulatePlay(contact, number, level = L) {
-  const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact, field: playField(level),
+function simulatePlay(contact, number) {
+  const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact,
     rng: seededRandom(`${seed}|play|${number}`) });
   play.t_contact = contact.t_contact;
   play.frames = [];
@@ -7652,8 +7617,8 @@ function standAt(player, at, facing) {
   player.rotation.y = -Math.atan2(rel.x, -rel.z);
 }
 // At the start of every pitch: Tin League's standard spots for bases empty, facing home.
-function placeFielders(level = L) {
-  const spots = TL.Defense.place(TL.PlayCount.situation(), playField(level));
+function placeFielders() {
+  const spots = TL.Defense.place(TL.PlayCount.situation());
   fielders.forEach((player, i) => standAt(player, fromTL(spots[DRAWN[i]]), v(0, 0, PLATE_DEPTH)));
   delivery.move({ x: 0, z: 0 }, pitcherTurn = 0);
 }
@@ -7693,8 +7658,8 @@ function showPlay(play, t) {
 //   not whip the camera round;
 // - it aims at the GROUND under the ball (its shadow), not at the ball and not at the predicted landing;
 // - it sits on an ORBIT behind that point along the heading, FOLLOW_ANGLE_DEG down at FOLLOW_RANGE, held at most
-//   FOLLOW_PAST_WALL past the fence (the level's own park, PlayCount.park_of) and still looking at the ball.
-// It runs on the play's clock, so Slow x4 slows it with the ball. The pose is worked out in Tin League's frame and
+//   FOLLOW_PAST_WALL past the fence and still looking at the ball.
+// It runs on the play's clock. The pose is worked out in Tin League's frame and
 // placed through fromTL. The field of view is left as the chosen view's: the source's follow never sets it.
 const FOLLOW_ANGLE_DEG = 22.5;   // at_bat_camera.gd:210, the look-down angle
 const FOLLOW_RANGE = 21.0;       // at_bat_camera.gd:215, m from the ground point
@@ -7711,14 +7676,13 @@ const landingRing = mesh(scene, new THREE.RingGeometry(RING_INNER, 1, RING_SEGME
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: RING_OPACITY, side: THREE.DoubleSide,
     depthWrite: false }));
 landingRing.visible = false;
-// `dir`: the latched heading (TL frame); `park`: the level's park the fence hold reads; `t`: the last frame's play time.
-const follow = { on: false, dir: null, park: null, t: 0 };
+const follow = { on: false, dir: null, t: 0 };
 
 // Hand the camera to the ball at contact. `velocity`: the ball's launch velocity (TL frame).
 function beginFollow(play, velocity) {
   const flat = new TL.Vec3(velocity.x, 0, velocity.z);
   if (flat.length() <= FOLLOW_MIN_SPEED) return;
-  Object.assign(follow, { on: true, dir: flat.normalized(), park: TL.PlayCount.park_of(playField()), t: play.t_contact });
+  Object.assign(follow, { on: true, dir: flat.normalized(), t: play.t_contact });
   syncOrbit();
 }
 // Give the camera back to the chosen view.
@@ -7729,12 +7693,12 @@ function endFollow() {
   selectCamera(preset);
 }
 // Where the camera wants to be for ground point `look` and heading `dir` (TL frame): on the orbit, held at the fence.
-function followWant(look, dir, park) {
+function followWant(look, dir) {
   const ang = TL.Builtins.deg_to_rad(FOLLOW_ANGLE_DEG);
   let want = look.sub(dir.mul(FOLLOW_RANGE * cos(ang))).add(TL.Vec3.UP.mul(FOLLOW_RANGE * sin(ang)));
   const flat = new TL.Vec2(want.x, want.z);
   if (flat.length() > 0.01) {
-    const limit = TL.Launch.wall_at(TL.Field.bearing_of(want), park) + FOLLOW_PAST_WALL;
+    const limit = TL.Launch.wall_at(TL.Field.bearing_of(want), COUNT_PARK) + FOLLOW_PAST_WALL;
     if (flat.length() > limit) {
       const held = flat.normalized().mul(limit);
       want = new TL.Vec3(held.x, want.y, held.y);
@@ -7749,7 +7713,7 @@ function tickFollow(s, t) {
   follow.t = t;
   placeLandingRing(s);
   const look = new TL.Vec3(s.ball.x, 0, s.ball.z);
-  camera.position.lerp(fromTL(followWant(look, follow.dir, follow.park)), TL.Builtins.clampf(FOLLOW_EASE * dt, 0, 1));
+  camera.position.lerp(fromTL(followWant(look, follow.dir)), TL.Builtins.clampf(FOLLOW_EASE * dt, 0, 1));
   camera.lookAt(fromTL(look));
 }
 // The ring while the ball is in the air before its first landing; hidden otherwise.
@@ -7891,8 +7855,7 @@ function updateUI() {
   if (look && phase === 'ready') {
     ui.guide.innerHTML = 'Drag to look around <span>·</span> pinch or wheel to zoom <span>·</span> A or B to bat';
   } else if (phase === 'ready') {
-    // The level's fastball down the middle, flown by the physics from the hand (selectLevel).
-    ui.guide.innerHTML='Fastball <span>·</span> '+L.mph+' mph <span>·</span> '+Math.round(L.fastballMs)+' ms';
+    ui.guide.innerHTML=fastballGuide(fastballMs,pitchStretch(L,slow));
   }
   ui.pitchDetails.hidden = !review;
   ui.timing.hidden = !review;
@@ -8143,7 +8106,7 @@ function drawSwing({point,contact},pitch=null) {
 }
 // The batter's bat where `contact` had it, for the ball at `at`. All of it is ahead of the camera when its box is.
 function drawSwungBat(at,contact) {
-  const {place,size}=batAt(at,contact,TL.Bat.of_batter(batterFor(L)));
+  const {place,size}=batAt(at,contact,new TL.Bat());
   const onPlate=(along,across)=>{const p=place(along,across);return v(p.x,p.y,at.z)};
   const {sweetToTipIn:tip,lengthIn,barrelRadiusIn:r}=size;
   if(![tip-lengthIn,tip].every(along=>ahead(onPlate(along,r)) && ahead(onPlate(along,-r)))) return;
@@ -8222,10 +8185,10 @@ function drawHitOval({phase,swing}) {
   if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
   const read=swing?.contact.oval, review=phase==='review';
   if(review && !read) return;
-  const attack=swing?.contact.attack_deg ?? TL.Swing.attack_deg(swingType(L));
+  const attack=swing?.contact.attack_deg ?? TL.Swing.attack_deg(TL.Swing.NORMAL);
   const lean=swing?.contact.lean_deg ?? TL.Launch.VBA_LEAGUE;
   const size=read?.shape ?? TL.HitOval.tilted(TL.HitOval.of_hitter(TL.HitOval.AVERAGE),lean);
-  const at=read ? review ? read.centre : read.aimed : {x:0,y:(L.zone[0]+L.zone[1])/2};
+  const at=read ? review ? read.centre : read.aimed : {x:0,y:(ZONE.bottom+ZONE.top)/2};
   const rings=[['ends','Weak, off the ends',size.rx*TL.HitOval.TAPER_X,size.ry],['barrel','Barrel',size.rx,size.ry],
     ['core','Sweet core',size.core_rx,size.core_ry]];
   ctx.save();
@@ -8302,14 +8265,14 @@ function drawOverlay() {
 // The touch area on the plate plane: the drawn zone and SWING_MARGIN_ZONE_WIDTH plate widths around it.
 function inTouchArea(point) {
   const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
-  return abs(point.x)<=PLATE_W/2+margin && point.y>=L.zone[0]-margin && point.y<=L.zone[1]+margin;
+  return abs(point.x)<=PLATE_W/2+margin && point.y>=ZONE.bottom-margin && point.y<=ZONE.top+margin;
 }
 function handlePointer(event) {
   const {phase,pitch,swing}=game;
   if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
   const time=pointerTime(event);
   if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
-  const elapsed=(time-pitch.releaseAt)/pitch.stretch;
+  const elapsed=pitchTime(pitch,time);
   const box=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
   ray.setFromCamera({
@@ -8327,11 +8290,20 @@ function handlePointer(event) {
   drawOverlay();
 }
 let slow=false, viewWidth=0, viewHeight=0;
+function fastballGuide(flightMs, stretch) {
+  return 'Fastball <span>·</span> '+FASTBALL_MPH+' mph <span>·</span> '+Math.round(flightMs*stretch)+' ms';
+}
+function pitchStretch(level, slow) {
+  return (slow ? 4 : 1) / level.speedShare;
+}
+function pitchTime(pitch, now) {
+  return Math.max(0,now-pitch.releaseAt)/pitch.stretch;
+}
 function startPitch() {
   cancelAnimationFrame(game.frame);
-  const pitch=game.pitch=makePitch(L,game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs);
+  const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs);
   game.kinds.push(pitch.type.kind);
-  pitch.stretch=slow?4:1;
+  pitch.stretch=pitchStretch(L,slow);
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
   placeFielders();
@@ -8341,7 +8313,7 @@ function startPitch() {
 }
 function animatePitch(now) {
   const pitch=game.pitch;
-  const t=Math.max(0,now-pitch.windupAt)/pitch.stretch/1000;
+  const t=Math.max(0,now-pitch.windupAt)/1000;
   if(game.phase==='windup' && t<RELEASE) {
     delivery.pose(t);
     poseBatter(t);
@@ -8358,12 +8330,15 @@ function animatePitch(now) {
       game.phase='flight';
       ui.park.dataset.phase='flight';
     }
-    const elapsed=Math.max(0,now-pitch.releaseAt)/pitch.stretch;
-    const clipTime=RELEASE+elapsed/1000;
+    const elapsed=pitchTime(pitch,now), realMs=Math.max(0,now-pitch.releaseAt);
+    const clipTime=RELEASE+realMs/1000;
     delivery.pose(Math.min(clipTime,delivery.duration));
-    poseBatter(clipTime);
-    const {play}=game;
-    if(game.phase==='flight' && play && elapsed>=1000*play.t_contact) {
+    const {play}=game, contactMs=play ? 1000*play.t_contact : Infinity;
+    // Use the flight clock through contact, then spend real time on the play.
+    const atContact=elapsed>=contactMs;
+    const t=(atContact ? contactMs+(realMs-contactMs*pitch.stretch) : elapsed)/1000;
+    poseBatter(RELEASE+t);
+    if(game.phase==='flight' && atContact) {
       game.phase='play';
       beginFollow(play,game.swing.contact.state.velocity);
       updateUI();
@@ -8378,9 +8353,6 @@ function animatePitch(now) {
       if(elapsed>=pitch.flightMs+LATE_TAP_MS && !play) finishPitch();
     }
     if(game.phase==='play') {
-      // The batted ball, the fielders and the follow camera, on the pitch's clock, until Tin League's play is over;
-      // the camera is back on the chosen view before the result card.
-      const t=elapsed/1000;
       tickFollow(showPlay(play,t),t);
       if(t>=play.t_end) {
         endFollow();
@@ -8508,7 +8480,7 @@ function cameraSettings() {
   const [height,tilt,fill]=controls.map(el=>el.valueAsNumber);
   const rad=tilt*PI/180;
   const slope = y=>Math.tan(Math.atan2(y-height,back)-rad);
-  camera.fov = 360/PI*Math.atan((slope(L.zone[1])-slope(L.zone[0]))*50/fill);
+  camera.fov = 360/PI*Math.atan((slope(ZONE.top)-slope(ZONE.bottom))*50/fill);
   camera.near = PRESET_NEAR;
   camera.position.set(0,height,back);
   camera.rotation.set(rad,0,0);
@@ -8516,10 +8488,10 @@ function cameraSettings() {
   camera.updateMatrixWorld();
   const pct=value=>(value*100).toFixed(1)+'%';
   const project=(x,y,z)=>v(x,y,z).project(camera);
-  const [low,high]=L.zone.map(y=>project(PLATE_W/2,y,0));
+  const [low,high]=[ZONE.bottom,ZONE.top].map(y=>project(PLATE_W/2,y,0));
   // Use mean width across the tapered frame, and the grass/wall seam at center field.
   const zw=(high.x+low.x)/2, zh=(high.y-low.y)/2;
-  const feet=project(0,L.moundH,-rubber),top=project(0,L.moundH+L.pitcherH,-rubber);
+  const feet=project(0,MOUND_H,-rubber),top=project(0,MOUND_H+PITCHER_HEIGHT,-rubber);
   const grass=project(0,0,PLATE_DEPTH-wall);
   $('dimensions').textContent=pct(zw)+' × '+pct(zh);
   $('ratio').textContent=(zw*camera.aspect/zh).toFixed(2);
@@ -8547,7 +8519,7 @@ function resize() {
   cameraSettings();
 }
 // Look around: one finger or the mouse orbits the park, pinch or the wheel
-// zooms. Distances scale with the level's center-field wall.
+// zooms. Distances use the center-field wall.
 const LOOK = {
   fov: 50, near: .5, targetShare: .42, startShare: .8, startPolar: 70 * PI/180,
   minDistance: 12, maxShare: 1.25, minPolar: 6 * PI/180, maxPolar: 84 * PI/180
@@ -8581,58 +8553,48 @@ function selectCamera(key) {
   document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',key===b.dataset.cam));
   updateUI();
   if(look) return lookAround();
-  const close=key==='A', youth=L===LEVELS.youth;
+  const close=key==='A';
   $('park').dataset.wide=String(!close);
-  // The shorter 50 ft field would otherwise put the Youth pitcher above 14%.
-  back=close?(youth?1.1:1.3):(youth?1.21:1.34);
-  $('height').value=close ? L.zone[1]-(youth ? .09 : .095) : L.zone[1]+.10;
-  $('tilt').value=close?-4.7:(youth?-16.5:-14.5);
-  $('fill').value=close ? (youth ? 53 : 54) : 24;
+  back=close?1.3:1.34;
+  $('height').value=close ? ZONE.top-.095 : ZONE.top+.10;
+  $('tilt').value=close?-4.7:-14.5;
+  $('fill').value=close ? 54 : 24;
   cameraSettings();
 }
 function selectLevel() {
   L=LEVELS[$('level').value];
-  rubber=L.rubberFt*FT-PLATE_DEPTH;
-  wall=L.wallFt*FT;
-  const base=L.baseFt*FT, diag=base/Math.SQRT2;
+  nextAtBat();
+}
+function placeField() {
+  const base=TL.Field.BASE_FT*FT, diag=base/Math.SQRT2;
   const u=turf.uniforms;
-  u.basePath.value=base;u.moundZ.value=rubber;u.ridge.value=L.moundH;u.fenceD.value=wall;
-  hill.position.z=-rubber-.43; hill.scale.y=L.moundH;
-  rubberSlab.position.set(0,L.moundH+.0095,-rubber-3*IN);
+  u.basePath.value=base;u.moundZ.value=rubber;u.ridge.value=MOUND_H;u.fenceD.value=wall;
+  hill.position.z=-rubber-.43; hill.scale.y=MOUND_H;
+  rubberSlab.position.set(0,MOUND_H+.0095,-rubber-3*IN);
   bags[0].position.set(diag,.042,PLATE_DEPTH-diag);
   bags[1].position.set(-diag,.042,PLATE_DEPTH-diag);
   bags[2].position.set(0,.042,PLATE_DEPTH-diag*2);
   sky.position.z=PLATE_DEPTH;
-  const parkScale=wall/100;
+  const parkScale=wall/PARK_PLAN_RADIUS;
   padding.scale.set(parkScale,1,parkScale);
-  signs.forEach((sign,i)=>{
-    const angle=(i?1:-1)*(L===LEVELS.youth ? .242 : .216);
-    sign.position.set(99.82*sin(angle),1.46,-99.82*cos(angle));
-    sign.rotation.y=-angle;
-    sign.scale.y=Math.min(1.12,parkScale);
-  });
   terraces.scale.setScalar(parkScale);
   lights.scale.setScalar(parkScale);
-  home.position.z=L.backstopFt*FT;
   delivery.place();
-  fielders.forEach(player=>player.scale.setScalar(playerScale(L)));
-  // Tin League's field takes the level's base path (its bases, fair-ball and play rules read it, field.gd).
-  TL.Field.BASE_FT=L.baseFt;
-  // The guide's fastball time: the level's fastball down the middle, from the hand at the release frame.
+  fielders.forEach(player=>player.scale.setScalar(FIELDER_SCALE));
+  // The guide's fastball down the middle from the hand at release.
   delivery.pose(RELEASE);
-  const middle=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:L.mph},delivery.inHand(RELEASE));
-  L.fastballMs=middle.flightMs;
+  const middle=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:FASTBALL_MPH},delivery.inHand(RELEASE));
   hitter.place(middle.crossing,delivery.scale());
-  frame.scale.set(PLATE_W*1.12,(L.zone[1]-L.zone[0])*1.12,1);
-  frame.position.y=(L.zone[0]+L.zone[1])*.5;
-  selectCamera(preset);
-  nextAtBat();
+  frame.scale.set(PLATE_W*1.12,(ZONE.top-ZONE.bottom)*1.12,1);
+  frame.position.y=(ZONE.bottom+ZONE.top)*.5;
+  return middle.flightMs;
 }
 ui.action.onclick=advance;
 canvas.addEventListener('pointerdown',handlePointer);
 ui.slow.onclick=()=>{
   slow=!slow;
   $('slow').setAttribute('aria-pressed',slow);
+  updateUI();
 };
 $('level').onchange=selectLevel;
 $('camera-toggle').onclick=()=>{
@@ -8647,12 +8609,14 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   if(!e.repeat) advance();
 });
+const fastballMs=placeField();
+selectCamera(preset);
 selectLevel();
 if(query.has('ball')) {
   // Keep the static flight preview for camera comparisons.
   const f=clamp(Number(query.get('ball'))||0);
   delivery.pose(RELEASE);
-  const pitch=throwPitch({type:PITCH_TYPES[0],x:.28,y:-.15,speed:L.mph},delivery.inHand(RELEASE));
+  const pitch=throwPitch({type:PITCH_TYPES[0],x:.28,y:-.15,speed:FASTBALL_MPH},delivery.inHand(RELEASE));
   delivery.pose(RELEASE+f*pitch.flightMs/1000);
   poseBatter(RELEASE+f*pitch.flightMs/1000);
   baseball.position.copy(pitchAt(pitch,f*pitch.flightMs));

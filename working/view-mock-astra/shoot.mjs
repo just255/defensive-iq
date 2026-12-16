@@ -1,5 +1,5 @@
 // node shoot.mjs [home physics strategy A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing
-//   swing-rig check owner sweep hit follow forgive look look-test batter test]
+//   swing-rig check owner sweep hit follow wall forgive look look-test batter test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
@@ -92,7 +92,7 @@ async function presetShot(spec,page) {
   await shot(spec);
 }
 async function deliverySheet(detail=false) {
-  const {THREE,delivery,renderer,scene,camera,baseball,RELEASE,pitchAt,throwPitch,PITCH_TYPES,L,rubber}=window.proof;
+  const {THREE,delivery,renderer,scene,camera,baseball,RELEASE,pitchAt,throwPitch,PITCH_TYPES,FASTBALL_MPH,rubber}=window.proof;
   const field=renderer.domElement;
   const draw=document.createElement('canvas'), g=draw.getContext('2d');
   const cols=detail?4:8, rows=detail?3:2;
@@ -108,7 +108,7 @@ async function deliverySheet(detail=false) {
   if(!detail) {
     text('Count',pad,49,'900 40px Segoe UI','#ffc56e');
     text('Pitching delivery',pad+148,49,'700 36px Segoe UI');
-    text('13U     /     Right-handed stretch     /     60 fps',draw.width-pad,48,'600 24px Segoe UI','#afc1c7','right');
+    text('MLB     /     Right-handed stretch     /     60 fps',draw.width-pad,48,'600 24px Segoe UI','#afc1c7','right');
     for(let i=0;i<cols;i++){
       const x=pad+i*(w+gap);
       text(labels[i],x,105,'700 23px Segoe UI',i===5?'#ffc56e':'#f5f5eb');
@@ -125,7 +125,7 @@ async function deliverySheet(detail=false) {
   rear.position.set(5,1.42,-rubber-3.12);
   rear.lookAt(0,1.15,-rubber+.44);
   delivery.pose(RELEASE);
-  const pitch=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:L.mph},delivery.inHand(RELEASE));
+  const pitch=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:FASTBALL_MPH},delivery.inHand(RELEASE));
   renderer.setDrawingBufferSize(w,h,2);
   g.imageSmoothingQuality='high';
   for(let i=0;i<rows*cols;i++) {
@@ -163,6 +163,17 @@ function gloveCloseup() {
 async function runTests(spec,page,baseUrl) {
   const testPage=baseUrl+'/proof/';
   if(spec==='home') { await homeSpec(page,testPage); return; }
+  if(spec==='wall') {
+    await changeSize(...DESKTOP);
+    await go(testPage+'?level=mlb');
+    const {summary,errors}=await evaluate('('+wallFit.toString()+')()');
+    console.log('W6 '+summary);
+    if(errors.length) throw Error('W6 '+errors.join('; '));
+    const png=await evaluate('('+wallPicture.toString()+')()');
+    writeOut('build-25/wall.png',Buffer.from(png,'base64'));
+    console.log('W6 PASS | build-25/wall.png');
+    return;
+  }
   if(spec==='swing') {
     await go(testPage+'?level=13u&seed=atbats');
     await evaluate(RIG_INSTALL);
@@ -226,7 +237,7 @@ async function runTests(spec,page,baseUrl) {
   if(spec==='sweep') {
     // "Low pops up, top grounds out": a fastball down the middle, the tap on time and straight above or below
     // the ball's center, every half inch.
-    for(const lvl of ['13u','mlb']) {
+    for(const lvl of ['mlb']) {
       for(let dy=4;dy>=-4.5;dy-=.5) {
         await go(testPage+'?level=13u&seed=sweep');
         const row=await evaluate(`(${hitCase.toString()})('${lvl}','A',0,0,0,0,${dy},0)`);
@@ -298,16 +309,16 @@ async function runTests(spec,page,baseUrl) {
     // under 0.02 m a frame (1.2 m/s) for the last 60 frames.
     const check=(ok,msg)=>{if(!ok)throw Error('Follow: '+msg)};
     const fmt=x=>+x.toFixed(2), span=xs=>xs.length?fmt(Math.min(...xs))+'..'+fmt(Math.max(...xs)):'none';
-    const trace=async(name,lvl,[dx,dy],until)=>{
+    const trace=async([dx,dy],until)=>{
       await go(testPage+'?level=13u&seed=follow'+REAL_SCALES);
       await evaluate(`document.querySelector('[data-cam="B"]').click()`);
       const presetB=await evaluate('('+presetSnapshot.toString()+')()');
-      const row=await evaluate(`(${hitCase.toString()})('${lvl}','B',0,0,0,${dx},${dy},-5)`);
+      const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,${dx},${dy},-5)`);
       const tr=await evaluate(`(${followTrace.toString()})(${until})`);
-      return {row,tr,presetB,R:(await evaluate(`proof.LEVELS['${lvl}'].wallFt`))*.3048};
+      return {row,tr,presetB};
     };
     for(const [name,tap,shotAt] of [['fly',FLY_TAP,1.5],['popup',POPUP_TAP,null],['grounder',[.787884,1.838271],2]]) {
-      const {row,tr,presetB,R}=await trace(name,'13u',tap,Infinity);
+      const {row,tr,presetB}=await trace(tap,Infinity);
       const F=tr.frames;
       check(row.kind==='in_play' && F.length>30,name+': no ball in play');
       // Starts from where the camera was: no cut on the contact frame.
@@ -315,16 +326,18 @@ async function runTests(spec,page,baseUrl) {
       // Aims at the ground under the ball, every frame.
       const aim=Math.max(...F.map(f=>f.aimErr));
       check(aim<0.5,name+': not aimed at the ground point (worst '+aim+' deg)');
-      // The latched heading: from 0.25 s on, the camera stays behind the ground point along the launch heading.
-      const head=Math.max(...F.filter(f=>f.s>=0.25).map(f=>f.heading));
+      // The latched heading: from 0.25 s on, the camera stays behind the ground point along the launch heading, until
+      // the ball is picked up (a throw then crosses it).
+      const head=Math.max(...F.filter(f=>f.s>=0.25 && f.s<row.hang_or_pickup_s).map(f=>f.heading));
       check(head<3,name+': off the launch heading (worst '+head+' deg)');
       // Never more than 8 m past the wall.
-      const camR=Math.max(...F.map(f=>f.camR));
-      check(camR<=R+8+1e-6,name+': past the wall hold ('+camR+' m, wall '+R+' m)');
+      const pastWall=Math.max(...F.map(f=>f.camR-f.wallR));
+      check(pastWall<=8+1e-6,name+': '+pastWall+' m past the wall');
       // Settled frames: 22.5 deg down within 2, 21 m from the ground point within 1.
       const settled=F.filter((f,i)=>i>=60 && F.slice(i-60,i+1).every((g,j,a)=>!j || Math.hypot(g.gx-a[j-1].gx,g.gz-a[j-1].gz)<0.02));
-      // A fly or popup is caught while still moving, so the play ends before it settles (reported, SHEET-6).
-      check(name!=='grounder' || settled.length>=30,name+': only '+settled.length+' settled frames');
+      // Only a hit ends with the ball held still; an out ends while it moves (reported, SHEET-6). The orbit itself is
+      // checked exactly below.
+      check(!/^(Single|Double|Triple)/.test(tr.result) || settled.length>=30,name+': only '+settled.length+' settled frames');
       for(const f of settled) {
         check(Math.abs(f.down-22.5)<2,name+': look-down '+f.down+' at '+f.s+' s');
         check(Math.abs(f.dist-21)<1,name+': range '+f.dist+' at '+f.s+' s');
@@ -339,20 +352,19 @@ async function runTests(spec,page,baseUrl) {
       console.log('Follow '+name,JSON.stringify(row),'|',tr.result,'| frames',F.length,'settled',settled.length,
         '| settled down',span(settled.map(f=>f.down)),'range',span(settled.map(f=>f.dist)),
         '| from 0.5 s: down',span(flying.map(f=>f.down)),'range',span(flying.map(f=>f.dist)),
-        '| aim worst',fmt(aim),'heading worst',fmt(head),'| cam max',fmt(camR),'m, wall+8',fmt(R+8),'| ring',ring);
+        '| aim worst',fmt(aim),'heading worst',fmt(head),'| camera minus wall max',fmt(pastWall),'m | ring',ring);
       if(name==='fly') await shot('follow-return');
       if(shotAt!==null) {
-        await trace(name,'13u',tap,shotAt);
+        await trace(tap,shotAt);
         await shot('follow-'+name);
       }
     }
     // The wall hold, on the function itself (no tap reaches a wall in the Count): a ground point 40 m past the
-    // 13U wall at bearing 20 deg is held at wall + 8 m on that bearing, 21 sin 22.5 = 8.03635 m up; one 30 m out
+    // wall at bearing 20 deg is held at wall + 8 m on that bearing, 21 sin 22.5 = 8.03635 m up; one 30 m out
     // straight away sits 21 cos 22.5 = 19.40147 m behind it.
-    const hold=await evaluate(`(()=>{const {TL,followWant,LEVELS}=proof, L=LEVELS['13u'];
-      const park=TL.PlayCount.park_of({baseFt:L.baseFt,wallFt:L.wallFt,fenceH:3,tlSpots:false,backstopFt:L.backstopFt}), b=20*Math.PI/180;
-      const R=L.wallFt*.3048, dir=new TL.Vec3(Math.sin(b),0,-Math.cos(b));
-      const far=followWant(dir.mul(R+40),dir,park), near=followWant(new TL.Vec3(0,0,-30),new TL.Vec3(0,0,-1),park);
+    const hold=await evaluate(`(()=>{const {TL,followWant}=proof;
+      const bearing=20, R=TL.PlayCount.COUNT_PARK.radius_at(bearing), dir=TL.Field.ground_point(bearing,1);
+      const far=followWant(dir.mul(R+40),dir), near=followWant(new TL.Vec3(0,0,-30),new TL.Vec3(0,0,-1));
       return {R,farR:Math.hypot(far.x,far.z),farY:far.y,farBearing:Math.atan2(far.x,-far.z)*180/Math.PI,near:[near.x,near.y,near.z]}})()`);
     console.log('Follow wall hold',JSON.stringify(hold));
     check(Math.abs(hold.farR-hold.R-8)<1e-6 && Math.abs(hold.farY-8.03635)<1e-4 && Math.abs(hold.farBearing-20)<1e-6,'wall hold');
@@ -530,14 +542,14 @@ async function playPitch(number,ab,missEarlyMs) {
     // swing the oval still connects past the foul line (build-15/plan.md, MUST-PLAN 4), so the late tap stays a foul
     // and at-bat 1 keeps its 4 pitches whatever the real-time lateness.
     const x=late?-proof.TL.Field.batter_side(proof.BATTER.bats):proof.clamp(p.x,-1,1), y=proof.clamp(p.y,-1,1);
-    Object.assign(p,{x,y,inZone:proof.inCallZone({x,y},proof.L)});
+    Object.assign(p,{x,y,inZone:proof.inCallZone({x,y} )});
   }
   // The take (pitch 0, no tap) is held out of the call zone, a ball, centered one zone half-width past the edge on
   // its own side (SHEET-12 ruling 11): at-bat 1 must last 4 pitches (take, miss, late, contact). With the accurate
   // pitcher a first-pitch strike, the whiffed miss and a whiffed late tap ended it at 0-3 before the contact tap.
   else if(!number) {
     const x=p.x<0?-2:2;
-    Object.assign(p,{x,inZone:proof.inCallZone({x,y:p.y},proof.L)});
+    Object.assign(p,{x,inZone:proof.inCallZone({x,y:p.y} )});
     check(!p.inZone,'Take held out of the zone');
   }
   await wait('flight');
@@ -551,7 +563,7 @@ async function playPitch(number,ab,missEarlyMs) {
     reach=proof.inTouchArea(aim);
     if(reach) {
       const pos=screen(aim);
-      const when=p.releaseAt+p.flightMs+(miss?-missEarlyMs:late?40:-21)-CONTACT_POSE_MS;
+      const when=p.releaseAt+p.stretch*(p.flightMs+(miss?-missEarlyMs:late?40:-21)-CONTACT_POSE_MS);
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,when-performance.now())));
       tapAt=tap(pos.x,pos.y);
       const swing=game.swing;
@@ -563,7 +575,7 @@ async function playPitch(number,ab,missEarlyMs) {
   const review=await end;
   const ball=screen(proof.baseball.position), box=field.getBoundingClientRect();
   const output={ballInMittOnScreen:ball.x>0&&ball.x<box.width&&ball.y>0&&ball.y<box.height,number:number+1,reach,tapped:tapAt===null?null:kind,before,pitch:$('pitch-info').textContent,inZone:p.inZone,
-    releaseAfter:Math.round(p.releaseAt-started),flight:p.flightMs.toFixed(2),reviewAfter:Math.round(review-p.releaseAt),
+    releaseAfter:Math.round(p.releaseAt-started),flight:(p.flightMs*p.stretch).toFixed(2),reviewAfter:Math.round(review-p.releaseAt),
     result:result.textContent,quality:quality.textContent,aim:game.swing?$('aim-readout').textContent:'–',
     contact:game.swing?game.swing.contact.kind+(game.swing.contact.contact?' '+game.swing.contact.exit_mph.toFixed(1)+' mph '+game.swing.contact.launch_deg.toFixed(1)+'° spray '+
       game.swing.contact.spray_deg.toFixed(1)+'°':''):'–',
@@ -595,12 +607,12 @@ async function realClock(rate) {
     if(phase()==='flight')start??=performance.now();
     if(phase()==='review')end=performance.now();
   }
-  // Review opens once the late-tap window (TL's 60 ms) after the plate has passed; the flight time is the
+  // Review opens once the late-tap window (Tin's foul window) after the plate has passed; the flight time is the
   // physics path's, read from the pitch.
   const {game,LATE_TAP_MS}=proof;
-  const expected=(game.pitch.flightMs+LATE_TAP_MS)*rate;
+  const expected=(game.pitch.flightMs+LATE_TAP_MS)*game.pitch.stretch;
   if(game.swing) throw Error('Swing on an untouched pitch');
-  if(!end || !start || Math.abs(start-t-1000*95/60*rate)>300 || Math.abs(end-start-expected)>260 ||
+  if(!end || !start || Math.abs(start-t-1000*proof.RELEASE)>300 || Math.abs(end-start-expected)>260 ||
     $('timing-error').textContent!=='No swing') throw Error(JSON.stringify({t,start,end,expected}));
   return {releaseMs:Math.round(start-t),type:$('pitch-info').textContent,ms:Math.round(end-start),expected:Math.round(expected),result:result.textContent};
 }
@@ -643,7 +655,7 @@ function testCameras() {
   return frames;
 }
 function testRules(middleLean) {
-  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS,plateTarget,
+  const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS,plateTarget,FASTBALL_MPH,fastballMs,
     CONTACT_POSE_MS}=proof;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
   const tol=(a,b)=>Math.abs(a-b)<.0001;
@@ -658,12 +670,13 @@ function testRules(middleLean) {
     Object.defineProperty(e,'timeStamp',{value:stamp});
     field.dispatchEvent(e);
   };
-  const data=[];
+  const data=[], types=new Set(), guide=document.getElementById('guide');
+  for(let n=1;n<=500;n++)types.add(makePitch(1,2,n).type.name);
+  check(types.size===3&&types.has('Fastball')&&types.has('Changeup')&&types.has('Curveball'),'Pitch types');
   for(const key of Object.keys(LEVELS)) {
     choose(key);
-    const levelData=LEVELS[key],types=new Set();
-    for(let n=1;n<=500;n++)types.add(makePitch(levelData,1,2,n).type.name);
-    check(types.size===(key==='youth'?2:3)&&types.has('Fastball')&&types.has('Changeup'),'Pitch types');
+    const shown=Number(guide.textContent.match(/(\d+) ms/)?.[1]);
+    check(Math.abs(shown-fastballMs/LEVELS[key].speedShare)<=1&&guide.textContent.includes('94.2 mph'),key+' guide');
     action.click();
     const p=game.pitch;
     kit.step(p.windupAt+1000*RELEASE-1);
@@ -673,27 +686,26 @@ function testRules(middleLean) {
     check(tol(p.crossing.z,0)&&p.release.x<0,'Plate plane or handedness');
     // Tin League's solve aims the pitch at the Count's target; it must arrive there (1 mm).
     const atPlate=pitchAt(p,p.flightMs), mm=(a,b)=>Math.abs(a-b)<.001;
-    check(tol(atPlate.z,0)&&mm(atPlate.x,p.x*17*.0254/2)&&mm(atPlate.y,Math.max(3*.0254,
-      levelData.zone[0]+(1-p.y)*(levelData.zone[1]-levelData.zone[0])/2)),'Plate target');
+    const target=plateTarget(p);
+    check(tol(atPlate.z,0)&&mm(atPlate.x,target.x)&&mm(atPlate.y,Math.max(3*.0254,target.y)),'Plate target');
     // Past the plate the ball carries on toward the camera and stops in the mitt.
     const past=pitchAt(p,p.flightMs+5), caught=pitchAt(p,p.caughtMs);
     check(past.z>0&&past.z<CATCH_DEPTH&&Math.abs(caught.z-CATCH_DEPTH)<1e-6&&Math.abs(pitchAt(p,9e5).z-CATCH_DEPTH)<1e-6,'Past the plate');
-    const row=[key,p.type.name+' '+p.speed.toFixed(1)+' mph, '+p.flightMs.toFixed(1)+' ms to the plate, mitt after '+p.caughtMs.toFixed(1)+' ms',
-      'hand vs nominal release depth '+((p.release.z+(levelData.rubberFt-levelData.extFt)*.3048)*100).toFixed(1)+' cm'];
+    const row=[key,p.type.name+' '+p.speed.toFixed(1)+' mph, '+(p.flightMs*p.stretch).toFixed(1)+' ms to the plate'];
     for(const cam of ['A','B']) {
       setCamera(cam);
       game.swing=null;
       const aim=p.crossing.clone();aim.x+=.0254*2;
       const pos=screen(aim);
       tap(pos.x,pos.y,p.releaseAt-1);
-      tap(pos.x,pos.y,p.releaseAt+p.flightMs+LATE_TAP_MS);
+      tap(pos.x,pos.y,p.releaseAt+p.stretch*(p.flightMs+LATE_TAP_MS));
       tap(1,1,p.releaseAt+50);
       check(!game.swing,'Outside flight/zone/late window');
-      tap(pos.x,pos.y,p.releaseAt+p.flightMs-14-CONTACT_POSE_MS);
+      tap(pos.x,pos.y,p.releaseAt+p.stretch*(p.flightMs-14-CONTACT_POSE_MS));
       check(game.swing&&tol(game.swing.aimIn,2)&&tol(game.swing.timingMs,-14),key+cam+' aim');
       row.push(cam+' '+game.swing.aimIn.toFixed(4)+' in');
       game.swing=null;
-      tap(pos.x,pos.y,p.releaseAt+p.flightMs+LATE_TAP_MS-CONTACT_POSE_MS-1);
+      tap(pos.x,pos.y,p.releaseAt+p.stretch*(p.flightMs+LATE_TAP_MS-CONTACT_POSE_MS-1));
       check(game.swing&&tol(game.swing.aimIn,2)&&tol(game.swing.timingMs,LATE_TAP_MS-1),key+cam+' late tap');
     }
     data.push(row);
@@ -717,10 +729,10 @@ function testRules(middleLean) {
   check(game.result.text==='Swinging strike — early','Miss reason');
   kit.sim(false,contact('swinging_strike',true));
   check(game.result.text.includes('Strikeout swinging (foul tip)')&&game.tally.strikeouts===2,'Foul tip K');
-  // Tin League's contact on a real 13U fastball down the middle: the tap's height decides the launch.
+  // Tin League's contact on a real fastball down the middle: the tap's height decides the launch.
   action.click();action.click();
   const q=game.pitch;
-  Object.assign(q,{type:proof.PITCH_TYPES[0],speed:LEVELS['13u'].mph,x:0,y:0});
+  Object.assign(q,{type:proof.PITCH_TYPES[0],speed:FASTBALL_MPH,x:0,y:0});
   kit.step(q.windupAt+1000*RELEASE+.01);
   const at=(dy,dx=0,ms=0)=>{const pt=q.crossing.clone();pt.x+=dx*.0254;pt.y+=dy*.0254;
     return proof.swingAt(q,pt,q.flightMs+ms-CONTACT_POSE_MS,proof.swingScales).contact};
@@ -736,28 +748,28 @@ function testRules(middleLean) {
   check(late61.kind==='swinging_strike'&&!late61.contact&&late61.timing_miss===true,'61 ms late misses (the slide)');
   check(at(0,0,52).contact,'52 ms late on the ball connects');
   const contactRows={low:[low.exit_mph,low.launch_deg].map(x=>+x.toFixed(1)),mid:[mid.exit_mph,mid.launch_deg].map(x=>+x.toFixed(1)),high:[high.exit_mph,high.launch_deg].map(x=>+x.toFixed(1))};
-  kit.step(q.releaseAt+q.flightMs+LATE_TAP_MS+1);
+  kit.step(q.releaseAt+q.stretch*(q.flightMs+LATE_TAP_MS+1));
   choose('13u');
   slow.click();
   action.click();
   const p=game.pitch;
-  kit.step(p.windupAt+4000*RELEASE-1);
-  check(game.phase==='windup','Slow clip');
-  kit.step(p.windupAt+4000*RELEASE+.01);
+  kit.step(p.windupAt+1000*RELEASE-1);
+  check(game.phase==='windup','Slow windup');
+  kit.step(p.windupAt+1000*RELEASE+.01);
   setCamera('B');
   // 6 in toward the zone's middle height: off the oval whatever the timing, so the pitch flies on to the mitt.
-  const mid13=plateTarget({x:0,y:0},LEVELS['13u']).y;
+  const mid13=plateTarget({x:0,y:0}).y;
   const wide=p.crossing.clone();wide.y+=(wide.y<mid13?1:-1)*6*.0254;
   const pos=screen(wide);
-  tap(pos.x,pos.y,p.releaseAt+4*(p.flightMs+11-CONTACT_POSE_MS));
+  tap(pos.x,pos.y,p.releaseAt+p.stretch*(p.flightMs+11-CONTACT_POSE_MS));
   check(tol(game.swing.timingMs,11)&&Math.abs(game.swing.aimIn-6)<.001&&!game.swing.contact.contact,'Slow clock');
-  kit.step(p.releaseAt+4*(p.flightMs+p.caughtMs)/2);
+  kit.step(p.releaseAt+p.stretch*(p.flightMs+p.caughtMs)/2);
   check(game.phase==='flight'&&baseball.visible&&baseball.position.z>0,'Slow flight past the plate');
-  kit.step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)-1);
+  kit.step(p.releaseAt+p.stretch*(p.flightMs+LATE_TAP_MS)-1);
   check(game.phase==='flight'&&!baseball.visible,'Hidden in the mitt');
-  kit.step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)+1);
+  kit.step(p.releaseAt+p.stretch*(p.flightMs+LATE_TAP_MS)+1);
   check(game.phase==='review','Review');
-  return {aimInches:data,contact13uMphDeg:contactRows,slow:'ok',walkAndKs:'ok',foul:'ok'};
+  return {aimInches:data,contactMphDeg:contactRows,slow:'ok',walkAndKs:'ok',foul:'ok'};
 }
 
 function resultWidth() {
@@ -783,9 +795,9 @@ function resultWidth() {
 
 // The first, opposite and closing points of each painted path are on its projected major axis.
 function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide}) {
-  const {game,screen,THREE,L,render}=proof;
+  const {game,screen,THREE,ZONE,render}=proof;
   const review=game.phase==='review';
-  const at=review?game.pitch.crossing:{x:0,y:(L.zone[0]+L.zone[1])/2};
+  const at=review?game.pitch.crossing:{x:0,y:(ZONE.bottom+ZONE.top)/2};
   const log=overlayPaint(curvePoints,render);
   const a=lean*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
   const rings=[['#ff9d7a',.1685*1.75,false],['#ffe27a',.1685,false],['#7dffb2',.082215,false]];
@@ -863,22 +875,22 @@ function ownerSwing() {
 // at the Count's (x, y), a tap `dx`, `dy` inches from the crossing, `ms` from plate arrival. Stops after the tap and
 // returns a summary; `proof.hitAt(s)` then shows the play `s` seconds after contact, `proof.hitEnd()` the review.
 function hitCase(level,cam,type,x,y,dx,dy,ms) {
-  const {game,RELEASE,screen,PITCH_TYPES,TL,LEVELS}=proof;
+  const {game,RELEASE,screen,PITCH_TYPES,TL,FASTBALL_MPH}=proof;
   window.level.value=level;window.level.dispatchEvent(new Event('change'));
   document.querySelector('[data-cam="'+cam+'"]').click();
   action.click();
   const p=game.pitch;
-  Object.assign(p,{type:PITCH_TYPES[type],speed:LEVELS[level].mph*PITCH_TYPES[type].speedRatio,x,y,inZone:proof.inCallZone({x,y},LEVELS[level])});
+  Object.assign(p,{type:PITCH_TYPES[type],speed:FASTBALL_MPH*PITCH_TYPES[type].speedRatio,x,y,inZone:proof.inCallZone({x,y})});
   kit.step(p.windupAt+1000*RELEASE+.01);
   const aim=p.crossing.clone();aim.x+=dx*.0254;aim.y+=dy*.0254;
   const pos=screen(aim), box=field.getBoundingClientRect();
   const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
     clientX:box.left+pos.x,clientY:box.top+pos.y,cancelable:true});
-  Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs+ms-proof.CONTACT_POSE_MS});
+  Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.stretch*(p.flightMs+ms-proof.CONTACT_POSE_MS)});
   field.dispatchEvent(e);
   const c=game.swing?.contact, play=game.play;
-  proof.hitAt=s=>{kit.step(p.releaseAt+1000*(c.t_contact+s));return proof.onScreen()};
-  proof.hitEnd=()=>{kit.step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.1)+1);return result.textContent};
+  proof.hitAt=s=>{kit.step(kit.playStamp(p,c.t_contact,s));return proof.onScreen()};
+  proof.hitEnd=()=>{kit.step((play?kit.playStamp(p,play.t_contact,play.t_end-play.t_contact):p.releaseAt+p.stretch*(p.flightMs+100))+1);return result.textContent};
   proof.onScreen=()=>{const q=screen(proof.baseball.position),b=field.getBoundingClientRect();return q.x>4&&q.x<b.width-4&&q.y>4&&q.y<b.height-4};
   let carry=null;
   if(c?.kind==='in_play') {
@@ -894,13 +906,13 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
 // play's end, and measure the camera each frame against the ball's ground point (the Count's frame; TL's frame for
 // distances from home). `dir`: the launch's horizontal heading, the one the follow must latch.
 function followTrace(untilS=Infinity) {
-  const {game,camera,baseball,toTL,THREE,landingRing}=proof;
+  const {game,camera,baseball,toTL,THREE,TL,landingRing}=proof;
   const p=game.pitch, c=game.swing.contact;
   const deg=r=>r*180/Math.PI, flatR=q=>{const t=toTL(q);return Math.hypot(t.x,t.z)};
   const dir=new THREE.Vector3(c.state.velocity.x,0,c.state.velocity.z).normalize();
   const frames=[], before=camera.position.clone();
   for(let n=0;n/60<=untilS;n++) {
-    kit.step(p.releaseAt+1000*(c.t_contact+n/60));
+    kit.step(kit.playStamp(p,c.t_contact,n/60));
     if(game.phase==='review') break;
     if(game.phase!=='play') continue;
     camera.updateMatrixWorld();
@@ -908,12 +920,72 @@ function followTrace(untilS=Infinity) {
     const g=new THREE.Vector3(baseball.position.x,0,baseball.position.z);
     const toG=g.clone().sub(camera.position);
     const off=toG.clone().setY(0).normalize();
+    const at=toTL(camera.position);
+    const wallR=TL.PlayCount.COUNT_PARK.radius_at(TL.Field.bearing_of(at));
     frames.push({s:n/60,down:deg(Math.asin(-f.y)),dist:camera.position.distanceTo(g),aimErr:deg(f.angleTo(toG)),
-      heading:deg(off.angleTo(dir)),camR:flatR(camera.position),ballR:flatR(g),ballY:baseball.position.y,
+      heading:deg(off.angleTo(dir)),camR:Math.hypot(at.x,at.z),wallR,ballR:flatR(g),ballY:baseball.position.y,
       gx:g.x,gz:g.z,ring:landingRing.visible,moved:camera.position.distanceTo(before)});
   }
   return {frames,phase:game.phase,result:result.textContent};
 }
+// W6 measures the inside face of each pad from the instanced boxes' world matrices.
+function wallFit() {
+  const {THREE,TL,padding,toTL}=proof;
+  const {COUNT_PARK}=TL.PlayCount;
+  padding.updateWorldMatrix(true,true);
+  const [batch,...signs]=padding.children;
+  if(!batch?.isInstancedMesh || batch.count!==81*4 || signs.length!==2) {
+    return {summary:'padding and signs',errors:['expected 81 four-part bays and two signs']};
+  }
+  const at=(m,x,y,z)=>toTL(new THREE.Vector3(x,y,z).applyMatrix4(m));
+  const radius=p=>TL.Field.ground_distance(p), bearing=p=>TL.Field.bearing_of(p);
+  const fmt=x=>(100*x).toFixed(2)+' cm';
+  const errors=[], faces=[];
+  let measured=0, worst=0;
+  const m=new THREE.Matrix4();
+  // Backing, main pad, seam and rail are stored in that order in every bay.
+  for(let i=1;i<batch.count;i+=4) {
+    batch.getMatrixAt(i,m);
+    m.premultiply(batch.matrixWorld);
+    const angle=bearing(at(m,0,0,0));
+    const left=at(m,-.5,0,.5), middle=at(m,0,0,.5), right=at(m,.5,0,.5);
+    faces.push({angle,left,right});
+    if(Math.abs(angle)>43.5) continue;
+    measured++;
+    for(const point of [left,middle,right]) {
+      const b=bearing(point), gap=Math.abs(radius(point)-COUNT_PARK.solve(b));
+      worst=Math.max(worst,gap);
+      if(!(gap<=.02)) errors.push('pad at '+b.toFixed(2)+'° is '+fmt(gap)+' from the wall');
+    }
+  }
+  if(measured!==75) errors.push('expected 75 pad faces within 43.5°, measured '+measured);
+  const cross=(a,b)=>a.x*b.z-a.z*b.x;
+  const signFits=signs.map((sign,i)=>{
+    const {width,height}=sign.geometry.parameters;
+    const w=width/2, h=height/2;
+    const distances=[[-w,-h],[-w,h],[w,-h],[w,h],[0,0]].map(([x,y])=>{
+      const point=at(sign.matrixWorld,x,y,0), b=bearing(point), r=radius(point);
+      // Intersect the sign point's bearing with the nearest pad's inside face.
+      const {left,right}=faces.reduce((a,c)=>Math.abs(c.angle-b)<Math.abs(a.angle-b)?c:a);
+      const edge=right.sub(left), gap=r*(cross(left,edge)/cross(point,edge)-1);
+      if(!(gap>=.015 && gap<=.25)) errors.push('sign '+(i+1)+' at '+b.toFixed(2)+'° has '+fmt(gap)+' clearance');
+      return gap;
+    });
+    return fmt(Math.min(...distances))+' to '+fmt(Math.max(...distances));
+  });
+  return {summary:measured+' pads, worst '+fmt(worst)+' | sign clearance '+signFits.join(' / '),errors};
+}
+
+function wallPicture() {
+  const {camera,renderer,scene}=proof;
+  camera.fov=60;
+  camera.position.set(0,75,35);
+  camera.lookAt(0,0,-55);
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+  return renderer.domElement.toDataURL('image/png').split(',')[1];
+}
+
 // The four look-around sides, from the default start distance and height.
 function lookSide(az) {
   const {orbit,camera,THREE}=proof;
@@ -1012,7 +1084,7 @@ async function swingRig(testPage) {
   for(const [width,height] of [[390,844],[412,915]]) {
     await open(width,height);
     const rows=await group(['R13','R13corner','R13whip'],'('+rigView.toString()+')('+JSON.stringify({maxX:box.maxX,maxY:box.maxY})+')');
-    if(width===390) cornerWorst=rows.find(r=>r.id==='R13corner'&&r.level==='hs')?.worst??null;
+    if(width===390) cornerWorst=rows.find(r=>r.id==='R13corner'&&r.level==='mlb')?.worst??null;
   }
   const parts=readFileSync(PAGE_FILE,'utf8').split('<script id="pitching-alt"');
   const counts=R14_COUNTS.map(([re])=>(parts[0].match(re)||[]).length), expected=R14_COUNTS.map(([,n])=>n);
@@ -1165,12 +1237,12 @@ function rigHelpers() {
   // A pitch from startPitch, made the level's fastball down the middle before its release.
   const startMiddle=()=>{
     startPitch();
-    return Object.assign(game.pitch,{type:PITCH_TYPES[0],speed:proof.L.mph,x:0,y:0,inZone:true});
+    return Object.assign(game.pitch,{type:PITCH_TYPES[0],speed:proof.FASTBALL_MPH,x:0,y:0,inZone:true});
   };
   // The check's own pitch of `type` at the Count's (x, y), from the hand at the release frame (as selectLevel throws).
   const throwAt=(x,y,type=PITCH_TYPES[0])=>{
     delivery.pose(RELEASE);
-    return throwPitch({type,x,y,speed:proof.L.mph*type.speedRatio},delivery.inHand(RELEASE));
+    return throwPitch({type,x,y,speed:proof.FASTBALL_MPH*type.speedRatio},delivery.inHand(RELEASE));
   };
   const knuckles=side=>W(hitter.bones[side+'HandPinky1']).add(W(hitter.bones[side+'HandIndex1'])).multiplyScalar(.5);
   // A hand's knuckles to the bat's axis (batLine first brings the world matrices up to date).
@@ -1257,16 +1329,18 @@ function pageKit() {
     proof.finishPitch();
   };
   // The pitch clock past the current pitch's end: its play's end, or 200 ms past the plate with no play.
+  // The 1e-6 ms keeps contact itself (s 0) from rounding to just before it when the pitch is slowed.
+  const playStamp=(p,contact,s)=>p.releaseAt+1000*(contact*p.stretch+s)+1e-6;
   const finish=()=>{
     const p=proof.game.pitch, play=proof.game.play;
-    step(p.releaseAt+1000*(play?play.t_end:p.flightMs/1000+.2)*p.stretch+1);
+    step((play?playStamp(p,play.t_contact,play.t_end-play.t_contact):p.releaseAt+p.stretch*(p.flightMs+200))+1);
   };
-  window.kit={stop,step,sim,finish};
+  window.kit={stop,step,sim,finish,playStamp};
 }
 const KIT_INSTALL='('+pageKit.toString()+')()';
 // swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.
 function rigPure() {
-  const {THREE,swingClipTime:f,elbowTarget,delivery,L,RELEASE,LOAD_START,LOAD_LEAD_S,SWING_LOAD,SWING_CONTACT,WHIP_S,
+  const {THREE,swingClipTime:f,elbowTarget,delivery,fastballMs,RELEASE,LOAD_START,LOAD_LEAD_S,SWING_LOAD,SWING_CONTACT,WHIP_S,
     CONTACT_POSE_MS,DISPLAY_HZ,LATE_TAP_MS}=proof;
   const {EXACT,near}=rig, {rows,row}=rig.table(), s=x=>x.toFixed(6);
   const margin=1000*(RELEASE-LOAD_START-SWING_LOAD);
@@ -1275,8 +1349,8 @@ function rigPure() {
   row('R2',near(f(LOAD_START-.001),0)&&near(f(LOAD_START+.3),.3),
     'f(LOAD_START-.001) '+s(f(LOAD_START-.001))+', f(LOAD_START+.3) '+s(f(LOAD_START+.3)));
   // The taps of R3, R4 and R8: the release, 0.2 s after it, the middle fastball on time, the latest tap, one in the load.
-  const taps=[['release',RELEASE],['release+0.2',RELEASE+.2],['on time',RELEASE+L.fastballMs/1000],
-    ['latest',RELEASE+(L.fastballMs+LATE_TAP_MS-CONTACT_POSE_MS)/1000],['in the load',LOAD_START+.3]];
+  const taps=[['release',RELEASE],['release+0.2',RELEASE+.2],['on time',RELEASE+fastballMs/1000],
+    ['latest',RELEASE+(fastballMs+LATE_TAP_MS-CONTACT_POSE_MS)/1000],['in the load',LOAD_START+.3]];
   // R3: on a DISPLAY_HZ frame grid at PHASES phases, the first frame that shows the contact pose after each tap
   // (searched for at most 10 s of frames).
   const PHASES=10, frame=1/DISPLAY_HZ;
@@ -1377,8 +1451,8 @@ async function rigLive(missEarlyMs) {
     w=await whipped(tapAt);
     nextAtBat();
     slowButton.click();
-    const want=SLOW*WHIP_S*1000, gap=w?Math.max(...w.gaps):NaN;
-    row('R7',p.stretch===SLOW&&swung&&!!w&&Math.abs(w.ms-want)<=gap,'stretch '+p.stretch+', '+(swung?'':'tap missed, ')+
+    const want=p.stretch*WHIP_S*1000, gap=w?Math.max(...w.gaps):NaN;
+    row('R7',p.stretch===SLOW/proof.L.speedShare&&swung&&!!w&&Math.abs(w.ms-want)<=gap,'stretch '+p.stretch+', '+(swung?'':'tap missed, ')+
       (w?'tap to the first contact pose '+w.text+'; expected '+ms(want)+' +- '+ms(gap)+' ms':'no contact pose within 3 s')+
       '; Slow back off: '+slowButton.getAttribute('aria-pressed'));
     // R16: a swinging strike (playPitch's miss, missEarlyMs early) whips the same.
@@ -1401,7 +1475,7 @@ async function rigLive(missEarlyMs) {
 // swing-rig rows per level on the rig: R9 and R9g (the sweet spot to the ball), R10 (the bat's angle), R11 (the
 // bottom hand), R12, R12i, R12r, R12p (the top arm) and R15 (the swing ends before the pitcher's clip).
 function rigLevels(U_OFFSET_FRAMES) {
-  const {TL,hitter,delivery,pitchAt,LEVELS,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
+  const {TL,hitter,delivery,pitchAt,RELEASE,SWING_HZ,SWING_LOAD,SWING_CONTACT,WHIP_S,
     LATE_TAP_MS,TOP_HAND_MAX_REACH,CONTACT_POSE_MS}=proof;
   const {throwAt,knuckles,offAxis,W,setLevel}=rig, B=hitter.bones, {rows,row}=rig.table();
   const N=Math.round(hitter.duration*SWING_HZ), CONTACT_N=Math.round(SWING_CONTACT*SWING_HZ);
@@ -1410,9 +1484,8 @@ function rigLevels(U_OFFSET_FRAMES) {
   const armQ=()=>[B.RightArm.quaternion.clone(),B.RightForeArm.quaternion.clone()];
   const apart=(a,b)=>Math.max(a[0].angleTo(b[0]),a[1].angleTo(b[1]));
   const VBA_BAND_DEG=15, CELL=2/3, cells=[-CELL,0,CELL];
-  for(const key of Object.keys(LEVELS)) {
+  for(const key of ['mlb']) {
     setLevel(key);
-    const L=proof.L;
     // R9, R9g: the batter at the contact frame of his middle placement; each ball where the check's own pitch crosses.
     const balls=cells.map(y=>cells.map(x=>{const p=throwAt(x,y);return pitchAt(p,p.flightMs)}));
     hitter.pose(SWING_CONTACT);
@@ -1497,7 +1570,7 @@ function rigLevels(U_OFFSET_FRAMES) {
       drivenCount+' driven frames, min '+hipMin.toExponential(3)+' m^2'+
       (wrongSide.length?'; wrong side at '+wrongSide.slice(0,10).join(' '):''));
     // R15: the latest tap on the level's slowest pitch; the swing's clip ends before the pitcher's.
-    const slowest=proof.pitchesOf(L).reduce((a,b)=>b.speedRatio<a.speedRatio?b:a);
+    const slowest=proof.PITCH_TYPES.reduce((a,b)=>b.speedRatio<a.speedRatio?b:a);
     const q=throwAt(0,0,slowest),
       end=RELEASE+(q.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)/1000+WHIP_S+hitter.duration-SWING_CONTACT;
     row('R15',end<delivery.duration,key+': '+slowest.name+' '+q.speed.toFixed(1)+' mph tapped last, the swing ends at '+
@@ -1513,7 +1586,7 @@ function rigLevels(U_OFFSET_FRAMES) {
 // corner's hidden ball px are reported (R13corner, with its worst frame for the shot). Also the whip frames of an
 // on-time middle tap, reported. `pitchBox`: v7's largest |x| and |y| of a pitch ({maxX, maxY}, Count units; call C4).
 function rigView(pitchBox) {
-  const {THREE,hitter,baseball,frame,camera,renderer,selectCamera,nextAtBat,swingClipTime:f,pitchAt,LEVELS,
+  const {THREE,hitter,baseball,frame,camera,renderer,selectCamera,nextAtBat,swingClipTime:f,pitchAt,
     PITCH_TYPES,RELEASE,LATE_TAP_MS,DISPLAY_HZ,WHIP_S}=proof;
   const {throwAt,paint,lit,setLevel}=rig, {rows,row}=rig.table(), size=innerWidth+'x'+innerHeight;
   const black=new THREE.MeshBasicMaterial({color:0}), white=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -1524,7 +1597,7 @@ function rigView(pitchBox) {
   const R13_GATE_Y=1;
   const sets=[{gated:true,xs:[-pitchBox.maxX,-1.2,-1,-.8,0,1,pitchBox.maxX],ys:[-R13_GATE_Y,-.8,0,R13_GATE_Y]},
     {gated:false,xs:[-pitchBox.maxX,-1.2,-1,-.8],ys:[-1.1,-1.2,-1.4,-pitchBox.maxY]}];
-  for(const key of Object.keys(LEVELS)) {
+  for(const key of ['mlb']) {
     setLevel(key);
     selectCamera('A');
     camera.updateMatrixWorld();
@@ -1698,7 +1771,7 @@ async function strategySpec(testPage) {
   // pitch-check.mjs.
   const tallySource=tally.toString();
   let kindOrder=[];
-  for(const key of Object.keys(CASES.PITCH_LIST)) {
+  for(const key of ['mlb']) {
     await go(testPage+'?level='+key+'&seed=strategy');
     // rig's row table and its EXACT tolerance (S6).
     await evaluate(RIG_INSTALL);
@@ -1734,9 +1807,9 @@ async function strategySpec(testPage) {
 }
 // Where pitch `p` at level `L` goes on `zone`: its landing (the plate target), its aim as a zone point, and the
 // page's band_of of each. One home for strategyRun (S4-S7) and strategyShot; it runs in the page, sent as source.
-function pitchPlace(p,L,zone) {
+function pitchPlace(p,zone) {
   const {TL,plateTarget}=proof, {AttackZones:Z,Pitch,Vec2}=TL;
-  const land=plateTarget(p,L), aim=new Vec2(...Pitch.zone_point(p.aim.x,p.aim.y,zone));
+  const land=plateTarget(p), aim=new Vec2(...Pitch.zone_point(p.aim.x,p.aim.y,zone));
   return {land,aim,landBand:Z.band_of(land,zone),aimBand:Z.band_of(aim,zone)};
 }
 // S1-S7 at level `key` (the page loaded at that level, seed `strategy`): every cell of `cases.cells`, pitches
@@ -1745,10 +1818,10 @@ function pitchPlace(p,L,zone) {
 // order and the tallies. `tally` (input-tally.mjs), `aimRingError` (strategy-cases.mjs) and `pitchPlace` arrive as
 // functions.
 function strategyRun(cases,key,tally,aimRingError,pitchPlace) {
-  const {TL,LEVELS,PITCH_TYPES,makePitch,zoneOf}=proof;
+  const {TL,PITCH_TYPES,makePitch,ZONE:zone}=proof;
   const {AttackZones:Z,Pitch,PitchingPlans:P,Units}=TL;
   const {EXACT}=rig, {rows,row}=rig.table();
-  const L=LEVELS[key], zone=zoneOf(L), N=cases.n;
+  const N=cases.n;
   const said=(t,extra)=>key+': '+t.detail(extra);
   const bump=(counts,name)=>{counts[name]=(counts[name]??0)+1};
   const S1=tally(), S2=tally(), S4=tally(), S7=tally();
@@ -1757,7 +1830,7 @@ function strategyRun(cases,key,tally,aimRingError,pitchPlace) {
   for(const cell of cases.cells) {
     const where=cell.count+' '+cell.history;
     for(let i=1;i<=N;i++) {
-      const n=(cell.ci*2+cell.h)*N+i, p=makePitch(L,cell.b,cell.s,n,cell.kinds,0), kind=p.type.kind;
+      const n=(cell.ci*2+cell.h)*N+i, p=makePitch(cell.b,cell.s,n,cell.kinds,0), kind=p.type.kind;
       const intent=P.INTENT_NAMES[p.intent], at=where+' #'+n;
       S1.expect(p.situation===cell.situation,at+' '+p.situation+', want '+cell.situation);
       S2.expect(intent===cell.intent,at+' '+intent+', want '+cell.intent);
@@ -1765,7 +1838,7 @@ function strategyRun(cases,key,tally,aimRingError,pitchPlace) {
       sit.total++;bump(sit.kinds,kind);
       bump(roles[where]??={},p.role);
       // S4: the aim on AIM_RING for the pitch's own intent and kind, its x ring >= 0 (away from the batter).
-      const {land,aim,landBand,aimBand}=pitchPlace(p,L,zone), r=Z.to_rings(aim,zone);
+      const {land,aim,landBand,aimBand}=pitchPlace(p,zone), r=Z.to_rings(aim,zone);
       const want=cases.aimRing[intent]?.[kind];
       S4.expect(!!want&&aimRingError(want,r)<=cases.aimTol,at+' '+intent+' '+kind+' rings '+r.join(', '));
       // S5-S7: the landing's band per intent and per (intent, kind, aimed band), its call, and the miss from the aim.
@@ -1833,8 +1906,8 @@ function strategyRun(cases,key,tally,aimRingError,pitchPlace) {
 // (6 arguments): its exact tallies, beside S12's; S14 reads every pitch of both: the speed is Tin's effort speed off
 // the level's rated speed for the kind (fresh: now = rated), the effort in its range, and some effort over 1.
 function strategyPitcher(cases) {
-  const {TL,LEVELS,makePitch}=proof, {Count,MeterLaw,Units}=TL, {rows,row}=rig.table(), d=MeterLaw.dials();
-  const levels=Object.keys(LEVELS), wanted=Object.keys(cases.li1), sameLevels=levels.join()===wanted.join();
+  const {TL,FASTBALL_MPH,makePitch}=proof, {Count,MeterLaw,Units}=TL, {rows,row}=rig.table(), d=MeterLaw.dials();
+  const levels=['mlb'];
   const pct=(a,n)=>100*a/n, tallied=t=>t.pitches+'/'+t.strikes+'/'+t.walks;
   const same=(t,want)=>!!want&&['pitches','strikes','walks'].every(k=>t[k]===want[k]);
   // The run's values under results.txt's names, each printed as that file prints the value it is compared with.
@@ -1847,7 +1920,7 @@ function strategyPitcher(cases) {
   const said=cells=>cells.map(c=>c.k+' '+c.g+' ('+c.w+')').join(', ');
   const brief=t=>{const m=measured(t);return m.zone.toFixed(2)+'/'+m.walk.toFixed(2)+'/'+m.mean.toFixed(3)};
   for(const key of levels) {
-    const L=LEVELS[key], speeds={}, wrong=[];
+    const speeds={}, wrong=[];
     let over1=0, thrown=0;
     const run=extra=>{
       const t={pitches:0,strikes:0,walks:0,missSum:0,...Object.fromEntries(Object.keys(cases.within).map(k=>[k,0]))};
@@ -1856,11 +1929,11 @@ function strategyPitcher(cases) {
         let balls=0, strikes=0;
         const kinds=[];
         while(balls<Count.BALLS_FOR_WALK&&strikes<Count.STRIKES_FOR_OUT) {
-          const p=makePitch(L,balls,strikes,++number,kinds,0,...extra), missIn=Math.hypot(...p.miss)*Units.M_TO_IN;
+          const p=makePitch(balls,strikes,++number,kinds,0,...extra), missIn=Math.hypot(...p.miss)*Units.M_TO_IN;
           t.pitches++;
           t.missSum+=missIn;
           for(const [k,r] of Object.entries(cases.within)) t[k]+=missIn<=r;
-          const R=L.mph*p.type.speedRatio, s=speeds[p.type.kind]??={rated:R,min:Infinity,max:-Infinity,sum:0,n:0};
+          const R=FASTBALL_MPH*p.type.speedRatio, s=speeds[p.type.kind]??={rated:R,min:Infinity,max:-Infinity,sum:0,n:0};
           const inRange=p.effort>=MeterLaw.EFFORT_FLOOR&&p.effort<=MeterLaw.EFFORT_END;
           if(p.speed!==MeterLaw.mph(R,R,p.effort,d)||!inRange) {
             wrong.push(p.type.kind+' #'+number+' speed '+p.speed+' effort '+p.effort);
@@ -1877,11 +1950,11 @@ function strategyPitcher(cases) {
     };
     const atLi=run([cases.li]), page=run([]);
     const rows1=[...matches(atLi,cases.row1b[key]??{}),...(key===cases.grid.level?matches(atLi,cases.grid.row):[])];
-    row('S12',sameLevels&&same(atLi,cases.li1[key])&&!!cases.row1b[key]&&rows1.every(c=>c.g===c.w),key+': LI '+cases.li+
+    row('S12',same(atLi,cases.li1[key])&&!!cases.row1b[key]&&rows1.every(c=>c.g===c.w),key+': LI '+cases.li+
       ', '+cases.atBats+' at-bats: pitches/strikes/walks '+tallied(atLi)+' (PITCHER_LI1 '+
       (cases.li1[key]?tallied(cases.li1[key]):'none')+'); results.txt '+(key===cases.grid.level?'1b and section 1':'1b')+
-      ': '+said(rows1)+'; LEVELS '+levels.join(',')+(sameLevels?'':' differ from the tallies\' '+wanted.join(',')));
-    row('S13',sameLevels&&same(page,cases.pageLi[key]),key+': the page\'s LI: '+tallied(page)+' (PITCHER_PAGE_LI '+
+      ': '+said(rows1));
+    row('S13',same(page,cases.pageLi[key]),key+': the page\'s LI: '+tallied(page)+' (PITCHER_PAGE_LI '+
       (cases.pageLi[key]?tallied(cases.pageLi[key]):'none')+'), beside LI '+cases.li+' '+tallied(atLi)+
       '; zone/walk/mean in '+[page,atLi].map(brief).join(' vs ')+' (plan-12 F5: above LI 1 MeterLaw.pressure grows, which speeds the accuracy marker and widens '+
       'the click scatter)');
@@ -1896,9 +1969,9 @@ function strategyPitcher(cases) {
 // S8 at level `key`: makePitch on a 1-1 count after `kinds`, made twice for each number 1..`count`, gives the same
 // pitch (JSON). `tally` is input-tally.mjs's.
 function strategyRepeat(key,count,kinds,tally) {
-  const {LEVELS,makePitch}=proof, L=LEVELS[key], t=tally();
+  const {makePitch}=proof, t=tally();
   for(let n=1;n<=count;n++) {
-    const a=JSON.stringify(makePitch(L,1,1,n,kinds,0)), b=JSON.stringify(makePitch(L,1,1,n,kinds,0));
+    const a=JSON.stringify(makePitch(1,1,n,kinds,0)), b=JSON.stringify(makePitch(1,1,n,kinds,0));
     t.expect(a===b,'number '+n+', '+a.slice(0,160)+' then '+b.slice(0,160));
   }
   return {id:'S8',pass:t.ok(),text:key+': pitch numbers made twice: '+t.detail()};
@@ -1908,12 +1981,12 @@ function strategyRepeat(key,count,kinds,tally) {
 // corners, `step` inside it (a strike) and `step` outside it (a ball); a corner point lies `step` inside the other
 // edge. `tally` is input-tally.mjs's.
 function strategyEdges(key,ballR,step,tally) {
-  const {TL,LEVELS,inCallZone}=proof, L=LEVELS[key], t=tally();
-  const edge={x:1+ballR/TL.Field.PLATE_HALF,y:1+2*ballR/(L.zone[1]-L.zone[0])};
+  const {TL,ZONE,inCallZone}=proof, t=tally();
+  const edge={x:1+ballR/TL.Field.PLATE_HALF,y:1+2*ballR/(ZONE.top-ZONE.bottom)};
   for(const [axis,other] of [['x','y'],['y','x']]) for(const sign of [-1,1]) for(const along of [-1,0,1]) {
     for(const [off,strike] of [[-step,true],[step,false]]) {
       const pt={[axis]:sign*(edge[axis]+off),[other]:along*(edge[other]-step)};
-      t.expect(inCallZone(pt,L)===strike,'('+pt.x+', '+pt.y+') called '+(strike?'a ball':'a strike'));
+      t.expect(inCallZone(pt)===strike,'('+pt.x+', '+pt.y+') called '+(strike?'a ball':'a strike'));
     }
   }
   return {id:'S9',pass:t.ok(),text:key+': grown edges x '+edge.x.toFixed(6)+', y '+edge.y.toFixed(6)+
@@ -1939,12 +2012,12 @@ function strategyAtBat(balls) {
 // must be `intent`; that pitch thrown through the page (an empty at-bat, game.pitchNumber one short of it), shown.
 // `pitchPlace` arrives as a function.
 function strategyShot(b,s,intent,searchMax,pitchPlace) {
-  const {game,TL,L,RELEASE,makePitch,zoneOf}=proof;
-  const {AttackZones:Z,PitchingPlans:P}=TL, zone=zoneOf(L);
-  const bands=p=>{const {landBand,aimBand}=pitchPlace(p,L,zone);return [landBand,aimBand]};
+  const {game,TL,RELEASE,makePitch,ZONE:zone}=proof;
+  const {AttackZones:Z,PitchingPlans:P}=TL;
+  const bands=p=>{const {landBand,aimBand}=pitchPlace(p,zone);return [landBand,aimBand]};
   let n=0, found=null;
   while(!found && ++n<=searchMax) {
-    const q=makePitch(L,b,s,n,[],0), [land,aim]=bands(q);
+    const q=makePitch(b,s,n,[],0), [land,aim]=bands(q);
     if(land===aim) found=q;
   }
   if(!found) throw Error('strategy shot '+b+'-'+s+': no landing in its aim\'s band in '+searchMax+' pitches');
@@ -1956,7 +2029,7 @@ function strategyShot(b,s,intent,searchMax,pitchPlace) {
   const p=game.pitch;
   // Release first (throwPitch sets flightMs and releaseAt there), then the ball at the plate.
   kit.step(p.windupAt+1000*RELEASE+.01);
-  kit.step(p.releaseAt+p.flightMs);
+  kit.step(p.releaseAt+p.stretch*p.flightMs);
   return {number:n,situation:p.situation,intent:P.INTENT_NAMES[p.intent],role:p.role,kind:p.type.kind,x:p.x,y:p.y,
     band:Z.band_name(bands(p)[0])};
 }
@@ -1980,7 +2053,7 @@ const CF_BACK=.78;
 const fromCenterField=(y,targetY,targetBack)=>({
   pos:w=>[0,y,-CF_BACK*w.wall], target:w=>[0,targetY,w.bz+targetBack]});
 // Each view: a page preset (A, B, L) or a placed camera, in the plate frame; `w.bz` is the level's backstop
-// distance and `w.wall` its wall radius (m), both read from the page's own LEVELS (homeLevels, as are the level keys).
+// distance and `w.wall` its center-field radius (m), both read from the Count's park.
 function homeViews(levelKeys) {
   const list=[];
   for(const lv of levelKeys) {
@@ -1996,15 +2069,12 @@ function homeViews(levelKeys) {
     pos:()=>[-30,3,-45],target:w=>[0,12,w.bz+14]});
   return list;
 }
-// In the page: each level's wall radius and backstop distance (m), from the page's own LEVELS.
-function homeLevels() {
-  const {LEVELS,FT}=proof, out={};
-  for(const [key,L] of Object.entries(LEVELS)) {
-    if(!(L.backstopFt>0)) throw Error('LEVELS.'+key+' has no backstopFt');
-    out[key]={wall:L.wallFt*FT,bz:L.backstopFt*FT};
-  }
-  return out;
+// In the page: the Count's wall radius and backstop distance, in meters.
+function homeField() {
+  const {TL}=proof, {COUNT_PARK}=TL.PlayCount;
+  return {wall:COUNT_PARK.radius_at(0),bz:COUNT_PARK.FOUL_WALL[0].y};
 }
+
 // In the page (homeKit.view): set the level and the view (a preset's button, or the placed camera of `spec`,
 // plate frame), render it through pix.frame(); that render's draw calls and triangles. The view stays set.
 function homeView(spec) {
@@ -2044,7 +2114,7 @@ function homeNumbers(isBatting,diff) {
 // netTop, the highest top of any part of `backstop` (the net's posts and caps reach it; so it also catches any part
 // drawn higher than the net), against the heights `sheetFt` gives in feet (padWant, netWant), m.
 function backstopFace(limit,sheetFt) {
-  const {THREE,TL,home,scene,PLATE_DEPTH,FT,L,playField}=proof;
+  const {THREE,TL,home,scene,PLATE_DEPTH,FT}=proof;
   // fn(world matrix, geometry bounding box, object) for every drawn part under root: each instance of an
   // InstancedMesh with its own matrix, any other mesh, points or line once. The matrix is reused: use it at once.
   function forEachPart(root, fn) {
@@ -2082,8 +2152,8 @@ function backstopFace(limit,sheetFt) {
   const spans=pads.map(b=>[Math.max(-hw,b.min.x),Math.min(hw,b.max.x)]).filter(s=>s[1]>s[0]).sort((a,b)=>a[0]-b[0]);
   let covered = 0, end = -hw;
   for (const [a, b] of spans) { if (b > end) { covered += b - Math.max(a, end); end = b; } }
-  return {faceZ,width,faceCoverage:covered/(2*hw),tableZ:L.backstopFt*FT,
-    physicsZ:TL.PlayCount.park_of(playField(L)).FOUL_WALL[0].y,hw,
+  return {faceZ,width,faceCoverage:covered/(2*hw),tableZ:TL.PlayCount.BACKSTOP.distanceFt*FT,
+    physicsZ:TL.PlayCount.COUNT_PARK.FOUL_WALL[0].y,hw,
     padTop:Math.max(...pads.map(b=>b.max.y)),netTop:Math.max(...boxes.map(b=>b.max.y)),
     padWant:sheetFt.padding*FT,netWant:sheetFt.net*FT};
 }
@@ -2150,7 +2220,7 @@ async function homeSpec(page,testPage) {
   };
   await changeSize(...size);
   await open();
-  const levels=await evaluate('('+homeLevels.toString()+')()');
+  const levels={mlb:await evaluate('('+homeField.toString()+')()')};
   const r=x=>+x.toFixed(4), near=(x,want,tol=HOME_LIMIT.face)=>Math.abs(x-want)<=tol;
   for(const lv of Object.keys(levels)) {
     let rows;
@@ -2175,7 +2245,7 @@ async function homeSpec(page,testPage) {
       await open();
     }
     const spec={level:v.level,preset:v.preset,fov:v.fov};
-    if(v.pos) { spec.pos=v.pos(levels[v.level]); spec.target=v.target(levels[v.level]); }
+    if(v.pos) { spec.pos=v.pos(levels.mlb); spec.target=v.target(levels.mlb); }
     const view='homeKit.view('+JSON.stringify(spec)+')';
     await evaluate(view);
     const n=await evaluate('homeKit.numbers('+isBatting(v.name)+')');
@@ -2235,7 +2305,7 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,BATTER,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;
@@ -2258,7 +2328,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','oval','forgive'].includes(spec)) {
+      'physics','follow','wall','oval','forgive'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }
@@ -2274,5 +2344,7 @@ try {
   // Up to 5 s: after `check`, Chrome took 1992 ms to exit (SHEET-8), and its profile folder stays locked until then.
   if (chrome.exitCode==null) await Promise.race([once(chrome,'exit'),sleep(5000)]);
   ws?.close();
-  rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250});
+  // A locked profile folder is reported, never thrown: a throw here would hide the spec's own error.
+  try { rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:250}); }
+  catch(e) { console.error('left behind: '+dir+' ('+e.code+')'); }
 }

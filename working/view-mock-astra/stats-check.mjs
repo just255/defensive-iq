@@ -40,7 +40,8 @@ const { TL, CountStats } = context;
 
 const IN = pageDecl(PAGE, "IN");
 const ZONE_WIDTH_IN = pageDecl(PAGE, "ZONE_WIDTH_IN");
-const LEVELS = pageDecl(PAGE, "LEVELS", { IN });
+const LEVELS = pageDecl(PAGE, "LEVELS");
+const FASTBALL_MPH = pageDecl(PAGE, "FASTBALL_MPH");
 const PITCH_TYPES = pageDecl(PAGE, "PITCH_TYPES");
 const BATTER = pageDecl(PAGE, "BATTER");
 const CONTACT_POSE_MS = pageDecl(PAGE, "CONTACT_POSE_MS");
@@ -122,42 +123,37 @@ const PANEL_PAGE = {
 // ---- S1: the record of six page-shaped pitches (plan-11 7b "S1 record") ----
 // The builders are the page's own: index.html's `throwPitch` (the pitch and its path) and `swingAt` (the swing: the
 // raw tap, the judged contact CONTACT_POSE_MS later, TL.Contact.resolve), each read with pageDecl and handed what it
-// reads. `TL` is this context's, so swingType's `TL.Swing.TYPES[key] ??=` lands where Contact.resolve reads it.
+// reads.
 const PLATE_W = pageDecl(PAGE, "PLATE_W", { ZONE_WIDTH_IN, IN });
 const PLATE_DEPTH = pageDecl(PAGE, "PLATE_DEPTH", { ZONE_WIDTH_IN, IN });
 const CATCH_DEPTH = pageDecl(PAGE, "CATCH_DEPTH", { IN });
-const zoneOf = pageDecl(PAGE, "zoneOf", { PLATE_W });
+const ZONE = pageDecl(PAGE, "ZONE", { PLATE_W });
 const cellOf = pageDecl(PAGE, "cellOf");
-const plateTarget = pageDecl(PAGE, "plateTarget", { TL, cellOf, zoneOf });
-const inCallZone = pageDecl(PAGE, "inCallZone", { TL, plateTarget, zoneOf });
+const plateTarget = pageDecl(PAGE, "plateTarget", { TL, cellOf, ZONE });
+const inCallZone = pageDecl(PAGE, "inCallZone", { TL, plateTarget, ZONE });
 const toTL = pageDecl(PAGE, "toTL", { TL, PLATE_DEPTH });
 // The one stand-in: the page's `v` makes a THREE.Vector3 (a CDN module node lacks); fromTL, toTL, throwPitch and
 // swingAt read only x, y, z and distanceTo, and this distance is TL's own distance_to.
 const v = (x, y, z) => Object.assign(new TL.Vec3(x, y, z), { distanceTo(o) { return this.distance_to(o); } });
 const fromTL = pageDecl(PAGE, "fromTL", { v, PLATE_DEPTH });
 const throwPitch = pageDecl(PAGE, "throwPitch", { TL, plateTarget, toTL, fromTL, CATCH_DEPTH, PLATE_DEPTH });
-const swingType = pageDecl(PAGE, "swingType", { TL });
-const batterFor = pageDecl(PAGE, "batterFor", { BATTER, IN, TL });
 const TIMING_STRICTNESS = pageDecl(PAGE, "TIMING_STRICTNESS");
-const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, swingType, zoneOf, batterFor, TIMING_STRICTNESS });
+const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, BATTER, ZONE, TIMING_STRICTNESS });
 // The page's own pitch maker (SHEET-12: Tin's rated pitcher throws each pitch, and his effort sets its speed), read
 // with what it reads, so S1's pitches are thrown at speeds the page throws (orchestrator ruling 2b,
 // build-11/orchestrator-rulings.md). `seed` is the page's `?seed=` value, fixed here.
 const PITCH_BASES = pageDecl(PAGE, "PITCH_BASES", { TL });
 const makePitch = pageDecl(PAGE, "makePitch", {
-	TL, seed: "stats-s1", seededRandom: pageDecl(PAGE, "seededRandom"), zoneOf,
-	pitchesOf: pageDecl(PAGE, "pitchesOf", { PITCH_TYPES }),
+	TL, seed: "stats-s1", seededRandom: pageDecl(PAGE, "seededRandom"), ZONE, FASTBALL_MPH,
 	PITCHER_CARD: pageDecl(PAGE, "PITCHER_CARD",
 		{ TL, PITCH_TYPES, PITCHER_CONTROL: pageDecl(PAGE, "PITCHER_CONTROL") }),
 	PITCHER_TIREDNESS: pageDecl(PAGE, "PITCHER_TIREDNESS"), METER_DIALS: pageDecl(PAGE, "METER_DIALS", { TL }),
 	PITCH_BASES, BATTER, PITCH_TYPES, pitchXY: pageDecl(PAGE, "pitchXY"), inCallZone,
 	pitchLeverage: pageDecl(PAGE, "pitchLeverage", { TL, PITCH_BASES }),
 });
-// The first pitch numbers searched for a page pitch of the wanted kind (a level throws 2 or 3 kinds).
+// The first pitch numbers searched for a page pitch of the wanted kind.
 const MAX_PITCH_NUMBER = 40;
-// Passed explicitly to throwPitch, inCallZone and swingAt, so their `level = L` default is never evaluated.
-const LEVEL_KEY = "13u";
-const LEVEL = LEVELS[LEVEL_KEY];
+const LEVEL_KEY = "mlb";
 // The fixture moment every S1 and S2 record is made at (ms since epoch).
 const AT = Date.UTC(2026, 11, 15, 20, 0, 0);
 
@@ -168,22 +164,22 @@ function pitchOf(type, x, y, balls, strikes) {
 	const kind = PITCH_TYPES[type].kind;
 	let made = null;
 	for (let number = 1; number <= MAX_PITCH_NUMBER && made === null; number++) {
-		const p = makePitch(LEVEL, balls, strikes, number);
+		const p = makePitch(balls, strikes, number);
 		made = p.type.kind === kind ? p : null;
 	}
 	if (made === null) {
 		throw new Error(`S1: makePitch threw no ${kind} at ${balls}-${strikes} in pitches 1-${MAX_PITCH_NUMBER}`);
 	}
 	const pitch = { type: made.type, speed: made.speed, x, y };
-	pitch.inZone = inCallZone(pitch, LEVEL);
-	return throwPitch(pitch, fromTL(TL.Field.release_point(TL.Field.RIGHT)), LEVEL);
+	pitch.inZone = inCallZone(pitch);
+	return throwPitch(pitch, fromTL(TL.Field.release_point(TL.Field.RIGHT)));
 }
 // The tap's miss and Tin's own timing, half the slider (bb-q1289), which S1's classes are stated at (SHEET-17).
 const REAL_SCALES = { tap: 1, slide: 1 / 2 };
 // The page's swing at `pitch` whose judged contact is `dt` ms late, the tap `dx`, `dy` inches off the crossing.
-function swingOf(pitch, [dt, dx, dy], scales = REAL_SCALES, level = LEVEL) {
+function swingOf(pitch, [dt, dx, dy], scales = REAL_SCALES) {
 	const c = pitch.crossing;
-	return swingAt(pitch, v(c.x + dx * IN, c.y + dy * IN, c.z), pitch.flightMs + dt - CONTACT_POSE_MS, scales, level);
+	return swingAt(pitch, v(c.x + dx * IN, c.y + dy * IN, c.z), pitch.flightMs + dt - CONTACT_POSE_MS, scales);
 }
 // A ball in play's first landing (TL frame, m), the check's own TL.Flight.predict call; null for any other swing.
 function landingOf(swing) {
@@ -293,13 +289,12 @@ const OWNER_TAP = [-49, 0.75, 1.55];
 const OWNER_AIM_IN = Math.hypot(0.75, 1.55);
 const OWNER_AIM_TOL = 1e-6;
 const FORGIVING = { tap: 1 / 3, slide: 1 / 4 };
-for (const [key, scales, mph, deg] of [["hs", REAL_SCALES, 0, 0], ["hs", FORGIVING, 93, -2],
-	["mlb", REAL_SCALES, 0, 0], ["mlb", FORGIVING, 101, -2]]) {
+for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 0, 0], ["mlb", FORGIVING, 101, -2]]) {
 	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph ? `${mph} mph, ${deg} deg` : "a miss"}`, () => {
-		const level = LEVELS[key];
+
 		const pitch = throwPitch({ type: PITCH_TYPES[0], speed: 80.9, x: 0.3706, y: -0.3084 },
-			fromTL(TL.Field.release_point(TL.Field.RIGHT)), level);
-		const swing = swingOf(pitch, OWNER_TAP, scales, level);
+			fromTL(TL.Field.release_point(TL.Field.RIGHT)));
+		const swing = swingOf(pitch, OWNER_TAP, scales);
 		const c = swing.contact;
 		return [c.kind === (mph ? "in_play" : "swinging_strike") && Math.round(c.exit_mph) === mph && Math.round(c.launch_deg) === deg
 			&& Math.abs(swing.aimIn - OWNER_AIM_IN) <= OWNER_AIM_TOL && Math.abs(swing.timingMs - OWNER_TAP[0]) <= OWNER_AIM_TOL,
@@ -311,14 +306,52 @@ for (const [key, scales, mph, deg] of [["hs", REAL_SCALES, 0, 0], ["hs", FORGIVI
 // ---- T7 (bb-q1289): the timing at the slider's 100% and at the 50% the page starts at, an MLB fastball down the middle tapped on the ball; mph and
 // deg are artifacts/timing-feel/options.txt's row B. 50% doubles every time. ----
 const START = pageDecl(PAGE, "START_SCALES");
+const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
+const pitchStretch = pageDecl(PAGE, "pitchStretch");
+const pitchTime = pageDecl(PAGE, "pitchTime");
+const fastballGuide = pageDecl(PAGE, "fastballGuide", { FASTBALL_MPH });
+const release = fromTL(TL.Field.release_point(TL.Field.RIGHT));
+const shares = { youth: 0.68, "13u": 0.78, hs: 0.86, mlb: 1 };
+const sampleMs = [0, 100, 200, 300, 400];
+function levelPitch(key) {
+	const pitch = throwPitch(makePitch(0, 0, 1), release);
+	pitch.releaseAt = 2000;
+	pitch.stretch = pitchStretch(LEVELS[key], false);
+	return pitch;
+}
+function pitchAndSwing(pitch) {
+	return [sampleMs.map((t) => pitchAt(pitch, t)), pitch.crossing, pitch.speed, pitch.type.kind, pitch.path.spin,
+		swingOf(pitch, [0, 0, 0], START).contact];
+}
+const mlbSnapshot = pitchAndSwing(levelPitch("mlb"));
+const guidePitch = throwPitch({ type: PITCH_TYPES[0], speed: FASTBALL_MPH, x: 0, y: 0 }, release);
+for (const [key, share] of Object.entries(shares)) {
+	row(`LEVEL ${key} pitch at five times, crossing, speed, swing and flight display`, () => {
+		const pitch = levelPitch(key);
+		const [shown] = fastballGuide(guidePitch.flightMs, pitch.stretch).match(/\d+ ms/);
+		const ms = parseInt(shown, 10);
+		return [Object.keys(LEVELS[key]).sort().join() === "label,speedShare" && same(mlbSnapshot, pitchAndSwing(pitch))
+			&& Math.abs(ms - guidePitch.flightMs / share) <= 1
+			&& pitch.stretch === 1 / share && pitchStretch(LEVELS[key], true) === 4 / share
+			&& fastballGuide(guidePitch.flightMs, pitch.stretch).includes("94.2 mph"),
+			`${pitch.type.kind} ${pitch.speed.toFixed(3)} mph, five samples at ${sampleMs.join("/")} ms; `
+			+ `fastball guide ${FASTBALL_MPH} mph, ${guidePitch.flightMs.toFixed(3)} ms real, ${ms} ms displayed`];
+	});
+}
+row("LEVEL Youth 20 ms late in real time is 13.6 ms late in the swing", () => {
+	const pitch = levelPitch("youth");
+	const stamp = pitch.releaseAt + (pitch.flightMs - CONTACT_POSE_MS) * pitch.stretch + 20;
+	const swing = swingAt(pitch, pitch.crossing, pitchTime(pitch, stamp), START);
+	return [Math.abs(swing.timingMs - 13.6) < 1e-9, `${swing.timingMs.toFixed(3)} ms`];
+});
 for (const [part, rows] of [[1, [[0, 107, 0], [-15, 103, -27], [-20, 81, -36], [20, null, 36], [-30, 0, 0], [30, 0, 0]]],
 	[START.slide, [[-30, 103, -27], [-40, 81, -36]]]]) {
 	for (const [ms, mph, spray] of rows) {
 		row(`T7 timing slider at ${part * 100}%, ${ms} ms: ${mph === 0 ? "a miss" : `${mph ?? "any"} mph, ${spray} deg`}`, () => {
-			const level = LEVELS.mlb;
-			const pitch = throwPitch({ type: PITCH_TYPES[0], speed: level.mph, x: 0, y: 0 },
-				fromTL(TL.Field.release_point(TL.Field.RIGHT)), level);
-			const c = swingOf(pitch, [ms, 0, 0], { tap: START.tap, slide: part }, level).contact;
+
+			const pitch = throwPitch({ type: PITCH_TYPES[0], speed: FASTBALL_MPH, x: 0, y: 0 },
+				fromTL(TL.Field.release_point(TL.Field.RIGHT)));
+			const c = swingOf(pitch, [ms, 0, 0], { tap: START.tap, slide: part }).contact;
 			return [c.contact === (mph !== 0) && (mph === null || Math.round(c.exit_mph) === mph)
 				&& Math.abs(c.spray_deg - spray) <= 0.6, `${c.kind}, ${c.exit_mph.toFixed(2)} mph, ${c.spray_deg.toFixed(2)} deg`];
 		});

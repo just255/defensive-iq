@@ -1,19 +1,16 @@
-// Checks the backstop behind home plate in the page's physics park (SHEET-9 phase 2, plan-9-p2 "The checks"): each
-// level's distance read from the page (K0), a ball that reaches the backstop rebounds and stops (K1), one over the net
-// is out of play (K2), the strip behind it is out of the field (K3, K4), park_of needs the distance (K5), TL's park
-// unchanged by the move into ParkGeom (K6), and the stand behind home is Astra's park-home.js, with no retyped size or
-// step (K7, K8), and the physics park's net is as high as SHEET-9 orders (K9).
+// Checks the backstop behind home plate (SHEET-9): the distance (K0), rebounds (K1), balls over the net (K2),
+// the strip behind it (K3, K4), Tin League's park (K6), Astra's stand behind home (K7, K8) and the net height (K9).
 // Run: node backstop-check.mjs [page]   (page defaults to the index.html beside this file; exit 0 on PASS, 1 on any
 // failure; one [PASS]/[FAIL] line per row K0-K9, last line BACKSTOP: PASS n / BACKSTOP: FAIL <rows>)
 //
-// Every size, height and formula comes from the page (its LEVELS, FENCE_H, PARK_JSON and TL's members); the launch
+// The launches use the page's physics. The sheet supplies the backstop distance and net height. The launch
 // is the page's own Launch.launch_velocity. K9's expected height is the sheet's (backstop-sheet.mjs), never the
 // page's. Each sweep prints how many flights or steps it ran.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { BACKSTOP_SHEET_FT } from "./backstop-sheet.mjs";
-import { argPage, checker, loadTL, pageLevels, pageNumber } from "./tl-blocks.mjs";
+import { argPage, checker, loadTL } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
 const BLOCKS = ["tl-physics", "tl-play"];
@@ -24,7 +21,7 @@ const PARK_HOME_FILE = new URL("park-home.js", import.meta.url);
 
 const TL = loadTL(BLOCKS, PAGE);
 const { Ball, Vec2, Vec3 } = TL;
-const { BACKSTOP, DATA, TL_PARK, park_of } = TL.PlayCount;
+const { BACKSTOP, DATA, TL_PARK, COUNT_PARK } = TL.PlayCount;
 const BALL_R = TL.Bat.BALL_R;
 
 // K0, K3, K9: an exact value, to rounding.
@@ -38,9 +35,7 @@ const SPRAY_BACK = 180;
 const SWEEP_MPH = { from: 10, to: 90, step: 0.5 };
 const K1_UP = 30;
 const K2_UP = 60;
-// K3 and K5's level: the page's LEVELS key.
-const K3_LEVEL = "13u";
-// K4: the grid of launches flown at every level.
+// K4: the grid of launches.
 const K4_MPH = { from: 20, to: 90, step: 10 };
 const K4_UP = { from: 20, to: 80, step: 10 };
 const K4_SPRAY = { from: 140, to: 220, step: 10 };
@@ -132,24 +127,11 @@ function occurrences(text, needle) {
 	return text.split(needle).length - 1;
 }
 
-// K0: the page's levels, each with its field and park.
-function k0Levels() {
-	let levels = null;
-	row("K0 levels read from the page", () => {
-		const rows = Object.entries(pageLevels(PAGE));
-		const fenceH = pageNumber(PAGE, "FENCE_H");
-		levels = rows.map(([key, lv]) => {
-			const field = { baseFt: lv.baseFt, wallFt: lv.wallFt, backstopFt: lv.backstopFt, fenceH };
-			const park = park_of(field);
-			return { key, row: lv, label: lv.label, field, park, D: park.FOUL_WALL[0].y };
-		});
-		const ok = levels.length === 4 && levels.every((lv) => lv.field.backstopFt > 0
-			&& Math.abs(lv.D - lv.field.backstopFt / TL.Units.M_TO_FT) <= EXACT_TOL);
-		const detail = levels.map((lv) => `${lv.label} backstopFt ${lv.field.backstopFt} D ${lv.D.toFixed(4)}`);
-		return [ok, `${levels.length} levels, fenceH ${fenceH}: ${detail.join(", ")}`];
-	});
-	return levels;
-}
+const field = { label: "MLB", park: COUNT_PARK, D: COUNT_PARK.FOUL_WALL[0].y };
+row("K0 MLB backstop distance", () => {
+	const feet = field.D * TL.Units.M_TO_FT;
+	return [Math.abs(feet - 60) <= EXACT_TOL, feet.toFixed(1) + " ft, " + field.D.toFixed(4) + " m"];
+});
 
 // K1: 30 deg up, straight back; the first speed whose first wall event is between the padding's top and the net's.
 function k1Wall(level) {
@@ -195,7 +177,7 @@ function k2Net(level, hw) {
 	});
 }
 
-// K3: the 13U park's field rule at the strip, one row per case.
+// K3: the park's field rule at the strip, one row per case.
 function k3Strip(level, hw) {
 	const { park, D } = level;
 	const nearest = [
@@ -252,26 +234,12 @@ function k4Sweep(level, hw) {
 	});
 }
 
-// K9: the physics park's net height (NET_H, read from park_of as K0 reads FOUL_WALL) is the sheet's, in m.
+// K9: the physics park's net height (NET_H, read from the Count park) is the sheet's, in m.
 function k9NetHeight(level) {
 	row(`K9 net height ${level.label}`, () => {
 		const want = BACKSTOP_SHEET_FT.net / TL.Units.M_TO_FT;
 		const got = level.park.NET_H;
 		return [Math.abs(got - want) <= EXACT_TOL, `NET_H ${got} m, sheet ${BACKSTOP_SHEET_FT.net} ft = ${want} m`];
-	});
-}
-
-// K5: park_of without the distance throws, naming it.
-function k5NoDistance(field13u) {
-	row("K5 park_of needs backstopFt", () => {
-		const { backstopFt, ...rest } = field13u;
-		try {
-			park_of(rest);
-		} catch (e) {
-			const message = String(e && e.message);
-			return [message.includes("backstopFt"), `threw: ${message}`];
-		}
-		return [false, `park_of(${JSON.stringify(rest)}) did not throw (the row's backstopFt was ${backstopFt})`];
 	});
 }
 
@@ -344,25 +312,12 @@ function k8ParkHome(text) {
 	});
 }
 
-const levels = k0Levels();
-if (levels) {
-	const hw = backstopHalfWidth();
-	for (const level of levels) {
-		k1Wall(level);
-	}
-	for (const level of levels) {
-		k2Net(level, hw);
-	}
-	const level13u = levels.find((lv) => lv.key === K3_LEVEL);
-	k3Strip(level13u, hw);
-	for (const level of levels) {
-		k4Sweep(level, hw);
-	}
-	k5NoDistance(level13u.row);
-	for (const level of levels) {
-		k9NetHeight(level);
-	}
-}
+const hw = backstopHalfWidth();
+k1Wall(field);
+k2Net(field, hw);
+k3Strip(field, hw);
+k4Sweep(field, hw);
+k9NetHeight(field);
 k6TlPark();
 const pageText = readFileSync(PAGE, "utf8");
 k7NoRetyped(pageText);

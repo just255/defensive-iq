@@ -7,10 +7,7 @@
 //        be reproduced in JS, so the seeded cases use mulberry32 with TL's seeds: they check the same properties
 //        (one seed twice is identical, two seeds differ, the draw order and the class of each draw), not Godot's
 //        numbers.
-// LEVELS the Count's four fields (Youth, 13U, HS, MLB), seven batted balls each, through TL.Launch -> simulate with
-//        TL's league-mean reactions through the seam and runner_error 0. The table is printed; a row fails only on an
-//        "error" ruling, a thrown exception, a broken sample(), Field.BASE_FT not restored, or (MLB) the deep fly
-//        not being a home run. SHEET-20 also checks the cutoff man and level baselines.
+// COUNT the Count's rounded park, seven batted balls with its mean reactions, and SHEET-20's cutoff plays.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -29,6 +26,7 @@ if (!TL || !TL.PlayCount) {
 const { Vec2, Vec3, Field, Units, Launch, Flight, Air, Ball, Body, Defense, FieldClamp, Read, Choice, Throw, Covers,
 	Play, Bat, PlayCount, Regulation, BallType } = TL;
 const M_TO_FT = Units.M_TO_FT;
+const PARK = PlayCount.COUNT_PARK;
 
 const { check, row: checkRow, passed, failures } = checker();
 
@@ -54,6 +52,11 @@ const RECORDED_REACT_IF_S = 0.25;
 function meanReactions(overrides = {}) {
 	return Defense.POSITIONS.map((p) =>
 		overrides[p] ?? (Defense.is_outfielder(p) ? Body.REACT_OF_MEAN : RECORDED_REACT_IF_S));
+}
+
+function countReactions(overrides = {}) {
+	return Defense.POSITIONS.map((p) => overrides[p] ?? ((Defense.is_outfielder(p) ? Body.REACT_OF_MEAN : Body.REACT_IF_MEAN)
+		+ (Body.SET_PENALTY[p] ?? 0)));
 }
 
 // The ball's path alone (play_kit.gd:76-77).
@@ -395,13 +398,6 @@ function basesPlayCases() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// LEVELS: the page's four fields, seven balls each.
-const PAGE_LEVELS = pageDecl(PAGE, "LEVELS", { IN: 0.0254 });
-const playField = pageDecl(PAGE, "playField", {
-	LEVELS: PAGE_LEVELS, FENCE_H: pageDecl(PAGE, "FENCE_H"), playerScale: pageDecl(PAGE, "playerScale"),
-});
-const LEVELS = Object.values(PAGE_LEVELS).map((level) => [level.label, playField(level)]);
-const FIELDS = new Map(LEVELS);
 // [name, exit mph, launch deg, spray deg]; spray + toward right field, the batter right-handed (pulled = -).
 const DEEP_FLY = "deep fly";
 const BALLS = [
@@ -414,50 +410,21 @@ const BALLS = [
 	["pulled foul", 95.0, 25.0, -55.0],
 ];
 
-// SHEET-20 T5. Saved from the unchanged SHEET-19 page, in BALLS order.
+// SHEET-20 T5, with the current fielders' reactions, in BALLS order.
 // [ruling, primary fielder, out words, out events, t_ball]
 const levelOut = (how, force, t) => ({ kind: "out", who: "batter", base: 0, how, force, t });
-const LEVEL_BASELINE = {
-	"Youth": [
-		["caught", "CF", "caught", [levelOut("caught", false, 5.716666666666667)], 5.716666666666667],
-		["home_run", "", "", [], 2.95],
-		["fielded", "CF", "", [], 2.8916666666666666],
-		["fielded", "SS", "thrown out at first", [levelOut("base", true, 3.3000000000000003)], 1.7416666666666667],
-		["fielded", "3B", "", [], 2.175],
-		["home_run", "", "", [], 2.4833333333333334],
-		["foul", "", "", [], 4.125],
-	],
-	"13U": [
-		["caught", "CF", "caught", [levelOut("caught", false, 5.716666666666667)], 5.716666666666667],
-		["home_run", "", "", [], 4.083333333333333],
-		["caught", "CF", "caught", [levelOut("caught", false, 2.4166666666666665)], 2.4166666666666665],
-		["fielded", "SS", "thrown out at first", [levelOut("base", true, 4.1)], 2.325],
-		["fielded", "P", "thrown out at first", [levelOut("base", true, 3.791666666666667)], 2.283333333333333],
-		["home_run", "", "", [], 3.4083333333333337],
-		["foul", "", "", [], 4.125],
-	],
-	"HS": [
-		["caught", "CF", "caught", [levelOut("caught", false, 5.716666666666667)], 5.716666666666667],
-		["caught", "CF", "caught", [levelOut("caught", false, 4.775)], 4.775],
-		["fielded", "CF", "", [], 3.0583333333333336],
-		["fielded", "SS", "thrown out at first", [levelOut("base", true, 4.1)], 2.325],
-		["fielded", "P", "thrown out at first", [levelOut("base", true, 3.791666666666667)], 2.283333333333333],
-		["home_run", "", "", [], 4.55],
-		["foul", "", "", [], 4.125],
-	],
-	"MLB": [
+const LEVEL_BASELINE = [
 		["caught", "SS", "caught", [levelOut("caught", false, 5.716666666666667)], 5.716666666666667],
 		["caught", "CF", "caught", [levelOut("caught", false, 4.775)], 4.775],
 		["fielded", "CF", "", [], 3.216666666666667],
-		["fielded", "SS", "thrown out at first", [levelOut("base", true, 4.1)], 2.325],
-		["fielded", "P", "thrown out at first", [levelOut("base", true, 3.791666666666667)], 2.283333333333333],
+		["fielded", "SS", "thrown out at first", [levelOut("base", true, 4.1499999999999995)], 2.3666666666666667],
+		["fielded", "3B", "", [], 2.8666666666666667],
 		["home_run", "", "", [], 4.866666666666667],
 		["foul", "", "", [], 4.125],
-	],
-};
+];
 
 // Use the page's simulation and keep its Play to inspect state the view does not expose.
-function levelPlay(launch, field, { reactions = meanReactions(), runnerError = 0.0, onContact, onChoice, onRelease } = {}) {
+function levelPlay(launch, { reactions = meanReactions(), runnerError = 0.0, onContact, onChoice, onRelease } = {}) {
 	const make = Play.make;
 	let play;
 	Play.make = (...args) => {
@@ -481,7 +448,7 @@ function levelPlay(launch, field, { reactions = meanReactions(), runnerError = 0
 		return play;
 	};
 	try {
-		const result = PlayCount.simulate({ launch, t_contact: T_CONTACT, field, rng: mulberry32(1),
+		const result = PlayCount.simulate({ launch, t_contact: T_CONTACT, rng: mulberry32(1),
 			reactions, runner_error: runnerError });
 		return { result, play };
 	} finally {
@@ -492,6 +459,73 @@ function levelPlay(launch, field, { reactions = meanReactions(), runnerError = 0
 function finished(play) {
 	return play.play_over && play.i < Play.LIMIT_STEPS && play.throw === null
 		&& (play.holder !== "" || ["foul", "home_run", "ground_rule_double"].includes(play.ruling));
+}
+
+const RIGHT_WALL_DOUBLE = [99.5, 30, 32];
+
+function wallChecks() {
+	const depths = [[-45, 329.1], [-30, 364.6], [-22.5, 379.2], [-15, 390.5], [-7.5, 397.6], [0, 400.0],
+		[7.5, 397.8], [15, 391.2], [22.5, 380.7], [30, 367.1], [45, 334.2]];
+	for (const [b, ft] of depths) {
+		const got = PARK.solve(b) * M_TO_FT;
+		check(`W1 MLB radius at ${b} degrees`, nearlyEqual(got, ft, 0.06), `${got.toFixed(3)} ft, expected ${ft} ft`);
+	}
+	check("W1 MLB foul side", PARK.solve(-45.1) === -1 && PARK.solve(45.1) === -1
+		&& PARK.radius_at(-45.1) === PARK.solve(-45) && PARK.radius_at(45.1) === PARK.solve(45),
+		`solve ${PARK.solve(-45.1)} / ${PARK.solve(45.1)}`);
+	for (const [ball, ruling, scoring, fielder, event] of [
+		[[99.5, 30, -32], Play.HOME_RUN, "home_run", "", Ball.OVER_FENCE],
+		[[103, 30, 32], Play.HOME_RUN, "home_run", "", Ball.OVER_FENCE],
+		[RIGHT_WALL_DOUBLE, Play.FIELDED, "double", "RF", Ball.WALL],
+		[[99.5, 30, 0], Play.CAUGHT, "out", "CF"],
+		[BALLS.find(([name]) => name === DEEP_FLY).slice(1), Play.HOME_RUN, "home_run", "", Ball.OVER_FENCE],
+	]) {
+		const { play, result } = levelPlay(kitLaunch(...ball), { reactions: countReactions() });
+		const touch = event ? firstEvent(play.path, [Ball.WALL, Ball.OVER_FENCE]) : null;
+		check(`W2 MLB ${ball.join(" / ")}`, result.ruling === ruling && result.scoring === scoring
+			&& result.fielder === fielder && (!event || (touch?.kind === event && touch.fair)) && finished(play),
+			`${result.ruling} ${result.scoring} ${result.fielder || "-"}, wall event ${touch?.kind ?? "-"}`);
+	}
+	for (const [b, angle] of [[-30, 18.61], [0, 0], [30, -17.25]]) {
+		const dir = Field.ground_point(b, 1);
+		const n = PARK.wall_normal(new Vec2(dir.x, dir.z));
+		const tangent = new Vec3(-dir.z, 0, dir.x);
+		const turn = TL.Builtins.rad_to_deg(Math.atan2(n.dot(tangent), -n.dot(dir)));
+		check(`W3 MLB normal at ${b} degrees`, nearlyEqual(turn, angle, 0.05), `${turn.toFixed(3)} degrees`);
+	}
+	const b = 30, radius = 367.1 / M_TO_FT;
+	const edge = PARK.solve(b) - Bat.BALL_R;
+	const at = (r) => Field.ground_point(b, r);
+	check("W3 MLB ball touches the wall one ball radius inside", nearlyEqual(edge, radius - Bat.BALL_R, 0.06 / M_TO_FT)
+		&& !TL.Surface.beyond_wall(at(edge - 0.001), PARK) && TL.Surface.beyond_wall(at(edge + 0.001), PARK),
+		`contact at ${(edge * M_TO_FT).toFixed(3)} ft`);
+	for (const rolling of [false, true]) {
+		const air = Air.still();
+		const start = Ball.start(at(edge - 1).add(new Vec3(0, rolling ? Flight.GROUND_Y : 1.5, 0)), at(30), Vec3.ZERO);
+		start.rolling = rolling;
+		const path = Ball.fly(start, air, (state) => state.events.some((event) => event.kind === Ball.WALL), PARK);
+		const end = path.at(-1), distance = Field.ground_distance(end.pos);
+		check(`W3 MLB ${rolling ? "rolling" : "fly"} rebound`, end.events.some((event) => event.kind === Ball.WALL)
+			&& nearlyEqual(distance, edge - TL.Surface.BALL_CLEAR, 1e-6)
+			&& nearlyEqual(Field.bearing_of(end.pos), b, 1e-6) && end.vel.dot(at(1)) < 0,
+			`${(distance * M_TO_FT).toFixed(3)} ft at ${Field.bearing_of(end.pos).toFixed(3)} degrees`);
+	}
+	for (const [bearing, ft] of [[0, 400], [37.5, 351.213]]) {
+		const projected = (d) => Field.ground_point(bearing, d / M_TO_FT);
+		const xy = (d) => { const p = projected(d); return new Vec2(p.x, p.z); };
+		const inside = xy(ft - 1), outside = xy(ft + 1);
+		const clamped = PARK.nearest_in_field(outside);
+		check(`W4 MLB field at ${bearing} degrees`, PARK.in_field(inside) && !PARK.in_field(outside)
+			&& PARK.nearest_in_field(inside) === inside && nearlyEqual(clamped.length() * M_TO_FT, ft, 0.06),
+			`nearest ${(clamped.length() * M_TO_FT).toFixed(3)} ft, sampled at ${ft - 1} / ${ft + 1} ft`);
+		const layer = (key, d) => { const p = projected(d); return PARK.in_layer(key, p.x, p.z); };
+		const surface = (d) => { const p = projected(d); return TL.Surface.at(p.x, p.z, PARK).name; };
+		check(`W4 MLB track and grass at ${bearing} degrees`, layer("fair_grass", ft - 1) && !layer("fair_grass", ft + 1)
+			&& layer("warning_track", ft - 1) && !layer("warning_track", ft + 1)
+			&& layer("warning_inner", ft - 16) && !layer("warning_inner", ft - 14)
+			&& surface(ft - 16) === "grass" && surface(ft - 14) === "warning track",
+			`track edge ${(PARK.solve(bearing) * M_TO_FT - 15).toFixed(3)} ft, ${surface(ft - 16)} / ${surface(ft - 14)}`);
+	}
 }
 
 function rpmOfSpin(spin) {
@@ -520,79 +554,74 @@ function sampleProblem(res, launch) {
 }
 
 function levelChecks() {
-	const tlBase = Field.BASE_FT;
 	console.log("");
 	console.log("level  ball                  mph  deg  spray backspin  type        ruling              scoring   " +
 		"bases out_how                     fielder t_ball  t_end");
-	console.log("backstopFt read from the page: " + LEVELS.map(([l, f]) => l + " " + f.backstopFt).join(", "));
+	console.log("MLB backstopFt read from the page: " + PlayCount.BACKSTOP.distanceFt);
 	let sampleCalls = 0;
 	let sampleMs = 0.0;
 	const changes = [];
 	const unfinished = [];
 	let longest = 0;
 	let outCount = 0;
-	for (const [level, field] of LEVELS) {
-		for (const [i, [name, mph, deg, spray]] of BALLS.entries()) {
-			const launch = kitLaunch(mph, deg, spray);
-			const label = `${level} ${name}`;
-			let res = null;
-			let problem = "";
-			try {
-				const { result, play } = levelPlay(launch, field);
-				res = result;
-				longest = Math.max(longest, play.i);
-				if (!finished(play)) {
-					unfinished.push(`${label} at step ${play.i}`);
-				}
-			} catch (e) {
-				problem = "threw " + (e && e.stack ? e.stack.split("\n").slice(0, 3).join(" ") : e);
-				unfinished.push(label);
-				changes.push(label);
+	const level = "MLB";
+	for (const [i, [name, mph, deg, spray]] of BALLS.entries()) {
+		const launch = kitLaunch(mph, deg, spray);
+		const label = `${level} ${name}`;
+		let res = null;
+		let problem = "";
+		try {
+			const { result, play } = levelPlay(launch, { reactions: countReactions() });
+			res = result;
+			longest = Math.max(longest, play.i);
+			if (!finished(play)) {
+				unfinished.push(`${label} at step ${play.i}`);
 			}
-			if (Field.BASE_FT !== tlBase) {
-				problem += ` Field.BASE_FT left at ${Field.BASE_FT}`;
-			}
-			if (res !== null) {
-				const outs = res.events.filter((e) => e.kind === "out");
-				outCount += outs.length;
-				const got = [res.ruling, res.fielder, res.out_how, outs, res.t_ball];
-				if (!deepEqual(got, LEVEL_BASELINE[level][i])) {
-					changes.push(`${label} ${JSON.stringify(got)}`);
-				}
-				if (res.ruling === Play.ERROR) {
-					problem += ` error: ${res.error}`;
-				}
-				problem += sampleProblem(res, launch);
-				if (level === "MLB" && name === DEEP_FLY && res.ruling !== Play.HOME_RUN) {
-					problem += ` the MLB deep fly is ${res.ruling}, not a home run`;
-				}
-				const t0 = performance.now();
-				const n = 2000;
-				for (let k = 0; k < n; k++) {
-					res.sample(T_CONTACT + (res.t_end - T_CONTACT) * (k / n));
-				}
-				sampleMs += performance.now() - t0;
-				sampleCalls += n;
-				console.log(`${level.padEnd(6)} ${name.padEnd(21)} ${String(mph).padStart(4)} ${String(deg).padStart(4)} ` +
-					`${String(spray).padStart(5)} ${rpmOfSpin(launch.spin).toFixed(0).padStart(8)}  ${res.ball_type.padEnd(11)} ` +
-					`${res.ruling.padEnd(19)} ${(res.scoring || "-").padEnd(9)} ${String(res.bases).padStart(5)} ` +
-					`${(res.out_how || "-").padEnd(27)} ${(res.fielder || "-").padEnd(7)} ` +
-					`${(res.t_ball - T_CONTACT).toFixed(2).padStart(6)} ${(res.t_end - T_CONTACT).toFixed(2).padStart(6)}`);
-			}
-			check(`LEVEL ${label}`, problem === "", problem.trim());
+		} catch (e) {
+			problem = "threw " + (e && e.stack ? e.stack.split("\n").slice(0, 3).join(" ") : e);
+			unfinished.push(label);
+			changes.push(label);
 		}
+		if (res !== null) {
+			const outs = res.events.filter((e) => e.kind === "out");
+			outCount += outs.length;
+			const got = [res.ruling, res.fielder, res.out_how, outs, res.t_ball];
+			if (!deepEqual(got, LEVEL_BASELINE[i])) {
+				changes.push(`${label} ${JSON.stringify(got)}`);
+			}
+			if (res.ruling === Play.ERROR) {
+				problem += ` error: ${res.error}`;
+			}
+			problem += sampleProblem(res, launch);
+			if (name === DEEP_FLY && res.ruling !== Play.HOME_RUN) {
+				problem += ` the MLB deep fly is ${res.ruling}, not a home run`;
+			}
+			const t0 = performance.now();
+			const n = 2000;
+			for (let k = 0; k < n; k++) {
+				res.sample(T_CONTACT + (res.t_end - T_CONTACT) * (k / n));
+			}
+			sampleMs += performance.now() - t0;
+			sampleCalls += n;
+			console.log(`${level.padEnd(6)} ${name.padEnd(21)} ${String(mph).padStart(4)} ${String(deg).padStart(4)} ` +
+				`${String(spray).padStart(5)} ${rpmOfSpin(launch.spin).toFixed(0).padStart(8)}  ${res.ball_type.padEnd(11)} ` +
+				`${res.ruling.padEnd(19)} ${(res.scoring || "-").padEnd(9)} ${String(res.bases).padStart(5)} ` +
+				`${(res.out_how || "-").padEnd(27)} ${(res.fielder || "-").padEnd(7)} ` +
+				`${(res.t_ball - T_CONTACT).toFixed(2).padStart(6)} ${(res.t_end - T_CONTACT).toFixed(2).padStart(6)}`);
+		}
+		check(`LEVEL ${label}`, problem === "", problem.trim());
 	}
-	const count = LEVELS.length * BALLS.length;
-	check("T5 LEVELS rulings, primary fielders, out words, out events and ball times match the baseline",
+	const count = BALLS.length;
+	check("W7 / T5 MLB rulings, primary fielders, out words, out events and ball times match the baseline",
 		changes.length === 0, changes.join("; ") || `${count} balls, ${outCount} out events`);
-	check("T7 LEVELS end before the guard with no throw in the air", unfinished.length === 0,
+	check("W7 / T7 MLB fixtures end before the guard with no throw in the air", unfinished.length === 0,
 		unfinished.join("; ") || `${count} balls, longest ${longest}/${Play.LIMIT_STEPS} steps`);
 	console.log("(t_ball: the catch / pickup / call, s after contact; t_end: the play over, s after contact; backspin: " +
 		"the spin's magnitude from TL's launch_state, rpm)");
 	console.log(`sample(): ${(1000.0 * sampleMs / sampleCalls).toFixed(3)} us per call over ${sampleCalls} calls`);
 	// The page's seeded path: the same seed twice is the same play; the nine reactions drawn through Box-Muller.
 	const seededRun = (seed) => PlayCount.simulate({ launch: kitLaunch(95.0, 32.0, 0.0), t_contact: T_CONTACT,
-		field: LEVELS[1][1], rng: mulberry32(seed) });
+		rng: mulberry32(seed) });
 	const a = seededRun(SEED_A);
 	const b = seededRun(SEED_A);
 	check("LEVEL simulate with a seeded rng: one seed twice gives the same play",
@@ -619,43 +648,24 @@ const cutoffRoles = (play) => play.fielders.filter((f) => f.role === "cutoff").m
 const routes = (result) => result.throws.map((th) => [th.by, th.to_base]);
 
 function cutoffPlays() {
-	const cases = [
-		["MLB", DOUBLE_TO_RIGHT, "double"],
-		["HS", DOUBLE_TO_RIGHT, "double"],
-		["MLB", [99.5, 30, 32], "triple"],
-	];
-	for (const [level, row, scoring] of cases) {
-		const { result } = levelPlay(kitLaunch(...row), FIELDS.get(level));
+	for (const row of [DOUBLE_TO_RIGHT, RIGHT_WALL_DOUBLE]) {
+		const { result } = levelPlay(kitLaunch(...row), { reactions: countReactions() });
 		const pickup = result.sample(result.t_ball);
 		const end = result.sample(result.t_end);
-		check(`T1 ${level} ${row.join(" / ")}`,
-			result.scoring === scoring && result.fielder === "RF" && pickup.holder === "RF" && pickup.phase === "held"
+		check(`W7 / T1 MLB ${row.join(" / ")}`,
+			result.scoring === "double" && result.fielder === "RF" && pickup.holder === "RF" && pickup.phase === "held"
 				&& deepEqual(routes(result), [["RF", -1]]) && end.holder === "2B",
 			`${result.scoring}; ${pickup.holder || "-"} ${pickup.phase}, throws ${JSON.stringify(routes(result))}, ends ${end.holder || "-"}`);
 	}
 
-	let firstLF;
-	const { result: single } = levelPlay(kitLaunch(60, 30, -40), FIELDS.get("Youth"), {
-		onChoice(holder, onBase, decision) {
-			if (holder === "LF") {
-				firstLF ??= { onBase, decision };
-			}
-		},
-	});
-	const singleEnd = single.sample(single.t_end).holder;
-	check("T3 Youth 60 / 30 / -40, LF throws while the batter stands on first",
-		firstLF?.onBase === 1 && firstLF.decision?.kind === "throw" && firstLF.decision.base === -1
-			&& single.scoring === "single" && deepEqual(routes(single), [["LF", -1]]) && singleEnd === "SS",
-		`${single.scoring}; runner on ${firstLF?.onBase}; throws ${JSON.stringify(routes(single))}, ends ${singleEnd || "-"}`);
-
 	let rollerRoles;
-	const roller = levelPlay(kitLaunch(...SC_IS), FIELDS.get("Youth"), {
+	const roller = levelPlay(kitLaunch(...SC_IS), {
 		onContact(play) { rollerRoles = cutoffRoles(play); },
 	});
 	const hold = roller.play.decision;
-	check(`T4 Youth ${SC_IS.join(" / ")}, 3B holds`,
-		hold?.by === "3B" && hold.kind === "hold" && roller.result.scoring === "single" && roller.result.throws.length === 0
-			&& roller.play.holder === "3B",
+	check(`T4 MLB ${SC_IS.join(" / ")}, P holds`,
+		hold?.by === "P" && hold.kind === "hold" && roller.result.scoring === "single" && roller.result.throws.length === 0
+			&& roller.play.holder === "P",
 		`${roller.result.scoring || roller.result.error}; ${hold?.by} ${hold?.kind}, ${roller.result.throws.length} throws`);
 	check("T11 the infield primary has no cutoff man", rollerRoles.length === 0 && cutoffRoles(roller.play).length === 0,
 		`${rollerRoles.length} at contact, ${cutoffRoles(roller.play).length} at the end`);
@@ -664,7 +674,8 @@ function cutoffPlays() {
 		[[92, 12, -20], "LF", "SS"], [[100, 12, -5], "CF", "SS"], [[100, 12, 5], "CF", "2B"],
 	]) {
 		let roles;
-		const { result } = levelPlay(kitLaunch(...row), FIELDS.get("MLB"), {
+		const { result } = levelPlay(kitLaunch(...row), {
+			reactions: countReactions(),
 			onContact(play) { roles = cutoffRoles(play); },
 		});
 		const [th] = result.throws;
@@ -681,29 +692,36 @@ function cutoffGrid() {
 	let count = 0;
 	let longest = 0;
 	const unfinished = [];
-	for (const [level, field] of LEVELS) {
-		for (const row of launches) {
-			const { play } = levelPlay(kitLaunch(...row), field);
-			count += 1;
-			longest = Math.max(longest, play.i);
-			if (!finished(play)) {
-				unfinished.push(`${level} ${row.join(" / ")} at step ${play.i}`);
-			}
+	const triples = [];
+	for (const row of launches) {
+		const { play, result } = levelPlay(kitLaunch(...row), { reactions: countReactions() });
+		if (result.scoring === "triple") {
+			triples.push(row.join(" / "));
+		}
+		const end = result.sample(result.t_end).ball;
+		const bearing = Field.bearing_of(end), depth = PARK.solve(bearing);
+		if (result.fair && result.ruling !== Play.HOME_RUN && depth > 0 && Field.ground_distance(end) > depth + 1e-6) {
+			unfinished.push(`${row.join(" / ")} fair ball ended outside wall`);
+		}
+		count += 1;
+		longest = Math.max(longest, play.i);
+		if (!finished(play)) {
+			unfinished.push(`${row.join(" / ")} at step ${play.i}`);
 		}
 	}
-	check("T7 plays-cut grid ends before the guard with no throw in the air", unfinished.length === 0,
-		unfinished.join("; ") || `${count} balls, longest ${longest}/${Play.LIMIT_STEPS} steps`);
+	check("W7 / T7 plays-cut grid ends before the guard with no throw in the air", unfinished.length === 0,
+		unfinished.join("; ") || `${count} balls, longest ${longest}/${Play.LIMIT_STEPS} steps; ${triples.length} triples ${triples.join("; ")}`.trimEnd());
 }
 
 function cutoffTiming() {
 	const cases = [
-		["mean reaction", meanReactions(), 112.1, 232.7],
-		["3 s reaction", meanReactions({ "2B": 3 }), 97.7, 220.2],
-		["15 s reaction", meanReactions({ "2B": 15 }), 0.0, null],
+		["mean reaction", countReactions(), 99.2, 220.6],
+		["3 s reaction", countReactions({ "2B": 3 }), 84.2, 207.9],
+		["15 s reaction", countReactions({ "2B": 15 }), 0.0, 145.0],
 	];
 	for (const [name, reactions, fromSpotFt, fromHomeFt] of cases) {
 		checkRow(`T8 MLB cutoff reception, ${name}`, () => {
-			const { result, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), FIELDS.get("MLB"), { reactions });
+			const { result, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), { reactions });
 			const [th] = result.throws;
 			if (!th?.to) {
 				return [false, "missing throw endpoint"];
@@ -722,7 +740,7 @@ function cutoffTiming() {
 			const spare = th.held_t - arrivalAt(at);
 			return [result.sample(th.held_t).holder === "2B" && gap <= 0.01
 				&& nearlyEqual(spot, fromSpotFt, fromSpotFt === 0 ? 1e-9 : 0.5)
-				&& (fromHomeFt === null || nearlyEqual(home, fromHomeFt, 0.5))
+				&& nearlyEqual(home, fromHomeFt, 0.5)
 				&& nearlyEqual(th.arrive_t, arrivalAt(th.to), 1e-9) && prev > th.release_t && late > 0 && spare >= -1e-9,
 			`${spot.toFixed(1)} ft from spot, ${home.toFixed(1)} ft from home, gap ${gap.toFixed(4)} m; ` +
 			`previous late by ${(1000 * late).toFixed(2)} ms, held with ${(1000 * spare).toFixed(2)} ms to spare`];
@@ -731,20 +749,18 @@ function cutoffTiming() {
 }
 
 function cutoffRelays() {
-	const { result: left } = levelPlay(kitLaunch(85, 12, -32), FIELDS.get("Youth"), { runnerError: 0.8 });
-	const [lf] = left.throws;
-	const receiver = lf && left.sample(lf.held_t).holder;
-	const outs = left.events.filter((e) => e.kind === "out");
-	check("T9 Youth LF throws to SS even when a direct throw could get an out",
-		deepEqual(routes(left), [["LF", -1]]) && receiver === "SS" && left.scoring === "double" && outs.length === 0,
-		`${JSON.stringify(routes(left))} to ${receiver || "-"}, ${left.scoring}, ${outs.length} outs`);
-
-	const { result: right, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), FIELDS.get("MLB"), { runnerError: 0.8 });
+	const run = (runnerError) => levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), { reactions: countReactions(), runnerError });
+	const { result: double, play: safe } = run(0.8);
+	check("T9 MLB RF hits 2B and the batter holds at second",
+		deepEqual(routes(double), [["RF", -1]]) && double.scoring === "double" && double.bases === 2
+			&& double.out_how === "" && safe._outs.length === 0 && safe.holder === "2B" && finished(safe),
+		`${JSON.stringify(routes(double))}; ${double.scoring}, ${double.bases} bases, ${safe._outs.length} outs`);
+	const { result: right, play } = run(1.4);
 	const [rf, relay] = right.throws;
 	const [tag] = right.events.filter((e) => e.kind === "out");
 	const at = play._outs.find((o) => o.event === tag)?.at;
 	const relayGap = relay?.to?.sub(Field.base_pos(3)).length();
-	check("T9 MLB RF throws to 2B, who relays for a tag out at third",
+	check("T9 MLB RF throws to 2B, who relays for a tag out at third with runner error 1.4",
 		deepEqual(routes(right), [["RF", -1], ["2B", 3]]) && right.sample(rf.held_t).holder === "2B" && relayGap === 0
 			&& right.scoring === "double" && right.out_how === "thrown out at third"
 			&& play._outs.length === 1 && tag?.who === "batter" && tag.how === "tag" && tag.force === false && at === 3,
@@ -752,23 +768,24 @@ function cutoffRelays() {
 }
 
 function cutoffLatePickup() {
-	checkRow("T10 a late RF pickup with no reachable receiving step ends held", () => {
-		const reactions = Defense.POSITIONS.map((p) => p === "RF" ? 22 : 60);
-		const { result, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), FIELDS.get("MLB"),
-			{ reactions, runnerError: -40 });
-		return [result.ruling === "fielded" && result.error === "" && result.scoring === "single"
-			&& result.throws.length === 0 && play.holder === "RF" && play.decision?.kind === "hold" && finished(play),
-		`${result.scoring || result.error}; ${play.holder || "-"} ${play.decision?.kind}, ${result.throws.length} throws, ` +
-		`${play.i}/${Play.LIMIT_STEPS} steps`];
-	});
+	for (const [delay, expectedRoutes, holder] of [[22, [["RF", -1]], "2B"], [24, [], "RF"]]) {
+		checkRow(`T10 late RF pickup with ${delay} s reaction ends held by ${holder}`, () => {
+			const reactions = Defense.POSITIONS.map((p) => p === "RF" ? delay : 60);
+			const { result, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), { reactions, runnerError: -40 });
+			return [result.ruling === Play.FIELDED && result.error === "" && result.scoring === "single"
+				&& deepEqual(routes(result), expectedRoutes) && play.holder === holder && play.decision?.kind === "hold" && finished(play),
+			`${result.scoring || result.error}; ${play.holder || "-"} ${play.decision?.kind}, ${result.throws.length} throws, ` +
+			`${play.i}/${Play.LIMIT_STEPS} steps`];
+		});
+	}
 }
 
 // RF picks the ball up as the batter comes home: thrown if he releases before the run scores, held if not.
 function cutoffAfterRun() {
-	for (const [reaction, thrown] of [[8.2, 1], [8.4, 0]]) {
+	for (const [reaction, thrown] of [[8.2, 1], [8.4, 1], [10, 0]]) {
 		checkRow(`T10 RF reacting in ${reaction} s ${thrown ? "throws" : "holds"}: the batter is all the way round`, () => {
 			const reactions = Defense.POSITIONS.map((p) => p === "RF" ? reaction : 60);
-			const { result, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), FIELDS.get("MLB"), { reactions });
+			const { result, play } = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), { reactions });
 			const scored = play._events.some((e) => e.who === "batter" && e.base === 4);
 			return [result.error === "" && scored && result.throws.length === thrown
 				&& play.holder === (thrown ? "2B" : "RF") && finished(play),
@@ -789,7 +806,7 @@ function cutoffRecord() {
 	let contactRoles;
 	let firstChoice;
 	let released;
-	const { result, play } = levelPlay(launch, FIELDS.get("MLB"), {
+	const { result, play } = levelPlay(launch, {
 		onContact(p) { contactRoles = cutoffRoles(p); },
 		onChoice(holder, onBase, decision) {
 			if (holder === "RF") {
@@ -851,22 +868,18 @@ function playFingerprint(play, samples) {
 }
 
 function throwHeights() {
-	const cases = [
-		["youth", 1.292087, 1.027536, "55d9804b4e41619464174792970c7e9abcb1e8d421471edc88ed3c50cacbd645"],
-		["13u", 1.404068, 1.663432, "3fae50a2d4c7ee91f03cc3aa254f6475c646764c1a5b9b1ceba3c76f9b379c88"],
-	];
+	const cases = [["MLB", 1.619416, 1.663432, "3fae50a2d4c7ee91f03cc3aa254f6475c646764c1a5b9b1ceba3c76f9b379c88"]];
 	const launch = kitLaunch(...GROUNDER_SS);
-	const playOn = (field, state = launch) => PlayCount.simulate({ launch: state, t_contact: T_CONTACT, field,
+	const playOn = (state = launch) => PlayCount.simulate({ launch: state, t_contact: T_CONTACT,
 		reactions: meanReactions(), runner_error: 0.0, rng: mulberry32(1) });
 	const fmt = (n) => n.toFixed(6);
 	const near = (a, b) => Math.abs(a - b) < 1e-6;
-	for (const [key, hand, rise, before] of cases) {
-		const level = PAGE_LEVELS[key];
-		const play = playOn(playField(level));
+	for (const [label, hand, rise, before] of cases) {
+		const play = playOn();
 		const sampleAt = (t) => play.sample(t).ball.y;
 		const th = play.throws.find((th) => th.to_base === 1);
 		if (!th) {
-			check(`F1 ${level.label} PL-63 throws to first`, false);
+			check(`F1 ${label} PL-63 throws to first`, false);
 			continue;
 		}
 		const flight = th.arrive_t - th.release_t;
@@ -875,10 +888,10 @@ function throwHeights() {
 		const held = (play.t_ball + th.release_t) / 2;
 		const hands = [play.t_ball, held, th.release_t, th.arrive_t, th.held_t].map(sampleAt);
 		const beforePickup = play.sample(play.t_ball - Flight.STEP / 2);
-		check(`F1 ${level.label} PL-63 free-ball sample immediately before pickup`,
+		check(`F1 ${label} PL-63 free-ball sample immediately before pickup`,
 			beforePickup.holder === "" && beforePickup.phase === "ground" && beforePickup.ball.y === 0.01,
 			`${beforePickup.phase} at y ${fmt(beforePickup.ball.y)} m`);
-		check(`F1 ${level.label} PL-63 held, release and arrival height; quarter and halfway arc`,
+		check(`F1 ${label} PL-63 held, release and arrival height; quarter and halfway arc`,
 			play.sample(held).holder !== "" && hands.every((y) => near(y, hand))
 			&& near(quarter, 0.75 * rise) && near(halfway, rise),
 			`hands ${hands.map(fmt).join("/")}, quarter +${fmt(quarter)}, halfway +${fmt(halfway)} m, flight ${fmt(flight)} s`);
@@ -888,22 +901,18 @@ function throwHeights() {
 			return [t, play.sample(t)];
 		});
 		const fingerprint = playFingerprint(play, samples);
-		check(`F1 ${level.label} PL-63 baseline rulings, events, times and x/z`, fingerprint === before,
+		check(`F1 ${label} PL-63 baseline rulings, events, times and x/z`, fingerprint === before,
 			`${play.out_how} to ${play.fielder}, ball/end times ${fmt(play.t_ball)}/${fmt(play.t_end)}, ${fingerprint}`);
 	}
-	const field = FIELDS.get("13U");
-	const carry = playOn(field, kitLaunch(70.0, -8.0, 40.0));
+	const carry = playOn(kitLaunch(70.0, -8.0, 40.0));
 	const early = carry.sample(carry.t_ball + 0.1);
 	const late = carry.sample(carry.t_ball + 0.3);
 	const distance = Math.hypot(late.ball.x - early.ball.x, late.ball.z - early.ball.z);
-	check("F1 13U first baseman carries the ball at hand height",
+	check("F1 MLB first baseman carries the ball at hand height",
 		carry.out_how === "out unassisted at first" && early.holder === "1B" && late.holder === "1B" &&
-		distance > 0 && near(early.ball.y, cases[1][1]) && near(late.ball.y, cases[1][1]),
+		distance > 0 && near(early.ball.y, cases[0][1]) && near(late.ball.y, cases[0][1]),
 		`moved ${fmt(distance)} m at y ${fmt(early.ball.y)}/${fmt(late.ball.y)} m`);
-	const { playerScale, ...unscaled } = field;
-	const direct = playOn(unscaled, kitLaunch(70.0, -8.0, 40.0));
-	const directHeight = direct.sample(direct.t_ball + 0.1).ball.y;
-	check("F1 direct simulate caller defaults to full hand height", near(directHeight, 1.584960), `${fmt(directHeight)} m`);
+
 }
 
 function outWording() {
@@ -940,11 +949,10 @@ function pitcherSet() {
 		near(Read.side_reach(0.3), 0.9) && near(Read.side_reach(1.5), 0.9) && near(Read.side_reach(2.04), 0.72)
 			&& near(Read.side_reach(2.4), 0.0), `${[0.3, 1.5, 2.04, 2.4].map((y) => Read.side_reach(y).toFixed(3))}`);
 	const SEEDS = 60;
-	const field = { baseFt: 90.0, wallFt: 400.0, tlSpots: true, fenceH: 3.0, backstopFt: 60.0 };
 	const share = (mph, deg) => {
 		let mine = 0;
 		for (let seed = 1; seed <= SEEDS; seed++) {
-			const play = PlayCount.simulate({ launch: kitLaunch(mph, deg, 0.0), t_contact: T_CONTACT, field, rng: mulberry32(seed) });
+			const play = PlayCount.simulate({ launch: kitLaunch(mph, deg, 0.0), t_contact: T_CONTACT, rng: mulberry32(seed) });
 			mine += play.fielder === "P" ? 1 : 0;
 		}
 		return mine / SEEDS;
@@ -969,12 +977,10 @@ function fielderJobs() {
 		const bag = Field.base_pos(base);
 		return bag.add(bag.sub(target(play, primary)).normalized().mul(38 / M_TO_FT + extra));
 	};
-	const mlb = FIELDS.get("MLB");
-	const youth = FIELDS.get("Youth");
-	const short = levelPlay(kitLaunch(...GROUNDER_SS), mlb, { reactions: meanReactions({ RF: 1.5 }) });
-	const first = levelPlay(kitLaunch(70, -8, 40), youth);
-	const left = levelPlay(kitLaunch(92, 12, -20), mlb);
-	const deep = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), mlb, { reactions: Defense.POSITIONS.map(() => 10) });
+	const short = levelPlay(kitLaunch(...GROUNDER_SS), { reactions: meanReactions({ RF: 1.5 }) });
+	const first = levelPlay(kitLaunch(70, -8, 40));
+	const left = levelPlay(kitLaunch(92, 12, -20));
+	const deep = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), { reactions: Defense.POSITIONS.map(() => 10) });
 
 	check("B01 P covers first while 1B fields", first.result.fielder === "1B" && covers(first.play, 1, "P"));
 	check("B02 P backs up third on the outfield ball", left.result.fielder === "LF"
@@ -1044,7 +1050,7 @@ function fielderJobs() {
 		return toBase(holder, base, ...args);
 	};
 	try {
-		const { result, play } = levelPlay(kitLaunch(66.72323984652758, -18.431136094033718, 38.132990065962076), youth, {
+		const { result, play } = levelPlay(kitLaunch(66.72323984652758, -18.431136094033718, 38.132990065962076), {
 			reactions: Defense.POSITIONS.map(() => 4),
 			runnerError: 0.5,
 			onContact(play) {
@@ -1062,7 +1068,7 @@ function fielderJobs() {
 		Throw.to_base = toBase;
 	}
 
-	const catcher = levelPlay(kitLaunch(40, -8, 28), youth, {
+	const catcher = levelPlay(kitLaunch(40, -8, 28), {
 		reactions: [6, 0.7, 24, 24, 24, 24, 24, 24, 24], runnerError: 0.5,
 	});
 	check("B18 P covers home when C fields the delayed infield ball",
@@ -1081,7 +1087,7 @@ function fielderJobs() {
 }
 
 function main() {
-	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, levelChecks, cutoffSelector,
+	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, wallChecks, levelChecks, cutoffSelector,
 		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights,
 		outWording, fielderJobs]) {
 		try {

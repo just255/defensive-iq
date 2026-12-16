@@ -8,7 +8,7 @@
 // source literal written here with its citation - never read from the code under test. Each row runs over its whole
 // input set and prints how many inputs it checked and how many failed.
 
-import { argPage, checker, loadTL, mulberry32, pageLevels } from "./tl-blocks.mjs";
+import { argPage, checker, loadTL, mulberry32, pageDecl } from "./tl-blocks.mjs";
 import { tally } from "./input-tally.mjs";
 import * as C from "./strategy-cases.mjs";
 
@@ -35,24 +35,6 @@ function countOf(name) {
 	return { balls, strikes };
 }
 
-// The Count's four zones read from the page's LEVELS text (bottom/top, through tl-blocks' pageLevels), each with
-// tl-physics' plate half width, and the keys found (pageLevels' error instead, when it throws).
-function countZones() {
-	let levels = {};
-	let error = "";
-	try {
-		levels = pageLevels(PAGE);
-	} catch (e) {
-		error = e.message;
-	}
-	const zones = {};
-	for (const [key, { zone: [bottom, top] }] of Object.entries(levels)) {
-		zones[key] = { half_width: TL.Field.PLATE_HALF, bottom, top };
-	}
-	const found = error || Object.keys(zones).sort().join();
-	return { zones, found, all: found === Object.keys(C.PITCH_LIST).sort().join() };
-}
-
 // `zone`'s call zone written out from BALL_R_M (the drawn zone grown by a ball radius; T11's _call_sizes,
 // run.gd:735-740), never read through `Pitch.call_zone`: its half width, bottom, top, half height and middle, metres.
 function grown(zone) {
@@ -61,8 +43,8 @@ function grown(zone) {
 	return { h: zone.half_width + C.BALL_R_M, bottom, top, v: (top - bottom) / 2, mid: (top + bottom) / 2 };
 }
 
-// The kinds the Count throws: every kind of every PITCH_LIST list.
-const COUNT_KINDS = [...new Set(Object.values(C.PITCH_LIST).flat())];
+// The Count's MLB arsenal.
+const COUNT_KINDS = C.PITCH_LIST.mlb;
 
 // Every history of length 0-3 over the Count's kinds.
 function allHistories() {
@@ -88,10 +70,10 @@ row("P0 loadTL loads tl-physics, tl-play, tl-pitching; TL.Pitch/PitchingPlans/Pi
 if (TL) {
 	const P = TL.PitchingPlans;
 	const Z = TL.AttackZones;
-	const { zones: COUNT_ZONES, found: ZONE_KEYS, all: ALL_ZONES } = countZones();
-	const ZONES = { DEFAULT: C.DEFAULT_ZONE, ...COUNT_ZONES };
-	// P3 and P4 fail unless pageLevels found exactly the 4 levels of PITCH_LIST.
-	const expectAllZones = (t) => t.expect(ALL_ZONES, `pageLevels found [${ZONE_KEYS}], want the keys of PITCH_LIST`);
+	const IN = pageDecl(PAGE, "IN");
+	const ZONE_WIDTH_IN = pageDecl(PAGE, "ZONE_WIDTH_IN");
+	const PLATE_W = pageDecl(PAGE, "PLATE_W", { IN, ZONE_WIDTH_IN });
+	const ZONES = { DEFAULT: C.DEFAULT_ZONE, mlb: pageDecl(PAGE, "ZONE", { PLATE_W }) };
 
 	row("P1 situation over 12 counts x every history (0-3 of the Count's kinds), D-T3's rows, family of every kind", () => {
 		const t = tally();
@@ -121,10 +103,9 @@ if (TL) {
 		return [t.ok(), t.detail()];
 	});
 
-	row("P3 every aim's rings on AIM_RING and its x ring >= 0 (5 zones x the Count's kinds x their cells x 5 intents)",
+	row("P3 every aim's rings on AIM_RING and its x ring >= 0 (2 zones x the Count's kinds x their cells x 5 intents)",
 		() => {
 			const t = tally();
-			expectAllZones(t);
 			let worst = 0;
 			for (const [zn, zone] of Object.entries(ZONES)) {
 				for (const kind of COUNT_KINDS) {
@@ -149,7 +130,6 @@ if (TL) {
 		() => {
 			const t = tally();
 			const T = C.TL_CASES;
-			expectAllZones(t);
 			const names = Object.keys(C.BAND_MIDDLES);
 			for (let i = 0; i < names.length; i++) {
 				t.expect(Z.band_name(i) === names[i] && Math.abs(Z.band_middle(i) - C.BAND_MIDDLES[names[i]]) <= T.ZONES_TOL,

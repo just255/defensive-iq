@@ -3,10 +3,9 @@
 // tools; the functions it passes to `inPage` run IN THE PAGE from their source text, so they close over nothing and take
 // their helpers as arguments. physics-check.mjs reads the bats and the outline's geometry from here.
 
-// The bats the level tables give (in): the length, and from the sweet spot to the tip (artifacts/SHEET-17/scripts/a.txt).
-// 13U and MLB swing Tin League's reference bat, 0.864 m.
-export const BATS={youth:{lengthIn:30,tipIn:8.25},'13u':{lengthIn:34.0157,tipIn:7.7953},hs:{lengthIn:33,tipIn:7.865},
-  mlb:{lengthIn:34.0157,tipIn:7.7953}};
+// Every level swings Tin League's reference bat, 0.864 m (bb-1585): its length, and from the sweet spot to the tip (in;
+// artifacts/SHEET-17/scripts/a.txt).
+export const BAT={lengthIn:34.0157,tipIn:7.7953};
 // The sheet's numbers for the collision (m): Tin's barrel reach, bat and ball radii (contact.gd, bat.gd:38-43), and the
 // slide of a bat 30 ms off at Tin's own timing, 50% on the slider (hit_oval.gd:194).
 export const COLLISION={reach:.10,batR:.033,ballR:.037,slide30:.1685};
@@ -188,13 +187,13 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
   await open('?level=hs&seed=forgive');
   for(const [name,level,cam,dx,dy,ms,makes] of SWINGS) {
     const {rows,hit}=await inPage(swingMarks,hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,MIDDLE_LEAN,
-      name,level,cam,[dx,dy,ms],makes,BATS[level]);
+      name,level,cam,[dx,dy,ms],makes,BAT);
     console.log(name,JSON.stringify(hit));
     report(rows);
     await shot(name);
   }
   report((await inPage(swingMarks,hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,MIDDLE_LEAN,
-    'take','hs','A',null,null,BATS.hs)).rows);
+    'take','hs','A',null,null,BAT)).rows);
 
   // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: 20 / 30 of the 30 ms slide at 50%, so twice that at 100%).
   await open('?level=hs&seed=forgive');

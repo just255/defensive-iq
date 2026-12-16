@@ -19,7 +19,7 @@
 // Count's scales and its review bat (SHEET-17).
 
 import { readFileSync } from "node:fs";
-import { BATS, COLLISION, MIDDLE_LEAN, sheetLean, curvePoints, outlineGap } from "./forgive-proof.mjs";
+import { BAT, COLLISION, MIDDLE_LEAN, sheetLean, curvePoints, outlineGap } from "./forgive-proof.mjs";
 import { argPage, loadTL, pageDecl } from "./tl-blocks.mjs";
 
 const BASELINE_DIR = "E:/dev/tin-league/tests/physics/baseline/";
@@ -1169,8 +1169,8 @@ const OUTLINE_TOL = 0.01 / U.M_TO_IN;
 const PLACE_TOL = 0.001 / U.M_TO_IN;
 
 const IN = pageDecl(PAGE, "IN");
-const LEVELS = pageDecl(PAGE, "LEVELS", { IN });
-const batterFor = pageDecl(PAGE, "batterFor", { BATTER: pageDecl(PAGE, "BATTER"), IN, TL });
+
+
 const batAt = pageDecl(PAGE, "batAt", { TL, IN });
 
 // A NORMAL swing `dt` s late at the four-seam crossing at `target`, tapped `dx`, `dy` in off the ball, at `scales`.
@@ -1272,11 +1272,11 @@ function batEnds(outline) {
 	return [knob, outline.reduce((far, p) => (from(p) > from(far) ? p : far))];
 }
 
-// T7, T8 on one level's bat: `key`'s length and the sweet spot's distance from its tip are BATS's, in.
-function reviewBat(key) {
-	const batter = batterFor(LEVELS[key]);
-	const bat = Bat.of_batter(batter);
-	const { lengthIn, tipIn } = BATS[key];
+// T7, T8 on the MLB bat: length and sweet spot measured in inches.
+function reviewBat() {
+	const batter = pageDecl(PAGE, "BATTER");
+	const bat = new Bat();
+	const { lengthIn, tipIn } = BAT;
 	const out = [];
 	for (const [kind, x, y, pitchX = Math.sign(x) * SIDE_PITCH_X] of [
 		["in_play", 0.3, 0.5], ["in_play", 1.5, 0.3], ["in_play", -1.5, -0.3], ["foul", 0.2, -0.85],
@@ -1295,7 +1295,7 @@ function reviewBat(key) {
 			const end = batEnds(outline)[i];
 			return Math.hypot(c.x - d.x - end[0], c.y - d.y - end[1]);
 		});
-		out.push([`T7 ${key}: the bat meets the ball at off (${x}, ${y}), a ${kind}, where the collision had it`,
+		out.push([`T7 mlb: the bat meets the ball at off (${x}, ${y}), a ${kind}, where the collision had it`,
 			r.contact && r.kind === kind && gap <= OUTLINE_TOL && Math.max(...off) <= PLACE_TOL,
 			`${r.kind}, gap ${gap} m, knob ${off[0]} m and tip ${off[1]} m off`]);
 	}
@@ -1305,8 +1305,8 @@ function reviewBat(key) {
 	const [knob, tip] = batEnds(outline);
 	const inches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * U.M_TO_IN;
 	const [length, toTip] = [inches(knob, tip), inches(tip, [c.x, c.y])];
-	console.log(`    T8 ${key}: drawn ${length.toFixed(3)} in long, the sweet spot ${toTip.toFixed(3)} in from the tip`);
-	out.push([`T8 ${key}: the bat measures ${lengthIn} in, its sweet spot ${tipIn} in from the tip`,
+	console.log(`    T8 mlb: drawn ${length.toFixed(3)} in long, the sweet spot ${toTip.toFixed(3)} in from the tip`);
+	out.push([`T8 mlb: the bat measures ${lengthIn} in, its sweet spot ${tipIn} in from the tip`,
 		Math.abs(length - lengthIn) <= 0.001 && Math.abs(toTip - tipIn) <= 0.001, `${length} in, ${toTip} in`]);
 	return out;
 }
@@ -1328,7 +1328,7 @@ function groupForgive() {
 	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
 	const b = batter(RIGHT);
 	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveTimingMiss(b), ...forgiveMissing(mid, b),
-		...Object.keys(BATS).flatMap(reviewBat), ...forgiveAddress()];
+		...reviewBat(), ...forgiveAddress()];
 }
 
 // Ported: every group of contact_cases.gd `all()` (:66-79) but `edge` (its "exactly R" is the nearest FLOAT32 aim,

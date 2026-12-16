@@ -15,10 +15,10 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   module-level helper cannot reach them. Code they share is installed in the page once after each load as a
   `window.*` library (`window.rig`, `rigHelpers()` in `shoot.mjs`). `testCameras` runs on the file page and `/demo/`,
   where `proof` is undefined: a sheet that puts a helper on `window.rig` lists each caller's page or route.
-- **`park_of` records are also built by hand** in `play-check.mjs` (the `["Youth", { baseFt: ..., wallFt: ...,
-  fenceH: ... }]` table) and `shoot.mjs` (`TL.PlayCount.park_of({baseFt:..., ...})`). A new field on the level record
-  must reach both; a missing key becomes a NaN wall (reviewer afb49449, `rv9_nan.mjs`: `{"edge":0,"t":null}`).
+- **The Count's park is `TL.PlayCount.COUNT_PARK`.** All four levels use it. `LEVELS` only holds labels and
+  flight clock shares. `pitch.flightMs` is ball time and `pitch.flightMs * pitch.stretch` is display time.
 - **`TL_PARK` is reachable from the page only as `TL.PlayCount.TL_PARK`; `Vec2` as `TL.Vec2`** (park lead a2cb4e16).
+- **SHEET-21:** `node shoot.mjs wall` checks the MLB pad and sign matrices against the rounded wall and writes `build-25/wall.png`.
 - **`swing-rig` timing:** a passing run takes about 50 s (M0 49.9 s). A mutant that breaks the view-A gate takes
   6-8 minutes, because R13 then renders almost every frame (M13: "5046 rendered" against M0's "211 rendered").
   Plan a mutant batch's waits around the failing mutants (builder a486560c, `build-7/`).
@@ -48,11 +48,6 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   pitches 1-4 across the four levels and its slow pitch is number 17 (lead a8d96b81).
 - **The touch area is the drawn zone plus `SWING_MARGIN_ZONE_WIDTH` (0.5) plate widths on every side**
   (`inTouchArea`); Tin League's miss carries many 2-strike pitches outside it (lead a8d96b81).
-- **`pageLevels(page)["13u"]` holds `{label, baseFt, wallFt, backstopFt, zone}` and no `fenceH`;** `park_of` tests
-  `backstopFt` first, so a check fed that record still works (reviewer a38e9984, `rv7_k5b.mjs`).
-- **At 86c57f2, `pitch-check.mjs:70` reads the level rows with the regex `\{ label: "[^"]+",.*zone:`,** so a text
-  patch to a level row must keep that shape; SHEET-9 phase 2's `homeEdits` broke it (`PITCH: FAIL P3 P4`; reviewer
-  a84954ed, lead a7280d0a).
 - **Page functions can also run in node:** a `vm` context built from the page's own blocks and glue ran the strategy
   rows and 10 of 11 browser mutants in about 16 s a run with no browser (builder a9d669a0, `b2_harness.mjs`,
   `b2_mutants.mjs`). A function passed by `toString()` can take its helpers as arguments
@@ -99,7 +94,7 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
 - **"Tin League's depths" is two shapes:** `tin-league data/park.json:2-4` = `baseball-game-tin data/exhibition_park/field.json:1125` (325/395/330 ft, 8 ft, full park) vs `baseball-game-tin scripts/game/park.gd:45-53` (symmetric 330/400). bb-1497 uses the first (researcher acd73b7a).
 
 ## 2026-12-15 (SHEET-17: the tap and timing scales, the review's bat)
-- **SHEET-19:** `play-check.mjs <page>` reads both the play blocks and level data from that page. Its PL-63 fingerprints cover rulings, events, times, x/z, holder and phase across frames and half-frames.
+- **SHEET-19:** `play-check.mjs <page>` loads that page's play blocks. Its PL-63 fingerprints cover rulings, events, times, x/z, holder and phase across frames and half-frames.
 - **SHEET-20:** Read `Play.decision` as soon as `_choose` returns and check `play.throw.to` for the cutoff's receiving point. The receiver can overwrite the decision, and the last sample reports OVER even if a throw is still in flight.
 - **`node shoot.mjs forgive`** runs `forgive-proof.mjs`: the bat, ball, line and dot read off the overlay canvas as they are drawn, and the two scale sliders; it writes `shots/forgive-*.png`. Every other spec judges swings at the page's starting scales (1/3 and 1/2) except `check`, `follow` and `hit`, whose fixed taps run at `?tap=1&slide=1` (`REAL_SCALES`).
 - **Switch off 3D drawing for a big camera sweep:** about 3,900 redraws in one call were followed by a Chrome graphics restart and a stuck run. Replacing `renderer.render` with `camera.updateMatrixWorld()` still tests the overlay, and two sweeps finished in under three minutes (reviewer a03847e4, `artifacts/SHEET-17/scripts/wr2/`).
