@@ -15,6 +15,7 @@
   .picks .mid { display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin: 8px 0; align-items: center; }
   .picks .stack { display: grid; gap: 7px; }
   .big-ball { width: 92px; height: 92px; display: block; margin: 0 auto; touch-action: none; cursor: pointer; }
+  .deck .label.aim { text-align: center; letter-spacing: 0; white-space: nowrap; }
   .ball-word { text-align: center; font-size: .72rem; font-weight: 700; color: var(--mint); margin-top: 2px; white-space: nowrap; }
   .card { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 9px 11px; margin-bottom: 8px; }
   .card h2 { margin: 0; font-size: .98rem; } .card p { font-size: .82rem; color: #d3dedf; margin-top: 2px; }

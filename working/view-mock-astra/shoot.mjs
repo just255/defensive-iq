@@ -1075,7 +1075,7 @@ async function swingRig(testPage) {
   };
   await open(390,844);
   await group(['R1','R2','R3','R4','R5','R8','R12u-a','R12u-b','R12u-c'],'('+rigPure.toString()+')()');
-  await group(['R1live','R5live','R6','R3live','R7','R16pre','R16'],'('+rigLive.toString()+')('+MISS_EARLY_MS+')');
+  await group(['R1live','R5live','R17','R6','R3live','R7','R16pre','R16'],'('+rigLive.toString()+')('+MISS_EARLY_MS+')');
   await open(390,844);
   await group(['R9','R9g','R10','R11','R12','R12i','R12r','R12p','R15'],'('+rigLevels.toString()+')('+U_OFFSET_FRAMES+')');
   // R13corner's worst frame for the shot: HS at 390x844, the shots' size. R13 keeps v7's pitch box (call C4).
@@ -1396,7 +1396,7 @@ function rigPure() {
 // swing-rig live rows: real pitches (startPitch and the page's rAF loop), taps as a player's finger, every batter
 // pose call logged as [performance.now(), clip t].
 async function rigLive(missEarlyMs) {
-  const {game,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S,CONTACT_POSE_MS}=proof;
+  const {game,hitter,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S,CONTACT_POSE_MS}=proof;
   const {tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,near}=rig, {rows,row}=rig.table();
   const ms=x=>x.toFixed(1), clipT=e=>e?e[1].toFixed(6):'none';
   const SLOW=4;  // the Slow x4 button
@@ -1419,13 +1419,26 @@ async function rigLive(missEarlyMs) {
     const gaps=log.slice(j,i+2).map(([at],k,a)=>k?at-a[k-1][0]:0).slice(1);
     return {ms:hit[0]-tapAt,gaps,text:ms(hit[0]-tapAt)+' wall ms (pose-call gaps '+gaps.map(ms).join(', ')+' ms)'};
   };
+  // R17: once the page stops drawing, the batter stands as the next at-bat poses him (which this starts). The gate is
+  // .01 rad: the arm IK, solved again from its own last answer, settles a few thousandths of a radian away.
+  const backInStance=async what=>{
+    for(const stop=performance.now()+6000; game.frame && performance.now()<stop;) await new Promise(requestAnimationFrame);
+    const stopped=!game.frame, left=hitter.snapshot();
+    nextAtBat();
+    const off=Math.max(...hitter.snapshot().map((bone,i)=>bone.quaternion.angleTo(left[i].quaternion)));
+    row('R17',stopped&&off<.01,what+': '+(stopped?'worst bone '+off.toExponential(2)+' rad off the stance':
+      'still drawing after 6 s'));
+  };
   try {
     // R1live, R5live: an untouched pitch.
     let p=startMiddle();
     await waitPhase('review');
-    const released=log.find(([at])=>at>=p.releaseAt), last=log.at(-1);
+    const released=log.find(([at])=>at>=p.releaseAt);
+    // The last pose of the hold: the clip goes to 0 when he starts back to the stance.
+    const last=log.findLast(([,clip])=>clip>0);
     row('R1live',!!released&&near(released[1],SWING_LOAD),'first pose call after the release: clip t '+clipT(released));
-    row('R5live',near(last[1],SWING_LOAD),'last pose call when review opens: clip t '+clipT(last));
+    row('R5live',near(last[1],SWING_LOAD),'last pose call before he relaxes: clip t '+clipT(last));
+    await backInStance('a take');
     // R6: nextAtBat poses the stance, and so does the next pitch's first frame.
     let from=log.length;
     nextAtBat();
@@ -1466,7 +1479,7 @@ async function rigLive(missEarlyMs) {
     const most=await peakAfter(log,tapAt);
     row('R16',most>=SWING_CONTACT,'largest pose-call clip t after the tap '+most.toFixed(4)+' s (SWING_CONTACT '+
       SWING_CONTACT.toFixed(4)+' s)');
-    nextAtBat();
+    await backInStance('a swing');
   } finally {
     restore();
   }

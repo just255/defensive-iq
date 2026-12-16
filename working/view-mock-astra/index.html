@@ -5750,7 +5750,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 29;
+const VERSION = 30;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7184,6 +7184,8 @@ const LOAD_START = RELEASE - LOAD_LEAD_S - SWING_LOAD;
 // The contact pose is on screen at most 50 ms after the tap; the clip reaches it one DISPLAY_HZ frame sooner.
 const CONTACT_POSE_MS = 50, DISPLAY_HZ = 60;
 const WHIP_S = CONTACT_POSE_MS / 1000 - 1 / DISPLAY_HZ;
+// After the swing he holds his finish, then eases back to the stance.
+const FINISH_HOLD_S = .25, STANCE_EASE_S = .6;
 // The drawn bat, held in the bottom (left) hand: tilted down from the knuckle line so the sweet spot meets a
 // middle-of-the-zone ball, knob behind the knuckles. The bat then measures about 42 deg down at contact (plan-7 R10,
 // probe 2): a result of BAT_TILT_DEG, not a setting.
@@ -7314,11 +7316,27 @@ async function loadSwing(player) {
     aimBone(arm,shoulder,elbow,elbowTarget(shoulder,target,pole,lUpper,lFore));
     aimBone(fore,fore.getWorldPosition(v()),knuckles('Right'),target);
   }
-  // The clip, then the top arm. three's mixer rewrites a bone only when its clip value changed since the last
-  // update, so a repeated pose(t) (the hold) starts from the IK'd arm and the IK runs again from there.
-  function pose(t) {
+  const joints = Object.values(r.bones);
+  // Where every bone is now, to ease from.
+  const snapshot = () => joints.map(bone => ({position: bone.position.clone(), quaternion: bone.quaternion.clone()}));
+  let unmixed = null;
+  // The clip, then the top arm, then `weight` of the way back toward the snapshot `from`. three's mixer rewrites a
+  // bone only when its clip value changed since the last update, so a repeated pose(t) (the hold) starts from the
+  // IK'd arm and the IK runs again from there; a mix is undone first, or it would add up.
+  function pose(t, from = null, weight = 0) {
+    if (unmixed) joints.forEach((bone,i) => {
+      bone.position.copy(unmixed[i].position);
+      bone.quaternion.copy(unmixed[i].quaternion);
+    });
+    unmixed = null;
     r.pose(t);
     driveTopArm();
+    if (!from || weight <= 0) return;
+    unmixed = snapshot();
+    joints.forEach((bone,i) => {
+      bone.position.lerp(from[i].position, weight);
+      bone.quaternion.slerp(from[i].quaternion, weight);
+    });
   }
   // Turned to face the pitcher at the pitcher's scale, slid across the ground so the sweet spot is over `ball`
   // at the contact frame.
@@ -7340,13 +7358,27 @@ async function loadSwing(player) {
       return [(a.x+b.x)/2,-(a.z+b.z)/2,heading.x,heading.y];
     });
   }
-  return {body, bones: r.bones, pose, clipPose: r.pose, duration: r.duration,
+  return {body, bones: r.bones, pose, snapshot, clipPose: r.pose, duration: r.duration,
     get topHand() { return topHand; }, place, batLine, shadow};
 }
 const hitter = await loadSwing(uniform(scene,true));
+// When the batter starts back to his stance, on poseBatter's clock: once he has held his finish, or, with no swing,
+// once no tap can count.
+function stanceReturnAt(td) {
+  if (td < RELEASE || !game.pitch) return Infinity;
+  if (!game.swing) return RELEASE + (game.pitch.flightMs + LATE_TAP_MS) / 1000;
+  return RELEASE + game.swing.tapMs / 1000 + WHIP_S + hitter.duration - SWING_CONTACT + FINISH_HOLD_S;
+}
+// The pose he is easing out of, and when that began on poseBatter's clock.
+let batterEase = null;
+const easeBatterFrom = start => { batterEase = {from: hitter.snapshot(), start}; };
 // The batter on the pitch clock: `td` is the pitcher's clip time (the windup, then RELEASE + elapsed).
 function poseBatter(td) {
-  hitter.pose(swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null));
+  const back = stanceReturnAt(td), returning = td >= back;
+  if (returning && batterEase?.start !== back) easeBatterFrom(back);
+  const clip = returning ? 0 : swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null);
+  const left = batterEase ? 1 - THREE.MathUtils.smoothstep(td - batterEase.start, 0, STANCE_EASE_S) : 0;
+  hitter.pose(clip, batterEase?.from, left);
   const [lead, rear] = hitter.shadow(), u = turf.uniforms;
   u.leadFoot.value.set(...lead); u.rearFoot.value.set(...rear); u.batterScale.value = hitter.body.scale.x;
 }
@@ -8307,6 +8339,8 @@ function startPitch() {
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
   placeFielders();
+  // A pitch can start before he is back: the windup finishes the move.
+  easeBatterFrom(0);
   game.phase='windup';
   updateUI();
   animatePitch(pitch.windupAt);
@@ -8337,7 +8371,8 @@ function animatePitch(now) {
     // Use the flight clock through contact, then spend real time on the play.
     const atContact=elapsed>=contactMs;
     const t=(atContact ? contactMs+(realMs-contactMs*pitch.stretch) : elapsed)/1000;
-    poseBatter(RELEASE+t);
+    const batterTime=RELEASE+t;
+    poseBatter(batterTime);
     if(game.phase==='flight' && atContact) {
       game.phase='play';
       beginFollow(play,game.swing.contact.state.velocity);
@@ -8359,9 +8394,10 @@ function animatePitch(now) {
         finishPitch();
       }
     }
-    // Complete the follow-through behind the feedback. A new pitch or
-    // level can interrupt it immediately.
-    if(clipTime>=delivery.duration && game.phase==='review') {
+    // Complete the follow-through and the batter's return behind the feedback.
+    // A new pitch or level can interrupt them immediately.
+    const batterSet=batterTime>=stanceReturnAt(batterTime)+STANCE_EASE_S;
+    if(clipTime>=delivery.duration && batterSet && game.phase==='review') {
       render();
       game.frame=0;
       return;
@@ -8377,6 +8413,7 @@ function nextAtBat() {
   Object.assign(game,{phase:'ready',balls:0,strikes:0,outs:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
   placeFielders();
   delivery.pose(0);
+  batterEase=null;
   poseBatter(0);
   baseball.visible=true;
   baseball.rotation.set(0,0,0);

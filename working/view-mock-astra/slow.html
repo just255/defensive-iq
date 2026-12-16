@@ -436,6 +436,7 @@
   .picks .mid { display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin: 8px 0; align-items: center; }
   .picks .stack { display: grid; gap: 7px; }
   .big-ball { width: 92px; height: 92px; display: block; margin: 0 auto; touch-action: none; cursor: pointer; }
+  .deck .label.aim { text-align: center; letter-spacing: 0; white-space: nowrap; }
   .ball-word { text-align: center; font-size: .72rem; font-weight: 700; color: var(--mint); margin-top: 2px; white-space: nowrap; }
   .card { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 9px 11px; margin-bottom: 8px; }
   .card h2 { margin: 0; font-size: .98rem; } .card p { font-size: .82rem; color: #d3dedf; margin-top: 2px; }
@@ -8816,9 +8817,9 @@ const slowMode = (() => {
       const tip = open ? 'Tap or drag the cells where you think it is going' : choosing() ? 'Start picking. Watch it out of his hand' : phase === 'play' ? contactLabel(game.swing.contact) : game.swing ? 'Swinging' : 'Taking';
       deck.innerHTML = `<p class="tip">${tip}</p><div class="clock"><i></i></div><div class="picks" ${choosing() ? '' : 'inert'}>
         <div class="row">${pitchesOf(L).map(t => chip('type', t.kind, t.name, `${Math.round(L.mph * t.speedRatio)} mph`, picks.type === t)).join('')}</div>
-        <div class="mid"><div><svg class="big-ball" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where to hit the ball" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(100 * picks.ball)}" aria-valuetext="${ballWord(picks.ball)}">
+        <div class="mid"><div><span class="label aim">Aim on the ball</span><svg class="big-ball" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where to hit the ball" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(100 * picks.ball)}" aria-valuetext="${ballWord(picks.ball)}">
           <circle r="46" fill="#fff6df" stroke="#0c172a" stroke-width="2"/><path d="M-33 -32Q-12 0 -33 32M33 -32Q12 0 33 32" fill="none" stroke="#b8442f" stroke-width="3" stroke-dasharray="4 3"/>
-          <g id="bat-line" transform="translate(0 ${-34 * picks.ball})"><path d="M-48 0H48" stroke="#1f8f63" stroke-width="5" stroke-linecap="round"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
+          <g id="bat-line" transform="translate(0 ${-34 * picks.ball})"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" fill="none" stroke="#1f8f63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-48 0H48" stroke="#1f8f63" stroke-width="5" stroke-linecap="round"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
           <p class="ball-word">${ballWord(picks.ball)}</p></div>
         <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull', picks.timing === 'early')}${chip('timing', 'middle', 'On time', 'middle', picks.timing === 'middle')}${chip('timing', 'late', 'Late', 'other way', picks.timing === 'late')}</div></div>
           <div><span class="label">Swing</span><div class="row">${chip('power', 'contact', 'Contact', '', picks.power === 'contact')}${chip('power', 'normal', 'Normal', '', picks.power === 'normal')}${chip('power', 'power', 'Power', '', picks.power === 'power')}</div></div></div></div>
