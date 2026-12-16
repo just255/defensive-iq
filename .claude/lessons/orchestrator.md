@@ -66,3 +66,10 @@
 - **The worktree's push is refused after a ledger commit from the main folder.** Reset the worktree to `origin/main`,
   check out only the changed files from the refused commit, and commit again (`git commit -C`).
 - **chrome-devtools saves screenshots only under its workspace roots:** use the session scratchpad, not `E:/`.
+
+- **A 2D canvas used as a three.js texture needs `willReadFrequently: true`, and the page needs a redraw on
+  `webglcontextrestored`** (v35, b086ec7, 2026-12-16). A phone drops graphics memory while the tab is in the
+  background; three re-uploads each texture from its canvas, and a canvas that also lived in graphics memory comes back
+  blank (black sky, no crowd, no lettering), while a `DataTexture` survives. A screen that draws only on demand stays
+  empty until something redraws it. Re-check: `node gpu-lost-check.mjs <folder>` (CDP `Browser.crashGpuProcess`, real
+  GPU; the swiftshader runs in `shoot.mjs` cannot show it). Before the fix 419 of 765 worst change, after it 0.
