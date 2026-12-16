@@ -10,11 +10,16 @@ export const BATS={youth:{lengthIn:30,tipIn:8.25},'13u':{lengthIn:34.0157,tipIn:
 // The sheet's numbers for the collision (m): Tin's barrel reach, bat and ball radii (contact.gd, bat.gd:38-43), and the
 // slide of a bat 30 ms off at full scale (hit_oval.gd:194).
 export const COLLISION={reach:.10,batR:.033,ballR:.037,slide30:.1685};
+export const MIDDLE_LEAN=-32.2;
+// SHEET-19's average hitter. Zone and plate coordinates are in half-widths.
+export function sheetLean(zoneY,plateX) {
+  return MIDDLE_LEAN+.8*(3.5*zoneY+1.5*plateX);
+}
 // [shot name, level, camera, the tap's dx, dy (in off the crossing) and ms, the contact it makes (null: a miss)].
 const SWINGS=[
   ['forgive-low','hs','A',2,-1.5,0,'in_play'],
   ['forgive-early','hs','A',-7,0,-40,'in_play'],
-  ['forgive-youth-low','youth','B',2,-9.3,0,'foul'],
+  ['forgive-youth-low','youth','B',-1.825389,-9.335842,0,'foul'],
   ['forgive-youth-early','youth','A',-7,0,-40,'in_play'],
   ['forgive-miss','hs','A',2,-1.5,-115,null]
 ];
@@ -38,55 +43,54 @@ export function outlineGap(points,at) {
   return inside?0:gap;
 }
 
-// One swing through the page (`hitCase`, shoot.mjs's), or a take when `swing` is null; what the overlay then draws in
-// flight and in review, as points captured on their way to the canvas. Returns {rows, ...numbers}.
-function swingMarks(hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,swing,makes,bat) {
+// Paint calls from one overlay draw, in CSS pixels.
+export function overlayPaint(curvePoints,draw) {
+  const ctx=document.getElementById('overlay').getContext('2d');
+  const log=[], RealPath=window.Path2D, base=ctx.getTransform();
+  const put=p=>{const q=ctx.getTransform().transformPoint(new DOMPoint(...p));return [q.x/base.a,q.y/base.d]};
+  const tracker=path=>({
+    moveTo:(x,y)=>path.points.push([x,y]),
+    lineTo:(x,y)=>path.points.push([x,y]),
+    bezierCurveTo:(...xs)=>path.points.push(...curvePoints(path.points.at(-1),xs)),
+    ellipse:(x,y,r)=>{path.round=[x,y,r]}
+  });
+  window.Path2D=class extends RealPath {
+    constructor(...args) {
+      super(...args);
+      this.points=[];
+      for(const [key,note] of Object.entries(tracker(this))) {
+        this[key]=(...xs)=>{note(...xs);super[key](...xs)};
+      }
+    }
+  };
+  let now={points:[]};
+  const keep=paint=>path=>{
+    const p=path??now;
+    log.push({points:p.points.map(put),round:p.round&&[...put(p.round),p.round[2]],art:!!path,paint,
+      color:paint==='fill'?ctx.fillStyle:ctx.strokeStyle,dash:ctx.getLineDash()});
+  };
+  const notes={beginPath:()=>{now={points:[]}},fill:keep('fill'),stroke:keep('stroke'),
+    fillText:(text,x,y)=>log.push({text,at:put([x,y]),points:[]})};
+  for(const key of ['moveTo','lineTo','bezierCurveTo','ellipse']) notes[key]=(...xs)=>tracker(now)[key](...xs);
+  for(const [key,note] of Object.entries(notes)) {
+    ctx[key]=(...xs)=>{note(...xs);CanvasRenderingContext2D.prototype[key].apply(ctx,xs)};
+  }
+  try { draw(); }
+  finally {
+    window.Path2D=RealPath;
+    for(const key of Object.keys(notes)) delete ctx[key];
+  }
+  return log;
+}
+
+// What a swing or take draws in flight and in review.
+function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,name,level,cam,swing,makes,bat) {
   const {game,screen,THREE,RELEASE}=proof, IN=.0254;
-  // The outline's knob and tip must land within NEAR_PX of where they belong; the art's curves meet its full radius
-  // within TOUCH_PX.
   const {reach,batR,ballR}=COLLISION, NEAR_PX=.05, TOUCH_PX=.1;
   const rows=[], row=(id,pass,text)=>rows.push({id,pass,text:name+': '+text});
-  const ctx=document.getElementById('overlay').getContext('2d');
   const apart=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const onScreen=(x,y)=>{const p=screen(new THREE.Vector3(x,y,0));return [p.x,p.y]};
-
-  // Every fill and stroke of one redraw, in order: {points, round (an ellipse's [x, y, r]), art (a Path2D?), paint}, in
-  // CSS px with the canvas's transform at that moment applied.
-  const record=()=>{
-    const log=[], RealPath=window.Path2D, base=ctx.getTransform();
-    const put=p=>{const q=ctx.getTransform().transformPoint(new DOMPoint(...p));return [q.x/base.a,q.y/base.d]};
-    const tracker=path=>({
-      moveTo:(x,y)=>path.points.push([x,y]),
-      lineTo:(x,y)=>path.points.push([x,y]),
-      bezierCurveTo:(...xs)=>path.points.push(...curvePoints(path.points.at(-1),xs)),
-      ellipse:(x,y,r)=>{path.round=[x,y,r]}
-    });
-    window.Path2D=class extends RealPath {
-      constructor(...args) {
-        super(...args);
-        this.points=[];
-        for(const [key,note] of Object.entries(tracker(this))) {
-          this[key]=(...xs)=>{note(...xs);super[key](...xs)};
-        }
-      }
-    };
-    let now={points:[]};
-    const keep=paint=>path=>{
-      const p=path??now;
-      log.push({points:p.points.map(put),round:p.round&&[...put(p.round),p.round[2]],art:!!path,paint});
-    };
-    const notes={beginPath:()=>{now={points:[]}},fill:keep('fill'),stroke:keep('stroke')};
-    for(const key of ['moveTo','lineTo','bezierCurveTo','ellipse']) notes[key]=(...xs)=>tracker(now)[key](...xs);
-    for(const [key,note] of Object.entries(notes)) {
-      ctx[key]=(...xs)=>{note(...xs);CanvasRenderingContext2D.prototype[key].apply(ctx,xs)};
-    }
-    try { proof.render(); }
-    finally {
-      window.Path2D=RealPath;
-      for(const key of Object.keys(notes)) delete ctx[key];
-    }
-    return log;
-  };
+  const record=()=>overlayPaint(curvePoints,proof.render);
   // Where each mark sits in a log (-1: not drawn).
   const marksOf=log=>{
     const plate=screen(game.pitch.crossing), at=[plate.x,plate.y];
@@ -133,8 +137,8 @@ function swingMarks(hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,swin
     return {rows,hit};
   }
   // The bat as the collision had it: the ball is `along` from the sweet spot toward the tip and `across` above the
-  // bat's line, the line turned by the judged plane (an uppercut drops the tip).
-  const b=game.pitch.crossing, turn=-c.attack_deg*Math.PI/180, cs=Math.cos(turn), sn=Math.sin(turn);
+  // bat's line, turned by the expected lean.
+  const b=game.pitch.crossing, turn=lean*Math.PI/180, cs=Math.cos(turn), sn=Math.sin(turn);
   const turned=(x,y)=>[x*cs-y*sn,x*sn+y*cs];
   const along=Math.min(Math.max(c.oval.off.x,-1),1)*reach, across=c.oval.off.y*(batR+ballR);
   const back=turned(along,across), sweet=[b.x-back[0],b.y-back[1]];
@@ -144,7 +148,7 @@ function swingMarks(hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,swin
   // The knob and the tip, the outline's two points on the bat's own line.
   const ends=[nearest(onBat((bat.tipIn-bat.lengthIn)*IN,0)),nearest(onBat(bat.tipIn*IN,0))];
   row('T9 place',review&&Math.max(...ends)<NEAR_PX,'knob '+ends[0].toFixed(4)+' px and tip '+ends[1].toFixed(4)+
-    ' px off, tilt '+(-c.attack_deg).toFixed(2)+' deg, off.x '+c.oval.off.x.toFixed(3)+', off.y '+c.oval.off.y.toFixed(3));
+    ' px off at '+lean.toFixed(2)+' deg, off.x '+c.oval.off.x.toFixed(3)+', off.y '+c.oval.off.y.toFixed(3));
   const gap=outlineGap(outline,m.at)-m.ballPx;
   row('T9 touch',gap<TOUCH_PX,'ball '+m.ballPx.toFixed(2)+' px in radius, gap to the bat '+gap.toFixed(2)+' px');
   const last=Math.max(m.ball,m.marker), first=Math.min(m.line,m.dot);
@@ -183,12 +187,14 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
   const open=async search=>{await go(testPage+search);await evaluate(rigInstall)};
   await open('?level=hs&seed=forgive');
   for(const [name,level,cam,dx,dy,ms,makes] of SWINGS) {
-    const {rows,hit}=await inPage(swingMarks,hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,[dx,dy,ms],makes,BATS[level]);
+    const {rows,hit}=await inPage(swingMarks,hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,MIDDLE_LEAN,
+      name,level,cam,[dx,dy,ms],makes,BATS[level]);
     console.log(name,JSON.stringify(hit));
     report(rows);
     await shot(name);
   }
-  report((await inPage(swingMarks,hitCase,curvePoints,outlineGap,COLLISION,'take','hs','A',null,null,BATS.hs)).rows);
+  report((await inPage(swingMarks,hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,MIDDLE_LEAN,
+    'take','hs','A',null,null,BATS.hs)).rows);
 
   // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: 20 / 30 of the 30 ms slide at full scale).
   await open('?level=hs&seed=forgive');

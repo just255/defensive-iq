@@ -16,4 +16,6 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-16 | the Count SHEET-18 | TOTAL (Claude agents) | - | 751,186 | - | - | PASS, pushed as e11d16c. Bounced 3: sheet 1, ruling 1, fix 1. Most of the build (the shaded line-drive area) was thrown away: I added it without asking |
 | 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (sheet review 1) | gpt-6.2-sol | 2,671,764 in / 15,547 out (Codex) | - | 6.1 | FAIL; findings in `artifacts/SHEET-19/sheet-review-1.md` |
 | 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (build) | gpt-6.2-sol | 8,559,970 in / 39,699 out (Codex) | - | 15.9 | STOPPED only on the fence (T6 rows); I updated T6, all node checks and seven browser specs pass |
-| 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (work review 1) | gpt-6.2-sol | - | - | - | first try hit Codex's limit after 45 s; the second waits for the 23:02 reset |
+| 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (work review 1) | gpt-6.2-sol | 3,524,475 in / 19,985 out (Codex) | - | 8.4 | PASS, after a 52 min wait for Codex's limit; `artifacts/SHEET-19/work-review.md` |
+| 2026-12-16 | the Count SHEET-19 | TOTAL (Codex) | gpt-6.2-sol | 14,756,209 in / 75,231 out; no Claude agents | - | 30.4 | PASS. Bounced 1: the sheet review (cause: sheet). workflow: lead-qa-v1 |
+| 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (sheet review 1) | gpt-6.2-sol | 3,462,966 in / 18,937 out (Codex) | - | 8.4 | FAIL; findings in `artifacts/SHEET-20/sheet-review-1.md` (cause: sheet) |

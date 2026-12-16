@@ -13,7 +13,7 @@ import * as CASES from './strategy-cases.mjs';
 import { tally } from './input-tally.mjs';
 import { BACKSTOP_SHEET_FT } from './backstop-sheet.mjs';
 import { testTapTiming } from './tap-timing-proof.mjs';
-import { forgiveSpec } from './forgive-proof.mjs';
+import { COLLISION, MIDDLE_LEAN, curvePoints, forgiveSpec, overlayPaint } from './forgive-proof.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 // Every output file goes through here, so its folder exists on a fresh checkout.
@@ -75,6 +75,7 @@ async function changeSize(width,height,dpr=2) {
 }
 // The two emulated screens every spec uses: a phone (CSS px, DPR 2) and the desktop.
 const PHONE=[390,844,2], DESKTOP=[1280,900,1];
+const FLY_TAP=[-.590913,-1.378703], POPUP_TAP=[-.984855,-2.297838];
 async function shot(name,file='shots/'+name+'.png') {
   await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
   console.log(name,await evaluate('JSON.stringify({viewport:[innerWidth,innerHeight],frame:[field.clientWidth,field.clientHeight],scroll:document.documentElement.scrollWidth,settings:[...document.querySelectorAll("output")].map(x=>x.textContent),readout:document.querySelector("#readout").innerText})'));
@@ -238,14 +239,20 @@ async function runTests(spec,page,baseUrl) {
   if(spec==='hit') {
     // The batted-ball shots, 13U, camera B (wide), a seeded at-bat. Each case is a tap on the Count's middle
     // fastball; the frame is the first one 40% into the play where the ball is on screen.
-    const cases=[['hit-flight',-1.5,0.45],['hit-popup',-2.5,0.2],['hit-grounder',2,0.3]];
-    for(const [name,dy,share] of cases) {
+    const cases=[['hit-flight',FLY_TAP,0.45],['hit-popup',POPUP_TAP,0.2],['hit-grounder',[0,2],0.3]];
+    for(const [name,[dx,dy],share] of cases) {
       await go(testPage+'?level=13u&seed=shots'+REAL_SCALES);
-      const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,0,${dy},-5)`);
+      const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,${dx},${dy},-5)`);
       let shown=false;
       for(let s=share*row.play_s;s<row.play_s && !shown;s+=.05) shown=await evaluate(`proof.hitAt(${s})`);
       console.log(name,JSON.stringify(row),'ball on screen:',shown);
       await shot(name);
+      if(name==='hit-grounder') {
+        const evidence=await evaluate(`(${throwPicture})(${overlayPaint},${curvePoints})`);
+        console.log('F2',JSON.stringify(evidence));
+        if(!evidence.pass) throw Error('F2: 13U throw midpoint needs the ball above its visible ground dot');
+        await shot('hit-throw');
+      }
     }
     // A hit, then its review: the result, the pitch path and the batted ball's trail.
     await go(testPage+'?level=13u&seed=shots'+REAL_SCALES);
@@ -255,28 +262,24 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='oval') {
-    // The hit oval's debug view: waiting at the middle of the zone, then in review after a late tap below the ball.
+    // The ready rings and the solid and dashed rings after a late tap on a low inside pitch.
     await go(testPage+'?level=hs&seed=shots&oval=1');
+    const marks=(fixture)=>evaluate(`(${ovalMarks})(${overlayPaint},${curvePoints},${JSON.stringify(fixture)})`);
+    const verify=async(fixture)=>{
+      const row=await marks(fixture);
+      console.log('L6 oval',JSON.stringify(row));
+      if(!row.pass) throw Error('L6: the drawn oval axes or debug text differ from the typed lean and upswing');
+    };
+    await verify({lean:MIDDLE_LEAN,attack:9,slide:0});
     await shot('oval-ready');
     await evaluate("document.querySelector('#camera-toggle').click()");
     await shot('oval-switch');
     await evaluate("document.querySelector('#camera-toggle').click()");
-    const row=await evaluate(`(()=>{
-      const p=proof,g=p.game; p.startPitch(); cancelAnimationFrame(g.frame);
-      p.delivery.pose(p.RELEASE); p.throwPitch(g.pitch,p.delivery.inHand(p.RELEASE));
-      const at=g.pitch.crossing.clone(); at.x-=.05; at.y-=.06;
-      g.swing=p.swingAt(g.pitch,at,g.pitch.flightMs-p.CONTACT_POSE_MS+20,p.swingScales); g.play=null;
-      p.baseball.position.copy(g.pitch.crossing); g.result={text:'Oval check',terminal:false};
-      g.phase='review'; p.render();
-      const o=g.swing.contact.oval, b=g.pitch.crossing;
-      // The ball read against the DRAWN centre and tilt must give the read's own offset.
-      const s=o.shape, c=Math.cos(s.tilt), n=Math.sin(s.tilt), x=b.x-o.centre.x, y=b.y-o.centre.y;
-      return {off:[o.off.x,o.off.y],drawn:[(x*c+y*n)/s.rx,(y*c-x*n)/s.ry],slide_in:o.slide_m/.0254,hit:o.hit,
-        tilt_deg:s.tilt*180/Math.PI,attack_deg:g.swing.contact.attack_deg,
-        inches:[2*s.rx/.0254,2*s.ry/.0254,2*s.core_rx/.0254,2*s.core_ry/.0254]};
-    })()`);
-    console.log('oval',JSON.stringify(row));
-    for(const i of [0,1]) if(Math.abs(row.off[i]-row.drawn[i])>1e-9) throw Error('The drawn oval is not the judged one');
+    const dx=-.6, dy=-.4, lateMs=20;
+    await evaluate(`(${hitCase})('hs','A',0,-.5,.5,${dx},${dy},${lateMs})`);
+    await evaluate('proof.hitEnd()');
+    // Half a zone low and half a plate inside, at the default tap and timing scales.
+    await verify({lean:-34.2,attack:11.8,dx:dx*.0254/3,dy:dy*.0254/3,slide:COLLISION.slide30*lateMs/30/2});
     await shot('oval-review');
     // The level the page opens at: MLB, unless the address names one it has (bb-1555).
     for(const [address,want] of [['','mlb,MLB'],['?level=nope','mlb,MLB'],['?level=hs','hs,HS']]) {
@@ -293,16 +296,16 @@ async function runTests(spec,page,baseUrl) {
     // under 0.02 m a frame (1.2 m/s) for the last 60 frames.
     const check=(ok,msg)=>{if(!ok)throw Error('Follow: '+msg)};
     const fmt=x=>+x.toFixed(2), span=xs=>xs.length?fmt(Math.min(...xs))+'..'+fmt(Math.max(...xs)):'none';
-    const trace=async(name,lvl,dy,until)=>{
+    const trace=async(name,lvl,[dx,dy],until)=>{
       await go(testPage+'?level=13u&seed=follow'+REAL_SCALES);
       await evaluate(`document.querySelector('[data-cam="B"]').click()`);
       const presetB=await evaluate('('+presetSnapshot.toString()+')()');
-      const row=await evaluate(`(${hitCase.toString()})('${lvl}','B',0,0,0,0,${dy},-5)`);
+      const row=await evaluate(`(${hitCase.toString()})('${lvl}','B',0,0,0,${dx},${dy},-5)`);
       const tr=await evaluate(`(${followTrace.toString()})(${until})`);
       return {row,tr,presetB,R:(await evaluate(`proof.LEVELS['${lvl}'].wallFt`))*.3048};
     };
-    for(const [name,dy,shotAt] of [['fly',-1.5,1.5],['popup',-2.5,null],['grounder',2,2]]) {
-      const {row,tr,presetB,R}=await trace(name,'13u',dy,Infinity);
+    for(const [name,tap,shotAt] of [['fly',FLY_TAP,1.5],['popup',POPUP_TAP,null],['grounder',[.787884,1.838271],2]]) {
+      const {row,tr,presetB,R}=await trace(name,'13u',tap,Infinity);
       const F=tr.frames;
       check(row.kind==='in_play' && F.length>30,name+': no ball in play');
       // Starts from where the camera was: no cut on the contact frame.
@@ -337,7 +340,7 @@ async function runTests(spec,page,baseUrl) {
         '| aim worst',fmt(aim),'heading worst',fmt(head),'| cam max',fmt(camR),'m, wall+8',fmt(R+8),'| ring',ring);
       if(name==='fly') await shot('follow-return');
       if(shotAt!==null) {
-        await trace(name,'13u',dy,shotAt);
+        await trace(name,'13u',tap,shotAt);
         await shot('follow-'+name);
       }
     }
@@ -364,7 +367,12 @@ async function runTests(spec,page,baseUrl) {
     // the zone's middle on pitch 17 (slow).
     // This seed puts every tap inside the drawn zone (.proof-8/lead_probe5.txt); `check` put the hs tap outside.
     await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
-    console.log('Rules & geometry',JSON.stringify(await evaluate('('+testRules.toString()+')()')));
+    console.log('Rules & geometry',JSON.stringify(await evaluate(`(${testRules})(${MIDDLE_LEAN})`)));
+    await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
+    await evaluate(`(${hitCase})('13u','A',0,0,0,0,0,0)`);
+    const width=await evaluate(`(${resultWidth})()`);
+    console.log('W1 width',JSON.stringify(width));
+    if(!width.pass) throw Error('W1: result text is clipped or overlaps another element at 390 CSS px');
     return;
   }
   if(spec==='owner') {
@@ -632,7 +640,7 @@ function testCameras() {
   check(document.documentElement.scrollWidth<=innerWidth,'Overflow');
   return frames;
 }
-function testRules() {
+function testRules(middleLean) {
   const {game,makePitch,LEVELS,delivery,RELEASE,baseball,screen,pitchAt,CATCH_DEPTH,LATE_TAP_MS,plateTarget,
     CONTACT_POSE_MS}=proof;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
@@ -719,8 +727,9 @@ function testRules() {
   check(low.launch_deg>mid.launch_deg&&mid.launch_deg>high.launch_deg,'Low tap lifts, high tap tops');
   check(at(5,0).kind==='swinging_strike'&&!at(5,0).contact,'Off the oval misses (5 in above)');
   check(at(-5,0).kind==='swinging_strike'&&!at(-5,0).contact,'Off the oval misses (5 in below)');
-  const side=at(0,7);
-  check(side.contact&&side.oval.taper>0&&side.exit_mph<mid.exit_mph,'7 in to the side: the taper connects, slower');
+  const lean=middleLean*Math.PI/180;
+  const side=at(7*Math.sin(lean),7*Math.cos(lean));
+  check(side.contact&&side.oval.taper>0&&side.exit_mph<mid.exit_mph,'7 in along the bat: the taper connects, slower');
   const late61=at(0,0,61);
   check(late61.kind==='swinging_strike'&&!late61.contact&&late61.timing_miss===true,'61 ms late misses (the slide)');
   check(at(0,0,52).contact,'52 ms late on the ball connects');
@@ -747,6 +756,70 @@ function testRules() {
   kit.step(p.releaseAt+4*(p.flightMs+LATE_TAP_MS)+1);
   check(game.phase==='review','Review');
   return {aimInches:data,contact13uMphDeg:contactRows,slow:'ok',walkAndKs:'ok',foul:'ok'};
+}
+
+function resultWidth() {
+  const {game,finishPitch}=proof;
+  game.play={out_how:'out unassisted at first',fielder:'CF'};
+  finishPitch();
+  const text=document.getElementById('result');
+  const card=text.closest('.feedback'), bounds=card.getBoundingClientRect();
+  const wordRects=[...text.textContent.matchAll(/\S+/g)].map(word=>{
+    const range=document.createRange();
+    range.setStart(text.firstChild,word.index);
+    range.setEnd(text.firstChild,word.index+word[0].length);
+    return [...range.getClientRects()];
+  });
+  const others=[...card.querySelectorAll('button,#pitch-details,#timing')].map(el=>el.getBoundingClientRect());
+  const clear=r=>r.left>=bounds.left&&r.right<=bounds.right&&r.top>=bounds.top&&r.bottom<=bounds.bottom&&
+    r.left>=0&&r.right<=innerWidth&&others.every(o=>!o.width||!o.height||r.right<=o.left||r.left>=o.right||
+      r.bottom<=o.top||r.top>=o.bottom);
+  return {pass:innerWidth===390&&text.textContent==='Grounded out to center field, unassisted'&&
+      wordRects.every(rects=>rects.length===1&&clear(rects[0])),
+    width:innerWidth,text:text.textContent,lines:new Set(wordRects.flat().map(r=>r.top)).size};
+}
+
+// The first, opposite and closing points of each painted path are on its projected major axis.
+function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide}) {
+  const {game,screen,THREE,L,render}=proof;
+  const review=game.phase==='review';
+  const at=review?game.pitch.crossing:{x:0,y:(L.zone[0]+L.zone[1])/2};
+  const log=overlayPaint(curvePoints,render);
+  const a=lean*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
+  const rings=[['#ff9d7a',.1685*1.75,false],['#ffe27a',.1685,false],['#7dffb2',.082215,false]];
+  if(review) rings.push(['#ffe27a',.1685,true]);
+  const errors=rings.map(([color,radius,dashed])=>{
+    const trace=log.find(p=>p.paint==='stroke'&&p.color===color&&Boolean(p.dash.length)===dashed&&p.points.length===73);
+    if(!trace) return null;
+    return Math.max(...[0,36,72].map(i=>{
+      const along=(dashed?0:slide)+(i===36?-radius:radius);
+      const p=screen(new THREE.Vector3(at.x+dx+along*cs,at.y+dy+along*sn,0));
+      const [x,y]=trace.points[i];
+      return Math.hypot(x-p.x,y-p.y);
+    }));
+  });
+  const labels=log.filter(p=>p.text&&p.at[0]===10).map(p=>p.text);
+  const expected=`Bat lean ${Math.abs(lean).toFixed(1)}°, upswing ${attack.toFixed(1)}°`;
+  return {pass:errors.every(e=>e!==null&&e<.05)&&labels.length===4&&labels[0].startsWith('Sweet core')&&
+    labels.at(-1)===expected,lean,errors,labels};
+}
+
+function throwPicture(overlayPaint,curvePoints) {
+  const {game,baseball,screen,render}=proof, play=game.play;
+  const th=play?.throws[0];
+  if(!th) return {pass:false,reason:'The grounder produced no throw'};
+  const t=(th.release_t+th.arrive_t)/2;
+  proof.hitAt(0);
+  const shown=proof.hitAt(t-play.t_contact);
+  const ball=screen(baseball.position), ground=screen(baseball.position.clone().setY(0));
+  const log=overlayPaint(curvePoints,render), box=document.getElementById('overlay').getBoundingClientRect();
+  const mark=(point,paint,radius)=>log.some(p=>p.paint===paint&&p.round&&radius(p.round[2])&&
+    Math.hypot(p.round[0]-point.x,p.round[1]-point.y)<.05);
+  const dot=ground.x>=3.2&&ground.x<=box.width-3.2&&ground.y>=1.4&&ground.y<=box.height-1.4&&
+    mark(ground,'fill',r=>r===3.2);
+  const ring=mark(ball,'stroke',r=>r>=4.5);
+  return {pass:shown&&dot&&ring&&ball.y<ground.y&&play.sample(t).phase==='throw',
+    t,y:baseball.position.y,ball,ground,dot,ring};
 }
 // Worked check: the owner's phone swing. MLB fastball at 94.2 mph, tap about
 // 2.3 in from the crossing, about 8 ms before the ball reaches the plate.

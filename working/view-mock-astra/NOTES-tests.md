@@ -99,6 +99,7 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
 - **"Tin League's depths" is two shapes:** `tin-league data/park.json:2-4` = `baseball-game-tin data/exhibition_park/field.json:1125` (325/395/330 ft, 8 ft, full park) vs `baseball-game-tin scripts/game/park.gd:45-53` (symmetric 330/400). bb-1497 uses the first (researcher acd73b7a).
 
 ## 2026-12-15 (SHEET-17: the tap and timing scales, the review's bat)
+- **SHEET-19:** `play-check.mjs <page>` reads both the play blocks and level data from that page. Its PL-63 fingerprints cover rulings, events, times, x/z, holder and phase across frames and half-frames.
 - **`node shoot.mjs forgive`** runs `forgive-proof.mjs`: the bat, ball, line and dot read off the overlay canvas as they are drawn, and the two scale sliders; it writes `shots/forgive-*.png`. Every other spec judges swings at the page's starting scales (1/3 and 1/2) except `check`, `follow` and `hit`, whose fixed taps run at `?tap=1&slide=1` (`REAL_SCALES`).
 - **Switch off 3D drawing for a big camera sweep:** about 3,900 redraws in one call were followed by a Chrome graphics restart and a stuck run. Replacing `renderer.render` with `camera.updateMatrixWorld()` still tests the overlay, and two sweeps finished in under three minutes (reviewer a03847e4, `artifacts/SHEET-17/scripts/wr2/`).
 - **`timeout` around `run-capped.ps1` kills the watcher and can leave its Chrome running.** Run it in the background and wait for the `.rc` file (reviewer a03847e4).

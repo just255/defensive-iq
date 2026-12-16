@@ -12,15 +12,17 @@
 //        "error" ruling, a thrown exception, a broken sample(), Field.BASE_FT not restored, or (MLB) the deep fly
 //        not being a home run.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { checker, loadTL, mulberry32, pageLevels } from "./tl-blocks.mjs";
+import { argPage, checker, loadTL, mulberry32, pageDecl, pageLevels } from "./tl-blocks.mjs";
 
 const TL_ROOT = "E:/dev/tin-league/";
 
 // The ports' sources are the page's own classic script blocks, `<script id="tl-physics">` and `<script id="tl-play">`
 // in index.html, read by tl-blocks.mjs (the one place the ports' sources are read), so the checks test the code the
 // page runs.
-const TL = loadTL(["tl-physics", "tl-play"]);
+const PAGE = argPage();
+const TL = loadTL(["tl-physics", "tl-play"], PAGE);
 if (!TL || !TL.PlayCount) {
 	throw new Error("tl-play.js did not add TL.PlayCount");
 }
@@ -388,7 +390,7 @@ function basesPlayCases() {
 // ---------------------------------------------------------------------------------------------------------------
 // LEVELS: the Count's four fields, seven balls each; each one's backstop distance is the page's (tl-blocks'
 // pageLevels, matched by label).
-const PAGE_BACKSTOP_FT = Object.fromEntries(Object.values(pageLevels()).map((l) => [l.label, l.backstopFt]));
+const PAGE_BACKSTOP_FT = Object.fromEntries(Object.values(pageLevels(PAGE)).map((l) => [l.label, l.backstopFt]));
 const LEVELS = [
 	["Youth", { baseFt: 70.0, wallFt: 225.0, fenceH: 3.0 }],
 	["13U", { baseFt: 90.0, wallFt: 300.0, fenceH: 3.0 }],
@@ -491,9 +493,107 @@ function levelChecks() {
 		a.ruling === b.ruling && a.t_end === b.t_end && a.fielder === b.fielder, `${a.ruling} by ${a.fielder}`);
 }
 
+// SHEET-19 F1. The fingerprint covers the unchanged rulings, events, throws and ground positions
+// at every frame and half-frame of the two PL-63 plays.
+function playFingerprint(play, samples) {
+	const number = (key, value) => typeof value === "number" ? Number(value.toFixed(9)) : value;
+	return createHash("sha256").update(JSON.stringify([
+		play.ruling, play.scoring, play.out_how, play.fielder, play.t_ball, play.t_end, play.events, play.throws,
+		samples.map(([t, s]) => [t, s.ball.x, s.ball.z, s.holder, s.phase]),
+	], number)).digest("hex");
+}
+
+function throwHeights() {
+	const levels = pageDecl(PAGE, "LEVELS", { IN: 0.0254 });
+	const playField = pageDecl(PAGE, "playField", {
+		LEVELS: levels, FENCE_H: pageDecl(PAGE, "FENCE_H"), playerScale: pageDecl(PAGE, "playerScale"),
+	});
+	const cases = [
+		["youth", 1.292087, 1.027536, "55d9804b4e41619464174792970c7e9abcb1e8d421471edc88ed3c50cacbd645"],
+		["13u", 1.404068, 1.663432, "3fae50a2d4c7ee91f03cc3aa254f6475c646764c1a5b9b1ceba3c76f9b379c88"],
+	];
+	const launch = kitLaunch(...GROUNDER_SS);
+	const playOn = (field, state = launch) => PlayCount.simulate({ launch: state, t_contact: T_CONTACT, field,
+		reactions: meanReactions(), runner_error: 0.0, rng: mulberry32(1) });
+	const fmt = (n) => n.toFixed(6);
+	const near = (a, b) => Math.abs(a - b) < 1e-6;
+	for (const [key, hand, rise, before] of cases) {
+		const level = levels[key];
+		const play = playOn(playField(level));
+		const sampleAt = (t) => play.sample(t).ball.y;
+		const th = play.throws.find((th) => th.to_base === 1);
+		if (!th) {
+			check(`F1 ${level.label} PL-63 throws to first`, false);
+			continue;
+		}
+		const flight = th.arrive_t - th.release_t;
+		const quarter = sampleAt(th.release_t + flight / 4) - hand;
+		const halfway = sampleAt(th.release_t + flight / 2) - hand;
+		const held = (play.t_ball + th.release_t) / 2;
+		const hands = [play.t_ball, held, th.release_t, th.arrive_t, th.held_t].map(sampleAt);
+		const beforePickup = play.sample(play.t_ball - Flight.STEP / 2);
+		check(`F1 ${level.label} PL-63 free-ball sample immediately before pickup`,
+			beforePickup.holder === "" && beforePickup.phase === "ground" && beforePickup.ball.y === 0.01,
+			`${beforePickup.phase} at y ${fmt(beforePickup.ball.y)} m`);
+		check(`F1 ${level.label} PL-63 held, release and arrival height; quarter and halfway arc`,
+			play.sample(held).holder !== "" && hands.every((y) => near(y, hand))
+			&& near(quarter, 0.75 * rise) && near(halfway, rise),
+			`hands ${hands.map(fmt).join("/")}, quarter +${fmt(quarter)}, halfway +${fmt(halfway)} m, flight ${fmt(flight)} s`);
+		const step = Flight.STEP / 2;
+		const samples = Array.from({ length: Math.round((play.t_end - T_CONTACT) / step) + 1 }, (_, i) => {
+			const t = T_CONTACT + i * step;
+			return [t, play.sample(t)];
+		});
+		const fingerprint = playFingerprint(play, samples);
+		check(`F1 ${level.label} PL-63 baseline rulings, events, times and x/z`, fingerprint === before,
+			`${play.out_how} to ${play.fielder}, ball/end times ${fmt(play.t_ball)}/${fmt(play.t_end)}, ${fingerprint}`);
+	}
+	const field = playField(levels["13u"]);
+	const carry = playOn(field, kitLaunch(70.0, -8.0, 40.0));
+	const early = carry.sample(carry.t_ball + 0.1);
+	const late = carry.sample(carry.t_ball + 0.3);
+	const distance = Math.hypot(late.ball.x - early.ball.x, late.ball.z - early.ball.z);
+	check("F1 13U first baseman carries the ball at hand height",
+		carry.out_how === "out unassisted at first" && early.holder === "1B" && late.holder === "1B" &&
+		distance > 0 && near(early.ball.y, cases[1][1]) && near(late.ball.y, cases[1][1]),
+		`moved ${fmt(distance)} m at y ${fmt(early.ball.y)}/${fmt(late.ball.y)} m`);
+	const { playerScale, ...unscaled } = field;
+	const direct = playOn(unscaled, kitLaunch(70.0, -8.0, 40.0));
+	const directHeight = direct.sample(direct.t_ball + 0.1).ball.y;
+	check("F1 direct simulate caller defaults to full hand height", near(directHeight, 1.584960), `${fmt(directHeight)} m`);
+}
+
+function outWording() {
+	const scope = Object.fromEntries(["CATCH_NAMES", "POSITION_NAMES"].map((name) => [name, pageDecl(PAGE, name)]));
+	const playText = pageDecl(PAGE, "playText", scope);
+	const positions = [
+		["P", "pitcher"], ["C", "catcher"], ["1B", "first base"], ["2B", "second base"], ["3B", "third base"],
+		["SS", "shortstop"], ["LF", "left field"], ["CF", "center field"], ["RF", "right field"],
+	];
+	const caught = [["line_drive", "Lined"], ["ground_ball", "Lined"], ["fly_ball", "Flied"], ["popup", "Popped"]];
+	const cases = [
+		...caught.flatMap(([ball_type, verb]) => positions.map(([fielder, name]) =>
+			[{ out_how: "caught", ball_type, fielder }, `${verb} out to ${name}`])),
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [{ to_base: 1, by: "3B" }] }, "Grounded out to shortstop"],
+		[{ out_how: "thrown out at first", fielder: "", throws: [
+			{ to_base: 1, by: "3B" }, { to_base: 1, by: "2B" }, { to_base: 2, by: "RF" },
+		] }, "Grounded out to second base"],
+		[{ out_how: "out unassisted at first", fielder: "CF" }, "Grounded out to center field, unassisted"],
+		[{ out_how: "caught", ball_type: "fly_ball", fielder: "" }, "Flied out to a fielder"],
+		[{ out_how: "thrown out at first", fielder: "", throws: [] }, "Grounded out to a fielder"],
+		[{ out_how: "thrown out at second" }, "Out: thrown out at second"],
+		[{ ruling: "error" }, "Play not decided"],
+	];
+	const mismatches = cases.flatMap(([play, want]) => {
+		const got = playText(play);
+		return got === want ? [] : [`${got} vs ${want}`];
+	});
+	check("W1 result wording", mismatches.length === 0, mismatches.join("; ") || `${cases.length} strings`);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 function main() {
-	for (const part of [dataChecks, readCases, playCases, rulingCases, basesPlayCases, levelChecks]) {
+	for (const part of [dataChecks, readCases, playCases, rulingCases, basesPlayCases, levelChecks, throwHeights, outWording]) {
 		try {
 			part();
 		} catch (e) {

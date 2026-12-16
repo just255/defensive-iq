@@ -215,9 +215,9 @@ function classOf(swing, landing) {
 // spray (SHEET-15) is fair to 50 ms at mid-plate, so the pull needs timing and location together.
 const S1_INPUTS = [
 	{ type: 1, x: 1.6, y: -0.4, tap: null, cls: "take", ruling: null, balls: 3, strikes: 1 },
-	{ type: 0, x: 0, y: 0, tap: [0, 0, 4], cls: "whiff", ruling: null, balls: 0, strikes: 2 },
-	{ type: 0, x: 0, y: 0, tap: [0, 0, 3.75], cls: "foul tip", ruling: null, balls: 1, strikes: 1 },
-	{ type: 0, x: 0, y: 0, tap: [0, 0, 3], cls: "foul straight back", ruling: null, balls: 2, strikes: 0 },
+	{ type: 0, x: 0, y: 0, tap: [0, 0, 4.6], cls: "whiff", ruling: null, balls: 0, strikes: 2 },
+	{ type: 0, x: 0, y: 0, tap: [0, 0, 4.4], cls: "foul tip", ruling: null, balls: 1, strikes: 1 },
+	{ type: 0, x: 0, y: 0, tap: [0, 0, 3.6], cls: "foul straight back", ruling: null, balls: 2, strikes: 0 },
 	{ type: 0, x: -1, y: 0, tap: [-30, 0, 0], cls: "in play ruled foul", ruling: "FOUL", balls: 0, strikes: 1 },
 	{ type: 0, x: 0, y: 0, tap: [12, 1, 0], cls: "in play fair", ruling: "FAIR", balls: 2, strikes: 2 },
 ].map((spec, i) => {
@@ -286,20 +286,21 @@ for (const spec of S1_INPUTS) {
 }
 
 // ---- T6 (SHEET-17): the owner's swing, 49 ms early, 0.75 in over and 1.55 in high of an 80.9 mph fastball that crosses
-// at the Count's (0.3706, -0.3084), through the page's swingAt. Expected: the sheet's Measured table. ----
+// at the Count's (0.3706, -0.3084), through the page's swingAt. Expected since the bat's real lean (SHEET-19): a miss
+// at the true scales, the swing the owner felt at the forgiving ones. ----
 const OWNER_TAP = [-49, 0.75, 1.55];
 const OWNER_AIM_IN = Math.hypot(0.75, 1.55);
 const OWNER_AIM_TOL = 1e-6;
 const FORGIVING = { tap: 1 / 3, slide: 1 / 2 };
-for (const [key, scales, mph, deg] of [["hs", REAL_SCALES, 56, -20], ["hs", FORGIVING, 94, -2],
-	["mlb", REAL_SCALES, 57, -20], ["mlb", FORGIVING, 101, -2]]) {
-	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph} mph, ${deg} deg`, () => {
+for (const [key, scales, mph, deg] of [["hs", REAL_SCALES, 0, 0], ["hs", FORGIVING, 93, -2],
+	["mlb", REAL_SCALES, 0, 0], ["mlb", FORGIVING, 101, -2]]) {
+	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph ? `${mph} mph, ${deg} deg` : "a miss"}`, () => {
 		const level = LEVELS[key];
 		const pitch = throwPitch({ type: PITCH_TYPES[0], speed: 80.9, x: 0.3706, y: -0.3084 },
 			fromTL(TL.Field.release_point(TL.Field.RIGHT)), level);
 		const swing = swingOf(pitch, OWNER_TAP, scales, level);
 		const c = swing.contact;
-		return [c.kind === "in_play" && Math.round(c.exit_mph) === mph && Math.round(c.launch_deg) === deg
+		return [c.kind === (mph ? "in_play" : "swinging_strike") && Math.round(c.exit_mph) === mph && Math.round(c.launch_deg) === deg
 			&& Math.abs(swing.aimIn - OWNER_AIM_IN) <= OWNER_AIM_TOL && Math.abs(swing.timingMs - OWNER_TAP[0]) <= OWNER_AIM_TOL,
 			`${c.kind}, ${c.exit_mph.toFixed(2)} mph, ${c.launch_deg.toFixed(2)} deg; still read as ${swing.aimIn.toFixed(2)} in, `
 			+ `${swing.timingMs.toFixed(1)} ms`];
