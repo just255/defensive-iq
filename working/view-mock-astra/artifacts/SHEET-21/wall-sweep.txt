@@ -23,3 +23,57 @@ Youth 185.1 205.1 213.3 219.7 223.6 225.0 223.7 220.0 214.2 206.5 188.0
 HS 312.7 346.3 360.3 371.0 377.7 380.0 377.9 371.6 361.7 348.7 317.5
 MLB 329.1 364.6 379.2 390.5 397.6 400.0 397.8 391.2 380.7 367.1 334.2
 baseball-game-tin's older park, left side: 330.0 at -45, 364.8 at -30, 389.2 at -15, 400.0 at 0
+
+## rev 2 fit and test balls (scripts/fit.mjs, scripts/clear.mjs run in build-21/), 2026-12-15
+# fit.mjs round-play.html
+Youth sign left at -13.9 deg: in front of the curve 2.2 to 12.3 cm
+Youth sign right at 13.9 deg: in front of the curve 2.6 to 12.3 cm
+Youth pads within 43.5 deg off the curve at most 0.57 cm; all pads' inside face off the curve at most 10.40 cm; gap between neighbors at most 2.9 cm
+13U sign left at -12.4 deg: in front of the curve 3.0 to 16.5 cm
+13U sign right at 12.4 deg: in front of the curve 3.4 to 16.5 cm
+13U pads within 43.5 deg off the curve at most 0.76 cm; all pads' inside face off the curve at most 13.87 cm; gap between neighbors at most 3.9 cm
+HS sign left at -12.4 deg: in front of the curve 3.7 to 20.8 cm
+HS sign right at 12.4 deg: in front of the curve 4.3 to 20.8 cm
+HS pads within 43.5 deg off the curve at most 0.97 cm; all pads' inside face off the curve at most 17.57 cm; gap between neighbors at most 4.9 cm
+MLB sign left at -12.4 deg: in front of the curve 3.9 to 21.9 cm
+MLB sign right at 12.4 deg: in front of the curve 4.5 to 21.9 cm
+MLB pads within 43.5 deg off the curve at most 1.02 cm; all pads' inside face off the curve at most 18.49 cm; gap between neighbors at most 5.1 cm
+MLB normal at -45 deg turned 12.15 deg from the line to home
+MLB normal at -30 deg turned 18.61 deg from the line to home
+MLB normal at 0 deg turned 0.00 deg from the line to home
+MLB normal at 30 deg turned -17.25 deg from the line to home
+MLB normal at 45 deg turned -11.14 deg from the line to home
+# clear.mjs cut.html
+MLB 99.5 30 32 -> fielded triple RF safe@11.06
+MLB 99.5 30 -32 -> fielded double LF safe@8.08
+MLB 99.5 30 0 -> caught out CF out@4.76
+MLB 101 30 38 -> foul   
+MLB 101 30 0 -> caught out CF out@4.83
+MLB 103 30 38 -> foul   
+MLB 103 30 32 -> fielded triple RF safe@11.06
+MLB 103 30 0 -> caught out CF out@4.90
+MLB 112 28 0 -> home_run home_run  safe@4.87
+HS 98 30 38 -> foul   
+HS 98 30 0 -> caught out CF out@4.70
+MLB 108 14 32 -> fielded double RF safe@7.78
+MLB 108 16 32 -> fielded double RF safe@7.78
+MLB 105 18 32 -> fielded double RF safe@7.78
+13U 85 20 32 -> caught out RF out@2.99
+Youth 70 25 32 -> caught out RF out@2.92
+# clear.mjs round-play.html
+MLB 99.5 30 32 -> fielded double RF safe@7.78
+MLB 99.5 30 -32 -> home_run home_run  safe@4.58
+MLB 99.5 30 0 -> caught out CF out@4.76
+MLB 101 30 38 -> foul   
+MLB 101 30 0 -> caught out CF out@4.83
+MLB 103 30 38 -> foul   
+MLB 103 30 32 -> home_run home_run  safe@4.42
+MLB 103 30 0 -> caught out CF out@4.90
+MLB 112 28 0 -> home_run home_run  safe@4.87
+HS 98 30 38 -> foul   
+HS 98 30 0 -> caught out CF out@4.70
+MLB 108 14 32 -> fielded double RF safe@7.78
+MLB 108 16 32 -> fielded double RF safe@7.78
+MLB 105 18 32 -> fielded double RF safe@7.78
+13U 85 20 32 -> caught out RF out@2.99
+Youth 70 25 32 -> caught out RF out@3.00
