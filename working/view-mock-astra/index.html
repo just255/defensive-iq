@@ -2988,11 +2988,18 @@
 			for (const cand of Choice._lead_first(cands)) {
 				const delivery = deliveries.get(cand.target);
 				const margin = cand.arrive_t - delivery.t;
-				if (margin >= Choice.THROW_MARGIN_S) {
+				if (Choice._beats_runner(margin)) {
 					return { who: cand.who, base: cand.target, margin: margin, carry: delivery.carry };
 				}
 			}
 			return null;
+		},
+		line_up(entries) {
+			const first = entries.find(({ arrive_t, throw_t }) => Choice._beats_runner(arrive_t - throw_t));
+			return (first ?? entries.at(-1))?.base ?? Regulation.HOME_PLATE;
+		},
+		_beats_runner(margin) {
+			return margin >= Choice.THROW_MARGIN_S;
 		},
 		// RD8's five triggers (choice.gd:30-37).
 		decision_point(came_to_hold, ready_reached, carry_ended, commits, outs_at_base) {
@@ -3080,10 +3087,33 @@
 		release_t(hold, exchange, touch, now) {
 			return Math.max(Math.max(hold + exchange, touch + Throw.EXCHANGE_PIVOT_S), now);
 		},
-		throw_times(holder, base, now) {
-			const release = Throw.release_t(holder.hold, holder.exchange, holder.touch, now);
-			return { release_t: release,
-				arrive_t: release + Throw.flight_s(Outs.base_distance(holder.pos, base) * U.M_TO_FT, holder.mph) };
+		_release_from(holder, now) {
+			return Throw.release_t(holder.hold, holder.exchange, holder.touch, now);
+		},
+		_arrival_t(holder, to, release_t) {
+			return release_t + Throw.flight_s(Field.ground_distance(to.sub(holder.pos)) * U.M_TO_FT, holder.mph);
+		},
+		to_base(holder, base, cover_t, now) {
+			const to = Field.base_pos(base);
+			const release_t = Throw._release_from(holder, now);
+			const arrive_t = Throw._arrival_t(holder, to, release_t);
+			return { to: to, release_t: release_t, arrive_t: arrive_t, t: Math.max(arrive_t, cover_t) };
+		},
+		// The first sample after release that the throw can reach.
+		to_moving(holder, now, pos_at, time_at, first_step, limit) {
+			const release_t = Throw._release_from(holder, now);
+			for (let n = first_step; n < limit; n++) {
+				const t = time_at(n);
+				if (t <= release_t) {
+					continue;
+				}
+				const to = pos_at(t);
+				const arrive_t = Throw._arrival_t(holder, to, release_t);
+				if (arrive_t <= t) {
+					return { to: to, release_t: release_t, arrive_t: arrive_t, t: t };
+				}
+			}
+			return null;
 		},
 		hold_record(fielder, pos, hold, received, touch, vmax) {
 			const slot = fielder.position;
@@ -3099,13 +3129,12 @@
 			if (Throw._runs_to(motion, base)) {
 				return { t: motion.arrive_t, carry: true };
 			}
-			const times = Throw.throw_times(holder, base, now);
-			const throw_t = Math.max(times.arrive_t, cover_t);
+			const thrown = Throw.to_base(holder, base, cover_t, now);
 			const carry_t = Math.max(now, holder.hold) + Outs.reach_time(holder.pos, base, holder.vmax);
-			if (carry_t <= throw_t) {
+			if (carry_t <= thrown.t) {
 				return { t: carry_t, carry: true };
 			}
-			return { t: throw_t, carry: false, release_t: times.release_t, arrive_t: times.arrive_t };
+			return { ...thrown, carry: false };
 		},
 		// The NEXT holder's record, a pure selector (throw.gd:155-168).
 		next_hold(holder, plan, receiver, carrier_at_x, predicted) {
@@ -3132,6 +3161,8 @@
 
 	// ---- sim/play/covers.gd: who covers each base, and when he is ready there ----
 	const Covers = {
+		CUTOFF_FRACTION: 0.38, // DPB scripts/game/responsibility.gd:113.
+
 		// Third, second, home, first, in that order (covers.gd:12-23); a Map keeps TL's insertion order.
 		assign(primary, bearing_deg) {
 			const third = Covers._unless_primary("3B", primary, "SS");
@@ -3143,6 +3174,12 @@
 			covers.set(Regulation.HOME_PLATE, Covers._unless_primary("C", primary, "P"));
 			covers.set(1, Covers._unless_primary("1B", primary, "P"));
 			return covers;
+		},
+		cutoff(primary, covers) {
+			return Defense.is_outfielder(primary) ? Covers._other_middle(covers.get(2)) : "";
+		},
+		cutoff_spot(from, base) {
+			return from.lerp(Field.base_pos(base), Covers.CUTOFF_FRACTION);
 		},
 		ready_t(spot, base, start_t, t_contact, vmax) {
 			if (Outs.at_base(spot, base)) {
@@ -3260,6 +3297,14 @@
 		},
 		arrival_t(r, base) {
 			return Runners._time_at(r, Runners._base_m(base));
+		},
+		// The bases ahead on the current run, if he keeps going.
+		bases_ahead(r) {
+			const out = [];
+			for (let base = r.motion.goal_base; base <= Regulation.HOME_PLATE; base += 1) {
+				out.push({ base: base, arrive_t: Runners.arrival_t(r, base) });
+			}
+			return out;
 		},
 		done(r) {
 			return r.state === Runners.OUT || r.state === Runners.SCORED;
@@ -3484,6 +3529,7 @@
 			this._covers = new Map();
 			this._cover_base = new Map();
 			this._cover_t = new Map();
+			this._cutoff = null;
 			this._reached_now = new Map();
 			this._holder_k = -1;
 			this._hold = null;
@@ -3562,13 +3608,15 @@
 			}
 		}
 
-		// The covers, fixed at contact, only with a primary (play.gd:212-224).
+		// The covers and cutoff are fixed at contact (play.gd:212-224 for covers).
 		_assign_covers() {
 			if (this._primary === null) {
 				return;
 			}
 			const k = this._primary.fielder;
-			const covers = Covers.assign(this.fielders[k].position, Field.bearing_of(this._spot_run_target(k)));
+			const position = this.fielders[k].position;
+			const target = this._spot_run_target(k);
+			const covers = Covers.assign(position, Field.bearing_of(target));
 			for (const [base, position] of covers) {
 				const c = Defense.POSITIONS.indexOf(position);
 				this._covers.set(base, c);
@@ -3576,6 +3624,16 @@
 				this.fielders[c].role = Play.COVER;
 				this._cover_t.set(base, Covers.ready_t(this._spots[c], base, this._spot_start_t(c), this.t_contact,
 					this._vmax[c]));
+			}
+			const cutoff = Covers.cutoff(position, covers);
+			if (cutoff !== "") {
+				const hold = this._predicted_hold();
+				const base = Choice.line_up(Runners.bases_ahead(this.runners[0]).map(({ base, arrive_t }) => ({
+					base: base, arrive_t: arrive_t, throw_t: Throw.to_base(hold, base, this._cover_time(base), this.t_contact).t,
+				})));
+				const fielder = Defense.POSITIONS.indexOf(cutoff);
+				this._cutoff = { fielder: fielder, to: Covers.cutoff_spot(target, base) };
+				this.fielders[fielder].role = Play.CUTOFF;
 			}
 		}
 
@@ -3668,7 +3726,7 @@
 			return this.t_contact + n * Flight.STEP;
 		}
 
-		// The primary toward his run target, the covers to their bases; everyone else on his spot (play.gd:322-331).
+		// Move the primary, the covers and the cutoff toward their assignments.
 		_move_fielders() {
 			if (this._primary === null) {
 				return;
@@ -3676,6 +3734,9 @@
 			this._move_mover(this._primary.fielder);
 			for (const c of this._cover_base.keys()) {
 				this._move_mover(c);
+			}
+			if (this._cutoff !== null) {
+				this._move_mover(this._cutoff.fielder);
 			}
 		}
 
@@ -3702,11 +3763,14 @@
 			return this._toward(this._spots[k], this._spot_run_target(k), this._run_from_spot(k, at_t));
 		}
 
-		// A cover's base point; the primary's ball ground point at his intercept, pulled onto the field (play.gd:358-367).
 		_spot_run_target(k) {
 			if (this._cover_base.has(k)) {
 				return Field.base_pos(this._cover_base.get(k));
 			}
+			if (k === this._cutoff?.fielder) {
+				return this._cutoff.to;
+			}
+			// The primary's intercept, pulled onto the field (play.gd:358-367).
 			const at_intercept = Read.ball_at(this.path, this._primary.i);
 			const p = at_intercept.pos;
 			return new Vec3(p.x, 0.0, p.z).add(FieldClamp.pull(at_intercept, this._park));
@@ -3878,7 +3942,7 @@
 
 		_release() {
 			this.throw = { by: this.holder, from: this.fielders[this._holder_k].pos, to_base: this._plan.base,
-				release_t: this._plan.release_t, arrive_t: this._plan.arrive_t, held_t: this._plan.held_t };
+				to: this._plan.to, release_t: this._plan.release_t, arrive_t: this._plan.arrive_t, held_t: this._plan.held_t };
 			this._plan.in_flight = true;
 			this._holder_k = -1;
 			this._hold = null;
@@ -3887,8 +3951,8 @@
 			this._held_step = -1;
 		}
 
-		_fielding_record(k, pos, hold) {
-			return Throw.hold_record(this.fielders[k], pos, hold, false, Outs.hold_base(pos) >= 0 ? hold : -Infinity,
+		_fielding_record(k, pos, hold, received = false) {
+			return Throw.hold_record(this.fielders[k], pos, hold, received, Outs.hold_base(pos) >= 0 ? hold : -Infinity,
 				this._vmax[k]);
 		}
 
@@ -3899,9 +3963,7 @@
 		}
 
 		_receiver_record() {
-			const r = this._plan.receiver;
-			const held_t = this._plan.held_t;
-			return Throw.hold_record(this.fielders[r], Field.base_pos(this._plan.base), held_t, true, held_t, this._vmax[r]);
+			return this._fielding_record(this._plan.receiver, this._plan.to, this._plan.held_t, true);
 		}
 
 		_carrier_at_x() {
@@ -4030,7 +4092,10 @@
 		_defend(happened, carry_ended, commits) {
 			if (this._holder_k >= 0 && this.t >= this._hold.hold) {
 				const ready_reached = !happened.came_to_hold && this._in_this_step(this._hold.hold);
-				if (Choice.decision_point(happened.came_to_hold, ready_reached, carry_ended, commits,
+				// A throw not yet released when the last runner is done is chosen again, and held.
+				const no_runner_left = this._plan_kind() === Choice.THROW && !this._plan.in_flight
+					&& this._live_runners().length === 0;
+				if (no_runner_left || Choice.decision_point(happened.came_to_hold, ready_reached, carry_ended, commits,
 					happened.outs_at_base)) {
 					this._choose();
 				}
@@ -4040,7 +4105,7 @@
 			}
 		}
 
-		// The holder's decision: hold, carry, or throw to the base's cover (play.gd:692-721).
+		// Hold, carry, or throw (play.gd:692-721).
 		_choose() {
 			const k = this._holder_k;
 			const cands = Runners.candidates(this.runners, this.t, this._bases_before, this._outs);
@@ -4049,25 +4114,37 @@
 				deliveries.set(cand.target, Throw.delivery(this._hold, cand.target, this._cover_time(cand.target), this.t,
 					this._carry));
 			}
-			const pick = Choice.pick(cands, deliveries);
-			if (pick === null) {
-				this._plan = { kind: Choice.HOLD };
-				this._carry = null;
-			} else if (pick.carry) {
+			let pick = Choice.pick(cands, deliveries);
+			if (pick?.carry) {
 				if (pick.base !== this._held_base) {
 					this._carry = Throw.next_carry(this._carry, this.fielders[k].pos, pick.base, this.t, this._vmax[k]);
 					// He leaves the base he held: no later runner is tagged out at it.
 					this._held_base = -1;
 				}
-				this._plan = { kind: Choice.CARRY, base: pick.base };
+				this._plan = { kind: Choice.CARRY };
 			} else {
-				const delivery = deliveries.get(pick.base);
-				this._plan = { kind: Choice.THROW, base: pick.base, in_flight: false, receiver: this._covers.get(pick.base),
-					release_t: delivery.release_t, arrive_t: delivery.arrive_t, held_t: delivery.t, decided_n: this.i };
+				let receiver;
+				let delivery;
+				if (this._cutoff !== null && k === this._primary.fielder) {
+					pick = null;
+					if (this._live_runners().length > 0) {
+						receiver = this._cutoff.fielder;
+						delivery = Throw.to_moving(this._hold, this.t, (t) => this._spot_pos_at(receiver, t),
+							(n) => this._time_at(n), this.i + 1, Play.LIMIT_STEPS);
+					}
+				} else if (pick !== null) {
+					receiver = this._covers.get(pick.base);
+					delivery = deliveries.get(pick.base);
+				}
+				this._plan = delivery ? { kind: Choice.THROW, in_flight: false, receiver: receiver,
+					to: delivery.to, release_t: delivery.release_t, arrive_t: delivery.arrive_t, held_t: delivery.t,
+					decided_n: this.i } : { kind: Choice.HOLD };
 				this._carry = null;
 			}
-			this.decision = { t: this.t, by: this.holder, kind: this._plan.kind, base: pick !== null ? pick.base : -1,
-				who: pick !== null ? pick.who : "", margin: pick !== null ? pick.margin : 0.0 };
+			const base = pick?.base ?? -1;
+			this._plan.base = base;
+			this.decision = { t: this.t, by: this.holder, kind: this._plan.kind, base: base,
+				who: pick?.who ?? "", margin: pick?.margin ?? 0.0 };
 		}
 
 		_over_held() {
@@ -4097,7 +4174,7 @@
 			} else if (this.throw !== null) {
 				const release_t = this.throw.release_t;
 				const f = clampf((this.t - release_t) / (this.throw.arrive_t - release_t), 0.0, 1.0);
-				this.ball_pos = this.throw.from.lerp(Field.base_pos(this.throw.to_base), f);
+				this.ball_pos = this.throw.from.lerp(this.throw.to, f);
 			} else {
 				this.ball_pos = this.ball.pos;
 			}
@@ -4112,6 +4189,7 @@
 	Play.FAIR = "fair";
 	Play.PRIMARY = "primary";
 	Play.COVER = "cover";
+	Play.CUTOFF = "cutoff";
 	Play.IDLE = "idle";
 	// A ball undecided this long after contact is a bug; it bounds the whole play (play.gd:68-72).
 	Play.UNDECIDED_LIMIT_S = 30.0;
@@ -5504,7 +5582,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 23;
+const VERSION = 24;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
