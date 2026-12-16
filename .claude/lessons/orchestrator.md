@@ -79,3 +79,9 @@
   page's console showed that 404 while I was checking another bug, and I passed over it: an error on the live page is
   followed up the moment it is seen. `shoot.mjs check` now serves the folder as Pages does (`/site/`, real 404s),
   presses every sign and tests the Update button.
+- **A mode merged in from its own page inherits every session-wide value** (v39, a06ce68). `game.tally` leaked Work the Count's strikeouts into Swing
+  Away: `nextAtBat` does not reset it, and the mode check only read the mode's name. The independent review found it; my own runs had
+  not. List what the page keeps between at-bats (tally, sliders, address, camera) and test each across a mode switch.
+- **Prove a new spec on a page with its feature disconnected:** 52 `slow` rows passed with all four picks ignored. Run the copy with
+  `PAGE=<path> bash build-18/runs.sh <prefix> "shoot.mjs slow"`.
+- **A stepped run draws every frame in software:** replace `renderer.render` first (NOTES-tests.md), or one level takes over a minute.
