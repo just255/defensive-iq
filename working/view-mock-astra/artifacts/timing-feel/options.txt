@@ -1,0 +1,6 @@
+node options.mjs ../build-21/base.html in build-19/, 2026-12-16: early ms : exit mph / spray deg, MLB fastball down the middle, tap on the ball
+today 100% | 0:107/0  5:107/-4  10:106/-9  15:106/-13  20:105/-18  25:104/-22  30:103/-27  35:92/-31  40:81/-36  45:71/-40  50:60/-45  55:miss window now 0.05
+slide 1.5, foul line 50 | 0:107/0  5:107/-4  10:106/-9  15:104/-13  20:103/-18  25:87/-22  30:71/-27  35:miss  40:miss  45:miss  50:miss  55:miss window now 0.05
+A slide 1.5, foul line 33 | 0:107/0  5:107/-7  10:106/-14  15:104/-20  20:103/-27  25:87/-34  30:71/-41  35:miss  40:miss  45:miss  50:miss  55:miss window now 0.0333
+B slide 2, foul line 25 | 0:107/0  5:106/-9  10:105/-18  15:103/-27  20:81/-36  25:60/-45  30:miss  35:miss  40:miss  45:miss  50:miss  55:miss window now 0.025
+slide 1.25, foul line 40 | 0:107/0  5:107/-6  10:106/-11  15:105/-17  20:104/-22  25:100/-28  30:87/-34  35:73/-39  40:60/-45  45:miss  50:miss  55:miss window now 0.04

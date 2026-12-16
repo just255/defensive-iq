@@ -1,0 +1,47 @@
+## base
+MLB 99.5/24/32 err 0 {} fielded home_run |  | end 13.88
+HS 99.5/24/32 err 0 {} fielded home_run |  | end 13.88
+MLB 99.5/30/32 err 0 {} fielded home_run |  | end 13.88
+Youth 60/30/-40 err 0 {} fielded single |  | end 3.42
+Youth 30/-2/-44 err 0 {} fielded single |  | end 3.32
+MLB 92/12/-20 err 0 {} fielded single |  | end 4.06
+MLB 100/12/-5 err 0 {} fielded single |  | end 4.06
+MLB 100/12/5 err 0 {} fielded single |  | end 4.06
+Youth 85/12/-32 err 0.8 {} fielded single |  | end 3.32
+MLB 99.5/24/32 err 0.8 {} fielded home_run |  | end 13.88
+MLB 99.5/24/32 err 0 {"2B":3} fielded home_run |  | end 13.88
+MLB 99.5/24/32 err 0 {"2B":15} fielded home_run |  | end 13.88
+MLB 99.5/24/32 err -40 {"RF":22,"rest":60} fielded single |  | end 26.66
+Youth 50/-2/-15 err 0 {"1B":20,"2B":20,"3B":20,"SS":20,"P":20} fielded single |  | end 4.54
+3000 random: {"fielded out (thrown out at first)":831,"caught":967,"fielded single":509,"fielded out (out unassisted at first)":202,"fielded home_run":10,"home_run":287,"foul":136,"fielded double":54,"fielded triple":3,"ground_rule_double":1}
+outfield throws straight to a base 0 to the cutoff man 0 errors 0
+## cut4
+MLB 99.5/24/32 err 0 {} fielded double |  | end 7.33
+   RF 363.5 ft @ 39.1 -> -1 232.7 ft @ 30.9 to 2B held 7.18 from his spot 112.1 ft
+HS 99.5/24/32 err 0 {} fielded double |  | end 7.33
+   RF 357.0 ft @ 39.1 -> -1 227.4 ft @ 30.5 to 2B held 6.72 from his spot 106.7 ft
+MLB 99.5/30/32 err 0 {} fielded triple |  | end 10.61
+   RF 378.0 ft @ 39.8 -> -1 235.9 ft @ 40.0 to 2B held 7.76 from his spot 134.3 ft
+Youth 60/30/-40 err 0 {} fielded single |  | end 4.75
+   LF 186.7 ft @ -43.8 -> -1 145.3 ft @ -33.5 to SS held 4.75 from his spot 47.4 ft
+Youth 30/-2/-44 err 0 {} fielded single |  | end 3.32
+MLB 92/12/-20 err 0 {} fielded single |  | end 4.20
+   LF 255.2 ft @ -23.1 -> -1 202.2 ft @ -17.5 to SS held 4.20 from his spot 57.2 ft
+MLB 100/12/-5 err 0 {} fielded single |  | end 4.28
+   CF 282.0 ft @ -5.1 -> -1 221.8 ft @ -4.3 to SS held 4.28 from his spot 87.9 ft
+MLB 100/12/5 err 0 {} fielded single |  | end 4.43
+   CF 286.8 ft @ 6.1 -> -1 225.0 ft @ 5.1 to 2B held 4.43 from his spot 80.9 ft
+Youth 85/12/-32 err 0.8 {} fielded double |  | end 5.88
+   LF 218.6 ft @ -35.3 -> -1 168.9 ft @ -28.2 to SS held 4.42 from his spot 61.3 ft
+MLB 99.5/24/32 err 0.8 {} fielded double | thrown out at third | end 10.61
+   RF 363.5 ft @ 39.1 -> -1 232.7 ft @ 30.9 to 2B held 7.18 from his spot 112.1 ft
+   2B 232.7 ft @ 30.9 -> 3 90.0 ft @ -45.0 to ? held 10.17 from his spot - ft
+MLB 99.5/24/32 err 0 {"2B":3} fielded double |  | end 7.33
+   RF 363.5 ft @ 39.1 -> -1 220.2 ft @ 29.1 to 2B held 7.33 from his spot 97.7 ft
+MLB 99.5/24/32 err 0 {"2B":15} fielded double |  | end 8.47
+   RF 363.5 ft @ 39.1 -> -1 145.0 ft @ 9.0 to 2B held 8.47 from his spot 0.0 ft
+MLB 99.5/24/32 err -40 {"RF":22,"rest":60} fielded single |  | end 26.66
+Youth 50/-2/-15 err 0 {"1B":20,"2B":20,"3B":20,"SS":20,"P":20} fielded single |  | end 5.55
+   CF 100.8 ft @ -14.6 -> -1 112.8 ft @ -18.0 to SS held 5.55 from his spot 0.0 ft
+3000 random: {"fielded out (thrown out at first)":831,"caught":967,"fielded single":506,"fielded out (out unassisted at first)":202,"fielded triple":11,"home_run":287,"foul":136,"fielded double":59,"ground_rule_double":1}
+outfield throws straight to a base 0 to the cutoff man 490 errors 0

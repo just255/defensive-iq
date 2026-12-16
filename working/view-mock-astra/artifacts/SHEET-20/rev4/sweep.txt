@@ -1,0 +1,17 @@
+[PASS] S0 every param of stats-expected.json has a page reader | 7 params, unread: []
+[PASS] S0 param onTimeMs | page 8, hand count 8
+[PASS] S0 param hardHitMph | page 95, hand count 95
+[PASS] S0 param strikesForOut | page 3, hand count 3
+[PASS] S0 param ballRIn | page 1.45, hand count 1.45
+[PASS] S0 param bats | page "R", hand count "R"
+[PASS] S0 param foulLineDeg | page 45, hand count 45
+[PASS] S0 param pitchTypes | page [["four-seam","Fastball"],["changeup","Changeup"],["curveball","Curveball"]], hand count [["four-seam","Fastball"],["changeup","Changeup"],["curveball","Curveball"]]
+[PASS] S0 pageDecl of a name the page lacks throws naming it | pageDecl: ../build-21/cut4.html has 0 top-level declarations of NO_SUCH_NAME, want 1
+[PASS] S0 pageDecl of LATE_TAP_MS without TL throws naming it and the error | pageDecl: LATE_TAP_MS at ../build-21/cut4.html line 5513: TL is not defined
+[PASS] S0 loadPage of a block the page lacks throws naming it | ../build-21/cut4.html has no <script id="no-such-block"> block
+[PASS] S0 loadPage of a file the page's folder lacks throws naming it | loadPage: no-such-file.js beside ../build-21/cut4.html could not be read: ENOENT: no such file or directory, open 'E:\dev\defensive-iq\working\view-mock-astra\build-21\no-such-file.js'
+owner's swing: 1B 3.0%, 2B 94.3%, out 2.7% | 300 balls, play 7.2 s
+youth  1B 15.3%, out 84.7% | 1158 balls, play 2.4 s
+13u    1B 22.0%, 2B 0.2%, out 77.8% | 1140 balls, play 3.2 s
+hs     1B 28.4%, 2B 2.9%, out 68.8% | 1120 balls, play 3.8 s
+mlb    1B 25.7%, 2B 8.5%, 3B 1.3%, out 64.5% | 1124 balls, play 4.1 s
