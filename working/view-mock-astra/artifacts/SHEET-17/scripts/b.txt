@@ -1,0 +1,25 @@
+HS, 2000 swings, tap error sd 2.5 in each way, timing sd 25 ms: contact % / in play %
+middle           x 0.0 y-bottom 11.6 | 1/1 76/68 | 1/3,1 94/94 | 1/3,1/2 100/100 | exact on time: in_play 97mph 9deg sp0 -> in_play 97mph 9deg sp0
+2 in below       x 0.0 y-bottom -2.0 | 1/1 81/75 | 1/3,1 91/91 | 1/3,1/2 100/100 | exact on time: in_play 84mph -21deg sp0 -> in_play 84mph -21deg sp0
+3 in below       x 0.0 y-bottom -3.0 | 1/1 68/36 | 1/3,1 81/36 | 1/3,1/2 98/42 | exact on time: foul 63mph -41deg sp0 -> foul 63mph -41deg sp0
+4 in below       x 0.0 y-bottom -4.0 | 1/1 25/2 | 1/3,1 15/0 | 1/3,1/2 23/0 | exact on time: MISS -> MISS
+5 in below       x 0.0 y-bottom -5.0 | 1/1 1/0 | 1/3,1 0/0 | 1/3,1/2 0/0 | exact on time: MISS -> MISS
+6 in below       x 0.0 y-bottom -6.0 | 1/1 0/0 | 1/3,1 0/0 | 1/3,1/2 0/0 | exact on time: MISS -> MISS
+8 in below       x 0.0 y-bottom -8.0 | 1/1 0/0 | 1/3,1 0/0 | 1/3,1/2 0/0 | exact on time: MISS -> MISS
+2 in above       x 0.0 y-bottom 25.2 | 1/1 81/78 | 1/3,1 91/91 | 1/3,1/2 100/100 | exact on time: in_play 83mph 40deg sp0 -> in_play 83mph 40deg sp0
+4 in above       x 0.0 y-bottom 27.2 | 1/1 6/0 | 1/3,1 0/0 | 1/3,1/2 1/0 | exact on time: MISS -> MISS
+6 in above       x 0.0 y-bottom 29.2 | 1/1 0/0 | 1/3,1 0/0 | 1/3,1/2 0/0 | exact on time: MISS -> MISS
+2 in off outside x 10.5 y-bottom 11.6 | 1/1 76/69 | 1/3,1 93/93 | 1/3,1/2 98/98 | exact on time: in_play 97mph 9deg sp27 -> in_play 97mph 9deg sp27
+4 in off outside x 12.5 y-bottom 11.6 | 1/1 73/66 | 1/3,1 89/89 | 1/3,1/2 98/98 | exact on time: in_play 95mph 12deg sp32 -> in_play 95mph 12deg sp32
+8 in off outside x 16.5 y-bottom 11.6 | 1/1 56/52 | 1/3,1 72/72 | 1/3,1/2 86/86 | exact on time: in_play 80mph 14deg sp43 -> in_play 80mph 14deg sp43
+12 in off outside x 20.5 y-bottom 11.6 | 1/1 32/31 | 1/3,1 46/46 | 1/3,1/2 40/39 | exact on time: MISS -> MISS
+4 in off inside  x -12.5 y-bottom 11.6 | 1/1 69/63 | 1/3,1 88/88 | 1/3,1/2 98/98 | exact on time: in_play 92mph -2deg sp-32 -> in_play 92mph -2deg sp-32
+8 in off inside  x -16.5 y-bottom 11.6 | 1/1 45/41 | 1/3,1 60/56 | 1/3,1/2 71/68 | exact on time: in_play 65mph -19deg sp-43 -> in_play 65mph -19deg sp-43
+exact tap 12 in off outside, 20..60 ms late: in_play 83mph 14deg sp71 -> in_play 67mph 14deg sp71 | in_play 93mph 14deg sp75 -> in_play 75mph 14deg sp75 | in_play 95mph 14deg sp75 -> in_play 83mph 14deg sp75 | in_play 95mph 14deg sp75 -> in_play 92mph 14deg sp75
+middle pitch on time, taps over the whole touch area that MISS: [ 948, 476 ] of 1131
+forgive row 0 0 0 u.x 0.000 off.x 0.000 off_y 0.000 in_play 97mph 9deg sp0
+forgive row 2 -1.5 0 u.x -0.111 off.x -0.111 off_y 0.101 in_play 96mph 15deg sp0
+forgive row -7 0 0 u.x 0.347 off.x 0.347 off_y 0.095 in_play 96mph 15deg sp0
+forgive row 0 0 -40 u.x 0.667 off.x 0.667 off_y 0.000 in_play 95mph 9deg sp-36
+forgive row 2 -1.5 -40 u.x 0.556 off.x 0.556 off_y 0.101 in_play 95mph 15deg sp-36
+forgive row -7 0 -40 u.x 1.000 off.x 1.014 off_y 0.095 in_play 91mph 15deg sp-36

@@ -1,0 +1,146 @@
+/** Draw the review bat in its projected frame. All distances passed to place are inches. */
+export function drawBat(ctx, place, bat) {
+  const { lengthIn, sweetToTipIn, barrelRadiusIn, fullFromIn } = bat;
+  const heel = sweetToTipIn - lengthIn;
+  const along = fraction => heel + fraction * lengthIn;
+  const point = (fraction, height) => place(along(fraction), height * barrelRadiusIn);
+
+  // Each station is a fraction of the turned blank. Mirror the upper profile
+  // about the spindle so both ends close with a vertical tangent.
+  const profile = [
+    [0, .62, .001, .77, .008, .78],
+    [.020, .795, .023, .74, .026, .61],
+    [.029, .48, .038, .48, .053, .48],
+    [.14, .48, .29, .455, .35, .455],
+    [.46, .455, .55, .72, .67, .92],
+    [.718, 1, .756, 1, .804, 1],
+    [.886, 1, .943, 1, .967, .985],
+    [.989, .971, 1, .84, 1, 0]
+  ];
+  // The collision uses the full radius over the whole barrel, so the taper ends where that stretch begins.
+  const full = (fullFromIn - heel) / lengthIn, ease = (full - .35) / (.718 - .35);
+  for (const row of profile) {
+    for (const i of [0, 2, 4]) if (row[i] > .35 && row[i] <= .718) row[i] = .35 + (row[i] - .35) * ease;
+  }
+  const outline = new Path2D();
+  outline.moveTo(...point(0, 0));
+  for (const [a, b, c, d, e, f] of profile) {
+    outline.bezierCurveTo(...point(a, b), ...point(c, d), ...point(e, f));
+  }
+  for (let i = profile.length - 1; i >= 0; i--) {
+    const [a, b, c, d] = profile[i];
+    const end = i ? profile[i - 1].slice(4) : [0, 0];
+    outline.bezierCurveTo(...point(c, -d), ...point(a, -b), ...point(end[0], -end[1]));
+  }
+  outline.closePath();
+
+  // Canvas gradients run perpendicular to their stops. Use a projected
+  // tangent to keep each stop aligned with its station even in a skewed view.
+  function wash(start, end, tangent, stops) {
+    const nx = start[1] - tangent[1];
+    const ny = tangent[0] - start[0];
+    const span = nx * nx + ny * ny;
+    if (!span) return stops[0][1];
+    const reach = ((end[0] - start[0]) * nx + (end[1] - start[1]) * ny) / span;
+    const paint = ctx.createLinearGradient(...start, start[0] + reach * nx, start[1] + reach * ny);
+    for (const [offset, color] of stops) paint.addColorStop(offset, color);
+    return paint;
+  }
+  function crossLight(station, radius, stops) {
+    return wash(point(station, radius), point(station, -radius), point(station + .01, radius), stops);
+  }
+  function lengthLight(from, to, stops) {
+    return wash(place(from, 0), place(to, 0), place(from, barrelRadiusIn), stops);
+  }
+  function lay(path, paint) {
+    ctx.fillStyle = paint;
+    ctx.fill(path);
+  }
+
+  // Slightly bowed ends make the grip and binding turn around the handle.
+  function binding(from, to, bow) {
+    const path = new Path2D();
+    path.moveTo(...point(from, .52));
+    path.lineTo(...point(to, .52));
+    path.bezierCurveTo(...point(to + bow, .31), ...point(to + bow, -.31), ...point(to, -.52));
+    path.lineTo(...point(from, -.52));
+    path.bezierCurveTo(...point(from + bow, -.31), ...point(from + bow, .31), ...point(from, .52));
+    path.closePath();
+    return path;
+  }
+
+  // A sliver with two pointed ends, like the edge of a growth line in planed wood.
+  function fiber(a, b, c, d, e, f, g, h, width, ink) {
+    const path = new Path2D();
+    path.moveTo(...point(a, b));
+    path.bezierCurveTo(...point(c, d), ...point(e, f), ...point(g, h));
+    path.bezierCurveTo(...point(e, f + width), ...point(c, d + width), ...point(a, b));
+    path.closePath();
+    lay(path, ink);
+  }
+
+  ctx.save();
+  try {
+    lay(outline, crossLight(.78, 1, [
+      [0, '#cb905f'], [.19, '#e6b986'], [.38, '#e1ad79'],
+      [.64, '#d49760'], [.83, '#ba8052'], [.97, '#986441'], [1, '#956341']
+    ]));
+    ctx.clip(outline);
+    lay(outline, lengthLight(heel, sweetToTipIn, [
+      [0, '#542b2033'], [.48, '#542b200e'], [.74, '#542b2000'],
+      [.96, '#542b2000'], [1, '#542b2042']
+    ]));
+
+    // A five-inch glaze centered 0.3 in tipward of the sweet spot.
+    lay(outline, lengthLight(-2.2, 2.8, [
+      [0, '#ffecc900'], [.12, '#ffecc910'], [.32, '#ffecc94d'],
+      [.5, '#ffecc973'], [.68, '#ffecc94d'], [.88, '#ffecc910'], [1, '#ffecc900']
+    ]));
+
+    fiber(.39, .08, .51, .06, .59, .39, .78, .37, .039, '#542b2031');
+    fiber(.55, .23, .65, .46, .77, .48, .91, .4, .022, '#ffecc93d');
+    fiber(.69, .37, .79, .29, .87, .27, .962, .39, .043, '#542b2027');
+    fiber(.49, -.18, .64, -.11, .67, -.43, .853, -.32, .052, '#542b202f');
+    fiber(.605, -.165, .695, -.18, .755, -.27, .814, -.27, .025, '#542b2022');
+    fiber(.765, -.62, .84, -.58, .904, -.46, .957, -.54, .031, '#ffecc937');
+
+    // A little open arch where the cut crosses a growth ring near the end.
+    const grain = new Path2D();
+    grain.moveTo(...point(.967, .16));
+    grain.bezierCurveTo(...point(.895, .14), ...point(.873, .008), ...point(.843, .065));
+    grain.bezierCurveTo(...point(.828, .09), ...point(.845, -.11), ...point(.959, -.245));
+    grain.bezierCurveTo(...point(.86, -.15), ...point(.811, .12), ...point(.844, .095));
+    grain.bezierCurveTo(...point(.872, .042), ...point(.9, .18), ...point(.967, .16));
+    grain.closePath();
+    lay(grain, '#542b2029');
+
+    // The end turns away from the light in a narrow, rounded face.
+    const face = new Path2D();
+    face.moveTo(...point(.975, 1));
+    face.bezierCurveTo(...point(.994, .81), ...point(.996, -.68), ...point(.974, -1));
+    face.lineTo(...point(1, -1));
+    face.lineTo(...point(1, 1));
+    face.closePath();
+    lay(face, crossLight(.98, 1, [
+      [0, '#ffecc92b'], [.48, '#d486431a'], [1, '#542b202a']
+    ]));
+
+    lay(binding(.035, .371, .006), crossLight(.22, .48, [
+      [0, '#28394a'], [.23, '#465260'], [.52, '#303e4d'], [1, '#132439']
+    ]));
+    for (const start of [.063, .121, .179, .237, .295]) {
+      const lap = new Path2D();
+      lap.moveTo(...point(start, .47));
+      lap.bezierCurveTo(...point(start + .007, .3), ...point(start + .025, -.26), ...point(start + .026, -.47));
+      lap.bezierCurveTo(...point(start + .021, -.28), ...point(start + .004, .26), ...point(start, .47));
+      lap.closePath();
+      lay(lap, '#13243966');
+    }
+    lay(binding(.401, .42, .004), crossLight(.41, .49, [
+      [0, '#e6b971'], [.48, '#f1b75b'], [1, '#a87540']
+    ]));
+    fiber(.003, .31, .009, .49, .015, .49, .022, .41, .063, '#ffecc94d');
+  } finally {
+    ctx.restore();
+  }
+}

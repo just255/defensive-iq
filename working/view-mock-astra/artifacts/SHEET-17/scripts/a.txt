@@ -1,0 +1,60 @@
+== bats and worst gap (in; + = drawn bat does not reach the ball)
+youth len 30.0 sweet 0.725 tip past sweet 8.25 in; modeE_fixed -0.640/-0.097/0.031 | lathe_len -0.369/0.044/0.020 | lathe_uniform -0.276/0.150/0.141 | radius_at -0.445/0.066/0.159
+13u len 34.0 sweet 0.771 tip past sweet 7.80 in; modeE_fixed -0.640/-0.097/0.031 | lathe_len -0.510/-0.080/-0.020 | lathe_uniform -0.539/-0.112/-0.054 | radius_at -0.485/0.032/0.131
+hs len 33.0 sweet 0.762 tip past sweet 7.86 in; modeE_fixed -0.640/-0.097/0.031 | lathe_len -0.480/-0.055/-0.020 | lathe_uniform -0.476/-0.049/-0.014 | radius_at -0.477/0.039/0.137
+mlb len 34.0 sweet 0.771 tip past sweet 7.80 in; modeE_fixed -0.640/-0.097/0.031 | lathe_len -0.510/-0.080/-0.020 | lathe_uniform -0.539/-0.112/-0.054 | radius_at -0.485/0.032/0.131
+== owner's swing at each level: ball at the same zone fraction, 80.9 mph and the level's own fastball
+youth 80.9 1/1: in_play 52mph -20deg sp-36 | 1/3,1/2: in_play 59mph -2deg sp-36 cross 3.15 0.681
+youth 60 1/1: in_play 52mph -20deg sp-36 | 1/3,1/2: in_play 58mph -2deg sp-36 cross 3.15 0.681
+13u 80.9 1/1: in_play 56mph -20deg sp-36 | 1/3,1/2: in_play 81mph -2deg sp-36 cross 3.15 0.734
+13u 65 1/1: in_play 56mph -20deg sp-36 | 1/3,1/2: in_play 79mph -2deg sp-36 cross 3.15 0.734
+hs 80.9 1/1: in_play 56mph -20deg sp-36 | 1/3,1/2: in_play 94mph -2deg sp-36 cross 3.15 0.836
+hs 81.5 1/1: in_play 56mph -20deg sp-36 | 1/3,1/2: in_play 94mph -2deg sp-36 cross 3.15 0.836
+mlb 80.9 1/1: in_play 57mph -20deg sp-36 | 1/3,1/2: in_play 101mph -2deg sp-36 cross 3.15 0.859
+mlb 94.2 1/1: in_play 57mph -20deg sp-36 | 1/3,1/2: in_play 103mph -2deg sp-36 cross 3.15 0.859
+== tap on the ball, middle pitch: widest timing that still connects (ms)
+youth 1.00/1.00 -52 52
+youth 0.33/0.50 -89 89
+13u 1.00/1.00 -52 52
+13u 0.33/0.50 -89 89
+hs 1.00/1.00 -52 52
+hs 0.33/0.50 -89 89
+mlb 1.00/1.00 -52 52
+mlb 0.33/0.50 -89 89
+== fixed swings of the specs
+test/check rules 13u (0.00,-2.00,0) in_play 69mph 43deg sp0  ->  in_play 80mph 20deg sp0
+test/check rules 13u (0.00,0.00,0) in_play 81mph 9deg sp0  ->  in_play 81mph 9deg sp0
+test/check rules 13u (0.00,2.00,0) in_play 69mph -25deg sp0  ->  in_play 80mph -2deg sp0
+test/check rules 13u (0.00,5.00,0) MISS  ->  in_play 73mph -19deg sp0
+test/check rules 13u (0.00,-5.00,0) MISS  ->  in_play 73mph 37deg sp0
+test/check rules 13u (7.00,0.00,0) in_play 70mph -9deg sp0  ->  in_play 80mph 3deg sp0
+test/check rules 13u (0.00,0.00,61) MISS(t)  ->  in_play 76mph 9deg sp55
+test/check rules 13u (0.00,0.00,52) in_play 55mph 9deg sp47  ->  in_play 78mph 9deg sp47
+hit/follow 13u (0.00,-1.50,-5) in_play 75mph 34deg sp-4  ->  in_play 80mph 17deg sp-4
+hit/follow 13u (0.00,-4.00,-5) MISS  ->  in_play 76mph 31deg sp-4
+hit/follow 13u (0.00,2.00,-5) in_play 69mph -25deg sp-4  ->  in_play 80mph -2deg sp-4
+hit result (-1.60,-1.00,-12) in_play 76mph 30deg sp-11  ->  in_play 80mph 16deg sp-11
+oval hs (-1.97,-2.36,20) in_play 70mph 57deg sp18  ->  in_play 94mph 24deg sp18
+swing late (-0.50,0.00,40) in_play 69mph 8deg sp58  ->  in_play 79mph 7deg sp58
+swing late (-0.50,0.00,55) MISS(t)  ->  in_play 77mph 7deg sp72
+swing contact (2.35,0.00,-21) in_play 80mph 3deg sp-19  ->  in_play 81mph 7deg sp-19
+swing contact (2.35,-1.20,-21) in_play 79mph 22deg sp-19  ->  in_play 81mph 13deg sp-19
+swing miss (11.70,0.00,-115) MISS(t)  ->  MISS(t)
+rig/T1 (0.00,0.00,0) in_play 81mph 9deg sp0  ->  in_play 81mph 9deg sp0
+rig/T1 (0.00,0.00,-115) MISS(t)  ->  MISS(t)
+rig/T1 (0.00,0.00,89) MISS(t)  ->  in_play 63mph 9deg sp75
+stats S1 (0.00,4.00,0) MISS  ->  in_play 76mph -13deg sp0
+stats S1 (0.00,3.75,0) TIP 22mph -73deg sp0  ->  in_play 77mph -12deg sp0
+stats S1 (0.00,3.00,0) foul 52mph -46deg sp0  ->  in_play 78mph -7deg sp0
+stats S1 (1.00,0.00,12) in_play 79mph 6deg sp11  ->  in_play 81mph 8deg sp11
+stats S1 ruled foul (0.00,0.00,-30) in_play 78mph 11deg sp-49  ->  in_play 80mph 11deg sp-49
+owner mlb (1.63,1.63,-8) in_play 94mph -24deg sp-1  ->  in_play 106mph -2deg sp-1
+owner mlb (0.00,2.30,-8) in_play 86mph -32deg sp-1  ->  in_play 105mph -5deg sp-1
+owner mlb (0.00,-2.30,-8) in_play 86mph 48deg sp-1  ->  in_play 105mph 20deg sp-1
+owner mlb (-2.30,0.00,-8) in_play 105mph 13deg sp-1  ->  in_play 107mph 9deg sp-1
+owner mlb (2.30,0.00,-8) in_play 107mph 3deg sp-1  ->  in_play 107mph 6deg sp-1
+owner mlb (1.63,-1.63,-8) in_play 100mph 31deg sp-1  ->  in_play 106mph 15deg sp-1
+testRules slow-clock: 6 in toward middle, y -1 MISS  ->  in_play 69mph 40deg sp10
+testRules slow-clock: 6 in toward middle, y -0.5 MISS  ->  in_play 69mph 42deg sp10
+testRules slow-clock: 6 in toward middle, y 0.5 MISS  ->  in_play 69mph -23deg sp10
+testRules slow-clock: 6 in toward middle, y 1 MISS  ->  in_play 70mph -21deg sp10
