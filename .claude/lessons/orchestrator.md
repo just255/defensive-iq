@@ -42,3 +42,9 @@
 - **A new worktree checks files out with CRLF,** so `backstop-check` K6 and K8 fail on `park-home.js` and `index-v8.html` until those two are LF (`sed -i 's/\r$//'`, then 28 of 28 pass). It is not the change.
 - **Codex's limit can be lifted before the time it states.** It said 2:08 PM; a run started at 12:41 went through at once. Try a run before planning round the stated time.
 - **The owner's taste in names (bb-1586):** no slogans or descriptions on a menu, and no ad-copy or generic game words (Full Speed, Arcade, Strategy all refused). What landed were a coach's phrases: Swing Away, Work the Count.
+- **A browser spec's cleanup must not throw** (2026-12-16, v28): `shoot.mjs`'s `finally` deleted a locked Chrome
+  profile folder and its EPERM replaced the spec's own error, in s30, s31 and s32. It now prints `left behind`. A spec
+  that fails with EPERM only says nothing about the page: look for the first error.
+- **When a rule becomes the same for every level, the browser specs need the same sweep as the Node checks**
+  (2026-12-16, v28): the levels build updated the Node rows, but `forgive` still expected each level's old bat, and
+  `follow` a 13U ground ball that used to be a single. Both were stale tests, not page bugs (commit a9b2fd9).
