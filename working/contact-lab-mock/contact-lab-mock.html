@@ -22,9 +22,9 @@ select{font-size:16px}
 svg{display:block;width:100%;border-radius:12px;background:#142633}
 #close,#field{height:clamp(200px,31svh,360px)}
 #close{touch-action:none;cursor:grab}
-#barrel{height:50px;margin-top:6px;touch-action:none;cursor:ew-resize}
+#barrel{height:50px;margin-top:6px;touch-action:pan-y;cursor:ew-resize}
 #arc{height:96px;margin-top:6px}
-#strip{height:40px;margin-top:6px;touch-action:none;cursor:ew-resize}
+#strip{height:40px;margin-top:6px;touch-action:pan-y;cursor:ew-resize}
 #zone{height:250px;cursor:pointer;margin-bottom:6px}
 #tap{height:230px;touch-action:none;cursor:crosshair;margin-bottom:6px}
 svg text{fill:var(--ink);font:600 13px system-ui,sans-serif;paint-order:stroke;stroke:#142633;stroke-width:4px;stroke-linejoin:round}
@@ -38,7 +38,7 @@ dd i{display:block;font:500 13px/1.3 system-ui;color:var(--blue)}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 12px}
 .tabs button{padding:0 2px;font-size:15px}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:8px}
 [aria-selected=true],[aria-pressed=true]{background:var(--ink);color:var(--night);border-color:var(--ink);font-weight:700}
 .ctl{padding:9px 0 8px;border-bottom:1px solid var(--line)}
 .ctl label{display:flex;justify-content:space-between;gap:12px;font-weight:600}
@@ -47,8 +47,12 @@ dd i{display:block;font:500 13px/1.3 system-ui;color:var(--blue)}
 .ctl p b{color:var(--mint);font-weight:600}
 input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touch-action:pan-y}
 .note{font-size:14px;color:var(--muted);margin:10px 0 0;max-width:68ch}
-@media(min-width:900px){.three{margin-top:0}.cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}}
-@media(max-width:899px) and (max-height:760px){#barrel{height:46px}}
+@media(min-width:720px) and (max-width:1099px){dd{font-size:17px}}
+@media(min-width:720px){.cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}}
+/* One column: the pinned picture stays short enough to leave room for the sliders under it. */
+@media(max-width:719px){h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}main{padding-top:8px}header{margin-bottom:6px}
+.cols{gap:0}#close,#field{height:clamp(140px,23svh,240px)}#word{font-size:19px;min-height:22px;margin:6px 0 3px}.tabs{margin:4px 0 2px}
+.ctl{padding:6px 0 5px}input[type=range]{height:30px}#stage:not([data-tab=Contact]):not([data-tab=Bat]) #barrel{display:none}}
 </style>
 </head>
 <body>
@@ -61,8 +65,9 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touc
     <button id="reset">Reset</button>
   </div>
 </header>
+<div class="three" id="rules" role="group" aria-label="Whose rules"><button id="physics">Physics</button><button id="tin">Tin League</button><button id="count">Count</button></div>
 <div class="cols">
-  <section class="stage" aria-label="The collision">
+  <section class="stage" id="stage" aria-label="The collision">
     <div class="views">
       <svg id="close" role="img" aria-label="Side view of the bat meeting the ball. Drag up or down to move the bat, drag the green handle to tilt the swing."></svg>
       <svg id="field" role="img" aria-label="Where the ball goes, from above"></svg>
@@ -73,7 +78,6 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--amber);touc
     <dl id="out"></dl>
   </section>
   <section>
-    <div class="three" id="rules" role="group" aria-label="Whose rules"><button id="physics">Physics</button><button id="tin">Tin League</button><button id="count">Count</button></div>
     <div class="tabs" role="tablist" id="tabs"></div>
     <svg id="tap" role="img" aria-label="Your tap against the ball, from the catcher's side. Drag to move the tap." hidden></svg>
     <svg id="zone" role="img" aria-label="Timing room at each spot in the strike zone for this swing. Tap a spot to throw it there." hidden></svg>
@@ -1584,16 +1588,18 @@ const deg = v => v.toFixed(0) + '°', sgn = (v, d = 0) => (v >= 0 ? '+' : '−')
 const side = (v, a, b, z) => Math.abs(v) < 0.05 ? z : Math.abs(v).toFixed(1) + ' in ' + (v > 0 ? a : b);
 const when = v => Math.abs(v) < 0.5 ? 'on time' : Math.abs(v).toFixed(0) + ' ms ' + (v < 0 ? 'early' : 'late');
 const prop = (k, f) => ({ get: s => s[k], set: (s, v) => { s[k] = v; }, fmt: f });
+const PITCH_SPEED = { id: 'mph', label: 'Pitch speed', min: 40, max: 120, step: 0.5, by: 5, ...prop('mph', v => v.toFixed(1) + ' mph') };
 const TABS = {
   Pitch: [
     { id: 'kind', label: 'Pitch', pick: PITCH_TYPES.map(t => [t.kind, t.name]) },
-    { id: 'mph', label: 'Speed out of the hand', min: 40, max: 120, step: 0.5, by: 5, ...prop('mph', v => v.toFixed(1) + ' mph') },
+    PITCH_SPEED,
     { id: 'rpm', label: 'Pitch spin', min: 0, max: 4000, step: 50, by: 500, ...prop('rpm', v => v + ' rpm') },
     { id: 'high', label: 'Height at the plate', min: 4, max: 60, step: 0.5, by: 6, ...prop('high', v => v.toFixed(1) + ' in') },
     { id: 'side', label: 'Inside or outside', min: -20, max: 20, step: 0.5, by: 4, ...prop('side', v => side(v, 'outside', 'inside', 'middle')) }],
   Swing: [
-    { id: 'bat', label: "Bat speed with this level's bat", min: 20, max: 120, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
-    { id: 'attack', label: 'Attack angle on a middle pitch', min: -45, max: 60, step: 0.5, by: 5, ...prop('attack', v => v.toFixed(1) + '° ' + (v < 0 ? 'down' : 'up')) },
+    { id: 'bat', label: 'Bat speed', min: 20, max: 120, step: 0.5, by: 5, ...prop('bat', v => v.toFixed(1) + ' mph') },
+    PITCH_SPEED,
+    { id: 'attack', label: 'Swing angle', min: -45, max: 60, step: 0.5, by: 5, ...prop('attack', v => v.toFixed(1) + '° ' + (v < 0 ? 'down' : 'up')) },
     { id: 'dt', label: 'Timing', min: -100, max: 100, step: 1, by: 10, ...prop('dt', when) },
     { id: 'tilt', label: 'Bat tilt (barrel below the hands)', min: -90, max: 20, step: 1, by: 10, ...prop('tilt', v => deg(-v)) }],
   Contact: [
@@ -1622,7 +1628,7 @@ const ends = (t, id) => { const d = TABS[t].find(x => x.id === id); return [d.mi
 const shown = () => TABS[tab].filter(d => !d.only || d.only.includes(S.phys));
 const TRIES = { 'Barrel it': {}, 'Top it': { off: -0.8 }, 'Pop it up': { off: 1.9 }, 'Off the end': { bar: 4.5 }, 'Jammed': { bar: -4.5 }, 'Pull it': { dt: -30, off: 1.1 }, 'Go the other way': { dt: 30, off: 1.1 }, 'Uppercut': { attack: 22, off: 1.1 } };
 
-let S = fresh(), R, kept = null, tab = 'Contact';
+let S = fresh(), R, kept = null, tab = 'Swing';
 try { const o = JSON.parse(localStorage.getItem('contact-lab-3')); if (o && LEVELS[o.level] && KINDS.includes(o.kind)) for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
 
 const KIND = { ground_ball: 'Ground ball', line_drive: 'Line drive', fly_ball: 'Fly ball', popup: 'Popup' };
@@ -1751,6 +1757,7 @@ function drawOut() {
   $('out').innerHTML = rows.map(([n, k, t]) => `<div><dt>${n}</dt><dd>${f(R[k], t)}${was(k, t)}</dd></div>`).join('');
 }
 function drawTabs() {
+  $('stage').dataset.tab = tab;
   $('tabs').innerHTML = Object.keys(TABS).map(t => `<button role="tab" id="t-${t.replace(' ', '')}" data-t="${t}" aria-selected="${t === tab}">${t}</button>`).join('');
   $('tap').toggleAttribute('hidden', tab !== 'Rules');
   $('zone').toggleAttribute('hidden', tab !== 'Pitch');
