@@ -30,9 +30,9 @@ function keptV7(name) {
 }
 // The page every spec loads: index.html, or a mutant copy for the checks' own tests.
 const PAGE_FILE=process.env.PAGE||'index.html';
-// The address of a page that judges every swing at the player's real miss and timing (SHEET-17): the specs whose fixed
-// taps are chosen for what they do there.
-const REAL_SCALES='&tap=1&slide=1';
+// The address of a page that judges every swing at the player's real miss and Tin's own timing, half the slider
+// (SHEET-17, bb-q1289): the specs whose fixed taps are chosen for what they do there.
+const REAL_SCALES='&tap=1&slide=0.5';
 const dir = mkdtempSync(resolve('.headless-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   ...process.argv.slice(2).filter(s=>s.startsWith('--')),

@@ -1161,7 +1161,7 @@ function groupOval() {
 // ---- The forgiving tap and timing, and the review's bat (SHEET-17): rows T2-T5, T7, T8 and T11, with T1 every row
 // above at REAL_SCALES. Expected values are the sheet's numbers, typed here. ----
 
-// The scales the Count starts at: a third of the tap's miss, half the timing's slide.
+// Forgiving scales: a third of the tap's miss, half the timing's.
 const FORGIVING = { tap_scale: 1.0 / 3.0, slide_scale: 0.5 };
 // The art's curves come within this of the bat's full radius along the barrel (m, about a hundredth of an inch).
 const OUTLINE_TOL = 0.01 / U.M_TO_IN;
@@ -1201,15 +1201,16 @@ function forgiveAim(b) {
 	return out;
 }
 
-// T4: 30 ms slides the bat half of 0.1685 m either way; the timing itself, so the spray, is the player's own.
+// T4: 30 ms at 1/2 slides the bat half of 0.1685 m either way and sprays as 15 ms does at 1 (bb-q1289); dt_ms stays the
+// player's own.
 function forgiveSlide(mid, b) {
 	return [[0.030, 0.08425], [-0.030, -0.08425]].map(([dt, slide]) => {
 		const c = plate(mid).p;
-		const at = (scales) => Contact.resolve(mid, swingAimed(mid, NORMAL, dt, new Vec2(c.x, c.y), SHEET_ZONE, scales), b);
-		const [half, full] = [at(FORGIVING), at(REAL_SCALES)];
-		return [`T4 slide: ${msText(dt)} at 1/2 slides ${slide} m, same spray and dt_ms`,
+		const at = (scales, late) => Contact.resolve(mid, swingAimed(mid, NORMAL, late, new Vec2(c.x, c.y), SHEET_ZONE, scales), b);
+		const [half, full] = [at(FORGIVING, dt), at(REAL_SCALES, dt / 2.0)];
+		return [`T4 slide: ${msText(dt)} at 1/2 slides ${slide} m and sprays as half that at 1, same dt_ms`,
 			Math.abs(half.oval.slide_m - slide) <= OVAL_TOL && half.contact && full.contact
-			&& half.spray_deg === full.spray_deg && Math.abs(half.dt_ms - dt * 1000.0) <= INVERSE_TOL,
+			&& Math.abs(half.spray_deg - full.spray_deg) <= INVERSE_TOL && full.spray_deg * dt > 0.0 && Math.abs(half.dt_ms - dt * 1000.0) <= INVERSE_TOL,
 			`slide_m ${half.oval.slide_m}, spray ${half.spray_deg} vs ${full.spray_deg}, dt_ms ${half.dt_ms}`];
 	});
 }

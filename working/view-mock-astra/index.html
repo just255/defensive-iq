@@ -1509,7 +1509,8 @@
 		// PitchPath) for `batter` {bats, power} (contact.gd:45-82). The hit test is Tin game's oval (SHEET-10): the aim,
 		// its miss scaled, then clamped to reach, is the average hitter's oval centre, the timing slides it, and a ball
 		// outside it or a swing outside the FOUL window misses. COUNT EXTENSION (SHEET-17, bb-1544): `tap_scale` is the
-		// share of the aim's miss that counts and `slide_scale` the share of the timing's slide; 1 and 1 are Tin's own.
+		// share of the aim's miss that counts and `slide_scale` the share of the timing's miss, for the slide and for the
+		// spray alike (bb-q1289); 1 and 1 are Tin's own.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -1559,7 +1560,7 @@
 			out.exit_mph = Contact.taper_exit(
 				Units.mph(Contact._head_on(type, batter, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
 			out.launch_deg = attack + Contact.LAUNCH_PER_PHI * rad_to_deg(phi);
-			out.spray_deg = Contact._spray(dt, at.p.x, bats);
+			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats);
 			if (Math.abs(u.y) > Contact.FOUL_TIP) {
 				return out;
 			}
@@ -5452,9 +5453,12 @@ const BATTER = { bats: "R", power: 50 };
 const BARREL_EDGES = [[98, 26, 30], [99, 25, 31], [100, 24, 33], [116, 8, 50]];
 // Statcast's hard-hit ball: 95 mph or more (stated on mlb.com/glossary/statcast/sweet-spot, read 2026-12-14).
 const HARD_HIT_MPH = 95;
-// How much of a tap's miss and of the timing's slide count in a swing (SHEET-17, bb-1544), until the Camera panel's
+// How much of a tap's miss and of the timing's miss count in a swing (SHEET-17, bb-1544), until the Camera panel's
 // sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
-const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
+const START_SCALES = { tap: 1 / 3, slide: 1 };
+// How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball reaches the foul
+// line 25 ms off and is missed by 30 (bb-q1289). 50% on the slider is Tin's own.
+const TIMING_STRICTNESS = 2;
 const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
 // The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
 const START_LEVEL = "mlb";
@@ -7187,12 +7191,12 @@ function pitchAt(pitch, ms) {
 // The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS` (the whip time;
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the level's zone
-// (SHEET-10); `scales.slide` scales the timing's slide (SHEET-17). `timingMs` and `aimIn` stay what the player did.
+// (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
 function swingAt(pitch, point, elapsedMs, scales, level = L) {
   const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
   const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
-    aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level), tap_scale: scales.tap, slide_scale: scales.slide },
-    batterFor(level));
+    aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level), tap_scale: scales.tap,
+    slide_scale: scales.slide * TIMING_STRICTNESS }, batterFor(level));
   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
     aimIn: point.distanceTo(pitch.crossing) / IN, contact };
 }
