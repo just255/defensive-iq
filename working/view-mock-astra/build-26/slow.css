@@ -1,0 +1,30 @@
+  /* Slow mode mock */
+  section[aria-label="Camera"], .feedback, .action, .tally, .field-header { display: none !important; }
+  .deck { margin-top: 8px; }
+  .deck button { color: var(--ink); background: #182833; border: 1px solid var(--line); border-radius: 8px; min-height: 40px; padding: 4px 6px; font-size: .8rem; font-weight: 650; line-height: 1.12; cursor: pointer; }
+  .deck button small { display: block; font-size: .64rem; font-weight: 550; color: var(--muted); }
+  .deck button[aria-pressed=true] { background: #1f4236; border-color: var(--mint); color: var(--mint); }
+  .deck button[aria-pressed=true] small { color: #c5e8d3; }
+  .deck button.go { width: 100%; min-height: 50px; background: linear-gradient(#ffcf82, #f7b55f); border-color: #f9d08b; color: #231a14; font-size: 1rem; font-weight: 760; }
+  .deck .row { display: flex; gap: 6px; } .deck .row > button { flex: 1; }
+  .deck .label { display: block; margin: 0 0 3px; font-size: .66rem; font-weight: 720; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+  .clock { height: 7px; border-radius: 4px; background: #22333e; overflow: hidden; margin-bottom: 7px; }
+  .clock i { display: block; height: 100%; width: 100%; background: var(--mint); transform-origin: left; }
+  .clock i.low { background: #ff8f70; }
+  .picks[inert] { opacity: .42; }
+  .picks .mid { display: grid; grid-template-columns: 104px 1fr; gap: 10px; margin: 8px 0; align-items: center; }
+  .picks .stack { display: grid; gap: 7px; }
+  .big-ball { width: 92px; height: 92px; display: block; margin: 0 auto; touch-action: none; cursor: pointer; }
+  .ball-word { text-align: center; font-size: .72rem; font-weight: 700; color: var(--mint); margin-top: 2px; white-space: nowrap; }
+  .card { border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 9px 11px; margin-bottom: 8px; }
+  .card h2 { margin: 0; font-size: .98rem; } .card p { font-size: .82rem; color: #d3dedf; margin-top: 2px; }
+  .arsenal { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 7px; text-align: center; }
+  .arsenal b { display: block; font-size: .8rem; } .arsenal strong { font-size: 1.12rem; } .arsenal span { font-size: .68rem; color: var(--muted); }
+  .arsenal svg { width: 100%; max-width: 84px; height: 62px; display: block; margin: 2px auto; }
+  .score { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; font-size: .84rem; margin-top: 7px; }
+  .score span { color: var(--muted); } .score b { text-align: right; font-variant-numeric: tabular-nums; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .total strong { font-size: 1.35rem; color: var(--amber); white-space: nowrap; }
+  .tip { text-align: center; font-size: .78rem; color: var(--muted); margin: 0 0 6px; min-height: 1.1em; }
+  .park[data-phase=flight] canvas { touch-action: none; }
+  .park { height: clamp(290px, 100svh - 418px, 520px) !important; }
+  .brand .version { white-space: nowrap; font-size: .62rem; }
