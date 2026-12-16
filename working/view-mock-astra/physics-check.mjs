@@ -15,10 +15,12 @@
 // distance are positions.
 //
 // CONTACT: groups ported from TL's tests/batting/contact_cases.gd, with its own sheet numbers and tolerances; then
-// Tin game's hit oval (SHEET-10) and tin-look's spray (SHEET-15).
+// Tin game's hit oval (SHEET-10) and tin-look's spray (SHEET-15), all at the player's real miss and timing; then the
+// Count's scales and its review bat (SHEET-17).
 
 import { readFileSync } from "node:fs";
-import { argPage, loadTL } from "./tl-blocks.mjs";
+import { BATS, COLLISION, curvePoints, outlineGap } from "./forgive-proof.mjs";
+import { argPage, loadTL, pageDecl } from "./tl-blocks.mjs";
 
 const BASELINE_DIR = "E:/dev/tin-league/tests/physics/baseline/";
 const REL_TOL = 1e-3;
@@ -29,7 +31,8 @@ const INPUT_TOL = 5e-5;
 // The port's source is the page's own classic script block `<script id="tl-physics">` in index.html, read by
 // tl-blocks.mjs (the one place the ports' sources are read), so the checks test the code the page runs. A page given
 // as the first argument (a mutant copy) is read instead: node physics-check.mjs <page>.
-const TL = loadTL(["tl-physics"], argPage());
+const PAGE = argPage();
+const TL = loadTL(["tl-physics"], PAGE);
 if (!TL) {
 	throw new Error("tl-physics.js did not set globalThis.TL");
 }
@@ -307,7 +310,7 @@ const SHEET_ATTACK_DEG = { normal: 9.0, power: 13.0 };
 const SHEET_POWER_MPH_MIN = -4.0;
 const SHEET_POWER_MPH_SPAN = 8.0;
 const SHEET_RATING_MAX = 99.0;
-const SHEET_BARREL_M = 0.10;
+const SHEET_BARREL_M = COLLISION.reach;
 const SHEET_FOUL_TIP = 0.95;
 const SHEET_FOUL_BACK = 0.75;
 // Tin game's hit oval for the Count's one average hitter (SHEET-10 call 1; hit_oval.gd:33,47,55,195,206,229;
@@ -321,7 +324,7 @@ const SHEET_RY = 0.58 * SHEET_RX;
 const SHEET_TAPER_X = 1.75;
 const SHEET_CORE_RX = 0.082215;
 const SHEET_TIMING_FULL = 0.030;
-const SHEET_TIMING_RADIUS = 0.1685;
+const SHEET_TIMING_RADIUS = COLLISION.slide30;
 const SHEET_SLIDE_CAP = 3.0;
 const SHEET_EV_FLOOR = 55.0;
 // The swing plane steepens 4 deg from the zone's middle to its bottom and 3 deg from the plate's middle to its inside
@@ -334,7 +337,7 @@ const SHEET_ADAPT = 0.8;
 // collision delivers SHEET_GRIP of the impulse that would leave the ball rolling (spin.gd:43-70), on a ball this big.
 const SHEET_Q = 0.2;
 const SHEET_GRIP = 0.40;
-const SHEET_BALL_R = 0.037;
+const SHEET_BALL_R = COLLISION.ballR;
 // Tin's plate half-width, the x bound clamp_to_reach holds an aim to (batted_ball.gd's PLATE_HALF, 8.5 in).
 const SHEET_PLATE_HALF = 8.5 / U.M_TO_IN;
 // The zone every test swing but O19's carries: clamp_to_reach pins the aim to the plate and to this height.
@@ -430,9 +433,12 @@ function plate(p) {
 	return { t, p: p.position_at(t), v: p.velocity_at(t) };
 }
 
-// The swing of `type` that meets `p` `dt` s late, its aim `aim` (a plane point, m), in `zone`.
-function swingAimed(p, type, dt, aim, zone = SHEET_ZONE) {
-	return { type, click_t: plate(p).t + dt - SHEET_SWING_S[type], aim, zone };
+// A swing judged at the player's real miss and timing.
+const REAL_SCALES = { tap_scale: 1.0, slide_scale: 1.0 };
+
+// The swing of `type` that meets `p` `dt` s late, its aim `aim` (a plane point, m), in `zone`, judged at `scales`.
+function swingAimed(p, type, dt, aim, zone = SHEET_ZONE, scales = REAL_SCALES) {
+	return { type, click_t: plate(p).t + dt - SHEET_SWING_S[type], aim, zone, ...scales };
 }
 
 // The swing that meets `p` with timing `dt` and offset `u` (in the oval's radii): the aim that puts the ball at `u`
@@ -981,17 +987,22 @@ function ovalSweet(mid, b) {
 	return out;
 }
 
+// The message `call` throws.
+function thrownBy(call) {
+	try {
+		call();
+	} catch (e) {
+		return e.message;
+	}
+	return "no throw";
+}
+
 // O12: a swing must carry its zone.
 function ovalNoZone(mid, b) {
 	const want = "Contact.resolve: the swing carries no zone";
 	const swing = swingAt(mid, NORMAL, 0.0, Vec2.ZERO);
 	delete swing.zone;
-	let got = "no throw";
-	try {
-		Contact.resolve(mid, swing, b);
-	} catch (e) {
-		got = e.message;
-	}
+	const got = thrownBy(() => Contact.resolve(mid, swing, b));
 	return [["O12 a swing with no zone throws", got === want, got]];
 }
 
@@ -1112,15 +1123,173 @@ function groupOval() {
 	];
 }
 
+// ---- The forgiving tap and timing, and the review's bat (SHEET-17): rows T2-T5, T7, T8 and T11, with T1 every row
+// above at REAL_SCALES. Expected values are the sheet's numbers, typed here. ----
+
+// The scales the Count starts at: a third of the tap's miss, half the timing's slide.
+const FORGIVING = { tap_scale: 1.0 / 3.0, slide_scale: 0.5 };
+// The art's curves come within this of the bat's full radius along the barrel (m, about a hundredth of an inch).
+const OUTLINE_TOL = 0.01 / U.M_TO_IN;
+// An outline's ends against where they belong (m): the sweet spot's typed share of the bat, to a thousandth of an inch.
+const PLACE_TOL = 0.001 / U.M_TO_IN;
+
+const IN = pageDecl(PAGE, "IN");
+const LEVELS = pageDecl(PAGE, "LEVELS", { IN });
+const batterFor = pageDecl(PAGE, "batterFor", { BATTER: pageDecl(PAGE, "BATTER"), IN, TL });
+const batAt = pageDecl(PAGE, "batAt", { TL, IN });
+
+// A NORMAL swing on time at the four-seam crossing at `target`, tapped `dx`, `dy` in off the ball, at `scales`.
+function tapped(target, dx, dy, scales, b) {
+	const p = pitch("four-seam", FOUR_SEAM_MPH, target);
+	const c = plate(p).p;
+	const aim = new Vec2(c.x + dx / U.M_TO_IN, c.y + dy / U.M_TO_IN);
+	return { c, r: Contact.resolve(p, swingAimed(p, NORMAL, 0.0, aim, SHEET_ZONE, scales), b) };
+}
+
+// T3 first (the sheet's order), then T2: the aim is the ball plus a third of the miss, and the clamp comes after.
+function forgiveAim(b) {
+	const out = [];
+	const below = new Vec2(0.0, SHEET_ZONE.bottom - 5.0 / U.M_TO_IN);
+	for (const [text, dy, scales] of [["3 in above it, at 1/3", 3.0, FORGIVING], ["exactly, at 1/3", 0.0, FORGIVING],
+		["exactly, at 1", 0.0, REAL_SCALES]]) {
+		const { r } = tapped(below, 0.0, dy, scales, b);
+		out.push([`T3 reach: a ball 5 in below the zone tapped ${text} misses`, !r.contact && !r.oval.hit,
+			`${r.kind}, off.y ${r.oval.off.y}`]);
+	}
+	for (const [x, y, dx, dy] of [[0.10, 0.15, 1.5, -2.4], [-0.08, -0.12, -2.1, 0.9]]) {
+		const { c, r } = tapped(new Vec2(x, middle().y + y), dx, dy, FORGIVING, b);
+		const got = r.oval.aimed.sub(new Vec2(c.x, c.y)).mul(U.M_TO_IN);
+		out.push([`T2 aim: a ball ${x}, ${y} m off the middle tapped ${dx}, ${dy} in off is aimed at a third of that`,
+			Math.abs(got.x - dx / 3.0) <= SIX_PLACES_TOL && Math.abs(got.y - dy / 3.0) <= SIX_PLACES_TOL,
+			`${got.x}, ${got.y} in`]);
+	}
+	return out;
+}
+
+// T4: 30 ms slides the bat half of 0.1685 m either way; the timing itself, so the spray, is the player's own.
+function forgiveSlide(mid, b) {
+	return [[0.030, 0.08425], [-0.030, -0.08425]].map(([dt, slide]) => {
+		const c = plate(mid).p;
+		const at = (scales) => Contact.resolve(mid, swingAimed(mid, NORMAL, dt, new Vec2(c.x, c.y), SHEET_ZONE, scales), b);
+		const [half, full] = [at(FORGIVING), at(REAL_SCALES)];
+		return [`T4 slide: ${msText(dt)} at 1/2 slides ${slide} m, same spray and dt_ms`,
+			Math.abs(half.oval.slide_m - slide) <= OVAL_TOL && half.contact && full.contact
+			&& half.spray_deg === full.spray_deg && Math.abs(half.dt_ms - dt * 1000.0) <= INVERSE_TOL,
+			`slide_m ${half.oval.slide_m}, spray ${half.spray_deg} vs ${full.spray_deg}, dt_ms ${half.dt_ms}`];
+	});
+}
+
+// T5: a swing must carry both scales, as it must its zone (O12).
+function forgiveMissing(mid, b) {
+	return ["tap_scale", "slide_scale"].map((key) => {
+		const swing = swingAt(mid, NORMAL, 0.0, Vec2.ZERO);
+		delete swing[key];
+		const got = thrownBy(() => Contact.resolve(mid, swing, b));
+		return [`T5 a swing with no ${key} throws, naming it`, got === `Contact.resolve: the swing carries no ${key}`, got];
+	});
+}
+
+// The outline the page's drawBat fills first, as plate points (m), for `contact` at the ball `c` with `bat`.
+function drawnOutline(c, contact, bat) {
+	class Path2D {
+		constructor() {
+			this.points = [];
+		}
+		moveTo(x, y) {
+			this.points.push([x, y]);
+		}
+		lineTo(x, y) {
+			this.points.push([x, y]);
+		}
+		bezierCurveTo(...xs) {
+			this.points.push(...curvePoints(this.points.at(-1), xs));
+		}
+		closePath() {}
+	}
+	const fills = [];
+	const ctx = { save() {}, restore() {}, clip() {}, fill: (path) => fills.push(path.points),
+		createLinearGradient: () => ({ addColorStop() {} }) };
+	const { place, size } = batAt(c, contact, bat);
+	pageDecl(PAGE, "drawBat", { Path2D })(ctx, (along, across) => {
+		const p = place(along, across);
+		return [p.x, p.y];
+	}, size);
+	return fills[0];
+}
+
+// The knob (the outline's first point) and the tip (the point farthest from it).
+function batEnds(outline) {
+	const [knob] = outline;
+	const from = (p) => Math.hypot(p[0] - knob[0], p[1] - knob[1]);
+	return [knob, outline.reduce((far, p) => (from(p) > from(far) ? p : far))];
+}
+
+// T7, T8 on one level's bat: `key`'s length and the sweet spot's distance from its tip are BATS's, in.
+function reviewBat(key) {
+	const batter = batterFor(LEVELS[key]);
+	const bat = Bat.of_batter(batter);
+	const { lengthIn, tipIn } = BATS[key];
+	const out = [];
+	for (const [kind, x, y] of [["in_play", 0.3, 0.5], ["in_play", 1.5, 0.3], ["in_play", -1.5, -0.3],
+		["foul", 0.2, -0.85], ["foul", -0.9, 0.84], ["swinging_strike", -0.1, 0.97], ["swinging_strike", 0.4, -0.96]]) {
+		const p = pitchAcross(Math.sign(x) * SIDE_PITCH_X);
+		const c = plate(p).p;
+		const r = Contact.resolve(p, swingAt(p, NORMAL, 0.0, new Vec2(x, y)), batter);
+		const outline = drawnOutline(c, r, bat);
+		const gap = outlineGap(outline, [c.x, c.y]) - SHEET_BALL_R;
+		// The ball from the sweet spot: no farther along than the barrel's reach, and `y` of the two radii above the line.
+		const along = clamp(x, -1.0, 1.0) * SHEET_BARREL_M;
+		const across = y * (COLLISION.batR + SHEET_BALL_R);
+		const off = [along + (lengthIn - tipIn) / U.M_TO_IN, along - tipIn / U.M_TO_IN].map((fromEnd, i) => {
+			const d = sheetAlongBat(sheetAttack(NORMAL, c), fromEnd, across);
+			const end = batEnds(outline)[i];
+			return Math.hypot(c.x - d.x - end[0], c.y - d.y - end[1]);
+		});
+		out.push([`T7 ${key}: the bat meets the ball at off (${x}, ${y}), a ${kind}, where the collision had it`,
+			r.contact && r.kind === kind && gap <= OUTLINE_TOL && Math.max(...off) <= PLACE_TOL,
+			`${r.kind}, gap ${gap} m, knob ${off[0]} m and tip ${off[1]} m off`]);
+	}
+	const p = pitchAcross(SIDE_PITCH_X);
+	const c = plate(p).p;
+	const outline = drawnOutline(c, Contact.resolve(p, swingAt(p, NORMAL, 0.0, Vec2.ZERO), batter), bat);
+	const [knob, tip] = batEnds(outline);
+	const inches = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * U.M_TO_IN;
+	const [length, toTip] = [inches(knob, tip), inches(tip, [c.x, c.y])];
+	console.log(`    T8 ${key}: drawn ${length.toFixed(3)} in long, the sweet spot ${toTip.toFixed(3)} in from the tip`);
+	out.push([`T8 ${key}: the bat measures ${lengthIn} in, its sweet spot ${tipIn} in from the tip`,
+		Math.abs(length - lengthIn) <= 0.001 && Math.abs(toTip - tipIn) <= 0.001, `${length} in, ${toTip} in`]);
+	return out;
+}
+
+// T11: a scale from the address.
+function forgiveAddress() {
+	return [["", 1.0 / 3.0, 0], ["tap=2", 1.0 / 3.0, 1], ["tap=abc", 1.0 / 3.0, 1], ["tap=", 1.0 / 3.0, 1],
+		["tap=0.05", 1.0 / 3.0, 1], ["tap=0.42", 0.42, 0], ["tap=0.1", 0.1, 0], ["tap=1", 1.0, 0]].map(([search, want, warns]) => {
+		const said = [];
+		const scaleFrom = pageDecl(PAGE, "scaleFrom",
+			{ SCALE_RANGE: pageDecl(PAGE, "SCALE_RANGE"), console: { warn: (text) => said.push(text) } });
+		const got = scaleFrom(new URLSearchParams(search), "tap", 1.0 / 3.0);
+		return [`T11 address "?${search}" reads ${want} with ${warns} warning(s)`,
+			got === want && said.length === warns && said.every((text) => text.includes("tap")), `${got}, [${said}]`];
+	});
+}
+
+function groupForgive() {
+	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
+	const b = batter(RIGHT);
+	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveMissing(mid, b),
+		...Object.keys(BATS).flatMap(reviewBat), ...forgiveAddress()];
+}
+
 // Ported: every group of contact_cases.gd `all()` (:66-79) but `edge` (its "exactly R" is the nearest FLOAT32 aim,
 // tests/f32.gd - a float32 property this double port does not have), `tilt_mirror` (flies with `Ball.fly`, the
 // ground game, not ported), and `plane`, `timing` and power's disc rows (the hit oval replaced the meeting point and
 // the disc, SHEET-10). Then `oval`: Tin game's hit oval (plan-10 MUST-PLAN 3), and `bat_angle`: tin-look's spray
-// (SHEET-15).
+// (SHEET-15), and `forgive`: SHEET-17's rows.
 const CONTACT_GROUPS = [
 	["perfect", groupPerfect], ["barrel", groupBarrel], ["spray", groupSpray], ["offset_y", groupOffsetY],
 	["power", groupPower], ["foul_bands", groupFoulBands], ["inverse", groupInverse], ["oval", groupOval],
-	["bat_angle", groupBatAngle],
+	["bat_angle", groupBatAngle], ["forgive", groupForgive],
 ];
 const CONTACT_SKIPPED = ["edge (float32 aims)", "tilt_mirror (needs Ball.fly)"];
 

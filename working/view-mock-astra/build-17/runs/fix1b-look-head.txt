@@ -1,0 +1,41 @@
+contact {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":2,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":91.5,"launch_deg":28.5,"spray_deg":0,"carry_ft":321,"ruling":"caught","play_s":3.75,"hang_or_pickup_s":3.75}
+drag 0 {"depth":46.69,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} 0
+drag 20 {"depth":48.26,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -15.031315240083508
+drag 40 {"depth":52.84,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -30.062630480167012
+look-around {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+drag 60 {"depth":60.13,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -45.093945720250524
+drag 80 {"depth":69.63,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -60.12526096033403
+drag 100 {"depth":80.69,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -75.15657620041755
+drag 120 {"depth":92.55,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -90.18789144050105
+drag 140 {"depth":104.4,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -105.21920668058458
+drag 160 {"depth":115.43,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -120.25052192066806
+drag 180 {"depth":124.89,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -135.28183716075156
+drag 200 {"depth":132.12,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -150.31315240083507
+drag 220 {"depth":136.63,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -165.34446764091857
+drag 240 {"depth":138.12,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} -180.37578288100207
+drag 260 {"depth":136.47,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} 164.59290187891446
+drag 280 {"depth":131.82,"bat":false,"radii":[4.5,6.5,1.7],"threw":""} 149.56158663883096
+look-around-280 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+contact {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":2,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":91.5,"launch_deg":28.5,"spray_deg":0,"carry_ft":321,"ruling":"caught","play_s":3.75,"hang_or_pickup_s":3.75}
+zoom 60 {"depth":14.03,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 52 {"depth":6.03,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 49 {"depth":3.03,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 47 {"depth":1.03,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 46 {"depth":0.03,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 45 {"depth":-0.97,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 44 {"depth":-1.97,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 43 {"depth":-2.97,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 42 {"depth":-3.97,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 41 {"depth":-4.97,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+zoom 40 {"depth":-5.97,"bat":false,"radii":[4.5,6.5,1.7],"threw":""}
+look-around-40m {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+flight {"phase":"flight","tried":3264,"threw":396,"ahead":396,"views":["30/60/150","30/60/165","30/60/180","30/60/195","30/60/210","30/84/150","30/84/165","30/84/180","30/84/195","30/84/210","40/60/165","40/60/180","40/60/195","40/84/165","40/84/180","40/84/195","12/60/180","12/60/165","12/60/195","12/84/165","12/84/180","12/84/195","12/60/150","12/60/210","12/84/150","12/84/210","12/60/135","12/60/225","12/84/135","12/84/225","12/60/120","12/60/240","12/84/120","12/84/240"],"first":[{"ms":0,"d":30,"polar":60,"az":150,"ball":[-0.3,2,-16.8],"camera":[13,15,-22.5],"target":0,"ballDepth":16.58,"threw":"axis radius provided (-0.225807) is negative."},{"ms":0,"d":30,"polar":60,"az":165,"ball":[-0.3,2,-16.8],"camera":[6.7,15,-25.1],"target":0,"ballDepth":15.06,"threw":"axis radius provided (-0.673498) is negative."},{"ms":0,"d":30,"polar":60,"az":180,"ball":[-0.3,2,-16.8],"camera":[0,15,-26],"target":0,"ballDepth":14.49,"threw":"axis radius provided (-0.874885) is negative."},{"ms":0,"d":30,"polar":60,"az":195,"ball":[-0.3,2,-16.8],"camera":[-6.7,15,-25.1],"target":0,"ballDepth":14.92,"threw":"axis radius provided (-0.696801) is negative."}]}
+radius youth A 4.5 6.5 1.7
+radius youth B 4.5 6.5 1.7
+radius 13u A 4.5 6.5 1.7
+radius 13u B 4.5 6.5 1.7
+radius hs A 4.5 6.5 1.7
+radius hs B 4.5 6.5 1.7
+radius mlb A 4.5 6.5 1.7
+radius mlb B 4.5 6.5 1.7
+Console errors: 0

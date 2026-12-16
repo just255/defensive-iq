@@ -1,0 +1,35 @@
+forgive-low {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":2,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":96.3,"launch_deg":15.4,"spray_deg":0,"carry_ft":217,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.93}
+[PASS] T10 flight forgive-low: phase flight, contact in_play, draws [dot]
+[FAIL] T9 place forgive-low: knob 3.4055 px and tip 3.3525 px off, tilt -9.00 deg, off.x -0.111, off.y 0.101
+[PASS] T9 touch forgive-low: ball 16.37 px in radius, gap to the bat -16.37 px
+[PASS] T9 order forgive-low: draws [ball marker bat line dot]
+forgive-low {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+forgive-early {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":-7,"dy":0,"ms":-40},"kind":"in_play","exit_mph":91.4,"launch_deg":15,"spray_deg":-36,"carry_ft":211,"ruling":"fielded","play_s":4.07,"hang_or_pickup_s":4.07}
+[PASS] T10 flight forgive-early: phase flight, contact in_play, draws [dot]
+[FAIL] T9 place forgive-early: knob 5.9282 px and tip 31.3025 px off, tilt -9.00 deg, off.x 1.014, off.y 0.095
+[PASS] T9 touch forgive-early: ball 16.37 px in radius, gap to the bat -16.37 px
+[PASS] T9 order forgive-early: draws [ball marker bat line dot]
+forgive-early {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+forgive-youth-low {"level":"youth","cam":"B","pitch":"Fastball 60.0","tap":{"dx":2,"dy":-9.3,"ms":0},"kind":"foul","exit_mph":39.5,"launch_deg":64.3,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null}
+[PASS] T10 flight forgive-youth-low: phase flight, contact foul, draws [dot]
+[FAIL] T9 place forgive-youth-low: knob 3.4307 px and tip 1.9289 px off, tilt -9.00 deg, off.x -0.172, off.y 0.769
+[FAIL] T9 touch forgive-youth-low: ball 9.56 px in radius, gap to the bat 0.92 px
+[PASS] T9 order forgive-youth-low: draws [ball marker bat line dot]
+forgive-youth-low {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.940 m","-16.5°","24%","33%","50%"],"readout":"\n        Zone W × H30.7% × 24.0%\n        Ratio W:H0.97\n        Pitcher6.9%\n        Horizon31.0%\n      "}
+forgive-youth-early {"level":"youth","cam":"A","pitch":"Fastball 60.0","tap":{"dx":-7,"dy":0,"ms":-40},"kind":"in_play","exit_mph":56.8,"launch_deg":15,"spray_deg":-36,"carry_ft":101,"ruling":"caught","play_s":0.93,"hang_or_pickup_s":0.93}
+[PASS] T10 flight forgive-youth-early: phase flight, contact in_play, draws [dot]
+[FAIL] T9 place forgive-youth-early: knob 7.3712 px and tip 39.3026 px off, tilt -9.00 deg, off.x 1.014, off.y 0.095
+[PASS] T9 touch forgive-youth-early: ball 20.56 px in radius, gap to the bat -20.56 px
+[PASS] T9 order forgive-youth-early: draws [ball marker bat line dot]
+forgive-youth-early {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.750 m","-4.7°","53%","33%","50%"],"readout":"\n        Zone W × H65.9% × 53.0%\n        Ratio W:H0.95\n        Pitcher12.2%\n        Horizon40.8%\n      "}
+forgive-miss {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":2,"dy":-1.5,"ms":-115},"kind":"swinging_strike","exit_mph":0,"launch_deg":0,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null}
+[PASS] T10 flight forgive-miss: phase flight, contact null, draws [dot]
+[PASS] T10 miss forgive-miss: phase review, contact false, draws [line dot marker]
+forgive-miss {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+[PASS] T10 take take: phase review, draws [marker]
+[PASS] T12 last the judged swing {"aimIn":[0.6666666666657818,-0.4999999999958581],"slideM":0.05616666666666703,"exit":95.05017733481132} after the move {"aimIn":[0.6666666666657818,-0.4999999999958581],"slideM":0.05616666666666703,"exit":95.05017733481132}
+[PASS] T12 next the next swing {"aimIn":[1.1999999999984072,-0.8999999999925472],"slideM":0.06740000000000043,"exit":92.99168463959467}
+[PASS] T12 address ?level=hs&seed=forgive&tap=0.6&slide=0.6 60%,60%
+[PASS] T12 load file ?cam=B: 33%,50%, then ?cam=B&slide=0.75
+[PASS] T12 load file ?tap=0.42&oval=1: 42%,50%, then ?tap=0.42&oval=1&slide=0.75
+forgive-sliders {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"Zone W × H\n52.5% × 54.0%\nRatio W:H\n0.74\nPitcher\n11.4%\nHorizon\n41.0%"}

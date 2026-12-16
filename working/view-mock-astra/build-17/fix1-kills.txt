@@ -1,0 +1,8 @@
+# SHEET-17 fix round 1: wrong versions run through shoot.mjs forgive (logs build-17/runs/fix1mut-<name>.txt)
+t9-in-play-only KILLED rc 1, 3 rows: T9 place forgive-youth-low;T9 touch forgive-youth-low;T9 order forgive-youth-low
+t7-centre KILLED rc 1, 5 rows: T9 place forgive-low;T9 place forgive-early;T9 place forgive-youth-low;T9 touch forgive-youth-low;T9 place forgive-youth-early
+t9-at-tap KILLED rc 1, 5 rows: T9 place forgive-low;T9 place forgive-early;T9 place forgive-youth-low;T9 touch forgive-youth-low;T9 place forgive-youth-early
+t9-untilted KILLED rc 1, 4 rows: T9 place forgive-low;T9 place forgive-early;T9 place forgive-youth-low;T9 place forgive-youth-early
+t9-ball-over KILLED rc 1, 4 rows: T9 order forgive-low;T9 order forgive-early;T9 order forgive-youth-low;T9 order forgive-youth-early
+t10-bat-on-miss KILLED rc 1, 1 rows: T10 miss forgive-miss
+t10-bat-in-flight KILLED rc 1, 5 rows: T10 flight forgive-low;T10 flight forgive-early;T10 flight forgive-youth-low;T10 flight forgive-youth-early;T10 flight forgive-miss

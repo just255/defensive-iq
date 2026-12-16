@@ -19,7 +19,6 @@
     --amber: #ffc56e;
     --mint: #9edcb7;
     --blue: #a7c8f8;
-    --pink: #ffb8a6;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -149,7 +148,7 @@
   .legend.high { top: 42px; bottom: auto; }
   .legend i { display: inline-block; width: 8px; height: 8px; }
   .legend .plate-key { border-radius: 50%; background: var(--pitch-color); }
-  .legend .tap-key { width: 11px; height: 4px; border-radius: 4px; background: var(--pink); }
+  .legend .tap-key { border-radius: 50%; background: var(--tap-color); }
   .pitch-details {
     display: flex;
     flex-wrap: wrap;
@@ -354,6 +353,8 @@
       <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
       <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
       <label>Hit oval <input id="show-oval" type="checkbox"></label>
+      <label>Tap miss <input id="tap-scale" type="range"><output for="tap-scale"></output></label>
+      <label>Timing slide <input id="slide-scale" type="range"><output for="slide-scale"></output></label>
       <dl id="readout">
         <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
         <div><dt>Ratio W:H</dt><dd id="ratio"></dd></div>
@@ -1507,17 +1508,21 @@
 		// The spray beyond which a REPORT calls a ball foul (contact.gd:41-42).
 		REPORT_FOUL_SPRAY: 45.0,
 
-		// What `swing` {type, click_t, aim: Vec2, zone: {bottom, top}} does to `pitch` (a PitchPath) for `batter`
-		// {bats, power} (contact.gd:45-82). The hit test is Tin game's oval (SHEET-10): the aim, clamped to reach, is
-		// the average hitter's oval centre, the timing slides it, and a ball outside it or a swing outside the FOUL
-		// window misses. kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off`
-		// with x clamped to the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval`
-		// is the read on every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval
-		// would not have made at zero delta (SHEET-10 call 8). `attack_deg` is the swing plane at this pitch: the swing's
-		// own tilt adjusted for where the ball crosses (BattedBall.attack_for); it turns the oval and launches the ball.
+		// What `swing` {type, click_t, aim: Vec2, zone: {bottom, top}, tap_scale, slide_scale} does to `pitch` (a
+		// PitchPath) for `batter` {bats, power} (contact.gd:45-82). The hit test is Tin game's oval (SHEET-10): the aim,
+		// its miss scaled, then clamped to reach, is the average hitter's oval centre, the timing slides it, and a ball
+		// outside it or a swing outside the FOUL window misses. COUNT EXTENSION (SHEET-17, bb-1544): `tap_scale` is the
+		// share of the aim's miss that counts and `slide_scale` the share of the timing's slide; 1 and 1 are Tin's own.
+		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
+		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
+		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
+		// at zero delta (SHEET-10 call 8). `attack_deg` is the swing plane at this pitch: the swing's own tilt adjusted
+		// for where the ball crosses (BattedBall.attack_for); it turns the oval and launches the ball.
 		resolve(pitch, swing, batter) {
-			if (!swing.zone) {
-				throw new Error("Contact.resolve: the swing carries no zone");
+			for (const key of ["zone", "tap_scale", "slide_scale"]) {
+				if (swing[key] === undefined) {
+					throw new Error(`Contact.resolve: the swing carries no ${key}`);
+				}
 			}
 			const type = swing.type;
 			const at = Contact.at_plate(pitch);
@@ -1528,12 +1533,13 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), HitOval.zone_y(ball.y, swing.zone), ball.x,
 				hitter.contact);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), attack);
-			const aimed = HitOval.clamp_to_reach(swing.aim, swing.zone);
-			const slide_m = HitOval.slide(dt);
+			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone);
+			const slide_m = HitOval.slide(dt) * swing.slide_scale;
 			const centre = HitOval.slid(oval, aimed, slide_m);
 			const read = HitOval.read(oval, centre, ball);
 			read.slide_m = slide_m;
-			// The oval judged, where it was aimed and where the timing left it, for the debug view (drawHitOval).
+			// The oval judged, where the scaled tap aimed it and where the scaled timing left it, for the debug view
+			// (drawHitOval).
 			read.shape = oval;
 			read.aimed = aimed;
 			read.centre = centre;
@@ -5430,6 +5436,10 @@ const BATTER = { bats: "R", power: 50 };
 const BARREL_EDGES = [[98, 26, 30], [99, 25, 31], [100, 24, 33], [116, 8, 50]];
 // Statcast's hard-hit ball: 95 mph or more (stated on mlb.com/glossary/statcast/sweet-spot, read 2026-12-14).
 const HARD_HIT_MPH = 95;
+// How much of a tap's miss and of the timing's slide count in a swing (SHEET-17, bb-1544), until the Camera panel's
+// sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
+const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
+const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
 // === END TUNING CONSTANTS ===
 
 const $ = id => document.getElementById(id);
@@ -7158,11 +7168,13 @@ function pitchAt(pitch, ms) {
 }
 // The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS` (the whip time;
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
-// tap's plate-plane point is the batter's aim, clamped to the level's zone (SHEET-10).
-function swingAt(pitch, point, elapsedMs, level = L) {
+// tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the level's zone
+// (SHEET-10); `scales.slide` scales the timing's slide (SHEET-17). `timingMs` and `aimIn` stay what the player did.
+function swingAt(pitch, point, elapsedMs, scales, level = L) {
   const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
   const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
-    aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level) }, batterFor(level));
+    aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level), tap_scale: scales.tap, slide_scale: scales.slide },
+    batterFor(level));
   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
     aimIn: point.distanceTo(pitch.crossing) / IN, contact };
 }
@@ -7483,22 +7495,224 @@ function ellipse(context, x, y, rx, ry, fill, stroke, width = 1) {
   }
 }
 
-// The tap's marker: the barrel at the swing's tilt on this pitch (the screen's y runs down).
-function drawSweetSpot({point,contact}) {
-  const {x,y}=screen(point);
+// Where the review's bat sits: the COLLISION's own offsets (SHEET-17, bb-1545), so it lines up with the result. The ball's
+// center, at `ball` on the plate plane, is u.x barrel reaches from the sweet spot toward the tip (Contact._head_on) and
+// off_y of the two radii above the bat's line (Launch.launch_state), the line turned by the judged tilt. `place` takes
+// inches along the bat (+ toward the tip) and across it from the sweet spot to the plate plane; `size` is drawBat's.
+function batAt(ball, contact, bat) {
+  const tilt = contact.oval.shape.tilt, reach = TL.Contact.BARREL_REACH;
+  const sweet = new TL.Vec2(ball.x, ball.y).sub(
+    new TL.Vec2(contact.u.x * reach, contact.off_y * (TL.Bat.BAT_R + TL.Bat.BALL_R)).rotated(tilt));
+  const lengthIn = bat.length / IN;
+  return {
+    place: (along, across) => sweet.add(new TL.Vec2(along * IN, across * IN).rotated(tilt)),
+    size: { lengthIn, sweetToTipIn: lengthIn * (1 - bat.sweet_spot()), barrelRadiusIn: TL.Bat.BAT_R / IN,
+      fullFromIn: -reach / IN }
+  };
+}
+
+/** Draw the review bat in its projected frame. All distances passed to place are inches. */
+function drawBat(ctx, place, bat) {
+  const { lengthIn, sweetToTipIn, barrelRadiusIn, fullFromIn } = bat;
+  const heel = sweetToTipIn - lengthIn;
+  const along = fraction => heel + fraction * lengthIn;
+  const point = (fraction, height) => place(along(fraction), height * barrelRadiusIn);
+
+  // Each station is a fraction of the turned blank. Mirror the upper profile
+  // about the spindle so both ends close with a vertical tangent.
+  const profile = [
+    [0, .62, .001, .77, .008, .78],
+    [.020, .795, .023, .74, .026, .61],
+    [.029, .48, .038, .48, .053, .48],
+    [.14, .48, .29, .455, .35, .455],
+    [.46, .455, .55, .72, .67, .92],
+    [.718, 1, .756, 1, .804, 1],
+    [.886, 1, .943, 1, .967, .985],
+    [.989, .971, 1, .84, 1, 0]
+  ];
+  // The collision uses the full radius over the whole barrel, so the taper ends where that stretch begins.
+  const full = (fullFromIn - heel) / lengthIn, ease = (full - .35) / (.718 - .35);
+  for (const row of profile) {
+    for (const i of [0, 2, 4]) if (row[i] > .35 && row[i] <= .718) row[i] = .35 + (row[i] - .35) * ease;
+  }
+  const outline = new Path2D();
+  outline.moveTo(...point(0, 0));
+  for (const [a, b, c, d, e, f] of profile) {
+    outline.bezierCurveTo(...point(a, b), ...point(c, d), ...point(e, f));
+  }
+  for (let i = profile.length - 1; i >= 0; i--) {
+    const [a, b, c, d] = profile[i];
+    const end = i ? profile[i - 1].slice(4) : [0, 0];
+    outline.bezierCurveTo(...point(c, -d), ...point(a, -b), ...point(end[0], -end[1]));
+  }
+  outline.closePath();
+
+  // Canvas gradients run perpendicular to their stops. Use a projected
+  // tangent to keep each stop aligned with its station even in a skewed view.
+  function wash(start, end, tangent, stops) {
+    const nx = start[1] - tangent[1];
+    const ny = tangent[0] - start[0];
+    const span = nx * nx + ny * ny;
+    if (!span) return stops[0][1];
+    const reach = ((end[0] - start[0]) * nx + (end[1] - start[1]) * ny) / span;
+    const paint = ctx.createLinearGradient(...start, start[0] + reach * nx, start[1] + reach * ny);
+    for (const [offset, color] of stops) paint.addColorStop(offset, color);
+    return paint;
+  }
+  function crossLight(station, radius, stops) {
+    return wash(point(station, radius), point(station, -radius), point(station + .01, radius), stops);
+  }
+  function lengthLight(from, to, stops) {
+    return wash(place(from, 0), place(to, 0), place(from, barrelRadiusIn), stops);
+  }
+  function lay(path, paint) {
+    ctx.fillStyle = paint;
+    ctx.fill(path);
+  }
+
+  // Slightly bowed ends make the grip and binding turn around the handle.
+  function binding(from, to, bow) {
+    const path = new Path2D();
+    path.moveTo(...point(from, .52));
+    path.lineTo(...point(to, .52));
+    path.bezierCurveTo(...point(to + bow, .31), ...point(to + bow, -.31), ...point(to, -.52));
+    path.lineTo(...point(from, -.52));
+    path.bezierCurveTo(...point(from + bow, -.31), ...point(from + bow, .31), ...point(from, .52));
+    path.closePath();
+    return path;
+  }
+
+  // A sliver with two pointed ends, like the edge of a growth line in planed wood.
+  function fiber(a, b, c, d, e, f, g, h, width, ink) {
+    const path = new Path2D();
+    path.moveTo(...point(a, b));
+    path.bezierCurveTo(...point(c, d), ...point(e, f), ...point(g, h));
+    path.bezierCurveTo(...point(e, f + width), ...point(c, d + width), ...point(a, b));
+    path.closePath();
+    lay(path, ink);
+  }
+
   ctx.save();
-  ctx.translate(x,y);
-  ctx.rotate(-contact.oval.shape.tilt);
-  ctx.lineCap = "round";
-  shape(ctx, [[-11, 0], [11, 0]], null, "#221b22", 10.5);
-  shape(ctx, [[-11, 0], [11, 0]], null, "#ffb8a6", 6.5);
-  ctx.restore();
+  try {
+    lay(outline, crossLight(.78, 1, [
+      [0, '#cb905f'], [.19, '#e6b986'], [.38, '#e1ad79'],
+      [.64, '#d49760'], [.83, '#ba8052'], [.97, '#986441'], [1, '#956341']
+    ]));
+    ctx.clip(outline);
+    lay(outline, lengthLight(heel, sweetToTipIn, [
+      [0, '#542b2033'], [.48, '#542b200e'], [.74, '#542b2000'],
+      [.96, '#542b2000'], [1, '#542b2042']
+    ]));
+
+    // A five-inch glaze centered 0.3 in tipward of the sweet spot.
+    lay(outline, lengthLight(-2.2, 2.8, [
+      [0, '#ffecc900'], [.12, '#ffecc910'], [.32, '#ffecc94d'],
+      [.5, '#ffecc973'], [.68, '#ffecc94d'], [.88, '#ffecc910'], [1, '#ffecc900']
+    ]));
+
+    fiber(.39, .08, .51, .06, .59, .39, .78, .37, .039, '#542b2031');
+    fiber(.55, .23, .65, .46, .77, .48, .91, .4, .022, '#ffecc93d');
+    fiber(.69, .37, .79, .29, .87, .27, .962, .39, .043, '#542b2027');
+    fiber(.49, -.18, .64, -.11, .67, -.43, .853, -.32, .052, '#542b202f');
+    fiber(.605, -.165, .695, -.18, .755, -.27, .814, -.27, .025, '#542b2022');
+    fiber(.765, -.62, .84, -.58, .904, -.46, .957, -.54, .031, '#ffecc937');
+
+    // A little open arch where the cut crosses a growth ring near the end.
+    const grain = new Path2D();
+    grain.moveTo(...point(.967, .16));
+    grain.bezierCurveTo(...point(.895, .14), ...point(.873, .008), ...point(.843, .065));
+    grain.bezierCurveTo(...point(.828, .09), ...point(.845, -.11), ...point(.959, -.245));
+    grain.bezierCurveTo(...point(.86, -.15), ...point(.811, .12), ...point(.844, .095));
+    grain.bezierCurveTo(...point(.872, .042), ...point(.9, .18), ...point(.967, .16));
+    grain.closePath();
+    lay(grain, '#542b2029');
+
+    // The end turns away from the light in a narrow, rounded face.
+    const face = new Path2D();
+    face.moveTo(...point(.975, 1));
+    face.bezierCurveTo(...point(.994, .81), ...point(.996, -.68), ...point(.974, -1));
+    face.lineTo(...point(1, -1));
+    face.lineTo(...point(1, 1));
+    face.closePath();
+    lay(face, crossLight(.98, 1, [
+      [0, '#ffecc92b'], [.48, '#d486431a'], [1, '#542b202a']
+    ]));
+
+    lay(binding(.035, .371, .006), crossLight(.22, .48, [
+      [0, '#28394a'], [.23, '#465260'], [.52, '#303e4d'], [1, '#132439']
+    ]));
+    for (const start of [.063, .121, .179, .237, .295]) {
+      const lap = new Path2D();
+      lap.moveTo(...point(start, .47));
+      lap.bezierCurveTo(...point(start + .007, .3), ...point(start + .025, -.26), ...point(start + .026, -.47));
+      lap.bezierCurveTo(...point(start + .021, -.28), ...point(start + .004, .26), ...point(start, .47));
+      lap.closePath();
+      lay(lap, '#13243966');
+    }
+    lay(binding(.401, .42, .004), crossLight(.41, .49, [
+      [0, '#e6b971'], [.48, '#f1b75b'], [1, '#a87540']
+    ]));
+    fiber(.003, .31, .009, .49, .015, .49, .022, .41, .063, '#ffecc94d');
+  } finally {
+    ctx.restore();
+  }
+}
+
+const TAP_COLOR = '#7de3ff';
+ui.park.style.setProperty('--tap-color', TAP_COLOR);
+// Where `pitch` crossed the plate, in its own color.
+function drawPitchMark(pitch) {
+  if(!ahead(pitch.crossing)) return;
+  const {x,y}=screen(pitch.crossing);
+  ellipse(ctx,x,y,6.5,6.5,pitch.type.color,'#142430',2);
+  ellipse(ctx,x,y,1.7,1.7,'#fff4d9');
+}
+// The swing: a dot at the tap. In review (`pitch` given) also the line from the tap to the crossing, the aim error on
+// the plate plane, and on contact, below both, the bat over the ball and its mark (bb-1547: the ball is met on the
+// pitcher's side of the bat). Look around can put any of them behind the camera: a mark is drawn only when all its points
+// are ahead of it.
+function drawSwing({point,contact},pitch=null) {
+  const tap=screen(point);
+  if(pitch) {
+    const at=pitch.crossing, plate=screen(at);
+    if(contact.contact) {
+      if(ahead(at)) {
+        const r=screenRadius(at,TL.Bat.BALL_R);
+        ellipse(ctx,plate.x,plate.y,r,r,'#fffdf5','#0c172a',1.6);
+      }
+      drawPitchMark(pitch);
+      drawSwungBat(at,contact);
+    }
+    if(ahead(point) && ahead(at)) {
+      const error=[[tap.x,tap.y],[plate.x,plate.y]];
+      shape(ctx,error,null,'#0c172a99',4);
+      shape(ctx,error,null,'#fff3d8',2);
+    }
+  }
+  if(ahead(point)) ellipse(ctx,tap.x,tap.y,4,4,TAP_COLOR,'#0c172a',1.8);
+}
+// The batter's bat where `contact` had it, for the ball at `at`. All of it is ahead of the camera when its box is.
+function drawSwungBat(at,contact) {
+  const {place,size}=batAt(at,contact,TL.Bat.of_batter(batterFor(L)));
+  const onPlate=(along,across)=>{const p=place(along,across);return v(p.x,p.y,at.z)};
+  const {sweetToTipIn:tip,lengthIn,barrelRadiusIn:r}=size;
+  if(![tip-lengthIn,tip].every(along=>ahead(onPlate(along,r)) && ahead(onPlate(along,-r)))) return;
+  drawBat(ctx,(along,across)=>{
+    const {x,y}=screen(onPlate(along,across));
+    return [x,y];
+  },size);
 }
 
 const overlay=$('overlay'), ctx=overlay.getContext('2d');
 function screen(point) {
   const ndc=point.clone().project(camera);
   return {x:(ndc.x+1)*viewWidth/2,y:(1-ndc.y)*viewHeight/2};
+}
+// The drawn radius, px, of a ball `r` m in radius at `point`, measured along the camera's right axis: above 0 for any
+// point ahead of the camera.
+function screenRadius(point,r) {
+  const right=v().setFromMatrixColumn(camera.matrixWorld,0);
+  return screen(point.clone().addScaledVector(right,r)).x-screen(point).x;
 }
 // Is the point in front of the camera? (project() mirrors points behind it.)
 function ahead(point) {
@@ -7528,7 +7742,7 @@ function battedTrail(play,until=Infinity) {
 function markBall(position) {
   if(!ahead(position)) return;
   const point=screen(position);
-  const r=Math.max(screen(position.clone().add(v(BALL_R,0,0))).x-point.x,0);
+  const r=screenRadius(position,BALL_R);
   const ground=v(position.x,0,position.z);
   if(position.y>.05 && ahead(ground)) {
     const g=screen(ground);
@@ -7541,9 +7755,9 @@ function markBall(position) {
 }
 // Debug view of the hit oval (the Camera panel's "Hit oval", or ?oval=1), at true size on the plate plane. Three
 // rings: the sweet core, the barrel, and the weak contact off its ends (HitOval.read). Before a tap the oval waits at
-// the middle of the zone; after it, it sits where the tap put it; in review the dashed one is the tap's and the solid
-// one is where the timing slid it, the oval the pitch was judged against. It waits at the swing's own tilt; after a
-// tap it has the pitch's (BattedBall.attack_for).
+// the middle of the zone; after it, it sits where the scaled tap put it; in review the dashed one is the scaled tap's
+// and the solid one is where the scaled timing slid it, the oval the pitch was judged against. It waits at the swing's
+// own tilt; after a tap it has the pitch's (BattedBall.attack_for).
 const OVAL_COLORS={core:'#7dffb2',barrel:'#ffe27a',ends:'#ff9d7a'};
 const OVAL_TEXT_TOP=64;   // px from the canvas top, under the count
 const ovalSwitch=$('show-oval');
@@ -7600,15 +7814,8 @@ function drawReview(pitch,swing,play) {
   if(play) trail(battedTrail(play),'#fff3d8',1.55);
   ctx.restore();
   if(play) markBall(baseball.position);
-  if (swing) {
-    // Tap and crossing both lie on the plate plane; the line is the aim error.
-    const tap=screen(swing.point), error=[[tap.x,tap.y],[plate.x,plate.y]];
-    shape(ctx,error,null,'#0c172a99',4);
-    shape(ctx,error,null,'#fff3d8',2);
-    drawSweetSpot(swing);
-  }
-  ellipse(ctx,plate.x,plate.y,6.5,6.5,pitch.type.color,'#142430',2);
-  ellipse(ctx,plate.x,plate.y,1.7,1.7,'#fff4d9');
+  if(swing) drawSwing(swing,pitch);
+  if(!swing?.contact.contact) drawPitchMark(pitch);
 }
 function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);
@@ -7621,7 +7828,7 @@ function drawOverlay() {
       // up, especially in the wide preset where it starts under 2 px.
       const point=screen(baseball.position);
       // Thin rim for contrast when the pitch passes over the cream jersey.
-      const r=screen(baseball.position.clone().add(v(BALL_R,0,0))).x-point.x;
+      const r=screenRadius(baseball.position,BALL_R);
       ellipse(ctx,point.x,point.y,r+.6,r+.6,null,'#08191dbc',1.25);
       const fade=1-clamp(pitch.progress/.19);
       if(fade>0) {
@@ -7631,7 +7838,7 @@ function drawOverlay() {
         ctx.restore();
       }
     }
-    if(swing) drawSweetSpot(swing);
+    if(swing) drawSwing(swing);
   }
   if(phase==='play') {
     ctx.save();
@@ -7663,7 +7870,7 @@ function handlePointer(event) {
   // zone is drawn and the pitch crosses, so an inch is an inch in every camera.
   const point=ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
   if (!inTouchArea(point)) return;
-  game.swing=swingAt(pitch,point,elapsed);
+  game.swing=swingAt(pitch,point,elapsed,swingScales);
   // A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
   // tap plus CONTACT_POSE_MS).
   game.play=game.swing.contact.kind==='in_play' ? simulatePlay(game.swing.contact,pitch.number) : null;
@@ -7760,6 +7967,36 @@ function nextAtBat() {
 // plane, then solve for the FOV giving the selected fraction of screen height.
 const controls = ['height','tilt','fill'].map($);
 const readouts = ['dimensions','ratio','pitcher','horizon'].map($);
+// The scale `name` in the address `query`, kept exactly; `start` when it is missing, and, with a warning, when it is not
+// a number in SCALE_RANGE.
+function scaleFrom(query, name, start) {
+  const text = query.get(name);
+  if (text === null) return start;
+  const value = Number(text);
+  if (value >= SCALE_RANGE.min && value <= SCALE_RANGE.max) return value;
+  console.warn(`?${name}=${text} is not a number from ${SCALE_RANGE.min} to ${SCALE_RANGE.max}; using ${start}`);
+  return start;
+}
+// The two scales the next swing is judged at (swingAt). A slider writes its own only when moved: it cannot hold 1/3.
+const swingScales = {};
+for(const [name,start] of Object.entries(START_SCALES)) {
+  const slider=$(name+'-scale');
+  const show=()=>{
+    const text=Math.round(swingScales[name]*100)+'%';
+    slider.nextElementSibling.textContent=text;
+    slider.setAttribute('aria-valuetext',text);
+  };
+  swingScales[name]=scaleFrom(query,name,start);
+  Object.assign(slider,SCALE_RANGE,{value:swingScales[name]});
+  show();
+  slider.oninput=()=>{
+    swingScales[name]=slider.valueAsNumber;
+    show();
+    const address=new URL(location.href);
+    address.searchParams.set(name,swingScales[name]);
+    history.replaceState(history.state,'',address);
+  };
+}
 function cameraSettings() {
   if(preset==='L') {
     // The orbit owns the camera; the preset readout does not apply.

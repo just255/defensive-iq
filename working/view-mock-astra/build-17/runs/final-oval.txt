@@ -1,0 +1,5 @@
+oval-ready {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+oval-switch {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"Zone W × H\n52.5% × 54.0%\nRatio W:H\n0.74\nPitcher\n11.4%\nHorizon\n41.0%"}
+oval {"off":[-0.2507229667822387,0.22511363490368666],"drawn":[-0.2507229667822387,0.22511363490368666],"slide_in":2.2112860892388477,"hit":true,"tilt_deg":-7.483621441283815,"attack_deg":7.483621441283815,"inches":[13.26771653543307,7.69527559055118,6.473622047244095,3.7547007874015748]}
+oval-review {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H52.5% × 54.0%\n        Ratio W:H0.74\n        Pitcher11.4%\n        Horizon41.0%\n      "}
+Console errors: 0

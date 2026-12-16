@@ -1,5 +1,7 @@
 # SHEET 17 - the Count: a forgiving tap and timing on two sliders, and a bat that lines up with the hit (P1)
 
+**Status:** DONE - committed 2026-12-15 as "The Count: a forgiving tap and timing, and the bat on the ball (SHEET-17)"
+
 For: builder. Rev 2 (2026-12-15): sheet review 1's 11 findings applied (`artifacts/SHEET-17/sheet-review.md`). Test plan: `artifacts/SHEET-17/test-plan.md`.
 
 **Owner:**

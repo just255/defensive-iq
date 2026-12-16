@@ -97,3 +97,6 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
 - **The page's `sim/physics/*.gd` cites resolve in `E:/dev/tin-league`, not `baseball-game-tin`**; the page's `tl-physics` script block (`index.html:392-1633`) runs in node verbatim via `indexOf` + `(0,eval)` (researcher ad6b909f).
 - **Home-run tests:** a ball clears only if its height at the wall radius is over the fence (a 407 ft landing was 2.59 m at a 3.0 m fence); state whether a harness applies the foul-pole rule (10-20% of HRs on a circle fence); a script meant for import needs a main-guard (researchers ad6b909f, acd73b7a).
 - **"Tin League's depths" is two shapes:** `tin-league data/park.json:2-4` = `baseball-game-tin data/exhibition_park/field.json:1125` (325/395/330 ft, 8 ft, full park) vs `baseball-game-tin scripts/game/park.gd:45-53` (symmetric 330/400). bb-1497 uses the first (researcher acd73b7a).
+
+## 2026-12-15 (SHEET-17: the tap and timing scales, the review's bat)
+- **`node shoot.mjs forgive`** runs `forgive-proof.mjs`: the bat, ball, line and dot read off the overlay canvas as they are drawn, and the two scale sliders; it writes `shots/forgive-*.png`. Every other spec judges swings at the page's starting scales (1/3 and 1/2) except `check`, `follow` and `hit`, whose fixed taps run at `?tap=1&slide=1` (`REAL_SCALES`).

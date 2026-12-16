@@ -1,5 +1,5 @@
 // node shoot.mjs [home physics strategy A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing
-//   swing-rig check owner sweep hit follow look look-test batter test]
+//   swing-rig check owner sweep hit follow forgive look look-test batter test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
@@ -13,6 +13,7 @@ import * as CASES from './strategy-cases.mjs';
 import { tally } from './input-tally.mjs';
 import { BACKSTOP_SHEET_FT } from './backstop-sheet.mjs';
 import { testTapTiming } from './tap-timing-proof.mjs';
+import { forgiveSpec } from './forgive-proof.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 // Every output file goes through here, so its folder exists on a fresh checkout.
@@ -29,6 +30,9 @@ function keptV7(name) {
 }
 // The page every spec loads: index.html, or a mutant copy for the checks' own tests.
 const PAGE_FILE=process.env.PAGE||'index.html';
+// The address of a page that judges every swing at the player's real miss and timing (SHEET-17): the specs whose fixed
+// taps are chosen for what they do there.
+const REAL_SCALES='&tap=1&slide=1';
 const dir = mkdtempSync(resolve('.headless-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   ...process.argv.slice(2).filter(s=>s.startsWith('--')),
@@ -199,6 +203,10 @@ async function runTests(spec,page,baseUrl) {
     await swingRig(testPage);
     return;
   }
+  if(spec==='forgive') {
+    await forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall:RIG_INSTALL},testPage,page);
+    return;
+  }
   if(spec==='strategy') {
     await strategySpec(testPage);
     return;
@@ -230,9 +238,9 @@ async function runTests(spec,page,baseUrl) {
   if(spec==='hit') {
     // The batted-ball shots, 13U, camera B (wide), a seeded at-bat. Each case is a tap on the Count's middle
     // fastball; the frame is the first one 40% into the play where the ball is on screen.
-    const cases=[['hit-flight',-1.5,0.45],['hit-popup',-4,0.2],['hit-grounder',2,0.3]];
+    const cases=[['hit-flight',-1.5,0.45],['hit-popup',-2.5,0.2],['hit-grounder',2,0.3]];
     for(const [name,dy,share] of cases) {
-      await go(testPage+'?level=13u&seed=shots');
+      await go(testPage+'?level=13u&seed=shots'+REAL_SCALES);
       const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,0,${dy},-5)`);
       let shown=false;
       for(let s=share*row.play_s;s<row.play_s && !shown;s+=.05) shown=await evaluate(`proof.hitAt(${s})`);
@@ -240,7 +248,7 @@ async function runTests(spec,page,baseUrl) {
       await shot(name);
     }
     // A hit, then its review: the result, the pitch path and the batted ball's trail.
-    await go(testPage+'?level=13u&seed=shots');
+    await go(testPage+'?level=13u&seed=shots'+REAL_SCALES);
     const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,-1.6,-1,-12)`);
     console.log('hit-result',JSON.stringify(row),await evaluate('proof.hitEnd()'),await evaluate('quality.textContent'));
     await shot('hit-result');
@@ -257,7 +265,7 @@ async function runTests(spec,page,baseUrl) {
       const p=proof,g=p.game; p.startPitch(); cancelAnimationFrame(g.frame);
       p.delivery.pose(p.RELEASE); p.throwPitch(g.pitch,p.delivery.inHand(p.RELEASE));
       const at=g.pitch.crossing.clone(); at.x-=.05; at.y-=.06;
-      g.swing=p.swingAt(g.pitch,at,g.pitch.flightMs-p.CONTACT_POSE_MS+20); g.play=null;
+      g.swing=p.swingAt(g.pitch,at,g.pitch.flightMs-p.CONTACT_POSE_MS+20,p.swingScales); g.play=null;
       p.baseball.position.copy(g.pitch.crossing); g.result={text:'Oval check',terminal:false};
       g.phase='review'; p.render();
       const o=g.swing.contact.oval, b=g.pitch.crossing;
@@ -279,14 +287,14 @@ async function runTests(spec,page,baseUrl) {
     const check=(ok,msg)=>{if(!ok)throw Error('Follow: '+msg)};
     const fmt=x=>+x.toFixed(2), span=xs=>xs.length?fmt(Math.min(...xs))+'..'+fmt(Math.max(...xs)):'none';
     const trace=async(name,lvl,dy,until)=>{
-      await go(testPage+'?level=13u&seed=follow');
+      await go(testPage+'?level=13u&seed=follow'+REAL_SCALES);
       await evaluate(`document.querySelector('[data-cam="B"]').click()`);
       const presetB=await evaluate('('+presetSnapshot.toString()+')()');
       const row=await evaluate(`(${hitCase.toString()})('${lvl}','B',0,0,0,0,${dy},-5)`);
       const tr=await evaluate(`(${followTrace.toString()})(${until})`);
       return {row,tr,presetB,R:(await evaluate(`proof.LEVELS['${lvl}'].wallFt`))*.3048};
     };
-    for(const [name,dy,shotAt] of [['fly',-1.5,1.5],['popup',-4,null],['grounder',2,2]]) {
+    for(const [name,dy,shotAt] of [['fly',-1.5,1.5],['popup',-2.5,null],['grounder',2,2]]) {
       const {row,tr,presetB,R}=await trace(name,'13u',dy,Infinity);
       const F=tr.frames;
       check(row.kind==='in_play' && F.length>30,name+': no ball in play');
@@ -342,13 +350,13 @@ async function runTests(spec,page,baseUrl) {
   }
   if(spec==='check') {
     // T1 on its own load, first, so testRules' seeded pitches and tally are untouched.
-    await go(testPage+'?level=13u&seed=check-94');
+    await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
     await evaluate(RIG_INSTALL);
     console.log('Tap timing',JSON.stringify(await evaluate('('+testTapTiming.toString()+')()')));
     // testRules taps 2 in to +x of pitches 1-4 (one per level) and 6 in vertically toward
     // the zone's middle on pitch 17 (slow).
     // This seed puts every tap inside the drawn zone (.proof-8/lead_probe5.txt); `check` put the hs tap outside.
-    await go(testPage+'?level=13u&seed=check-94');
+    await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
     console.log('Rules & geometry',JSON.stringify(await evaluate('('+testRules.toString()+')()')));
     return;
   }
@@ -698,7 +706,7 @@ function testRules() {
   Object.assign(q,{type:proof.PITCH_TYPES[0],speed:LEVELS['13u'].mph,x:0,y:0});
   kit.step(q.windupAt+1000*RELEASE+.01);
   const at=(dy,dx=0,ms=0)=>{const pt=q.crossing.clone();pt.x+=dx*.0254;pt.y+=dy*.0254;
-    return proof.swingAt(q,pt,q.flightMs+ms-CONTACT_POSE_MS).contact};
+    return proof.swingAt(q,pt,q.flightMs+ms-CONTACT_POSE_MS,proof.swingScales).contact};
   const low=at(-2), mid=at(0), high=at(2);
   check(low.kind==='in_play'&&mid.kind==='in_play'&&high.kind==='in_play','Contact at the plate');
   check(low.launch_deg>mid.launch_deg&&mid.launch_deg>high.launch_deg,'Low tap lifts, high tap tops');
@@ -2140,13 +2148,13 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,BATTER,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={THREE,TL,BATTER,home,playField,selectLevel,FT,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,pitchesOf,zoneOf,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
   const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
-    'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','look',
+    'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','forgive','look',
     'look-test','batter','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
@@ -2163,7 +2171,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','oval'].includes(spec)) {
+      'physics','follow','oval','forgive'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

@@ -1,0 +1,64 @@
+radius youth A flight 0 2.1369011477490916 6.5 4
+radius youth A flight 0.5 3.5215317447437315 4
+radius youth A flight 0.9 9.996872472606986 4
+radius youth A review 4.5 20.561654579781703 6.5 1.7 4
+radius youth B flight 0 1.4412757610965117 6.5 4
+radius youth B flight 0.5 2.191204400829355 4
+radius youth B flight 0.9 5.43167749959 4
+radius youth B review 4.5 9.557778067186632 6.5 1.7 4
+radius 13u A flight 0 1.9642083402514516 6.5 4
+radius 13u A flight 0.5 3.211130475511203 4
+radius 13u A flight 0.9 9.100852144451386 4
+radius 13u A review 4.5 18.889893685499487 6.5 1.7 4
+radius 13u B flight 0 1.2812882091807638 6.5 4
+radius 13u B flight 0.5 1.9040212603541762 4
+radius 13u B flight 0.9 4.717115168803536 4
+radius 13u B review 4.5 8.610845386143154 6.5 1.7 4
+radius hs A flight 0 1.7929690490289034 6.5 4
+radius hs A flight 0.5 2.8780129287139062 4
+radius hs A flight 0.9 7.992274423869054 4
+radius hs A review 4.5 16.36809933449487 6.5 1.7 4
+radius hs B flight 0 1.201250428071012 6.5 4
+radius hs B flight 0.5 1.743953888765168 4
+radius hs B flight 0.9 4.191813431937225 4
+radius hs B review 4.5 7.492014043465417 6.5 1.7 4
+radius mlb A flight 0 1.7590831846738184 6.5 4
+radius mlb A flight 0.5 2.8110213098176815 4
+radius mlb A flight 0.9 7.7649341017983655 4
+radius mlb A review 4.5 15.840963709665488 6.5 1.7 4
+radius mlb B flight 0 1.185723672836366 6.5 4
+radius mlb B flight 0.5 1.711560564145492 4
+radius mlb B flight 0.9 4.082529380862217 4
+radius mlb B review 4.5 7.2580421457566615 6.5 1.7 4
+contact {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":2,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":96.3,"launch_deg":15.4,"spray_deg":0,"carry_ft":217,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.93}
+drag 0 {"depth":46.69,"bat":true,"radii":[4.5,0.407,6.5,1.7,4],"threw":""} 0
+drag 20 {"depth":48.26,"bat":true,"radii":[4.5,0.355,6.5,1.7,4],"threw":""} -15.031315240083508
+drag 40 {"depth":52.84,"bat":true,"radii":[4.5,0.233,6.5,1.7,4],"threw":""} -30.062630480167012
+look-around {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+drag 60 {"depth":60.13,"bat":true,"radii":[4.5,0.103,6.5,1.7,4],"threw":""} -45.093945720250524
+drag 80 {"depth":69.63,"bat":true,"radii":[4.5,0.001,6.5,1.7,4],"threw":""} -60.12526096033403
+drag 100 {"depth":80.69,"bat":false,"radii":[4.5,-0.064],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.0643076) is negative."} -75.15657620041755
+drag 120 {"depth":92.55,"bat":false,"radii":[4.5,-0.102],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.102059) is negative."} -90.18789144050105
+drag 140 {"depth":104.4,"bat":false,"radii":[4.5,-0.122],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.121966) is negative."} -105.21920668058458
+drag 160 {"depth":115.43,"bat":false,"radii":[4.5,-0.132],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.131571) is negative."} -120.25052192066806
+drag 180 {"depth":124.89,"bat":false,"radii":[4.5,-0.136],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.135696) is negative."} -135.28183716075156
+drag 200 {"depth":132.12,"bat":false,"radii":[4.5,-0.137],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.137171) is negative."} -150.31315240083507
+drag 220 {"depth":136.63,"bat":false,"radii":[4.5,-0.138],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.137555) is negative."} -165.34446764091857
+drag 240 {"depth":138.12,"bat":false,"radii":[4.5,-0.138],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.137613) is negative."} -180.37578288100207
+drag 260 {"depth":136.47,"bat":false,"radii":[4.5,-0.138],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.137566) is negative."} 164.59290187891446
+drag 280 {"depth":131.82,"bat":false,"radii":[4.5,-0.137],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-0.137169) is negative."} 149.56158663883096
+look-around-280 {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+contact {"level":"hs","cam":"A","pitch":"Fastball 81.5","tap":{"dx":2,"dy":-1.5,"ms":0},"kind":"in_play","exit_mph":96.3,"launch_deg":15.4,"spray_deg":0,"carry_ft":217,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.93}
+zoom 60 {"depth":14.03,"bat":true,"radii":[4.5,1.354,6.5,1.7,4],"threw":""}
+zoom 52 {"depth":6.03,"bat":true,"radii":[4.5,3.151,6.5,1.7,4],"threw":""}
+zoom 49 {"depth":3.03,"bat":true,"radii":[4.5,6.267,6.5,1.7,4],"threw":""}
+zoom 47 {"depth":1.03,"bat":true,"radii":[4.5,18.402,6.5,1.7,4],"threw":""}
+zoom 46 {"depth":0.03,"bat":true,"radii":[4.5,578.894,6.5,1.7,4],"threw":""}
+zoom 45 {"depth":-0.97,"bat":false,"radii":[4.5,-19.652],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-19.6519) is negative."}
+zoom 44 {"depth":-1.97,"bat":false,"radii":[4.5,-9.662],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-9.66194) is negative."}
+zoom 43 {"depth":-2.97,"bat":false,"radii":[4.5,-6.406],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-6.40565) is negative."}
+zoom 42 {"depth":-3.97,"bat":false,"radii":[4.5,-4.791],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-4.79099) is negative."}
+zoom 41 {"depth":-4.97,"bat":false,"radii":[4.5,-3.826],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-3.82646) is negative."}
+zoom 40 {"depth":-5.97,"bat":false,"radii":[4.5,-3.185],"threw":"Failed to execute 'ellipse' on 'CanvasRenderingContext2D': The major-axis radius provided (-3.1852) is negative."}
+look-around-40m {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.945 m","-4.7°","54%","33%","50%"],"readout":"\n        Zone W × H–\n        Ratio W:H–\n        Pitcher–\n        Horizon–\n      "}
+Console errors: 10

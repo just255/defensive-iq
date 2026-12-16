@@ -1,7 +1,8 @@
 // Checks the Count's stats files (SHEET-11, plan-11 section 7b) run in ONE vm context with the page's TL blocks, the
 // way the page loads them: S0 the page values the stats read and the page readers' throw contracts, S1 the record,
-// S2 the store, S3 the filter; S4-S9 the math and text against the lead's hand count of a fixture (S4 outcomes,
-// summary and decisions, S5 zones, S6 timing, S7 aim, S8 spray, S9 by count).
+// S2 the store, S3 the filter, T6 the owner's swing at the page's scales (SHEET-17); S4-S9 the math and text against
+// the lead's hand count of a fixture (S4 outcomes, summary and decisions, S5 zones, S6 timing, S7 aim, S8 spray, S9
+// by count).
 // Run: node stats-check.mjs [page]   (page defaults to the index.html beside this file; the stats files are read
 // from the page's folder; exit 0 on PASS, 1 on any failure; one [PASS]/[FAIL] line per row, last line
 // STATS: PASS n / STATS: FAIL <rows>)
@@ -176,10 +177,12 @@ function pitchOf(type, x, y, balls, strikes) {
 	pitch.inZone = inCallZone(pitch, LEVEL);
 	return throwPitch(pitch, fromTL(TL.Field.release_point(TL.Field.RIGHT)), LEVEL);
 }
+// The tap's miss and the timing's slide as the player made them, which S1's classes are stated at (SHEET-17).
+const REAL_SCALES = { tap: 1, slide: 1 };
 // The page's swing at `pitch` whose judged contact is `dt` ms late, the tap `dx`, `dy` inches off the crossing.
-function swingOf(pitch, [dt, dx, dy]) {
+function swingOf(pitch, [dt, dx, dy], scales = REAL_SCALES, level = LEVEL) {
 	const c = pitch.crossing;
-	return swingAt(pitch, v(c.x + dx * IN, c.y + dy * IN, c.z), pitch.flightMs + dt - CONTACT_POSE_MS, LEVEL);
+	return swingAt(pitch, v(c.x + dx * IN, c.y + dy * IN, c.z), pitch.flightMs + dt - CONTACT_POSE_MS, scales, level);
 }
 // A ball in play's first landing (TL frame, m), the check's own TL.Flight.predict call; null for any other swing.
 function landingOf(swing) {
@@ -281,6 +284,28 @@ for (const spec of S1_INPUTS) {
 			`${fields.length} fields, ${wrong.length} wrong${wrong.length ? ": " + wrong.join("; ") : ""}; ${keys}`];
 	});
 }
+
+// ---- T6 (SHEET-17): the owner's swing, 49 ms early, 0.75 in over and 1.55 in high of an 80.9 mph fastball that crosses
+// at the Count's (0.3706, -0.3084), through the page's swingAt. Expected: the sheet's Measured table. ----
+const OWNER_TAP = [-49, 0.75, 1.55];
+const OWNER_AIM_IN = Math.hypot(0.75, 1.55);
+const OWNER_AIM_TOL = 1e-6;
+const FORGIVING = { tap: 1 / 3, slide: 1 / 2 };
+for (const [key, scales, mph, deg] of [["hs", REAL_SCALES, 56, -20], ["hs", FORGIVING, 94, -2],
+	["mlb", REAL_SCALES, 57, -20], ["mlb", FORGIVING, 101, -2]]) {
+	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph} mph, ${deg} deg`, () => {
+		const level = LEVELS[key];
+		const pitch = throwPitch({ type: PITCH_TYPES[0], speed: 80.9, x: 0.3706, y: -0.3084 },
+			fromTL(TL.Field.release_point(TL.Field.RIGHT)), level);
+		const swing = swingOf(pitch, OWNER_TAP, scales, level);
+		const c = swing.contact;
+		return [c.kind === "in_play" && Math.round(c.exit_mph) === mph && Math.round(c.launch_deg) === deg
+			&& Math.abs(swing.aimIn - OWNER_AIM_IN) <= OWNER_AIM_TOL && Math.abs(swing.timingMs - OWNER_TAP[0]) <= OWNER_AIM_TOL,
+			`${c.kind}, ${c.exit_mph.toFixed(2)} mph, ${c.launch_deg.toFixed(2)} deg; still read as ${swing.aimIn.toFixed(2)} in, `
+			+ `${swing.timingMs.toFixed(1)} ms`];
+	});
+}
+
 const FAIR = S1_INPUTS.find((spec) => spec.cls === "in play fair");
 const NO_TYPE = { ...FAIR.input, pitch: { ...FAIR.input.pitch, type: undefined } };
 row("S1 record.of with pitch.type missing throws naming it",

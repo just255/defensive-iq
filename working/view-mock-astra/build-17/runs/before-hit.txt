@@ -1,0 +1,9 @@
+hit-flight {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-1.5,"ms":-5},"kind":"in_play","exit_mph":74.7,"launch_deg":33.9,"spray_deg":-4.5,"carry_ft":253,"ruling":"caught","play_s":3.56,"hang_or_pickup_s":3.56} ball on screen: true
+hit-flight {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+hit-popup {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":-4,"ms":-5},"kind":"swinging_strike","exit_mph":0,"launch_deg":0,"spray_deg":0,"carry_ft":null,"ruling":null,"play_s":null,"hang_or_pickup_s":null} ball on screen: false
+hit-popup {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+hit-grounder {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":0,"dy":2,"ms":-5},"kind":"in_play","exit_mph":69.4,"launch_deg":-25,"spray_deg":-4.5,"carry_ft":6,"ruling":"fielded","play_s":4.06,"hang_or_pickup_s":2.5} ball on screen: true
+hit-grounder {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+hit-result {"level":"13u","cam":"B","pitch":"Fastball 65.0","tap":{"dx":-1.6,"dy":-1,"ms":-12},"kind":"in_play","exit_mph":75.7,"launch_deg":29.6,"spray_deg":-10.8,"carry_ft":245,"ruling":"caught","play_s":3.14,"hang_or_pickup_s":3.14} Flyout to CF Fly ball · 75.7 mph · 30°
+hit-result {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["1.010 m","-14.5°","24%"],"readout":"\n        Zone W × H27.7% × 24.0%\n        Ratio W:H0.88\n        Pitcher6.1%\n        Horizon33.4%\n      "}
+Console errors: 0
