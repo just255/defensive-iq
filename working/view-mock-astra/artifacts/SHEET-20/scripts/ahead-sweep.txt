@@ -1,0 +1,13 @@
+node hr-probe6.mjs <page>, run in build-19/ 2026-12-15 (hr-head.txt + hr-tail5.js)
+## index.html (SHEET-19)
+owner's swing: 1B 3.0%, 2B 67.0%, 3B 5.3%, inside-park HR 22.0%, out 2.7% | 300 balls, play 8.8 s
+youth  1B 15.3%, out 84.7% | 1158 balls, play 2.4 s
+13u    1B 22.0%, 2B 0.2%, out 77.8% | 1140 balls, play 3.1 s
+hs     1B 28.4%, 2B 2.7%, 3B 0.1%, inside-park HR 0.1%, out 68.8% | 1120 balls, play 3.5 s
+mlb    1B 25.8%, 2B 7.4%, 3B 0.1%, inside-park HR 2.2%, out 64.5% | 1124 balls, play 4.1 s
+## ahead.html
+owner's swing: 1B 3.0%, 2B 94.3%, out 2.7% | 300 balls, play 9.3 s
+youth  1B 15.3%, out 84.7% | 1158 balls, play 2.5 s
+13u    1B 22.0%, 2B 0.2%, out 77.8% | 1140 balls, play 3.3 s
+hs     1B 28.3%, 2B 2.9%, out 68.8% | 1120 balls, play 4.1 s
+mlb    1B 25.7%, 2B 8.0%, 3B 1.8%, out 64.5% | 1124 balls, play 4.5 s
