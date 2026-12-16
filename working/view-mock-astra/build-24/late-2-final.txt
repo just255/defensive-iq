@@ -1,0 +1,5 @@
+LEVEL {"level":"Youth","delay":2,"screened":372,"eligible":200,"differing":0,"positions":{"2B":23,"3B":30,"RF":6,"P":61,"SS":35,"1B":38,"LF":5,"CF":2}}
+LEVEL {"level":"13U","delay":2,"screened":389,"eligible":200,"differing":0,"positions":{"2B":21,"3B":46,"P":81,"1B":34,"SS":18}}
+LEVEL {"level":"HS","delay":2,"screened":389,"eligible":200,"differing":0,"positions":{"2B":21,"3B":46,"P":81,"1B":34,"SS":18}}
+LEVEL {"level":"MLB","delay":2,"screened":389,"eligible":200,"differing":0,"positions":{"2B":21,"3B":46,"P":81,"1B":34,"SS":18}}
+TOTAL {"delay":2,"eligible":800,"differing":0}

@@ -1,0 +1,25 @@
+pitcher-misses-first: [FAIL] B01 P covers first while 1B fields
+pitcher-backs-up-second: [FAIL] B02 P backs up third on the outfield ball
+pitcher-backs-up-third-only: [FAIL] B03 P backs up home when the outfield ball lines up there
+pitcher-misses-grounder-backup: [FAIL] B04 P backs up first on the grounder to short
+right-backs-up-third: [FAIL] B05 RF backs up first
+catcher-backs-up-second: [FAIL] B06 C backs up first
+left-backs-up-second: [FAIL] B07 LF backs up third
+center-backs-up-third: [FAIL] B08 CF backs up second
+short-outfield-backup: [FAIL] B09 CF and RF back up LF farther out on the same line
+short-base-backup: [FAIL] B10 base backup is 38 ft beyond the bag on the throw line
+base-backup-wrong-line: [FAIL] B10 base backup is 38 ft beyond the bag on the throw line
+no-near-zero-guard: [FAIL] B11 a backup with a near-zero throw line falls on the bag
+hold-shades-too-far: [FAIL] B12 hold shades toward the play up to 14 ft and stops at a closer target
+hold-passes-close-target: [FAIL] B12 hold shades toward the play up to 14 ft and stops at a closer target
+no-backup-spacing: [FAIL] B13 all nine spots are distinct and first-base backups are spaced 2 m
+fielder-runs-early: [FAIL] B14 RF waits for his own reaction and then uses the same run as covers
+run-passes-target: [FAIL] B15 a hold run stops at its assigned spot
+catcher-leaves-home-on-outfield-ball: [FAIL] B16 C covers home on an outfield ball
+open-home-offered: [FAIL] B17 open home is neither offered as a throw nor looked up | 1 throw offers, 0 receiver lookups
+open-home-looked-up: [FAIL] B17 open home is neither offered as a throw nor looked up | 0 throw offers, 2 receiver lookups
+pitcher-leaves-home-when-catcher-fields: [FAIL] B18 P covers home when C fields the delayed infield ball | C fields, home cover none, home_run
+feet-pass-fence: [FAIL] B19 the backup run keeps the fielder's feet on the field
+outfield-includes-edge: [FAIL] B20 the outfield starts strictly beyond 150 ft from home
+cutoff-spot-shifts: [FAIL] T8 MLB cutoff reception, mean reaction | 130.4 ft from spot, 249.8 ft from home, gap 0.0000 m; previous late by 5.80 ms, held with 2.54 ms to spare
+reaction-draw-added: [FAIL] TL play_cases L3: reactions are drawn in make, in position order (1-9) | 0 of 200 seeds match

@@ -1,0 +1,25 @@
+Compared 800, 0 different outcomes, 0 different draw streams
+Infield with catcher free {"compared":319,"different":0}
+0 differences in first, second, third or cutoff assignments and cutoff spots
+Coverage {"Youth":{"hits":{"2B":10,"C":7,"1B":18,"SS":15,"none":80,"3B":9,"LF":12,"P":12,"RF":23,"CF":14},"types":{"ground_ball":44,"popup":55,"fly_ball":55,"line_drive":46},"fouls":55},"13U":{"hits":{"P":17,"C":7,"1B":19,"2B":14,"3B":14,"SS":15,"none":68,"LF":13,"CF":14,"RF":19},"types":{"ground_ball":44,"popup":55,"fly_ball":55,"line_drive":46},"fouls":59},"HS":{"hits":{"P":17,"C":7,"1B":24,"2B":20,"3B":14,"SS":21,"LF":14,"CF":15,"RF":15,"none":53},"types":{"ground_ball":44,"popup":55,"fly_ball":55,"line_drive":46},"fouls":59},"MLB":{"hits":{"P":17,"C":7,"1B":23,"2B":19,"3B":14,"SS":19,"LF":16,"CF":16,"RF":18,"none":51},"types":{"ground_ball":44,"popup":55,"fly_ball":55,"line_drive":46},"fouls":59}}
+Median distance run in feet (summing each step)
+P 0.000 -> 47.897
+C 2.500 -> 2.500
+1B 30.374 -> 30.374
+2B 27.721 -> 27.721
+3B 21.394 -> 21.394
+SS 46.050 -> 46.050
+LF 0.000 -> 54.678
+CF 0.000 -> 55.250
+RF 0.000 -> 53.492
+Median start-to-finish displacement in feet
+P 0.000 -> 47.897
+C 2.500 -> 2.500
+1B 30.374 -> 30.374
+2B 27.721 -> 27.721
+3B 21.394 -> 21.394
+SS 46.050 -> 46.050
+LF 0.000 -> 54.678
+CF 0.000 -> 55.250
+RF 0.000 -> 53.492
+Smallest end gap in feet {"before":{"ft":1.6227198386693584,"label":{"level":"13U","i":1,"seed":24101,"ball":[35,86,0]},"pair":["P","C"]},"after":{"ft":1.3940498248911595,"label":{"level":"Youth","i":23,"seed":24123,"ball":[79.8922872710973,59.22720437056851,6.883549215272069]},"pair":["CF","RF"]}}
