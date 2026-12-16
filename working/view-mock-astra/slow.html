@@ -5875,7 +5875,8 @@ function randomStream(seed) {
 function paint(w,h,draw) {
   const c = document.createElement('canvas');
   c.width=w; c.height=h;
-  draw(c.getContext('2d'), w,h);
+  // Kept in the page's own memory: a phone drops graphics memory in the background, and three paints these back from here.
+  draw(c.getContext('2d',{willReadFrequently:true}), w,h);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy());
@@ -8572,6 +8573,8 @@ function render() {
   drawOverlay();
   slowMode.draw();
 }
+// The graphics memory came back after a phone dropped it: three has rebuilt its side, and a still picture needs drawing.
+canvas.addEventListener('webglcontextrestored', () => menu.open ? menuCamera(performance.now()) : render());
 function resize() {
   const {width,height}=canvas.getBoundingClientRect();
   renderer.setSize(width,height,false);
