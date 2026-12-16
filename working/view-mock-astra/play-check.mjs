@@ -26,8 +26,8 @@ const TL = loadTL(["tl-physics", "tl-play"], PAGE);
 if (!TL || !TL.PlayCount) {
 	throw new Error("tl-play.js did not add TL.PlayCount");
 }
-const { Vec2, Vec3, Field, Units, Launch, Flight, Air, Ball, Body, Defense, Read, Choice, Throw, Play, Bat, PlayCount,
-	BallType } = TL;
+const { Vec2, Vec3, Field, Units, Launch, Flight, Air, Ball, Body, Defense, FieldClamp, Read, Choice, Throw, Covers,
+	Play, Bat, PlayCount, Regulation, BallType } = TL;
 const M_TO_FT = Units.M_TO_FT;
 
 const { check, row: checkRow, passed, failures } = checker();
@@ -957,9 +957,133 @@ function pitcherSet() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+function fielderJobs() {
+	const home = Regulation.HOME_PLATE;
+	const slot = (position) => Defense.POSITIONS.indexOf(position);
+	const target = (play, position) => play._spot_run_target(slot(position));
+	const role = (play, position) => play.fielders[slot(position)].role;
+	const covers = (play, base, position) => play._covers.get(base) === slot(position)
+		&& role(play, position) === Play.COVER;
+	const close = (a, b) => a.distance_to(b) < 1e-8;
+	const behind = (play, primary, base, extra = 0) => {
+		const bag = Field.base_pos(base);
+		return bag.add(bag.sub(target(play, primary)).normalized().mul(38 / M_TO_FT + extra));
+	};
+	const mlb = FIELDS.get("MLB");
+	const youth = FIELDS.get("Youth");
+	const short = levelPlay(kitLaunch(...GROUNDER_SS), mlb, { reactions: meanReactions({ RF: 1.5 }) });
+	const first = levelPlay(kitLaunch(70, -8, 40), youth);
+	const left = levelPlay(kitLaunch(92, 12, -20), mlb);
+	const deep = levelPlay(kitLaunch(...DOUBLE_TO_RIGHT), mlb, { reactions: Defense.POSITIONS.map(() => 10) });
+
+	check("B01 P covers first while 1B fields", first.result.fielder === "1B" && covers(first.play, 1, "P"));
+	check("B02 P backs up third on the outfield ball", left.result.fielder === "LF"
+		&& role(left.play, "P") === Play.BACKUP && close(target(left.play, "P"), behind(left.play, "LF", 3)));
+	check("B03 P backs up home when the outfield ball lines up there", deep.result.fielder === "RF"
+		&& close(deep.play._cutoff.to, target(deep.play, "RF").lerp(Field.base_pos(home), 0.38))
+		&& role(deep.play, "P") === Play.BACKUP && close(target(deep.play, "P"), behind(deep.play, "RF", home)));
+	for (const [name, position, base, extra] of [
+		["B04 P backs up first on the grounder to short", "P", 1, 4],
+		["B05 RF backs up first", "RF", 1, 0],
+		["B06 C backs up first", "C", 1, 2],
+		["B07 LF backs up third", "LF", 3, 0],
+		["B08 CF backs up second", "CF", 2, 0],
+	]) {
+		check(name, short.result.fielder === "SS" && role(short.play, position) === Play.BACKUP
+			&& close(target(short.play, position), behind(short.play, "SS", base, extra)));
+	}
+
+	const from = target(left.play, "LF");
+	const outward = from.sub(Field.base_pos(home)).normalized();
+	check("B09 CF and RF back up LF farther out on the same line",
+		[["CF", 0], ["RF", 2]].every(([position, extra]) => role(left.play, position) === Play.BACKUP
+			&& close(target(left.play, position), from.add(outward.mul(30 / M_TO_FT + extra)))));
+
+	const third = Field.base_pos(3);
+	const backup = target(short.play, "LF").sub(third);
+	check("B10 base backup is 38 ft beyond the bag on the throw line",
+		nearlyEqual(backup.length() * M_TO_FT, 38, 1e-8)
+		&& close(backup.normalized(), third.sub(target(short.play, "SS")).normalized()));
+	check("B11 a backup with a near-zero throw line falls on the bag",
+		close(Covers.spot_for({ role: Play.BACKUP, base: 3, slot: 0 }, third.add(new Vec3(0.001, 0, 0)), Vec3.ZERO),
+			third));
+
+	const holderStart = first.result.sample(T_CONTACT).fielders[slot("2B")].pos;
+	const toBall = target(first.play, "1B").sub(holderStart);
+	const hold = { role: Play.HOLD };
+	const nearby = holderStart.add(toBall.normalized());
+	check("B12 hold shades toward the play up to 14 ft and stops at a closer target",
+		role(first.play, "2B") === Play.HOLD
+		&& close(target(first.play, "2B"), holderStart.add(toBall.normalized().mul(14 / M_TO_FT)))
+		&& close(Covers.spot_for(hold, nearby, holderStart), nearby));
+
+	const spots = Defense.POSITIONS.map((position) => target(short.play, position));
+	check("B13 all nine spots are distinct and first-base backups are spaced 2 m",
+		spots.every((spot, i) => spots.slice(0, i).every((other) => !close(spot, other)))
+		&& nearlyEqual(target(short.play, "RF").distance_to(target(short.play, "C")), 2, 1e-8)
+		&& nearlyEqual(target(short.play, "C").distance_to(target(short.play, "P")), 2, 1e-8));
+
+	const rfAt = (t) => short.result.sample(t).fielders[slot("RF")].pos;
+	const rfStart = rfAt(T_CONTACT);
+	const rfDirection = target(short.play, "RF").sub(rfStart).normalized();
+	const rfRun = Body.run_distance(0.5, Body.top_speed(short.play.fielders[slot("RF")].speed));
+	check("B14 RF waits for his own reaction and then uses the same run as covers",
+		close(rfAt(T_CONTACT + 1.5), rfStart)
+		&& close(rfAt(T_CONTACT + 2), rfStart.add(rfDirection.mul(rfRun))));
+	check("B15 a hold run stops at its assigned spot",
+		close(first.result.sample(first.result.t_end).fielders[slot("2B")].pos, target(first.play, "2B"))
+		&& close(first.play._spot_pos_at(slot("2B"), T_CONTACT + 15), target(first.play, "2B")));
+	check("B16 C covers home on an outfield ball", covers(left.play, home, "C")
+		&& close(target(left.play, "C"), Field.base_pos(home)));
+
+	let offered = 0;
+	let lookedUp = 0;
+	const toBase = Throw.to_base;
+	Throw.to_base = (holder, base, ...args) => {
+		offered += Number(base === home);
+		return toBase(holder, base, ...args);
+	};
+	try {
+		const { result, play } = levelPlay(kitLaunch(66.72323984652758, -18.431136094033718, 38.132990065962076), youth, {
+			reactions: Defense.POSITIONS.map(() => 4),
+			runnerError: 0.5,
+			onContact(play) {
+				const get = play._covers.get.bind(play._covers);
+				play._covers.get = (base) => {
+					lookedUp += Number(base === home);
+					return get(base);
+				};
+			},
+		});
+		check("B17 open home is neither offered as a throw nor looked up",
+			result.fielder === "1B" && !play._covers.has(home) && offered === 0 && lookedUp === 0,
+			`${offered} throw offers, ${lookedUp} receiver lookups`);
+	} finally {
+		Throw.to_base = toBase;
+	}
+
+	const catcher = levelPlay(kitLaunch(40, -8, 28), youth, {
+		reactions: [6, 0.7, 24, 24, 24, 24, 24, 24, 24], runnerError: 0.5,
+	});
+	check("B18 P covers home when C fields the delayed infield ball",
+		catcher.result.fielder === "C" && covers(catcher.play, home, "P")
+		&& close(target(catcher.play, "P"), Field.base_pos(home))
+		&& catcher.result.scoring === "triple" && catcher.result.throws.length === 0,
+		`${catcher.result.fielder} fields, home cover ${catcher.play.fielders[catcher.play._covers.get(home)]?.position ?? "none"}, ${catcher.result.scoring}`);
+
+	const beyondFence = target(deep.play, "CF");
+	const clamped = FieldClamp.feet(beyondFence, deep.play._park);
+	check("B19 the backup run keeps the fielder's feet on the field",
+		!close(beyondFence, clamped) && close(deep.play._spot_pos_at(slot("CF"), T_CONTACT + 30), clamped));
+	check("B20 the outfield starts strictly beyond 150 ft from home",
+		!Covers.to_outfield(new Vec3(0, 0, -150 / M_TO_FT))
+		&& Covers.to_outfield(new Vec3(0, 0, -150.01 / M_TO_FT)));
+}
+
 function main() {
 	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, levelChecks, cutoffSelector,
-		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights, outWording]) {
+		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights,
+		outWording, fielderJobs]) {
 		try {
 			part();
 		} catch (e) {

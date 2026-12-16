@@ -105,3 +105,14 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
 - **Switch off 3D drawing for a big camera sweep:** about 3,900 redraws in one call were followed by a Chrome graphics restart and a stuck run. Replacing `renderer.render` with `camera.updateMatrixWorld()` still tests the overlay, and two sweeps finished in under three minutes (reviewer a03847e4, `artifacts/SHEET-17/scripts/wr2/`).
 - **`timeout` around `run-capped.ps1` kills the watcher and can leave its Chrome running.** Run it in the background and wait for the `.rc` file (reviewer a03847e4).
 - **"The player can't get the camera there" must cover every control that moves it:** Height and Tilt stay enabled during a pitch, "Look around" does not (reviewer a03847e4, `artifacts/SHEET-17/scripts/wr2/rim-high.txt`).
+
+## SHEET-24 (fielder assignments)
+
+- **Use the primary's run target for the 150 ft split** (`Play._spot_run_target` at contact). It includes the field
+  clamp's correction to the intercept. Check the assignment there and use `sample(t)` for the actual run after
+  reaction time (`play-check.mjs`, B01–B20).
+- **The catcher fielding the ball sends the pitcher to home.** The delayed Youth roller at 40 mph / -8° / 28° stays
+  a triple. An infield ball with the catcher free leaves home open. The late sweep sets the same delay for all nine
+  fielders with the `reactions` seam (`build-24/late-sweep.mjs`).
+- **Node evidence:** `build-24/sweep.mjs` compares outcomes, throws, random draws and fielder distances against
+  `base.html`. `build-24/job-mutants.mjs` runs the play check against each wrong page and prints its failing row.

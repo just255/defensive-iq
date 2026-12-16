@@ -3129,8 +3129,11 @@
 			if (Throw._runs_to(motion, base)) {
 				return { t: motion.arrive_t, carry: true };
 			}
-			const thrown = Throw.to_base(holder, base, cover_t, now);
 			const carry_t = Math.max(now, holder.hold) + Outs.reach_time(holder.pos, base, holder.vmax);
+			if (cover_t === Infinity) {
+				return { t: carry_t, carry: true };
+			}
+			const thrown = Throw.to_base(holder, base, cover_t, now);
 			if (carry_t <= thrown.t) {
 				return { t: carry_t, carry: true };
 			}
@@ -3159,19 +3162,31 @@
 		},
 	};
 
-	// ---- sim/play/covers.gd: who covers each base, and when he is ready there ----
+	// ---- sim/play/covers.gd and DPB responsibility.gd: jobs at contact ----
 	const Covers = {
 		CUTOFF_FRACTION: 0.38, // DPB scripts/game/responsibility.gd:113.
+		INFIELD_EDGE_M: 150.0 / U.M_TO_FT, // DPB scripts/game/fielding.gd:584.
+		BACKUP_DEPTH_M: 38.0 / U.M_TO_FT, // DPB scripts/game/responsibility.gd:29.
+		OUTFIELD_BACKUP_M: 30.0 / U.M_TO_FT, // DPB scripts/game/responsibility.gd:32.
+		BACKUP_MIN_LINE_M: 0.01 / U.M_TO_FT, // DPB scripts/game/responsibility.gd:121.
+		SHADE_M: 14.0 / U.M_TO_FT, // DPB scripts/game/play.gd:88, 688-693.
+		BACKUP_SPACING_M: 2.0, // The Count adds spacing for backups assigned to the same line.
 
-		// Third, second, home, first, in that order (covers.gd:12-23); a Map keeps TL's insertion order.
-		assign(primary, bearing_deg) {
+		to_outfield(target) {
+			return Field.ground_distance(target) > Covers.INFIELD_EDGE_M;
+		},
+
+		// Third, second, home if covered, first, in TL's insertion order (covers.gd:12-23).
+		assign(primary, target) {
 			const third = Covers._unless_primary("3B", primary, "SS");
-			let second = bearing_deg >= 0.0 ? "SS" : "2B";
+			let second = Field.bearing_of(target) >= 0.0 ? "SS" : "2B";
 			if (second === primary || second === third) {
 				second = Covers._other_middle(second);
 			}
 			const covers = new Map([[3, third], [2, second]]);
-			covers.set(Regulation.HOME_PLATE, Covers._unless_primary("C", primary, "P"));
+			if (primary === "C" || Covers.to_outfield(target)) {
+				covers.set(Regulation.HOME_PLATE, Covers._unless_primary("C", primary, "P"));
+			}
 			covers.set(1, Covers._unless_primary("1B", primary, "P"));
 			return covers;
 		},
@@ -3180,6 +3195,43 @@
 		},
 		cutoff_spot(from, base) {
 			return from.lerp(Field.base_pos(base), Covers.CUTOFF_FRACTION);
+		},
+		support(primary, target, line_up_base, covers) {
+			const occupied = new Set([primary, Covers.cutoff(primary, covers), ...covers.values()]);
+			const backup_jobs = Covers.to_outfield(target)
+				? [["P", line_up_base === Regulation.HOME_PLATE ? Regulation.HOME_PLATE : 3],
+					...Defense.OUTFIELD.map((position) => [position, null])]
+				: [["RF", 1], ["C", 1], ["LF", 3], ["CF", 2], ["P", 1]];
+			const jobs = new Map();
+			const next_slot = new Map();
+			for (const [position, base] of backup_jobs) {
+				if (!occupied.has(position)) {
+					const slot = next_slot.get(base) ?? 0;
+					jobs.set(position, { role: Play.BACKUP, base: base, slot: slot });
+					next_slot.set(base, slot + 1);
+				}
+			}
+			for (const position of Defense.POSITIONS) {
+				if (!occupied.has(position) && !jobs.has(position)) {
+					jobs.set(position, { role: Play.HOLD });
+				}
+			}
+			return jobs;
+		},
+		spot_for(job, target, start) {
+			if (job.role === Play.HOLD) {
+				const line = target.sub(start);
+				return line.length() <= Covers.SHADE_M ? target : start.add(line.normalized().mul(Covers.SHADE_M));
+			}
+			const spacing = job.slot * Covers.BACKUP_SPACING_M;
+			if (job.base === null) {
+				const line = target.sub(Field.base_pos(Regulation.HOME_PLATE));
+				return target.add(line.normalized().mul(Covers.OUTFIELD_BACKUP_M + spacing));
+			}
+			const bag = Field.base_pos(job.base);
+			const line = bag.sub(target);
+			const depth = line.length() < Covers.BACKUP_MIN_LINE_M ? 0.0 : Covers.BACKUP_DEPTH_M;
+			return bag.add(line.normalized().mul(depth + spacing));
 		},
 		ready_t(spot, base, start_t, t_contact, vmax) {
 			if (Outs.at_base(spot, base)) {
@@ -3517,6 +3569,7 @@
 			this.i = 0;
 			this._park = TL_PARK;
 			this._spots = [];
+			this._spot_targets = [];
 			this._vmax = [];
 			this._primary = null;
 			this._touched = false;
@@ -3527,7 +3580,6 @@
 			this._rng = null;
 			this._runner_error = null;
 			this._covers = new Map();
-			this._cover_base = new Map();
 			this._cover_t = new Map();
 			this._cutoff = null;
 			this._reached_now = new Map();
@@ -3608,32 +3660,42 @@
 			}
 		}
 
-		// The covers and cutoff are fixed at contact (play.gd:212-224 for covers).
+		// All assignments are fixed at contact (play.gd:212-224 for covers).
 		_assign_covers() {
 			if (this._primary === null) {
 				return;
 			}
 			const k = this._primary.fielder;
 			const position = this.fielders[k].position;
-			const target = this._spot_run_target(k);
-			const covers = Covers.assign(position, Field.bearing_of(target));
+			const at_intercept = Read.ball_at(this.path, this._primary.i);
+			const p = at_intercept.pos;
+			const target = new Vec3(p.x, 0.0, p.z).add(FieldClamp.pull(at_intercept, this._park));
+			this._spot_targets[k] = target;
+			const covers = Covers.assign(position, target);
 			for (const [base, position] of covers) {
 				const c = Defense.POSITIONS.indexOf(position);
 				this._covers.set(base, c);
-				this._cover_base.set(c, base);
+				this._spot_targets[c] = Field.base_pos(base);
 				this.fielders[c].role = Play.COVER;
 				this._cover_t.set(base, Covers.ready_t(this._spots[c], base, this._spot_start_t(c), this.t_contact,
 					this._vmax[c]));
 			}
 			const cutoff = Covers.cutoff(position, covers);
+			const hold = this._predicted_hold();
+			const base = Choice.line_up(Runners.bases_ahead(this.runners[0]).map(({ base, arrive_t }) => ({
+				base: base, arrive_t: arrive_t, throw_t: covers.has(base)
+					? Throw.to_base(hold, base, this._cover_time(base), this.t_contact).t : Infinity,
+			})));
 			if (cutoff !== "") {
-				const hold = this._predicted_hold();
-				const base = Choice.line_up(Runners.bases_ahead(this.runners[0]).map(({ base, arrive_t }) => ({
-					base: base, arrive_t: arrive_t, throw_t: Throw.to_base(hold, base, this._cover_time(base), this.t_contact).t,
-				})));
 				const fielder = Defense.POSITIONS.indexOf(cutoff);
 				this._cutoff = { fielder: fielder, to: Covers.cutoff_spot(target, base) };
+				this._spot_targets[fielder] = this._cutoff.to;
 				this.fielders[fielder].role = Play.CUTOFF;
+			}
+			for (const [slot, job] of Covers.support(position, target, base, covers)) {
+				const fielder = Defense.POSITIONS.indexOf(slot);
+				this.fielders[fielder].role = job.role;
+				this._spot_targets[fielder] = Covers.spot_for(job, target, this._spots[fielder]);
 			}
 		}
 
@@ -3726,17 +3788,13 @@
 			return this.t_contact + n * Flight.STEP;
 		}
 
-		// Move the primary, the covers and the cutoff toward their assignments.
+		// Move each fielder toward his assignment through the same body rule.
 		_move_fielders() {
 			if (this._primary === null) {
 				return;
 			}
-			this._move_mover(this._primary.fielder);
-			for (const c of this._cover_base.keys()) {
-				this._move_mover(c);
-			}
-			if (this._cutoff !== null) {
-				this._move_mover(this._cutoff.fielder);
+			for (let k = 0; k < this.fielders.length; k++) {
+				this._move_mover(k);
 			}
 		}
 
@@ -3764,16 +3822,7 @@
 		}
 
 		_spot_run_target(k) {
-			if (this._cover_base.has(k)) {
-				return Field.base_pos(this._cover_base.get(k));
-			}
-			if (k === this._cutoff?.fielder) {
-				return this._cutoff.to;
-			}
-			// The primary's intercept, pulled onto the field (play.gd:358-367).
-			const at_intercept = Read.ball_at(this.path, this._primary.i);
-			const p = at_intercept.pos;
-			return new Vec3(p.x, 0.0, p.z).add(FieldClamp.pull(at_intercept, this._park));
+			return this._spot_targets[k];
 		}
 
 		_spot_start_t(k) {
@@ -4190,6 +4239,8 @@
 	Play.PRIMARY = "primary";
 	Play.COVER = "cover";
 	Play.CUTOFF = "cutoff";
+	Play.BACKUP = "backup";
+	Play.HOLD = "hold";
 	Play.IDLE = "idle";
 	// A ball undecided this long after contact is a bug; it bounds the whole play (play.gd:68-72).
 	Play.UNDECIDED_LIMIT_S = 30.0;
@@ -5582,7 +5633,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 24;
+const VERSION = 25;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
