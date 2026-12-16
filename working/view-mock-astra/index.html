@@ -336,7 +336,7 @@
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    padding: max(clamp(24px, 7svh, 78px), env(safe-area-inset-top))
+    padding: max(7svh, var(--top) + 56px)
              max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
              max(18px, env(safe-area-inset-left));
     background: linear-gradient(180deg, #07121d85, transparent 39% 56%, #09141de6 89%, var(--night));
@@ -395,22 +395,21 @@
     .menu .mode:hover { box-shadow: inset 4px 0 var(--stock); }
   }
   .menu .mode:active { transform: translateY(2px); box-shadow: inset 5px 0 var(--stock); color: var(--stock); }
-  .menu footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-top: 1px solid #547079;
-    margin-top: 4px;
-    padding-top: 6px;
+  /* The version and the level select, in the top corners over the title; the out-of-date bar pushes both down. */
+  .menu { --top: max(10px, env(safe-area-inset-top)); }
+  body:has(.outdated:not([hidden])) .menu { --top: calc(max(10px, env(safe-area-inset-top)) + 74px); }
+  .menu-top {
+    position: absolute; top: var(--top);
+    left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
+  .menu-top .version { align-self: center; }
   .menu .version { align-self: center; font: .78rem/1.2 Consolas, monospace; color: var(--muted); }
   .menu .level { gap: 10px; color: var(--ink); }
   .menu select { min-height: 48px; width: 132px; border-radius: 3px; background: var(--panel); }
   @media (min-width: 720px) {
     .menu .modes { width: min(100%, 800px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .menu .mode strong { font-size: clamp(1.3rem, 3vw, 1.5rem); }
-    .menu footer { grid-column: 1 / -1; }
   }
   @media (prefers-reduced-motion: no-preference) {
     .menu .title { animation: marquee-in .55s ease-out backwards; }
@@ -427,6 +426,7 @@
 </head>
 <body>
 <section class="menu" id="menu" aria-label="Main menu">
+  <div class="menu-top" id="menu-top"></div>
   <h1 class="title" aria-label="THE COUNT">
     <svg viewBox="0 0 500 222" aria-hidden="true">
       <defs>
@@ -496,7 +496,6 @@
         </g>
       </svg>
     </button>
-    <footer id="menu-foot"></footer>
   </div>
 </section>
 <main>
@@ -5750,7 +5749,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 30;
+const VERSION = 31;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8493,8 +8492,8 @@ function showMenu(open) {
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
   // The version and the level select are one control each, shown on the menu and in the game's header.
-  (open ? $('menu-foot') : document.querySelector('.brand')).append($('version'));
-  (open ? $('menu-foot') : document.querySelector('header')).append(document.querySelector('.level'));
+  (open ? $('menu-top') : document.querySelector('.brand')).append($('version'));
+  (open ? $('menu-top') : document.querySelector('header')).append(document.querySelector('.level'));
   hitter.body.visible = frame.visible = !open;
   cancelAnimationFrame(menu.frame);
   nextAtBat();

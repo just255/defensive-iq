@@ -336,7 +336,7 @@
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    padding: max(clamp(24px, 7svh, 78px), env(safe-area-inset-top))
+    padding: max(7svh, var(--top) + 56px)
              max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
              max(18px, env(safe-area-inset-left));
     background: linear-gradient(180deg, #07121d85, transparent 39% 56%, #09141de6 89%, var(--night));
@@ -350,10 +350,15 @@
     border: 0; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .menu .mode:focus-visible { outline: 3px solid #fff6d8; outline-offset: 4px; z-index: 2; }
-  .menu footer {
-    display: flex; align-items: center; justify-content: space-between; grid-column: 1/-1;
-    gap: 12px; margin-top: 6px; padding-top: 7px; border-top: 1px solid #667d80;
+  /* The version and the level select, in the top corners over the title; the out-of-date bar pushes both down. */
+  .menu { --top: max(10px, env(safe-area-inset-top)); }
+  body:has(.outdated:not([hidden])) .menu { --top: calc(max(10px, env(safe-area-inset-top)) + 74px); }
+  .menu-top {
+    position: absolute; top: var(--top);
+    left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
+  .menu-top .version { align-self: center; }
   .menu .version { color: var(--muted); font: .78rem/1.2 Consolas, monospace; }
   .menu .level { gap: 10px; color: var(--ink); }
   .menu select { width: 132px; min-height: 48px; border-radius: 3px; background: var(--panel); }
@@ -382,6 +387,7 @@
 </head>
 <body>
 <section class="menu" id="menu" aria-label="Main menu">
+  <div class="menu-top" id="menu-top"></div>
   <h1 class="title" aria-label="THE COUNT">
     <svg viewBox="0 0 500 222" aria-hidden="true">
       <defs>
@@ -460,7 +466,6 @@
 <path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(99 0)"/></g></defs>
 <path d="M14 12h326l13 13v50l-13 13h-326l-13 -13v-50Z" fill="#142c2d" /><path d="M14 10.5h326l13 13v50.099999999999994l-13 13h-326l-13 -13v-50.099999999999994Z" fill="#193b38" /><path d="M14 9h326l13 13v48.5l-13 13h-326l-13 -13v-48.5Z" fill="url(#count-rim)" /><path d="M15.1 11.2h323.8l11.6 11.6v46.3l-11.6 11.6h-323.8l-11.6 -11.6v-46.3Z" fill="#193b38" /><path d="M15.8 12.5h322.4l11 11v45l-11 11h-322.4l-11 -11v-45Z" fill="url(#count-face)" /><path d="M6 68l10 10.2h322l10-10.2" fill="none" stroke="#c4d2b2" stroke-width="0.85" /><path d="M13 25l5-5h308l12 5" fill="none" stroke="#193b38" stroke-width="2" /><path d="M13 26l5-5h308l12 5" fill="none" stroke="#c4d2b2" stroke-width="1" /><path d="M13 77l5-5h308l12 5" fill="none" stroke="#193b38" stroke-width="2" /><path d="M13 78l5-5h308l12 5" fill="none" stroke="#c4d2b2" stroke-width="1" /><path d="M10 29L41 20H99L127 26 94 30H38Z" fill="#719380" /><path d="M13 34l28-5h58l16 2-21 3Z" fill="#c4d2b2" /><g transform="translate(18 10)"><path d="M0 0H77L75.4 42Q75 51 66 56L38.5 73 11 56Q2 51 1.7 42Z" fill="#142c2d" stroke="#182d2c" stroke-width="3.5"/></g><g transform="translate(18 6)"><path d="M0 0H77L75.4 42Q75 51 66 56L38.5 73 11 56Q2 51 1.7 42Z" fill="url(#count-brass)" stroke="#193b38" stroke-width="1.6"/></g><g transform="translate(22.3 10) scale(.89 .885)"><path d="M0 0H77L75.4 42Q75 51 66 56L38.5 73 11 56Q2 51 1.7 42Z" fill="url(#count-night)" stroke="#654b37" stroke-width="1.5"/></g><path d="M25 15v30q0 7 8 12l23.5 14.2L80 57q8-5 8-12V15" fill="none" stroke="#c4b18f" stroke-width="0.9" /><g transform="translate(42 17) scale(1.05)"><path d="M-3 36H30L27 39.5 13.5 44 -.2 39.5Z" fill="url(#count-leather)" stroke="#263e39" stroke-width="1.35"/><path d="M0 0H27V33H0Z" fill="#274a44" stroke="#152f31" stroke-width="4"/><path d="M1.2 1.2H9v10H1.2Z" fill="#40685b" /><path d="M9 1V32M18 1V32M1 11H26M1 22H26" fill="none" stroke="#abc4a6" stroke-width="1.28" /><path d="M0 0H27V33H0Z" fill="none" stroke="#fff1c8" stroke-width="2.2" /></g><g transform="translate(69 38) rotate(-13) scale(0.8879)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#count-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><g transform="translate(24.1 12.3)"><circle cy="0.8" r="3.1500000000000004" fill="#c4d2b2"/><circle r="2.8000000000000003" fill="#142c2d"/><circle cy="-.15" r="1.9500000000000002" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(88.6 12.3)"><circle cy="0.8" r="3.1500000000000004" fill="#c4d2b2"/><circle r="2.8000000000000003" fill="#142c2d"/><circle cy="-.15" r="1.9500000000000002" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(56.5 72.5)"><circle cy="0.8" r="2.8" fill="#c4d2b2"/><circle r="2.45" fill="#142c2d"/><circle cy="-.15" r="1.6" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(339 47)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><use xlink:href="#count-letters-0" fill="#082c2c" transform="translate(154.51999999999998 18.599999999999998) scale(0.64)"/><use xlink:href="#count-letters-0" fill="#fff1cd" transform="translate(154.51999999999998 17.4) scale(0.64)"/><use xlink:href="#count-letters-7" fill="#082c2c" transform="translate(152.07999999999998 41.2) scale(1.04)"/><use xlink:href="#count-letters-7" fill="#fff1cd" transform="translate(152.07999999999998 40) scale(1.04)"/><g transform="translate(146.51999999999998 24) scale(-1 1)"><path d="M0 0L26 2 0 3.5Z" fill="#719380" /><path d="M0 5L17 6 0 7Z" fill="#c4d2b2" /></g><g transform="translate(283.48 24) scale(1 1)"><path d="M0 0L26 2 0 3.5Z" fill="#719380" /><path d="M0 5L17 6 0 7Z" fill="#c4d2b2" /></g></svg>
     </button>
-    <footer id="menu-foot"></footer>
   </div>
 </section>
 <main>
@@ -5714,7 +5719,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 30;
+const VERSION = 31;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7818,11 +7823,7 @@ function watchVersion() {
     address.searchParams.set("v", newest);
     location.replace(address);
   };
-  // A page opened from a file has no site to ask.
-  if (!location.protocol.startsWith("http")) return;
-  checkVersion();
-  setInterval(checkVersion, VERSION_CHECK_MS);
-  document.addEventListener("visibilitychange", checkVersion);
+  // A menu mock to compare: it never asks for a newer version.
 }
 
 function updateUI() {
@@ -8457,8 +8458,8 @@ function showMenu(open) {
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
   // The version and the level select are one control each, shown on the menu and in the game's header.
-  (open ? $('menu-foot') : document.querySelector('.brand')).append($('version'));
-  (open ? $('menu-foot') : document.querySelector('header')).append(document.querySelector('.level'));
+  (open ? $('menu-top') : document.querySelector('.brand')).append($('version'));
+  (open ? $('menu-top') : document.querySelector('header')).append(document.querySelector('.level'));
   hitter.body.visible = frame.visible = !open;
   cancelAnimationFrame(menu.frame);
   nextAtBat();
