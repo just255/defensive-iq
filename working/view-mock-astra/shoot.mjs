@@ -70,6 +70,17 @@ async function go(url) {
   await until(()=>evaluate('performance.getEntriesByType("navigation")[0]?.name==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
   if(url.includes('/proof/')) await evaluate(KIT_INSTALL);
 }
+// Every sign on every published menu opens its game, from the files as the site serves them.
+async function menuModes(page) {
+  const at=()=>evaluate('({file:location.pathname.split("/").pop(),menu:document.body?.hasAttribute("data-menu"),loaded:document.body?.dataset.loaded==="true"})');
+  for(const menu of ['index.html','menu-6.html','menu-7.html']) for(const [mode,lands] of [['live',menu],['slow','slow.html']]) {
+    await go(new URL(menu,page).href);
+    if(!(await at()).menu) throw Error(menu+' did not open its menu');
+    await evaluate('document.querySelector("[data-mode='+mode+']").click()');
+    await until(async()=>{const a=await at();return a.file===lands && a.loaded && !a.menu;},menu+': the '+mode+' sign did not open '+lands);
+    console.log('MODES PASS '+menu+' '+mode+' opens '+lands);
+  }
+}
 async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
   await call('Emulation.setTouchEmulationEnabled',{enabled:width<600});
@@ -373,6 +384,7 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='check') {
+    await menuModes(page);
     // T1 on its own load, first, so testRules' seeded pitches and tally are untouched.
     await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
     await evaluate(RIG_INSTALL);

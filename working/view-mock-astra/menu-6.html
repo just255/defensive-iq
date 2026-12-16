@@ -8439,7 +8439,7 @@ for(const [name,start] of Object.entries(START_SCALES)) {
 const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs: 56_000, frameMs: 33 };
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const menu = { open: [...query.keys()].every(key => key === 'v'), frame: 0, drawnAt: 0, openedAt: 0 };
-const SLOW_PAGE = '../slow.html';
+const SLOW_PAGE = 'slow.html';
 function menuCamera(now) {
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;
   camera.position.set(menuMotion.matches ? 0 : MENU_VIEW.sway * sin(phase), MENU_VIEW.height, MENU_VIEW.back);
