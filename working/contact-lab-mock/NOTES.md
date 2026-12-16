@@ -143,3 +143,9 @@ Limits removed from Physics only (Tin League and Count keep theirs, because that
 the pull rule's stop at 30 deg (now one smooth curve through the same three points), slider ends (bat 20 to 120 mph).
 Kept: friction, the end of the bat, liveliness not below zero, rulebook sizes; and the 90 ms swing-and-miss window, which is a game rule.
 Still not verified: spin on flat swings and topped balls, pull exit speeds.
+
+## What the human body allows (2026-12-15, bb-1537) - read through search summaries, open the pages before building on them
+Bat speed, mph: 11-12 years 40-52, 13-14 46-62, high school varsity 60-70, college 65-75, MLB 66-78 (Blast Motion,
+blastmotion.com/blog/what-is-bat-speed-in-baseball). The lab starts at 46 / 54 / 65 / 70. MLB average 71.5 in 2024; Stanton 80.6, the
+only average over 80 (mlb.com, every team's leader in average bat speed); one of his home runs came on an 85.1 mph swing (mlb.com,
+bat speed leaders for 2024). Not found: the fastest single swing ever. Other youth charts differ by 5 to 10 mph.
