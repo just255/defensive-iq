@@ -1138,12 +1138,12 @@ const LEVELS = pageDecl(PAGE, "LEVELS", { IN });
 const batterFor = pageDecl(PAGE, "batterFor", { BATTER: pageDecl(PAGE, "BATTER"), IN, TL });
 const batAt = pageDecl(PAGE, "batAt", { TL, IN });
 
-// A NORMAL swing on time at the four-seam crossing at `target`, tapped `dx`, `dy` in off the ball, at `scales`.
-function tapped(target, dx, dy, scales, b) {
+// A NORMAL swing `dt` s late at the four-seam crossing at `target`, tapped `dx`, `dy` in off the ball, at `scales`.
+function tapped(target, dx, dy, scales, b, dt = 0.0) {
 	const p = pitch("four-seam", FOUR_SEAM_MPH, target);
 	const c = plate(p).p;
 	const aim = new Vec2(c.x + dx / U.M_TO_IN, c.y + dy / U.M_TO_IN);
-	return { c, r: Contact.resolve(p, swingAimed(p, NORMAL, 0.0, aim, SHEET_ZONE, scales), b) };
+	return { c, r: Contact.resolve(p, swingAimed(p, NORMAL, dt, aim, SHEET_ZONE, scales), b) };
 }
 
 // T3 first (the sheet's order), then T2: the aim is the ball plus a third of the miss, and the clamp comes after.
@@ -1177,6 +1177,18 @@ function forgiveSlide(mid, b) {
 			&& half.spray_deg === full.spray_deg && Math.abs(half.dt_ms - dt * 1000.0) <= INVERSE_TOL,
 			`slide_m ${half.oval.slide_m}, spray ${half.spray_deg} vs ${full.spray_deg}, dt_ms ${half.dt_ms}`];
 	});
+}
+
+// S4 (SHEET-18, bb-q1274): timing_miss reads the SCALED tap, as the swing does: a third of 9 in is inside the oval.
+function forgiveTimingMiss(b) {
+	const late = 0.120;
+	const at = (scales) => tapped(middle(), 0.0, 9.0, scales, b, late).r;
+	const full = at(REAL_SCALES);
+	const { contact, timing_miss } = at(FORGIVING);
+	const set = precondition("S4", `at 1 and 1 the same tap is off the oval, timing_miss ${full.timing_miss}`,
+		full.timing_miss === false);
+	return [[`S4 timing_miss: the middle pitch tapped 9 in above it and ${msText(late)} late, at 1/3 and 1/2, misses on time`,
+		set && !contact && timing_miss === true, `contact ${contact}, timing_miss ${timing_miss}`]];
 }
 
 // T5: a swing must carry both scales, as it must its zone (O12).
@@ -1277,7 +1289,7 @@ function forgiveAddress() {
 function groupForgive() {
 	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
 	const b = batter(RIGHT);
-	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveMissing(mid, b),
+	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveTimingMiss(b), ...forgiveMissing(mid, b),
 		...Object.keys(BATS).flatMap(reviewBat), ...forgiveAddress()];
 }
 

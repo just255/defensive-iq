@@ -1,0 +1,12 @@
+The Count: MLB is the default level (SHEET-18)
+
+A page with no ?level=, or an unknown one, opens at MLB (START_LEVEL in
+index.html; bb-1555). The in-flight ball's rim and release flash are skipped
+when the ball is behind the camera (bb-q1276). New checks: the opening level
+in shoot.mjs oval, and timing_miss from the scaled tap in physics-check.mjs.
+
+The shaded line-drive area built first was removed before publishing (owner,
+bb-1560 and bb-1561); it is kept in artifacts/SHEET-18/removed-green-area.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01XHLFzTkWtpKWR8W9H4K8ma

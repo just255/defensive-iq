@@ -278,6 +278,13 @@ async function runTests(spec,page,baseUrl) {
     console.log('oval',JSON.stringify(row));
     for(const i of [0,1]) if(Math.abs(row.off[i]-row.drawn[i])>1e-9) throw Error('The drawn oval is not the judged one');
     await shot('oval-review');
+    // The level the page opens at: MLB, unless the address names one it has (bb-1555).
+    for(const [address,want] of [['','mlb,MLB'],['?level=nope','mlb,MLB'],['?level=hs','hs,HS']]) {
+      await go(testPage+address);
+      const at=await evaluate('[level.value,proof.L.label].join()');
+      console.log('"'+address+'" opens at '+at);
+      if(at!==want) throw Error('"'+address+'" opens at '+at+', not '+want);
+    }
     return;
   }
   if(spec==='follow') {

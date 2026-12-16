@@ -313,7 +313,7 @@
       <select id="level">
         <option value="youth">Youth (50/70)</option>
         <option value="13u">13U (60'6")</option>
-        <option value="hs" selected>High school</option>
+        <option value="hs">High school</option>
         <option value="mlb">MLB</option>
       </select>
     </label>
@@ -5440,12 +5440,14 @@ const HARD_HIT_MPH = 95;
 // sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
 const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
 const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
+// The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
+const START_LEVEL = "mlb";
 // === END TUNING CONSTANTS ===
 
 const $ = id => document.getElementById(id);
 const canvas = $('field');
 const query = new URLSearchParams(location.search);
-$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : 'hs';
+$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : START_LEVEL;
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -7823,7 +7825,7 @@ function drawOverlay() {
   drawHitOval(game);
   if(phase==='review') drawReview(pitch,swing,play);
   if(phase==='flight') {
-    if(baseball.visible) {
+    if(baseball.visible && ahead(baseball.position)) {
       // A short release flash keeps the regulation-size ball easy to pick
       // up, especially in the wide preset where it starts under 2 px.
       const point=screen(baseball.position);

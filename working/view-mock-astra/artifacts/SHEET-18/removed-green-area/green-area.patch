@@ -1,0 +1,536 @@
+diff --git a/working/view-mock-astra/NOTES-tests.md b/working/view-mock-astra/NOTES-tests.md
+index b36a44d..2703573 100644
+--- a/working/view-mock-astra/NOTES-tests.md
++++ b/working/view-mock-astra/NOTES-tests.md
+@@ -100,6 +100,7 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
+ 
+ ## 2026-12-15 (SHEET-17: the tap and timing scales, the review's bat)
+ - **`node shoot.mjs forgive`** runs `forgive-proof.mjs`: the bat, ball, line and dot read off the overlay canvas as they are drawn, and the two scale sliders; it writes `shots/forgive-*.png`. Every other spec judges swings at the page's starting scales (1/3 and 1/2) except `check`, `follow` and `hit`, whose fixed taps run at `?tap=1&slide=1` (`REAL_SCALES`).
++- **`node shoot.mjs oval`** runs `oval-proof.mjs` (SHEET-18): the line-drive area read off the overlay canvas against `swingAt` tap by tap, what the sliders redraw, and the level the page opens at; it writes `shots/oval-*.png`. Overlay readers for any spec are in `overlay-marks.mjs` (`listen`, `record`, `outlineEdge`). The page refuses a tap whose contact is judged past `LATE_TAP_MS` (90 ms), so a 100 ms late swing has to be put into `game.swing` by the check.
+ - **Switch off 3D drawing for a big camera sweep:** about 3,900 redraws in one call were followed by a Chrome graphics restart and a stuck run. Replacing `renderer.render` with `camera.updateMatrixWorld()` still tests the overlay, and two sweeps finished in under three minutes (reviewer a03847e4, `artifacts/SHEET-17/scripts/wr2/`).
+ - **`timeout` around `run-capped.ps1` kills the watcher and can leave its Chrome running.** Run it in the background and wait for the `.rc` file (reviewer a03847e4).
+ - **"The player can't get the camera there" must cover every control that moves it:** Height and Tilt stay enabled during a pitch, "Look around" does not (reviewer a03847e4, `artifacts/SHEET-17/scripts/wr2/rim-high.txt`).
+diff --git a/working/view-mock-astra/forgive-proof.mjs b/working/view-mock-astra/forgive-proof.mjs
+index 88859af..5ef17ed 100644
+--- a/working/view-mock-astra/forgive-proof.mjs
++++ b/working/view-mock-astra/forgive-proof.mjs
+@@ -1,7 +1,9 @@
+ // SHEET-17's browser rows: T9 the bat drawn where the collision had it, over the ball; T10 a miss, a take and the flight
+ // draw no bat; T12 the two sliders. `forgiveSpec` drives them for shoot.mjs's `forgive` spec, which hands it its own
+ // tools; the functions it passes to `inPage` run IN THE PAGE from their source text, so they close over nothing and take
+-// their helpers as arguments. physics-check.mjs reads the bats and the outline's geometry from here.
++// their helpers as arguments. physics-check.mjs reads the bats from here, oval-proof.mjs the slider move.
++
++import { overlayMarks } from './overlay-marks.mjs';
+ 
+ // The bats the level tables give (in): the length, and from the sweet spot to the tip (artifacts/SHEET-17/scripts/a.txt).
+ // 13U and MLB swing Tin League's reference bat, 0.864 m.
+@@ -19,74 +21,17 @@ const SWINGS=[
+   ['forgive-miss','hs','A',2,-1.5,-115,null]
+ ];
+ 
+-// Points along the cubic curve from `from` with bezierCurveTo's arguments, its end included.
+-export function curvePoints([x0,y0],[a,b,c,d,x,y]) {
+-  return Array.from({length:40},(_,i)=>{
+-    const t=(i+1)/40, s=1-t;
+-    return [s*s*s*x0+3*s*s*t*a+3*s*t*t*c+t*t*t*x,s*s*s*y0+3*s*s*t*b+3*s*t*t*d+t*t*t*y];
+-  });
+-}
+-// How far `at` is from the closed outline `points`: 0 inside it.
+-export function outlineGap(points,at) {
+-  let inside=false, gap=Infinity;
+-  points.forEach((p,i)=>{
+-    const q=points.at(i-1), dx=q[0]-p[0], dy=q[1]-p[1], long=dx*dx+dy*dy;
+-    if((p[1]>at[1])!==(q[1]>at[1]) && at[0]<dx*(at[1]-p[1])/dy+p[0]) inside=!inside;
+-    const f=long?Math.min(Math.max(((at[0]-p[0])*dx+(at[1]-p[1])*dy)/long,0),1):0;
+-    gap=Math.min(gap,Math.hypot(p[0]+f*dx-at[0],p[1]+f*dy-at[1]));
+-  });
+-  return inside?0:gap;
+-}
+-
+ // One swing through the page (`hitCase`, shoot.mjs's), or a take when `swing` is null; what the overlay then draws in
+ // flight and in review, as points captured on their way to the canvas. Returns {rows, ...numbers}.
+-function swingMarks(hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,swing,makes,bat) {
++function swingMarks(hitCase,overlayMarks,COLLISION,name,level,cam,swing,makes,bat) {
+   const {game,screen,THREE,RELEASE}=proof, IN=.0254;
+   // The outline's knob and tip must land within NEAR_PX of where they belong; the art's curves meet its full radius
+   // within TOUCH_PX.
+-  const {reach,batR,ballR}=COLLISION, NEAR_PX=.05, TOUCH_PX=.1;
++  const {reach,batR,ballR}=COLLISION, NEAR_PX=.05, TOUCH_PX=.1, {outlineGap,record}=overlayMarks();
+   const rows=[], row=(id,pass,text)=>rows.push({id,pass,text:name+': '+text});
+-  const ctx=document.getElementById('overlay').getContext('2d');
+   const apart=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+   const onScreen=(x,y)=>{const p=screen(new THREE.Vector3(x,y,0));return [p.x,p.y]};
+ 
+-  // Every fill and stroke of one redraw, in order: {points, round (an ellipse's [x, y, r]), art (a Path2D?), paint}, in
+-  // CSS px with the canvas's transform at that moment applied.
+-  const record=()=>{
+-    const log=[], RealPath=window.Path2D, base=ctx.getTransform();
+-    const put=p=>{const q=ctx.getTransform().transformPoint(new DOMPoint(...p));return [q.x/base.a,q.y/base.d]};
+-    const tracker=path=>({
+-      moveTo:(x,y)=>path.points.push([x,y]),
+-      lineTo:(x,y)=>path.points.push([x,y]),
+-      bezierCurveTo:(...xs)=>path.points.push(...curvePoints(path.points.at(-1),xs)),
+-      ellipse:(x,y,r)=>{path.round=[x,y,r]}
+-    });
+-    window.Path2D=class extends RealPath {
+-      constructor(...args) {
+-        super(...args);
+-        this.points=[];
+-        for(const [key,note] of Object.entries(tracker(this))) {
+-          this[key]=(...xs)=>{note(...xs);super[key](...xs)};
+-        }
+-      }
+-    };
+-    let now={points:[]};
+-    const keep=paint=>path=>{
+-      const p=path??now;
+-      log.push({points:p.points.map(put),round:p.round&&[...put(p.round),p.round[2]],art:!!path,paint});
+-    };
+-    const notes={beginPath:()=>{now={points:[]}},fill:keep('fill'),stroke:keep('stroke')};
+-    for(const key of ['moveTo','lineTo','bezierCurveTo','ellipse']) notes[key]=(...xs)=>tracker(now)[key](...xs);
+-    for(const [key,note] of Object.entries(notes)) {
+-      ctx[key]=(...xs)=>{note(...xs);CanvasRenderingContext2D.prototype[key].apply(ctx,xs)};
+-    }
+-    try { proof.render(); }
+-    finally {
+-      window.Path2D=RealPath;
+-      for(const key of Object.keys(notes)) delete ctx[key];
+-    }
+-    return log;
+-  };
+   // Where each mark sits in a log (-1: not drawn).
+   const marksOf=log=>{
+     const plate=screen(game.pitch.crossing), at=[plate.x,plate.y];
+@@ -153,7 +98,7 @@ function swingMarks(hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,swin
+ }
+ 
+ // On the page as loaded: the two labels, then the slider `id` moved to `value`; the label and the address after it.
+-function moveScale(id,value) {
++export function moveScale(id,value) {
+   const labels=()=>['tap-scale','slide-scale'].map(key=>document.querySelector('output[for="'+key+'"]').textContent);
+   const before=labels(), slider=document.getElementById(id);
+   slider.value=value;
+@@ -177,18 +122,18 @@ function nextSwing(hitCase,moveScale) {
+   return {first,kept,same,next:judged(),moved};
+ }
+ 
+-export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall},testPage,page) {
+-  const failed=[], inPage=(fn,...args)=>evaluate('('+fn+')('+args.map(a=>typeof a==='function'?a.toString():JSON.stringify(a)).join(',')+')');
++export async function forgiveSpec({go,evaluate,inPage,shot,printRows,hitCase,rigInstall},testPage,page) {
++  const failed=[];
+   const report=rows=>printRows(rows,failed);
+   const open=async search=>{await go(testPage+search);await evaluate(rigInstall)};
+   await open('?level=hs&seed=forgive');
+   for(const [name,level,cam,dx,dy,ms,makes] of SWINGS) {
+-    const {rows,hit}=await inPage(swingMarks,hitCase,curvePoints,outlineGap,COLLISION,name,level,cam,[dx,dy,ms],makes,BATS[level]);
++    const {rows,hit}=await inPage(swingMarks,hitCase,overlayMarks,COLLISION,name,level,cam,[dx,dy,ms],makes,BATS[level]);
+     console.log(name,JSON.stringify(hit));
+     report(rows);
+     await shot(name);
+   }
+-  report((await inPage(swingMarks,hitCase,curvePoints,outlineGap,COLLISION,'take','hs','A',null,null,BATS.hs)).rows);
++  report((await inPage(swingMarks,hitCase,overlayMarks,COLLISION,'take','hs','A',null,null,BATS.hs)).rows);
+ 
+   // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: 20 / 30 of the 30 ms slide at full scale).
+   await open('?level=hs&seed=forgive');
+diff --git a/working/view-mock-astra/index.html b/working/view-mock-astra/index.html
+index 18b9405..dba4158 100644
+--- a/working/view-mock-astra/index.html
++++ b/working/view-mock-astra/index.html
+@@ -313,7 +313,7 @@
+       <select id="level">
+         <option value="youth">Youth (50/70)</option>
+         <option value="13u">13U (60'6")</option>
+-        <option value="hs" selected>High school</option>
++        <option value="hs">High school</option>
+         <option value="mlb">MLB</option>
+       </select>
+     </label>
+@@ -1380,7 +1380,8 @@
+ 	};
+ 
+ 	// ---- Tin game (baseball-game-tin, scripts/game/ at HEAD): the hit oval, the Count's contact test (SHEET-10, owner
+-	// bb-1479). Ported: hit_oval.gd's constants, size_from, read and slide (drawn only in the debug view, drawHitOval);
++	// bb-1479). Ported: hit_oval.gd's constants, size_from, read and slide (drawn only in the debug view, drawHitOval,
++	// and the sweet core not even there: `sweet` is read for the records);
+ 	// hitter.gd's contact_reach and sweet_half; swing_types.gd's NORMAL window and speed; aim_modes.gd's
+ 	// clamp_to_reach; the swing plane's tilt (SHEET-16, bb-1543). Not ported: the other swing types, and oval_gate.gd's
+ 	// is_tip (call 6). The oval lies in the contact plane, Field.FRONT_Z: x along the plate (+x first base, the outside
+@@ -5440,12 +5441,17 @@ const HARD_HIT_MPH = 95;
+ // sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
+ const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
+ const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
++// The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
++const START_LEVEL = "mlb";
++// How finely the debug view looks for the line-drive taps (tapArea), m: the steps across and up the touch area, and how
++// closely an edge is then narrowed down.
++const AREA_SCAN = { across: 0.5 * IN, up: 0.25 * IN, edge: 0.01 * IN };
+ // === END TUNING CONSTANTS ===
+ 
+ const $ = id => document.getElementById(id);
+ const canvas = $('field');
+ const query = new URLSearchParams(location.search);
+-$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : 'hs';
++$('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : START_LEVEL;
+ let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
+ const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+@@ -7169,14 +7175,15 @@ function pitchAt(pitch, ms) {
+ // The swing (SHEET-5): contact is judged when the drawn bat arrives, the tap plus `CONTACT_POSE_MS` (the whip time;
+ // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
+ // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the level's zone
+-// (SHEET-10); `scales.slide` scales the timing's slide (SHEET-17). `timingMs` and `aimIn` stay what the player did.
++// (SHEET-10); `scales.slide` scales the timing's slide (SHEET-17). `timingMs` and `aimIn` stay what the player did;
++// `scales` is a copy of the two it was judged at, since the sliders write into theirs.
+ function swingAt(pitch, point, elapsedMs, scales, level = L) {
+   const type = swingType(level), judged = elapsedMs + CONTACT_POSE_MS;
+   const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
+     aim: new TL.Vec2(point.x, point.y), zone: zoneOf(level), tap_scale: scales.tap, slide_scale: scales.slide },
+     batterFor(level));
+   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
+-    aimIn: point.distanceTo(pitch.crossing) / IN, contact };
++    aimIn: point.distanceTo(pitch.crossing) / IN, contact, scales: { ...scales } };
+ }
+ // Statcast's labels that MLB publishes numerically: Barrel and hard-hit. Every ball also gets its Statcast type
+ // (ground ball < 10, line drive < 25, fly ball <= 50, popup above; ball_type.gd:15-28).
+@@ -7753,12 +7760,70 @@ function markBall(position) {
+   }
+   ellipse(ctx,point.x,point.y,Math.max(r+.6,4.5),Math.max(r+.6,4.5),null,'#fff1bcdd',1.5);
+ }
+-// Debug view of the hit oval (the Camera panel's "Hit oval", or ?oval=1), at true size on the plate plane. Three
+-// rings: the sweet core, the barrel, and the weak contact off its ends (HitOval.read). Before a tap the oval waits at
+-// the middle of the zone; after it, it sits where the scaled tap put it; in review the dashed one is the scaled tap's
+-// and the solid one is where the scaled timing slid it, the oval the pitch was judged against. It waits at the swing's
+-// own tilt; after a tap it has the pitch's (BattedBall.attack_for).
+-const OVAL_COLORS={core:'#7dffb2',barrel:'#ffe27a',ends:'#ff9d7a'};
++// The one area of the taps that `works(x, y)` says yes to, within `bounds`, m on the plate plane: {outline, tall}, a
++// closed outline of [x, y] points and its tallest column, or null when the answer is no everywhere. Each column of taps
++// must hold at most one unbroken stretch of yes, and those columns must be side by side (SHEET-18 measured it for the
++// line drives). `scan` is AREA_SCAN's shape.
++function tapArea(works,{left,right,bottom,top},{across,up,edge}) {
++  const steps=(from,to,step)=>{
++    const n=Math.ceil((to-from)/step);
++    return Array.from({length:n+1},(_,i)=>from+(to-from)*i/n);
++  };
++  const rows=steps(bottom,top,up);
++  // The end of the stretch holding `yes`, toward `end`.
++  const limit=(x,yes,end)=>{
++    if(works(x,end)) return end;
++    while(Math.abs(end-yes)>edge) {
++      const y=(yes+end)/2;
++      if(works(x,y)) yes=y; else end=y;
++    }
++    return yes;
++  };
++  // The stretch at `x` (low and high null: none), looked for first at the middle of the one in the column `near`.
++  const column=(x,near)=>{
++    const guess=near && near.low!==null ? [(near.low+near.high)/2] : [];
++    const yes=[...guess,...rows].find(y=>works(x,y));
++    return yes===undefined ? {x,low:null,high:null} : {x,low:limit(x,yes,bottom),high:limit(x,yes,top)};
++  };
++  // The columns needed between `a` and `b`: none when the one halfway lies on the straight lines between them. Where an
++  // edge jumps or the area ends, it halves down to `edge`, so a step stays a step.
++  const between=(a,b)=>{
++    if(b.x-a.x<=edge || a.low===null && b.low===null) return [];
++    const mid=column((a.x+b.x)/2,a.low===null?b:a);
++    const straight=[a,mid,b].every(c=>c.low!==null) &&
++      ['low','high'].every(key=>Math.abs(mid[key]-(a[key]+b[key])/2)<=edge);
++    return straight ? [] : [...between(a,mid),mid,...between(mid,b)];
++  };
++  const coarse=[];
++  for(const x of steps(left,right,across)) coarse.push(column(x,coarse.at(-1)));
++  const columns=coarse.flatMap((c,i)=>i ? [...between(coarse[i-1],c),c] : [c]).filter(c=>c.low!==null);
++  if(!columns.length) return null;
++  return {outline:[...columns.map(c=>[c.x,c.high]),...columns.toReversed().map(c=>[c.x,c.low])],
++    tall:Math.max(...columns.map(c=>c.high-c.low))};
++}
++// The taps on `pitch`, `tapMs` after release at `scales`, that swingAt judges a line drive in play (tapArea). Worked out
++// again only when one of those changed: it is asked for on every drawn frame.
++let lastArea={key:[]};
++function lineDriveArea(pitch,tapMs,scales) {
++  const key=[pitch,tapMs,scales.tap,scales.slide];
++  if(key.some((x,i)=>x!==lastArea.key[i])) {
++    const lineDrive=(x,y)=>{
++      const {contact}=swingAt(pitch,v(x,y,pitch.crossing.z),tapMs,scales);
++      return contact.kind==='in_play' && TL.BallType.of(contact.launch_deg)===TL.BallType.LINE_DRIVE;
++    };
++    lastArea={key,area:tapArea(lineDrive,touchBounds(),AREA_SCAN)};
++  }
++  return lastArea.area;
++}
++// Debug view of the hit oval (the Camera panel's "Hit oval", or ?oval=1), at true size on the plate plane: the green
++// area, the taps that give a line drive (SHEET-18), under two rings, the barrel and the weak contact off its ends
++// (HitOval.read). Before a tap the area is the level's middle fastball's, tapped on time at the sliders' scales, and the
++// oval waits at the middle of the zone; after it there is no area until the review, and the oval sits where the scaled
++// tap put it. In review the area is this pitch's at the swing's own time and scales, the dashed ring is the scaled tap's
++// and the solid one is where the scaled timing slid it, the oval the pitch was judged against. The oval waits at the
++// swing's own tilt; after a tap it has the pitch's (BattedBall.attack_for).
++const OVAL_COLORS={lineDrive:'#7dffb2',barrel:'#ffe27a',ends:'#ff9d7a'};
++const AREA_FILL_ALPHA='38';   // the area's see-through fill, hex
+ const OVAL_TEXT_TOP=64;   // px from the canvas top, under the count
+ const ovalSwitch=$('show-oval');
+ ovalSwitch.checked=query.get('oval')==='1';
+@@ -7769,16 +7834,29 @@ function ovalRing(at,rx,ry,tilt,color,width) {
+     return v(at.x+rim.x,at.y+rim.y,0);
+   }),color,width);
+ }
+-function drawHitOval({phase,swing}) {
++function drawTapArea({outline}) {
++  const points=outline.map(([x,y])=>v(x,y,0));
++  if(!points.every(ahead)) return;
++  shape(ctx,points.map(p=>{const {x,y}=screen(p);return [x,y]}),OVAL_COLORS.lineDrive+AREA_FILL_ALPHA,OVAL_COLORS.lineDrive,1);
++}
++function drawHitOval({phase,pitch,swing}) {
+   if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
+   const read=swing?.contact.oval, review=phase==='review';
+   if(review && !read) return;
+   const attack=swing?.contact.attack_deg ?? TL.Swing.attack_deg(swingType(L));
+   const size=read?.shape ?? TL.HitOval.tilted(TL.HitOval.of_hitter(TL.HitOval.AVERAGE),attack);
+   const at=read ? review ? read.centre : read.aimed : {x:0,y:(L.zone[0]+L.zone[1])/2};
+-  const rings=[['ends','Weak, off the ends',size.rx*TL.HitOval.TAPER_X,size.ry],['barrel','Barrel',size.rx,size.ry],
+-    ['core','Sweet core',size.core_rx,size.core_ry]];
++  const rings=[['ends','Weak, off the ends',size.rx*TL.HitOval.TAPER_X,size.ry],['barrel','Barrel',size.rx,size.ry]];
++  const labels=rings.toReversed().map(([key,name,rx,ry])=>
++    [OVAL_COLORS[key],`${name} ${(2*rx/IN).toFixed(1)} x ${(2*ry/IN).toFixed(1)} in`]);
+   ctx.save();
++  if(review || !swing) {
++    const area=review ? lineDriveArea(pitch,swing.tapMs,swing.scales)
++      : lineDriveArea(L.middle,L.middle.flightMs-CONTACT_POSE_MS,swingScales);
++    if(area) drawTapArea(area);
++    labels.unshift([OVAL_COLORS.lineDrive,area ? `Tap here for a line drive, ${(area.tall/IN).toFixed(1)} in tall`
++      : 'No tap gives a line drive here']);
++  }
+   if(read && review) {
+     ctx.setLineDash([4,4]);
+     ctx.globalAlpha=.6;
+@@ -7789,8 +7867,6 @@ function drawHitOval({phase,swing}) {
+   for(const [key,,rx,ry] of rings) ovalRing(at,rx,ry,size.tilt,OVAL_COLORS[key],2);
+   ctx.font='600 11px system-ui,sans-serif';
+   ctx.textAlign='left';
+-  const labels=rings.toReversed().map(([key,name,rx,ry])=>
+-    [OVAL_COLORS[key],`${name} ${(2*rx/IN).toFixed(1)} x ${(2*ry/IN).toFixed(1)} in`]);
+   [...labels,['#fff3d8',`Swing tilt ${attack.toFixed(1)}°`]].forEach(([color,text],i)=>{
+     ctx.lineWidth=3;
+     ctx.strokeStyle='#08191d';
+@@ -7823,7 +7899,7 @@ function drawOverlay() {
+   drawHitOval(game);
+   if(phase==='review') drawReview(pitch,swing,play);
+   if(phase==='flight') {
+-    if(baseball.visible) {
++    if(baseball.visible && ahead(baseball.position)) {
+       // A short release flash keeps the regulation-size ball easy to pick
+       // up, especially in the wide preset where it starts under 2 px.
+       const point=screen(baseball.position);
+@@ -7850,9 +7926,13 @@ function drawOverlay() {
+   }
+ }
+ // The touch area on the plate plane: the drawn zone and SWING_MARGIN_ZONE_WIDTH plate widths around it.
+-function inTouchArea(point) {
+-  const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
+-  return abs(point.x)<=PLATE_W/2+margin && point.y>=L.zone[0]-margin && point.y<=L.zone[1]+margin;
++function touchBounds() {
++  const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W, half=PLATE_W/2+margin;
++  return {left:-half,right:half,bottom:L.zone[0]-margin,top:L.zone[1]+margin};
++}
++function inTouchArea({x,y}) {
++  const {left,right,bottom,top}=touchBounds();
++  return x>=left && x<=right && y>=bottom && y<=top;
+ }
+ function handlePointer(event) {
+   const {phase,pitch,swing}=game;
+@@ -7995,6 +8075,8 @@ for(const [name,start] of Object.entries(START_SCALES)) {
+     const address=new URL(location.href);
+     address.searchParams.set(name,swingScales[name]);
+     history.replaceState(history.state,'',address);
++    // With the next frame: a drag fires many of these, and lineDriveArea works only the last one's scales out.
++    if(ovalSwitch.checked) requestAnimationFrame(drawOverlay);
+   };
+ }
+ function cameraSettings() {
+@@ -8117,11 +8199,12 @@ function selectLevel() {
+   fielders.forEach(player=>player.scale.setScalar(L.pitcherH/1.84));
+   // Tin League's field takes the level's base path (its bases, fair-ball and play rules read it, field.gd).
+   TL.Field.BASE_FT=L.baseFt;
+-  // The guide's fastball time: the level's fastball down the middle, from the hand at the release frame.
++  // The level's fastball down the middle, from the hand at the release frame: the guide's fastball time, and the pitch
++  // the debug view's line-drive area waits for (drawHitOval).
+   delivery.pose(RELEASE);
+-  const middle=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:L.mph},delivery.inHand(RELEASE));
+-  L.fastballMs=middle.flightMs;
+-  hitter.place(middle.crossing,delivery.scale());
++  L.middle=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:L.mph},delivery.inHand(RELEASE));
++  L.fastballMs=L.middle.flightMs;
++  hitter.place(L.middle.crossing,delivery.scale());
+   frame.scale.set(PLATE_W*1.12,(L.zone[1]-L.zone[0])*1.12,1);
+   frame.position.y=(L.zone[0]+L.zone[1])*.5;
+   selectCamera(preset);
+diff --git a/working/view-mock-astra/physics-check.mjs b/working/view-mock-astra/physics-check.mjs
+index effa809..909936a 100644
+--- a/working/view-mock-astra/physics-check.mjs
++++ b/working/view-mock-astra/physics-check.mjs
+@@ -16,10 +16,11 @@
+ //
+ // CONTACT: groups ported from TL's tests/batting/contact_cases.gd, with its own sheet numbers and tolerances; then
+ // Tin game's hit oval (SHEET-10) and tin-look's spray (SHEET-15), all at the player's real miss and timing; then the
+-// Count's scales and its review bat (SHEET-17).
++// Count's scales and its review bat (SHEET-17), and the debug view's tap area (SHEET-18).
+ 
+ import { readFileSync } from "node:fs";
+-import { BATS, COLLISION, curvePoints, outlineGap } from "./forgive-proof.mjs";
++import { BATS, COLLISION } from "./forgive-proof.mjs";
++import { overlayMarks } from "./overlay-marks.mjs";
+ import { argPage, loadTL, pageDecl } from "./tl-blocks.mjs";
+ 
+ const BASELINE_DIR = "E:/dev/tin-league/tests/physics/baseline/";
+@@ -1137,13 +1138,14 @@ const IN = pageDecl(PAGE, "IN");
+ const LEVELS = pageDecl(PAGE, "LEVELS", { IN });
+ const batterFor = pageDecl(PAGE, "batterFor", { BATTER: pageDecl(PAGE, "BATTER"), IN, TL });
+ const batAt = pageDecl(PAGE, "batAt", { TL, IN });
++const { curvePoints, outlineEdge, outlineGap } = overlayMarks();
+ 
+-// A NORMAL swing on time at the four-seam crossing at `target`, tapped `dx`, `dy` in off the ball, at `scales`.
+-function tapped(target, dx, dy, scales, b) {
++// A NORMAL swing `dt` s late at the four-seam crossing at `target`, tapped `dx`, `dy` in off the ball, at `scales`.
++function tapped(target, dx, dy, scales, b, dt = 0.0) {
+ 	const p = pitch("four-seam", FOUR_SEAM_MPH, target);
+ 	const c = plate(p).p;
+ 	const aim = new Vec2(c.x + dx / U.M_TO_IN, c.y + dy / U.M_TO_IN);
+-	return { c, r: Contact.resolve(p, swingAimed(p, NORMAL, 0.0, aim, SHEET_ZONE, scales), b) };
++	return { c, r: Contact.resolve(p, swingAimed(p, NORMAL, dt, aim, SHEET_ZONE, scales), b) };
+ }
+ 
+ // T3 first (the sheet's order), then T2: the aim is the ball plus a third of the miss, and the clamp comes after.
+@@ -1179,6 +1181,18 @@ function forgiveSlide(mid, b) {
+ 	});
+ }
+ 
++// S4 (SHEET-18, bb-q1274): timing_miss reads the SCALED tap, as the swing does: a third of 9 in is inside the oval.
++function forgiveTimingMiss(b) {
++	const late = 0.120;
++	const at = (scales) => tapped(middle(), 0.0, 9.0, scales, b, late).r;
++	const full = at(REAL_SCALES);
++	const { contact, timing_miss } = at(FORGIVING);
++	const set = precondition("S4", `at 1 and 1 the same tap is off the oval, timing_miss ${full.timing_miss}`,
++		full.timing_miss === false);
++	return [[`S4 timing_miss: the middle pitch tapped 9 in above it and ${msText(late)} late, at 1/3 and 1/2, misses on time`,
++		set && !contact && timing_miss === true, `contact ${contact}, timing_miss ${timing_miss}`]];
++}
++
+ // T5: a swing must carry both scales, as it must its zone (O12).
+ function forgiveMissing(mid, b) {
+ 	return ["tap_scale", "slide_scale"].map((key) => {
+@@ -1277,19 +1291,40 @@ function forgiveAddress() {
+ function groupForgive() {
+ 	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
+ 	const b = batter(RIGHT);
+-	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveMissing(mid, b),
++	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveTimingMiss(b), ...forgiveMissing(mid, b),
+ 		...Object.keys(BATS).flatMap(reviewBat), ...forgiveAddress()];
+ }
+ 
++// U1 (SHEET-18): the page's outline of the taps a judge says yes to, on a made-up judge whose lower edge drops at once
++// at `stepX`, m. Expected: the shape's own corners, both ways, within twice the scan's hundredth of an inch.
++function groupTapArea() {
++	const tapArea = pageDecl(PAGE, "tapArea");
++	const scan = pageDecl(PAGE, "AREA_SCAN", { IN });
++	const bounds = { left: -0.4, right: 0.4, bottom: 0.2, top: 1.2 };
++	const [left, stepX, right, low, drop, high] = [-0.21, 0.0637, 0.28, 0.75, 0.41, 0.83];
++	const shape = [[left, low], [left, high], [right, high], [right, drop], [stepX, drop], [stepX, low]];
++	const tol = 0.02 / U.M_TO_IN;
++	const got = tapArea((x, y) => x >= left && x <= right && y <= high && y >= (x < stepX ? low : drop), bounds, scan);
++	const worst = (points, outline) => Math.max(...points.map((p) => outlineEdge(outline, p).gap));
++	const [off, missed] = got ? [worst(got.outline, shape), worst(shape, got.outline)] : [Infinity, Infinity];
++	const none = tapArea(() => false, bounds, scan);
++	return [
++		["U1 area: a shape with one sudden step comes back as that shape", off <= tol && missed <= tol
++			&& Math.abs(got.tall - (high - drop)) <= tol,
++			`its points ${off} m off the shape, the shape's corners ${missed} m off it, tall ${got?.tall}`],
++		["U1 area: a judge that always says no gives nothing", none === null, `${JSON.stringify(none)}`],
++	];
++}
++
+ // Ported: every group of contact_cases.gd `all()` (:66-79) but `edge` (its "exactly R" is the nearest FLOAT32 aim,
+ // tests/f32.gd - a float32 property this double port does not have), `tilt_mirror` (flies with `Ball.fly`, the
+ // ground game, not ported), and `plane`, `timing` and power's disc rows (the hit oval replaced the meeting point and
+ // the disc, SHEET-10). Then `oval`: Tin game's hit oval (plan-10 MUST-PLAN 3), and `bat_angle`: tin-look's spray
+-// (SHEET-15), and `forgive`: SHEET-17's rows.
++// (SHEET-15), `forgive`: SHEET-17's rows and S4, and `tap_area`: SHEET-18's U1.
+ const CONTACT_GROUPS = [
+ 	["perfect", groupPerfect], ["barrel", groupBarrel], ["spray", groupSpray], ["offset_y", groupOffsetY],
+ 	["power", groupPower], ["foul_bands", groupFoulBands], ["inverse", groupInverse], ["oval", groupOval],
+-	["bat_angle", groupBatAngle], ["forgive", groupForgive],
++	["bat_angle", groupBatAngle], ["forgive", groupForgive], ["tap_area", groupTapArea],
+ ];
+ const CONTACT_SKIPPED = ["edge (float32 aims)", "tilt_mirror (needs Ball.fly)"];
+ 
+diff --git a/working/view-mock-astra/shoot.mjs b/working/view-mock-astra/shoot.mjs
+index 76870fd..77b6c81 100644
+--- a/working/view-mock-astra/shoot.mjs
++++ b/working/view-mock-astra/shoot.mjs
+@@ -1,5 +1,5 @@
+ // node shoot.mjs [home physics strategy A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing
+-//   swing-rig check owner sweep hit follow forgive look look-test batter test]
++//   swing-rig check owner sweep hit follow oval forgive look look-test batter test]
+ // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
+ // Only the new, private headless process is controlled here.
+ import { spawn, spawnSync } from 'node:child_process';
+@@ -14,6 +14,7 @@ import { tally } from './input-tally.mjs';
+ import { BACKSTOP_SHEET_FT } from './backstop-sheet.mjs';
+ import { testTapTiming } from './tap-timing-proof.mjs';
+ import { forgiveSpec } from './forgive-proof.mjs';
++import { ovalSpec } from './oval-proof.mjs';
+ 
+ process.chdir(fileURLToPath(new URL('.', import.meta.url)));
+ // Every output file goes through here, so its folder exists on a fresh checkout.
+@@ -64,6 +65,10 @@ async function evaluate(expression) {
+   if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description);
+   return r.result.value;
+ }
++// `fn` run in the page from its source text on `args`: a function goes in as its source too, the rest as JSON.
++function inPage(fn,...args) {
++  return evaluate('('+fn+')('+args.map(a=>typeof a==='function'?a.toString():JSON.stringify(a)).join(',')+')');
++}
+ async function go(url) {
+   await call('Page.navigate',{url});
+   await until(()=>evaluate('location.href==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
+@@ -204,7 +209,7 @@ async function runTests(spec,page,baseUrl) {
+     return;
+   }
+   if(spec==='forgive') {
+-    await forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall:RIG_INSTALL},testPage,page);
++    await forgiveSpec({go,evaluate,inPage,shot,printRows,hitCase,rigInstall:RIG_INSTALL},testPage,page);
+     return;
+   }
+   if(spec==='strategy') {
+@@ -255,29 +260,7 @@ async function runTests(spec,page,baseUrl) {
+     return;
+   }
+   if(spec==='oval') {
+-    // The hit oval's debug view: waiting at the middle of the zone, then in review after a late tap below the ball.
+-    await go(testPage+'?level=hs&seed=shots&oval=1');
+-    await shot('oval-ready');
+-    await evaluate("document.querySelector('#camera-toggle').click()");
+-    await shot('oval-switch');
+-    await evaluate("document.querySelector('#camera-toggle').click()");
+-    const row=await evaluate(`(()=>{
+-      const p=proof,g=p.game; p.startPitch(); cancelAnimationFrame(g.frame);
+-      p.delivery.pose(p.RELEASE); p.throwPitch(g.pitch,p.delivery.inHand(p.RELEASE));
+-      const at=g.pitch.crossing.clone(); at.x-=.05; at.y-=.06;
+-      g.swing=p.swingAt(g.pitch,at,g.pitch.flightMs-p.CONTACT_POSE_MS+20,p.swingScales); g.play=null;
+-      p.baseball.position.copy(g.pitch.crossing); g.result={text:'Oval check',terminal:false};
+-      g.phase='review'; p.render();
+-      const o=g.swing.contact.oval, b=g.pitch.crossing;
+-      // The ball read against the DRAWN centre and tilt must give the read's own offset.
+-      const s=o.shape, c=Math.cos(s.tilt), n=Math.sin(s.tilt), x=b.x-o.centre.x, y=b.y-o.centre.y;
+-      return {off:[o.off.x,o.off.y],drawn:[(x*c+y*n)/s.rx,(y*c-x*n)/s.ry],slide_in:o.slide_m/.0254,hit:o.hit,
+-        tilt_deg:s.tilt*180/Math.PI,attack_deg:g.swing.contact.attack_deg,
+-        inches:[2*s.rx/.0254,2*s.ry/.0254,2*s.core_rx/.0254,2*s.core_ry/.0254]};
+-    })()`);
+-    console.log('oval',JSON.stringify(row));
+-    for(const i of [0,1]) if(Math.abs(row.off[i]-row.drawn[i])>1e-9) throw Error('The drawn oval is not the judged one');
+-    await shot('oval-review');
++    await ovalSpec({go,evaluate,inPage,shot,printRows,hitCase,rigInstall:RIG_INSTALL},testPage);
+     return;
+   }
+   if(spec==='follow') {

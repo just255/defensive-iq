@@ -1,0 +1,192 @@
+youth pitch 0,0 scales 0.33,0.50 0 ms: x -17.00..17.00, at the ball's x -2.80..-0.30, max runs 1 9729 calls 141 ms
+youth pitch 0,0 scales 0.33,0.50 -49 ms: x -17.00..17.00, at the ball's x -2.80..-0.30, max runs 1 9729 calls 130 ms
+youth pitch 0,0 scales 0.33,0.50 75 ms: x -17.00..9.50, at the ball's x -2.80..-0.30, max runs 1 9729 calls 108 ms
+youth pitch 0,0 scales 0.33,0.50 100 ms: none 9729 calls 51 ms
+youth pitch 0,0 scales 1.00,1.00 0 ms: x -17.00..17.00, at the ball's x -0.80..-0.30, max runs 1 9729 calls 74 ms
+youth pitch 0,0 scales 1.00,1.00 -49 ms: x -0.50..17.00, at the ball's x -0.80..-0.30, max runs 1 9729 calls 81 ms
+youth pitch 0,0 scales 1.00,1.00 75 ms: x -17.00..-5.00, at the ball's x none, max runs 1 9729 calls 57 ms
+youth pitch 0,0 scales 1.00,1.00 100 ms: none 9729 calls 50 ms
+youth pitch 0,0 scales 0.10,0.50 0 ms: x -17.00..17.00, at the ball's x -9.55..-0.80, max runs 1 9729 calls 184 ms
+youth pitch 0,0 scales 0.10,0.50 -49 ms: x -17.00..17.00, at the ball's x -9.55..-0.80, max runs 1 9729 calls 192 ms
+youth pitch 0,0 scales 0.10,0.50 75 ms: x -17.00..17.00, at the ball's x -9.55..-0.80, max runs 1 9729 calls 195 ms
+youth pitch 0,0 scales 0.10,0.50 100 ms: none 9729 calls 49 ms
+youth pitch -0.9,0.9 scales 0.33,0.50 0 ms: x -9.35..13.65, at the ball's x -1.91..0.59, max runs 1 9729 calls 116 ms
+youth pitch -0.9,0.9 scales 0.33,0.50 -49 ms: x -9.35..13.65, at the ball's x -1.91..0.59, max runs 1 9729 calls 117 ms
+youth pitch -0.9,0.9 scales 0.33,0.50 75 ms: none 9729 calls 50 ms
+youth pitch -0.9,0.9 scales 0.33,0.50 100 ms: none 9729 calls 51 ms
+youth pitch -0.9,0.9 scales 1.00,1.00 0 ms: x -9.35..4.15, at the ball's x -0.66..0.09, max runs 1 9729 calls 77 ms
+youth pitch -0.9,0.9 scales 1.00,1.00 -49 ms: x -0.35..4.15, at the ball's x -0.66..0.09, max runs 1 9729 calls 74 ms
+youth pitch -0.9,0.9 scales 1.00,1.00 75 ms: none 9729 calls 50 ms
+youth pitch -0.9,0.9 scales 1.00,1.00 100 ms: none 9729 calls 51 ms
+youth pitch -0.9,0.9 scales 0.10,0.50 0 ms: x -9.35..24.65, at the ball's x -6.66..2.34, max runs 1 9729 calls 181 ms
+youth pitch -0.9,0.9 scales 0.10,0.50 -49 ms: x -9.35..24.65, at the ball's x -6.66..2.34, max runs 1 9729 calls 184 ms
+youth pitch -0.9,0.9 scales 0.10,0.50 75 ms: none 9729 calls 49 ms
+youth pitch -0.9,0.9 scales 0.10,0.50 100 ms: none 9729 calls 51 ms
+youth pitch 0.9,-0.9 scales 0.33,0.50 0 ms: x -24.65..9.35, at the ball's x -3.70..-1.20, max runs 1 9729 calls 120 ms
+youth pitch 0.9,-0.9 scales 0.33,0.50 -49 ms: x -18.15..9.35, at the ball's x -3.70..-1.20, max runs 1 9729 calls 113 ms
+youth pitch 0.9,-0.9 scales 0.33,0.50 75 ms: none 9729 calls 51 ms
+youth pitch 0.9,-0.9 scales 0.33,0.50 100 ms: none 9729 calls 49 ms
+youth pitch 0.9,-0.9 scales 1.00,1.00 0 ms: x -11.15..9.35, at the ball's x -1.20..-0.45, max runs 1 9729 calls 80 ms
+youth pitch 0.9,-0.9 scales 1.00,1.00 -49 ms: x -0.65..9.35, at the ball's x -1.20..-0.45, max runs 1 9729 calls 64 ms
+youth pitch 0.9,-0.9 scales 1.00,1.00 75 ms: none 9729 calls 50 ms
+youth pitch 0.9,-0.9 scales 1.00,1.00 100 ms: none 9729 calls 50 ms
+youth pitch 0.9,-0.9 scales 0.10,0.50 0 ms: x -24.65..9.35, at the ball's x -12.45..-3.70, max runs 1 9729 calls 181 ms
+youth pitch 0.9,-0.9 scales 0.10,0.50 -49 ms: x -24.65..9.35, at the ball's x -12.45..-3.70, max runs 1 9729 calls 189 ms
+youth pitch 0.9,-0.9 scales 0.10,0.50 75 ms: none 9729 calls 49 ms
+youth pitch 0.9,-0.9 scales 0.10,0.50 100 ms: none 9729 calls 52 ms
+youth pitch 0,1.3 scales 0.33,0.50 0 ms: none 9729 calls 99 ms
+youth pitch 0,1.3 scales 0.33,0.50 -49 ms: none 9729 calls 93 ms
+youth pitch 0,1.3 scales 0.33,0.50 75 ms: none 9729 calls 99 ms
+youth pitch 0,1.3 scales 0.33,0.50 100 ms: none 9729 calls 49 ms
+youth pitch 0,1.3 scales 1.00,1.00 0 ms: none 9729 calls 72 ms
+youth pitch 0,1.3 scales 1.00,1.00 -49 ms: none 9729 calls 59 ms
+youth pitch 0,1.3 scales 1.00,1.00 75 ms: none 9729 calls 65 ms
+youth pitch 0,1.3 scales 1.00,1.00 100 ms: none 9729 calls 50 ms
+youth pitch 0,1.3 scales 0.10,0.50 0 ms: none 9729 calls 168 ms
+youth pitch 0,1.3 scales 0.10,0.50 -49 ms: none 9729 calls 175 ms
+youth pitch 0,1.3 scales 0.10,0.50 75 ms: none 9729 calls 134 ms
+youth pitch 0,1.3 scales 0.10,0.50 100 ms: none 9729 calls 50 ms
+13u pitch 0,0 scales 0.33,0.50 0 ms: x -17.00..17.00, at the ball's x -2.79..-0.29, max runs 1 10281 calls 138 ms
+13u pitch 0,0 scales 0.33,0.50 -49 ms: x -17.00..17.00, at the ball's x -2.79..-0.29, max runs 1 10281 calls 121 ms
+13u pitch 0,0 scales 0.33,0.50 75 ms: x -17.00..9.50, at the ball's x -2.79..-0.29, max runs 1 10281 calls 98 ms
+13u pitch 0,0 scales 0.33,0.50 100 ms: none 10281 calls 51 ms
+13u pitch 0,0 scales 1.00,1.00 0 ms: x -17.00..17.00, at the ball's x -0.79..-0.29, max runs 1 10281 calls 78 ms
+13u pitch 0,0 scales 1.00,1.00 -49 ms: x -0.50..17.00, at the ball's x -0.79..-0.29, max runs 1 10281 calls 64 ms
+13u pitch 0,0 scales 1.00,1.00 75 ms: x -17.00..-5.00, at the ball's x none, max runs 1 10281 calls 60 ms
+13u pitch 0,0 scales 1.00,1.00 100 ms: none 10281 calls 54 ms
+13u pitch 0,0 scales 0.10,0.50 0 ms: x -17.00..17.00, at the ball's x -9.54..-0.79, max runs 1 10281 calls 188 ms
+13u pitch 0,0 scales 0.10,0.50 -49 ms: x -17.00..17.00, at the ball's x -9.54..-0.79, max runs 1 10281 calls 190 ms
+13u pitch 0,0 scales 0.10,0.50 75 ms: x -17.00..17.00, at the ball's x -9.54..-0.79, max runs 1 10281 calls 190 ms
+13u pitch 0,0 scales 0.10,0.50 100 ms: none 10281 calls 51 ms
+13u pitch -0.9,0.9 scales 0.33,0.50 0 ms: x -9.35..14.65, at the ball's x -2.00..0.50, max runs 1 10281 calls 119 ms
+13u pitch -0.9,0.9 scales 0.33,0.50 -49 ms: x -9.35..14.65, at the ball's x -2.00..0.50, max runs 1 10281 calls 118 ms
+13u pitch -0.9,0.9 scales 0.33,0.50 75 ms: none 10281 calls 51 ms
+13u pitch -0.9,0.9 scales 0.33,0.50 100 ms: none 10281 calls 53 ms
+13u pitch -0.9,0.9 scales 1.00,1.00 0 ms: x -9.35..4.65, at the ball's x -0.50..-0.00, max runs 1 10281 calls 82 ms
+13u pitch -0.9,0.9 scales 1.00,1.00 -49 ms: x -0.35..4.65, at the ball's x -0.50..-0.00, max runs 1 10281 calls 74 ms
+13u pitch -0.9,0.9 scales 1.00,1.00 75 ms: none 10281 calls 52 ms
+13u pitch -0.9,0.9 scales 1.00,1.00 100 ms: none 10281 calls 51 ms
+13u pitch -0.9,0.9 scales 0.10,0.50 0 ms: x -9.35..24.65, at the ball's x -6.75..2.50, max runs 1 10281 calls 186 ms
+13u pitch -0.9,0.9 scales 0.10,0.50 -49 ms: x -9.35..24.65, at the ball's x -6.75..2.50, max runs 1 10281 calls 190 ms
+13u pitch -0.9,0.9 scales 0.10,0.50 75 ms: none 10281 calls 50 ms
+13u pitch -0.9,0.9 scales 0.10,0.50 100 ms: none 10281 calls 51 ms
+13u pitch 0.9,-0.9 scales 0.33,0.50 0 ms: x -24.65..9.35, at the ball's x -3.57..-1.32, max runs 1 10281 calls 122 ms
+13u pitch 0.9,-0.9 scales 0.33,0.50 -49 ms: x -18.15..9.35, at the ball's x -3.57..-1.32, max runs 1 10281 calls 104 ms
+13u pitch 0.9,-0.9 scales 0.33,0.50 75 ms: none 10281 calls 50 ms
+13u pitch 0.9,-0.9 scales 0.33,0.50 100 ms: none 10281 calls 51 ms
+13u pitch 0.9,-0.9 scales 1.00,1.00 0 ms: x -11.15..9.35, at the ball's x -1.07..-0.57, max runs 1 10281 calls 79 ms
+13u pitch 0.9,-0.9 scales 1.00,1.00 -49 ms: x -0.65..9.35, at the ball's x -1.07..-0.57, max runs 1 10281 calls 65 ms
+13u pitch 0.9,-0.9 scales 1.00,1.00 75 ms: none 10281 calls 53 ms
+13u pitch 0.9,-0.9 scales 1.00,1.00 100 ms: none 10281 calls 52 ms
+13u pitch 0.9,-0.9 scales 0.10,0.50 0 ms: x -24.65..9.35, at the ball's x -12.57..-3.82, max runs 1 10281 calls 201 ms
+13u pitch 0.9,-0.9 scales 0.10,0.50 -49 ms: x -24.65..9.35, at the ball's x -12.57..-3.82, max runs 1 10281 calls 199 ms
+13u pitch 0.9,-0.9 scales 0.10,0.50 75 ms: none 10281 calls 50 ms
+13u pitch 0.9,-0.9 scales 0.10,0.50 100 ms: none 10281 calls 56 ms
+13u pitch 0,1.3 scales 0.33,0.50 0 ms: none 10281 calls 93 ms
+13u pitch 0,1.3 scales 0.33,0.50 -49 ms: none 10281 calls 78 ms
+13u pitch 0,1.3 scales 0.33,0.50 75 ms: none 10281 calls 84 ms
+13u pitch 0,1.3 scales 0.33,0.50 100 ms: none 10281 calls 50 ms
+13u pitch 0,1.3 scales 1.00,1.00 0 ms: none 10281 calls 72 ms
+13u pitch 0,1.3 scales 1.00,1.00 -49 ms: none 10281 calls 52 ms
+13u pitch 0,1.3 scales 1.00,1.00 75 ms: none 10281 calls 66 ms
+13u pitch 0,1.3 scales 1.00,1.00 100 ms: none 10281 calls 51 ms
+13u pitch 0,1.3 scales 0.10,0.50 0 ms: none 10281 calls 150 ms
+13u pitch 0,1.3 scales 0.10,0.50 -49 ms: none 10281 calls 154 ms
+13u pitch 0,1.3 scales 0.10,0.50 75 ms: none 10281 calls 116 ms
+13u pitch 0,1.3 scales 0.10,0.50 100 ms: none 10281 calls 50 ms
+hs pitch 0,0 scales 0.33,0.50 0 ms: x -17.00..17.00, at the ball's x -2.86..-0.36, max runs 1 11109 calls 131 ms
+hs pitch 0,0 scales 0.33,0.50 -49 ms: x -17.00..17.00, at the ball's x -2.86..-0.36, max runs 1 11109 calls 141 ms
+hs pitch 0,0 scales 0.33,0.50 75 ms: x -17.00..9.50, at the ball's x -2.86..-0.36, max runs 1 11109 calls 103 ms
+hs pitch 0,0 scales 0.33,0.50 100 ms: none 11109 calls 56 ms
+hs pitch 0,0 scales 1.00,1.00 0 ms: x -17.00..17.00, at the ball's x -0.86..-0.11, max runs 1 11109 calls 79 ms
+hs pitch 0,0 scales 1.00,1.00 -49 ms: x -0.50..17.00, at the ball's x -0.86..-0.11, max runs 1 11109 calls 69 ms
+hs pitch 0,0 scales 1.00,1.00 75 ms: x -17.00..-5.00, at the ball's x none, max runs 1 11109 calls 64 ms
+hs pitch 0,0 scales 1.00,1.00 100 ms: none 11109 calls 57 ms
+hs pitch 0,0 scales 0.10,0.50 0 ms: x -17.00..17.00, at the ball's x -9.61..-0.86, max runs 1 11109 calls 207 ms
+hs pitch 0,0 scales 0.10,0.50 -49 ms: x -17.00..17.00, at the ball's x -9.61..-0.86, max runs 1 11109 calls 208 ms
+hs pitch 0,0 scales 0.10,0.50 75 ms: x -17.00..17.00, at the ball's x -9.61..-0.86, max runs 1 11109 calls 218 ms
+hs pitch 0,0 scales 0.10,0.50 100 ms: none 11109 calls 55 ms
+hs pitch -0.9,0.9 scales 0.33,0.50 0 ms: x -9.35..16.65, at the ball's x -1.91..0.59, max runs 1 11109 calls 124 ms
+hs pitch -0.9,0.9 scales 0.33,0.50 -49 ms: x -9.35..16.65, at the ball's x -1.91..0.59, max runs 1 11109 calls 125 ms
+hs pitch -0.9,0.9 scales 0.33,0.50 75 ms: none 11109 calls 61 ms
+hs pitch -0.9,0.9 scales 0.33,0.50 100 ms: none 11109 calls 57 ms
+hs pitch -0.9,0.9 scales 1.00,1.00 0 ms: x -9.35..5.65, at the ball's x -0.66..0.09, max runs 1 11109 calls 85 ms
+hs pitch -0.9,0.9 scales 1.00,1.00 -49 ms: x -0.35..5.65, at the ball's x -0.66..0.09, max runs 1 11109 calls 86 ms
+hs pitch -0.9,0.9 scales 1.00,1.00 75 ms: none 11109 calls 57 ms
+hs pitch -0.9,0.9 scales 1.00,1.00 100 ms: none 11109 calls 56 ms
+hs pitch -0.9,0.9 scales 0.10,0.50 0 ms: x -9.35..24.65, at the ball's x -6.66..2.34, max runs 1 11109 calls 202 ms
+hs pitch -0.9,0.9 scales 0.10,0.50 -49 ms: x -9.35..24.65, at the ball's x -6.66..2.34, max runs 1 11109 calls 201 ms
+hs pitch -0.9,0.9 scales 0.10,0.50 75 ms: none 11109 calls 56 ms
+hs pitch -0.9,0.9 scales 0.10,0.50 100 ms: none 11109 calls 58 ms
+hs pitch 0.9,-0.9 scales 0.33,0.50 0 ms: x -24.65..9.35, at the ball's x -3.57..-1.32, max runs 1 11109 calls 127 ms
+hs pitch 0.9,-0.9 scales 0.33,0.50 -49 ms: x -18.15..9.35, at the ball's x -3.57..-1.32, max runs 1 11109 calls 121 ms
+hs pitch 0.9,-0.9 scales 0.33,0.50 75 ms: none 11109 calls 55 ms
+hs pitch 0.9,-0.9 scales 0.33,0.50 100 ms: none 11109 calls 56 ms
+hs pitch 0.9,-0.9 scales 1.00,1.00 0 ms: x -11.15..9.35, at the ball's x -1.07..-0.57, max runs 1 11109 calls 87 ms
+hs pitch 0.9,-0.9 scales 1.00,1.00 -49 ms: x -0.65..9.35, at the ball's x -1.07..-0.57, max runs 1 11109 calls 69 ms
+hs pitch 0.9,-0.9 scales 1.00,1.00 75 ms: none 11109 calls 57 ms
+hs pitch 0.9,-0.9 scales 1.00,1.00 100 ms: none 11109 calls 64 ms
+hs pitch 0.9,-0.9 scales 0.10,0.50 0 ms: x -24.65..9.35, at the ball's x -12.57..-3.82, max runs 1 11109 calls 215 ms
+hs pitch 0.9,-0.9 scales 0.10,0.50 -49 ms: x -24.65..9.35, at the ball's x -12.57..-3.82, max runs 1 11109 calls 219 ms
+hs pitch 0.9,-0.9 scales 0.10,0.50 75 ms: none 11109 calls 60 ms
+hs pitch 0.9,-0.9 scales 0.10,0.50 100 ms: none 11109 calls 60 ms
+hs pitch 0,1.3 scales 0.33,0.50 0 ms: none 11109 calls 104 ms
+hs pitch 0,1.3 scales 0.33,0.50 -49 ms: none 11109 calls 58 ms
+hs pitch 0,1.3 scales 0.33,0.50 75 ms: none 11109 calls 84 ms
+hs pitch 0,1.3 scales 0.33,0.50 100 ms: none 11109 calls 59 ms
+hs pitch 0,1.3 scales 1.00,1.00 0 ms: none 11109 calls 75 ms
+hs pitch 0,1.3 scales 1.00,1.00 -49 ms: none 11109 calls 60 ms
+hs pitch 0,1.3 scales 1.00,1.00 75 ms: none 11109 calls 73 ms
+hs pitch 0,1.3 scales 1.00,1.00 100 ms: none 11109 calls 58 ms
+hs pitch 0,1.3 scales 0.10,0.50 0 ms: none 11109 calls 138 ms
+hs pitch 0,1.3 scales 0.10,0.50 -49 ms: none 11109 calls 58 ms
+hs pitch 0,1.3 scales 0.10,0.50 75 ms: none 11109 calls 76 ms
+hs pitch 0,1.3 scales 0.10,0.50 100 ms: none 11109 calls 55 ms
+mlb pitch 0,0 scales 0.33,0.50 0 ms: x -17.00..17.00, at the ball's x -2.76..-0.26, max runs 1 11385 calls 135 ms
+mlb pitch 0,0 scales 0.33,0.50 -49 ms: x -17.00..17.00, at the ball's x -2.76..-0.26, max runs 1 11385 calls 125 ms
+mlb pitch 0,0 scales 0.33,0.50 75 ms: x -17.00..9.50, at the ball's x -2.76..-0.26, max runs 1 11385 calls 108 ms
+mlb pitch 0,0 scales 0.33,0.50 100 ms: none 11385 calls 55 ms
+mlb pitch 0,0 scales 1.00,1.00 0 ms: x -17.00..17.00, at the ball's x -0.76..-0.26, max runs 1 11385 calls 83 ms
+mlb pitch 0,0 scales 1.00,1.00 -49 ms: x -0.50..17.00, at the ball's x -0.76..-0.26, max runs 1 11385 calls 73 ms
+mlb pitch 0,0 scales 1.00,1.00 75 ms: x -17.00..-5.00, at the ball's x none, max runs 1 11385 calls 62 ms
+mlb pitch 0,0 scales 1.00,1.00 100 ms: none 11385 calls 57 ms
+mlb pitch 0,0 scales 0.10,0.50 0 ms: x -17.00..17.00, at the ball's x -9.76..-0.76, max runs 1 11385 calls 212 ms
+mlb pitch 0,0 scales 0.10,0.50 -49 ms: x -17.00..17.00, at the ball's x -9.76..-0.76, max runs 1 11385 calls 216 ms
+mlb pitch 0,0 scales 0.10,0.50 75 ms: x -17.00..17.00, at the ball's x -9.76..-0.76, max runs 1 11385 calls 210 ms
+mlb pitch 0,0 scales 0.10,0.50 100 ms: none 11385 calls 55 ms
+mlb pitch -0.9,0.9 scales 0.33,0.50 0 ms: x -9.35..17.15, at the ball's x -1.95..0.55, max runs 1 11385 calls 125 ms
+mlb pitch -0.9,0.9 scales 0.33,0.50 -49 ms: x -9.35..17.15, at the ball's x -1.95..0.55, max runs 1 11385 calls 122 ms
+mlb pitch -0.9,0.9 scales 0.33,0.50 75 ms: none 11385 calls 56 ms
+mlb pitch -0.9,0.9 scales 0.33,0.50 100 ms: none 11385 calls 66 ms
+mlb pitch -0.9,0.9 scales 1.00,1.00 0 ms: x -9.35..5.65, at the ball's x -0.70..0.05, max runs 1 11385 calls 82 ms
+mlb pitch -0.9,0.9 scales 1.00,1.00 -49 ms: x -0.35..5.65, at the ball's x -0.70..0.05, max runs 1 11385 calls 86 ms
+mlb pitch -0.9,0.9 scales 1.00,1.00 75 ms: none 11385 calls 63 ms
+mlb pitch -0.9,0.9 scales 1.00,1.00 100 ms: none 11385 calls 60 ms
+mlb pitch -0.9,0.9 scales 0.10,0.50 0 ms: x -9.35..24.65, at the ball's x -6.70..2.30, max runs 1 11385 calls 206 ms
+mlb pitch -0.9,0.9 scales 0.10,0.50 -49 ms: x -9.35..24.65, at the ball's x -6.70..2.30, max runs 1 11385 calls 206 ms
+mlb pitch -0.9,0.9 scales 0.10,0.50 75 ms: none 11385 calls 61 ms
+mlb pitch -0.9,0.9 scales 0.10,0.50 100 ms: none 11385 calls 55 ms
+mlb pitch 0.9,-0.9 scales 0.33,0.50 0 ms: x -24.65..9.35, at the ball's x -3.56..-1.31, max runs 1 11385 calls 130 ms
+mlb pitch 0.9,-0.9 scales 0.33,0.50 -49 ms: x -18.15..9.35, at the ball's x -3.56..-1.31, max runs 1 11385 calls 118 ms
+mlb pitch 0.9,-0.9 scales 0.33,0.50 75 ms: none 11385 calls 58 ms
+mlb pitch 0.9,-0.9 scales 0.33,0.50 100 ms: none 11385 calls 64 ms
+mlb pitch 0.9,-0.9 scales 1.00,1.00 0 ms: x -11.15..9.35, at the ball's x -1.06..-0.56, max runs 1 11385 calls 85 ms
+mlb pitch 0.9,-0.9 scales 1.00,1.00 -49 ms: x -0.65..9.35, at the ball's x -1.06..-0.56, max runs 1 11385 calls 68 ms
+mlb pitch 0.9,-0.9 scales 1.00,1.00 75 ms: none 11385 calls 69 ms
+mlb pitch 0.9,-0.9 scales 1.00,1.00 100 ms: none 11385 calls 55 ms
+mlb pitch 0.9,-0.9 scales 0.10,0.50 0 ms: x -24.65..9.35, at the ball's x -12.56..-3.81, max runs 1 11385 calls 209 ms
+mlb pitch 0.9,-0.9 scales 0.10,0.50 -49 ms: x -24.65..9.35, at the ball's x -12.56..-3.81, max runs 1 11385 calls 200 ms
+mlb pitch 0.9,-0.9 scales 0.10,0.50 75 ms: none 11385 calls 54 ms
+mlb pitch 0.9,-0.9 scales 0.10,0.50 100 ms: none 11385 calls 55 ms
+mlb pitch 0,1.3 scales 0.33,0.50 0 ms: none 11385 calls 85 ms
+mlb pitch 0,1.3 scales 0.33,0.50 -49 ms: none 11385 calls 61 ms
+mlb pitch 0,1.3 scales 0.33,0.50 75 ms: none 11385 calls 80 ms
+mlb pitch 0,1.3 scales 0.33,0.50 100 ms: none 11385 calls 58 ms
+mlb pitch 0,1.3 scales 1.00,1.00 0 ms: none 11385 calls 83 ms
+mlb pitch 0,1.3 scales 1.00,1.00 -49 ms: none 11385 calls 57 ms
+mlb pitch 0,1.3 scales 1.00,1.00 75 ms: none 11385 calls 70 ms
+mlb pitch 0,1.3 scales 1.00,1.00 100 ms: none 11385 calls 59 ms
+mlb pitch 0,1.3 scales 0.10,0.50 0 ms: none 11385 calls 137 ms
+mlb pitch 0,1.3 scales 0.10,0.50 -49 ms: none 11385 calls 56 ms
+mlb pitch 0,1.3 scales 0.10,0.50 75 ms: none 11385 calls 73 ms
+mlb pitch 0,1.3 scales 0.10,0.50 100 ms: none 11385 calls 62 ms
