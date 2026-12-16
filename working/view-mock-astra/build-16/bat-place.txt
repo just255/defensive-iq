@@ -1,0 +1,4 @@
+tap x1.00 slide x1.00: ball 10.3 in past the sweet spot toward the tip, 1.6 in under the bat's line; 57 mph -20 deg
+tap x0.50 slide x0.50: ball 5.1 in past the sweet spot toward the tip, 0.8 in under the bat's line; 100 mph -6 deg
+tap x0.33 slide x0.50: ball 5.2 in past the sweet spot toward the tip, 0.5 in under the bat's line; 101 mph -2 deg
+tap x0.33 slide x0.33: ball 3.4 in past the sweet spot toward the tip, 0.5 in under the bat's line; 102 mph -2 deg

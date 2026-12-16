@@ -1,0 +1,7 @@
+mine-today ["in_play",56.01405450857475,-18.813482493560002,{"x":1,"y":-0.42861217952389774}]
+bat-mine-today {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+mine-scaled ["in_play",100.63710606786182,0.06928137725354055,{"x":0.7917802086866335,"y":-0.1428712699774775}]
+bat-mine-scaled {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+under ["in_play",104.71111293633294,20.817861726960317,{"x":-0.16628662532787886,"y":0.1847915081991672}]
+bat-under {"viewport":[390,844],"frame":[364,479],"scroll":390,"settings":["0.975 m","-4.7°","54%"],"readout":"\n        Zone W × H50.8% × 54.0%\n        Ratio W:H0.71\n        Pitcher11.5%\n        Horizon41.3%\n      "}
+Console errors: 0
