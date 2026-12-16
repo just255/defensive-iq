@@ -1,7 +1,8 @@
 // ==== SLOW MODE MOCK (bb-1578 to bb-1582) ====
 // The real pitch, park and contact physics; the player's picks make the swing. Built by build-26/make.mjs.
 const SLOW = {
-  limitMs: 15000, creep: .002, easeMs: 90, speedUpMs: 160,
+  // How long the pitch waits, by level. Placeholders. The picks open earlier, at the windup.
+  limitMs: { youth: 40000, "13u": 35000, hs: 30000, mlb: 25000 }, creep: .002, easeMs: 90, speedUpMs: 160,
   // The share of the flight seen before the near-stop: earlier at harder levels (bb-1578). Placeholders.
   at: { youth: .6, "13u": .55, hs: .5, mlb: .5 },
   prefMs: { early: -25, middle: 0, late: 25 },   // 25 ms = about 22 degrees toward the pull side or the other way
@@ -27,17 +28,21 @@ const slowMode = (() => {
   };
   const ballWord = b => b > .6 ? 'Chop it down' : b > .2 ? 'Grounder' : b >= -.2 ? 'Line drive' : b >= -.75 ? 'Fly ball' : 'Way under';
 
+  const limit = () => SLOW.limitMs[ui.level.value];
+  // The picks are open from the windup until the swing or the take.
+  const choosing = () => stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && game.pitch?.clk?.state !== 'out');
+
   // The pitch clock: full speed, then nearly stopped while the player picks, then full speed again.
   function clock(pitch, now) {
     const c = pitch.clk ??= { last: now, ms: 0, rate: 1, state: 'in' };
     const dt = Math.min(Math.max(0, now - c.last), 60);
     c.last = now;
     if (c.state === 'in' && c.ms >= pitch.flightMs * SLOW.at[ui.level.value] - SLOW.easeMs) {
-      c.state = 'pick'; deadline = now + SLOW.limitMs; paint();
+      c.state = 'pick'; deadline = now + limit(); paint();
     }
     if (c.state === 'pick') {
       c.rate = Math.max(SLOW.creep, c.rate * Math.exp(-dt / SLOW.easeMs));
-      const left = Math.max(0, (deadline - now) / SLOW.limitMs), bar = deck.querySelector('.clock i');
+      const left = Math.max(0, (deadline - now) / limit()), bar = deck.querySelector('.clock i');
       if (bar) { bar.style.transform = `scaleX(${left})`; bar.classList.toggle('low', left < .3); }
       if (left === 0) decide(!picks.touched);
     } else if (c.state === 'out') c.rate = Math.min(1, c.rate + dt / SLOW.speedUpMs);
@@ -126,8 +131,8 @@ const slowMode = (() => {
         <button class="go" data-go>${game.result.terminal ? 'Next at-bat' : 'Step out'}</button>`;
     } else {
       const open = pitch?.clk?.state === 'pick';
-      const tip = open ? 'Tap or drag the cells where you think it is going' : phase === 'windup' || pitch?.clk?.state === 'in' ? 'Watch it out of his hand' : phase === 'play' ? contactLabel(game.swing.contact) : game.swing ? 'Swinging' : 'Taking';
-      deck.innerHTML = `<p class="tip">${tip}</p><div class="clock"><i></i></div><div class="picks" ${open ? '' : 'inert'}>
+      const tip = open ? 'Tap or drag the cells where you think it is going' : choosing() ? 'Start picking. Watch it out of his hand' : phase === 'play' ? contactLabel(game.swing.contact) : game.swing ? 'Swinging' : 'Taking';
+      deck.innerHTML = `<p class="tip">${tip}</p><div class="clock"><i></i></div><div class="picks" ${choosing() ? '' : 'inert'}>
         <div class="row">${pitchesOf(L).map(t => chip('type', t.kind, t.name, `${Math.round(L.mph * t.speedRatio)} mph`, picks.type === t)).join('')}</div>
         <div class="mid"><div><svg class="big-ball" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where to hit the ball" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="${Math.round(100 * picks.ball)}" aria-valuetext="${ballWord(picks.ball)}">
           <circle r="46" fill="#fff6df" stroke="#0c172a" stroke-width="2"/><path d="M-33 -32Q-12 0 -33 32M33 -32Q12 0 33 32" fill="none" stroke="#b8442f" stroke-width="3" stroke-dasharray="4 3"/>
@@ -135,7 +140,7 @@ const slowMode = (() => {
           <p class="ball-word">${ballWord(picks.ball)}</p></div>
         <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull', picks.timing === 'early')}${chip('timing', 'middle', 'On time', 'middle', picks.timing === 'middle')}${chip('timing', 'late', 'Late', 'other way', picks.timing === 'late')}</div></div>
           <div><span class="label">Swing</span><div class="row">${chip('power', 'contact', 'Contact', '', picks.power === 'contact')}${chip('power', 'normal', 'Normal', '', picks.power === 'normal')}${chip('power', 'power', 'Power', '', picks.power === 'power')}</div></div></div></div>
-        <div class="row"><button data-take style="min-height:50px">Take</button><button class="go" data-swing style="flex:2">Swing</button></div></div>`;
+        <div class="row"><button data-take ${open ? '' : 'disabled'} style="min-height:50px">Take</button><button class="go" data-swing ${open ? '' : 'disabled'} style="flex:2">Swing</button></div></div>`;
     }
   }
   function step() {
@@ -184,7 +189,7 @@ const slowMode = (() => {
     return clamp(Math.floor(r), 0, 2) * 3 + clamp(Math.floor(c), 0, 2);
   }
   canvas.addEventListener('pointerdown', e => {
-    if (game.pitch?.clk?.state !== 'pick' || game.phase !== 'flight') return;
+    if (!choosing()) return;
     const i = cellAt(e);
     if (i < 0) return;
     painting = !picks.cells.has(i); canvas.setPointerCapture(e.pointerId); put1(i);
@@ -195,7 +200,7 @@ const slowMode = (() => {
 
   // The cells on the plate plane: while picking, and the chosen ones again in the review.
   function draw() {
-    const picking = game.phase === 'flight' && game.pitch?.clk?.state === 'pick', review = game.phase === 'review' && last;
+    const picking = choosing(), review = game.phase === 'review' && last;
     if (!picking && !(review && picks.cells.size)) return;
     for (let i = 0; i < 9; i++) {
       const on = picks.cells.has(i);

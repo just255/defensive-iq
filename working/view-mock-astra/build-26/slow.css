@@ -25,6 +25,7 @@
   .score span { color: var(--muted); } .score b { text-align: right; font-variant-numeric: tabular-nums; }
   .total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .total strong { font-size: 1.35rem; color: var(--amber); white-space: nowrap; }
   .tip { text-align: center; font-size: .78rem; color: var(--muted); margin: 0 0 6px; min-height: 1.1em; }
-  .park[data-phase=flight] canvas { touch-action: none; }
+  .park:is([data-phase=windup], [data-phase=flight]) canvas { touch-action: none; }
   .park { height: clamp(290px, 100svh - 418px, 520px) !important; }
   .brand .version { white-space: nowrap; font-size: .62rem; }
+  .deck button:disabled { opacity: .42; cursor: default; }
