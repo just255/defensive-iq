@@ -18,3 +18,6 @@
 - **When "remove that" could mean two things on the screen, name both before removing.** bb-1560's "that line" was the shaded band only; I also removed the green ring and had to put it back (bb-1561).
 - **`listen`, `record` and `outlineEdge` are not in the live tree:** `overlay-marks.mjs` and `oval-proof.mjs` are in `working/view-mock-astra/artifacts/SHEET-18/removed-green-area/`; the live recorder is the local one in `forgive-proof.mjs`.
 - **Stopping a `build-*/runs.sh` run leaves its node and Chrome alive.** Run `working/view-mock-astra/build-18/stop-run.ps1` (it names the spec in its node filter) before the next run.
+- **"It can't happen" from a sweep is only as true as the field it counted.** Asked how to hit a home run, I counted `ruling === "home_run"` (over the wall) in 148,500 swings, got 0 and told the owner "you can't"; minutes later the owner had one: `scoring` "home_run" is also
+  an inside-the-park one. Count `scoring` / `bases`, the thing the player reads on the screen (`artifacts/SHEET-20/findings.md`).
+- **Codex has a short-term limit too.** The SHEET-19 build (8,559,970 in / 39,699 out) used it up and its work review had to wait about 50 minutes (reset 23:02). `agent_run.py --max-wait-minutes 90` waits by itself.

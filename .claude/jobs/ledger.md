@@ -15,3 +15,5 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-16 | the Count SHEET-18 | reviewer ad6c357e (work review 3) | claude-opus-5-5 | 97,271 | 8 | 1.7 | PASS |
 | 2026-12-16 | the Count SHEET-18 | TOTAL (Claude agents) | - | 751,186 | - | - | PASS, pushed as e11d16c. Bounced 3: sheet 1, ruling 1, fix 1. Most of the build (the shaded line-drive area) was thrown away: I added it without asking |
 | 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (sheet review 1) | gpt-6.2-sol | 2,671,764 in / 15,547 out (Codex) | - | 6.1 | FAIL; findings in `artifacts/SHEET-19/sheet-review-1.md` |
+| 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (build) | gpt-6.2-sol | 8,559,970 in / 39,699 out (Codex) | - | 15.9 | STOPPED only on the fence (T6 rows); I updated T6, all node checks and seven browser specs pass |
+| 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (work review 1) | gpt-6.2-sol | - | - | - | first try hit Codex's limit after 45 s; the second waits for the 23:02 reset |
