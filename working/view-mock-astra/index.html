@@ -7,7 +7,9 @@
 <title>Count | Catcher's view</title>
 <meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
 
-<link rel="icon" href="data:,">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <style>
   :root {
     color-scheme: dark;
@@ -5727,7 +5729,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 37;
+const VERSION = 38;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);

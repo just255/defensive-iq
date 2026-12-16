@@ -5,7 +5,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createServer } from 'node:http';
@@ -100,6 +100,14 @@ async function updateButton(baseUrl) {
   await until(()=>evaluate('location.pathname==="/site/'+name+'" && location.search==="?v='+siteVersion+'"'),name+': Update did not open version '+siteVersion);
   console.log('UPDATE PASS '+name);
   siteVersion=undefined;
+}
+// Chrome finds nothing that would stop a phone from installing the game.
+async function installable(baseUrl) {
+  await go(baseUrl+'/site/index.html');
+  const {url,errors:bad}=await call('Page.getAppManifest');
+  const {installabilityErrors:blocked}=await call('Page.getInstallabilityErrors');
+  if(!url.endsWith('/site/app.webmanifest') || bad.length || blocked.length) throw Error('Install: '+JSON.stringify({url,bad,blocked}));
+  console.log('INSTALL PASS');
 }
 async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
@@ -406,6 +414,7 @@ async function runTests(spec,page,baseUrl) {
   if(spec==='check') {
     await menuModes(baseUrl);
     await updateButton(baseUrl);
+    await installable(baseUrl);
     // T1 on its own load, first, so testRules' seeded pitches and tally are untouched.
     await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
     await evaluate(RIG_INSTALL);
@@ -540,7 +549,7 @@ async function runTests(spec,page,baseUrl) {
     console.log('File x'+rate,times);
   }
   await changeSize(1280,900,1);
-  await go(baseUrl+'/demo/?level=13u');
+  await go(page+'?level=13u');
   console.log('HTTP desktop',await evaluate('('+testCameras.toString()+')()'));
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -2339,23 +2348,18 @@ try {
   };
   await once(ws,'open');
   await Promise.all(['Page.enable','Runtime.enable','Log.enable'].map(x=>call(x)));
-  const page = pathToFileURL(resolve(PAGE_FILE)).href;
   // Local test harness only. Expose scene references for the proof cameras
   // without adding a side camera, debug APIs or a separate asset to the game.
   server=createServer((req,res)=>{
-    // /site/ serves the folder as GitHub Pages does: real files, and a 404 for what is not there.
+    // /site/ serves the folder as GitHub Pages does: real files, and a 404 for what is not there. So does /proof/, but
+    // its bare address is the page with the scene exposed.
     const [path]=req.url.split('?');
-    if(path.startsWith('/site/')) {
-      const file=path.slice(6);
+    const [,root,file]=path.match(/^\/(site|proof)\/(.*)$/)||[];
+    if(root==='site' || file) {
       if(file==='version.json' && siteVersion) { res.end(JSON.stringify({version:siteVersion})); return; }
       if(!existsSync(file)) { res.writeHead(404).end(); return; }
-      res.setHeader('Content-Type',{html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json'}[file.split('.').pop()]||'application/octet-stream');
+      res.setHeader('Content-Type',{html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'}[file.split('.').pop()]||'application/octet-stream');
       res.end(readFileSync(file));
-      return;
-    }
-    if(req.url.split('?')[0]==='/proof/version.json') {
-      res.setHeader('Content-Type','application/json');
-      res.end(readFileSync('version.json'));
       return;
     }
     res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -2364,7 +2368,7 @@ try {
       "window.proof={THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
-  const baseUrl='http://127.0.0.1:'+server.address().port;
+  const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
   const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
     'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','forgive','look',
