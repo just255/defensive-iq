@@ -221,6 +221,9 @@ const REACT_MEAN_TOL_S = 0.03;
 const SHEET_REACT_IF_MEAN = 0.25;
 const SHEET_REACT_IF_SD = 0.08;
 const REACT_SD_TOL_S = 0.02;
+// What the pitcher and the catcher add to their reaction, s (Tin's fielding.gd:203), typed once here.
+const SHEET_SET_S = { P: 0.38, C: 0.32 };
+const setOf = (k) => SHEET_SET_S[Defense.POSITIONS[k]] ?? 0.0;
 
 function playCases() {
 	// play_cases.gd:67-68: GROUNDER_3B, reactions drawn from a seeded generator.
@@ -252,13 +255,13 @@ function playCases() {
 	const outfield = [];
 	const others = [];
 	for (const row of rows) {
-		row.forEach((v, k) => (Defense.is_outfielder(Defense.POSITIONS[k]) ? outfield : others).push(v));
+		row.forEach((v, k) => (Defense.is_outfielder(Defense.POSITIONS[k]) ? outfield : others).push(v - setOf(k)));
 	}
 	const mean = (v) => v.reduce((t, x) => t + x, 0.0) / v.length;
 	const sd = (v) => Math.sqrt(v.reduce((t, x) => t + (x - mean(v)) ** 2, 0.0) / v.length);
 	check(`TL play_cases G4: an outfielder's reaction has the outfield's mean (${mean(outfield).toFixed(5)} s)`,
 		Math.abs(mean(outfield) - Body.REACT_OF_MEAN) <= REACT_MEAN_TOL_S, `REACT_OF_MEAN ${Body.REACT_OF_MEAN}`);
-	check(`TL play_cases G4: everyone else's is the infield's mean (${mean(others).toFixed(5)} s)`,
+	check(`TL play_cases G4: everyone else's, less his set time, is the infield's mean (${mean(others).toFixed(5)} s)`,
 		Math.abs(mean(others) - SHEET_REACT_IF_MEAN) <= REACT_MEAN_TOL_S, `sheet ${SHEET_REACT_IF_MEAN}`);
 	check(`TL play_cases K4(c): the outfield's SD (${sd(outfield).toFixed(5)} s)`,
 		Math.abs(sd(outfield) - Body.REACT_OF_SD) <= REACT_SD_TOL_S, `REACT_OF_SD ${Body.REACT_OF_SD}`);
@@ -272,7 +275,7 @@ function playCases() {
 		}
 		const out = [];
 		for (const k of order) {
-			out[k] = Body.reaction(Defense.is_outfielder(Defense.POSITIONS[k]), rng);
+			out[k] = Body.reaction(Defense.is_outfielder(Defense.POSITIONS[k]), rng) + setOf(k);
 		}
 		return out;
 	};
@@ -591,9 +594,28 @@ function outWording() {
 	check("W1 result wording", mismatches.length === 0, mismatches.join("; ") || `${cases.length} strings`);
 }
 
+// The pitcher fields a soft ball back at him and is late for a hot one (the owner's report; Tin's SET_PENALTY).
+function pitcherSet() {
+	const SEEDS = 60;
+	const field = { baseFt: 90.0, wallFt: 400.0, tlSpots: true, fenceH: 3.0, backstopFt: 60.0 };
+	const share = (mph, deg) => {
+		let mine = 0;
+		for (let seed = 1; seed <= SEEDS; seed++) {
+			const play = PlayCount.simulate({ launch: kitLaunch(mph, deg, 0.0), t_contact: T_CONTACT, field, rng: mulberry32(seed) });
+			mine += play.fielder === "P" ? 1 : 0;
+		}
+		return mine / SEEDS;
+	};
+	for (const [mph, deg, ok, text] of [[60.0, -3.0, (s) => s >= 0.9, "he fields it"], [95.0, -3.0, (s) => s <= 0.1, "it is past him"],
+		[95.0, 3.0, (s) => s <= 0.1, "it is past him"], [105.0, 3.0, (s) => s <= 0.1, "it is past him"]]) {
+		const got = share(mph, deg);
+		check(`P1 a ${mph} mph ball at ${deg} deg back at the pitcher: ${text}`, ok(got), `${(got * 100).toFixed(0)}% of ${SEEDS}`);
+	}
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 function main() {
-	for (const part of [dataChecks, readCases, playCases, rulingCases, basesPlayCases, levelChecks, throwHeights, outWording]) {
+	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, levelChecks, throwHeights, outWording]) {
 		try {
 			part();
 		} catch (e) {

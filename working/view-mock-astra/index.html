@@ -2652,6 +2652,10 @@
 		// Infield, P and C: the orchestrator's values (body.gd:47-50).
 		REACT_IF_MEAN: 0.25,
 		REACT_IF_SD: 0.08,
+		// COUNT EXTENSION: seconds added to the reaction of a fielder who is not set at contact: the pitcher has just
+		// finished his delivery and the catcher is in his crouch. Tin game's own rule and values
+		// (E:/dev/baseball-game-tin/scripts/game/fielding.gd:203); sim/play/body.gd has none.
+		SET_PENALTY: Object.freeze({ P: 0.38, C: 0.32 }),
 		// Reach, the orchestrator's values (body.gd:52-58); a dive's get-up (body.gd:59-61).
 		REACH_M: 0.9,
 		REACH_HIGH_M: 2.4,
@@ -3488,7 +3492,8 @@
 			for (let k = 0; k < Defense.POSITIONS.length; k++) {
 				const position = Defense.POSITIONS[k];
 				const player = by_position[position];
-				const reaction = reactions.length > 0 ? reactions[k] : Body.reaction(Defense.is_outfielder(position), rng);
+				const reaction = reactions.length > 0 ? reactions[k]
+					: Body.reaction(Defense.is_outfielder(position), rng) + (Body.SET_PENALTY[position] ?? 0.0);
 				const vmax = Body.top_speed(Number(player.speed));
 				p.fielders.push({ position: position, pos: spots[position], speed: player.speed, arm: player.arm,
 					reaction: reaction, role: Play.IDLE });
@@ -5455,7 +5460,7 @@ const BARREL_EDGES = [[98, 26, 30], [99, 25, 31], [100, 24, 33], [116, 8, 50]];
 const HARD_HIT_MPH = 95;
 // How much of a tap's miss and of the timing's miss count in a swing (SHEET-17, bb-1544), until the Camera panel's
 // sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
-const START_SCALES = { tap: 1 / 3, slide: 1 };
+const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
 // How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball reaches the foul
 // line 25 ms off and is missed by 30 (bb-q1289). 50% on the slider is Tin's own.
 const TIMING_STRICTNESS = 2;

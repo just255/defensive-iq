@@ -208,7 +208,7 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
       text:s.moved.search+' '+s.moved.after}
   ]);
   // The labels on load, and the address as the owner opens the page: from a file.
-  for(const [search,labels,after] of [['?cam=B','33%,100%','?cam=B&slide=0.75'],['?tap=0.42&oval=1','42%,100%','?tap=0.42&oval=1&slide=0.75']]) {
+  for(const [search,labels,after] of [['?cam=B','33%,50%','?cam=B&slide=0.75'],['?tap=0.42&oval=1','42%,50%','?tap=0.42&oval=1&slide=0.75']]) {
     await go(page+search);
     const r=await inPage(moveScale,'slide-scale','0.75');
     report([{id:'T12 load',pass:r.before.join()===labels&&r.search===after,text:'file '+search+': '+r.before+', then '+r.search}]);

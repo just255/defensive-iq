@@ -308,17 +308,17 @@ for (const [key, scales, mph, deg] of [["hs", REAL_SCALES, 0, 0], ["hs", FORGIVI
 	});
 }
 
-// ---- T7 (bb-q1289): the strict timing the page starts at, an MLB fastball down the middle tapped on the ball; mph and
-// deg are artifacts/timing-feel/options.txt's row B. Half the slider doubles every time. ----
+// ---- T7 (bb-q1289): the timing at the slider's 100% and at the 50% the page starts at, an MLB fastball down the middle tapped on the ball; mph and
+// deg are artifacts/timing-feel/options.txt's row B. 50% doubles every time. ----
 const START = pageDecl(PAGE, "START_SCALES");
 for (const [part, rows] of [[1, [[0, 107, 0], [-15, 103, -27], [-20, 81, -36], [20, null, 36], [-30, 0, 0], [30, 0, 0]]],
-	[1 / 2, [[-30, 103, -27], [-40, 81, -36]]]]) {
+	[START.slide, [[-30, 103, -27], [-40, 81, -36]]]]) {
 	for (const [ms, mph, spray] of rows) {
-		row(`T7 timing at ${part * 100}% of the start, ${ms} ms: ${mph === 0 ? "a miss" : `${mph ?? "any"} mph, ${spray} deg`}`, () => {
+		row(`T7 timing slider at ${part * 100}%, ${ms} ms: ${mph === 0 ? "a miss" : `${mph ?? "any"} mph, ${spray} deg`}`, () => {
 			const level = LEVELS.mlb;
 			const pitch = throwPitch({ type: PITCH_TYPES[0], speed: level.mph, x: 0, y: 0 },
 				fromTL(TL.Field.release_point(TL.Field.RIGHT)), level);
-			const c = swingOf(pitch, [ms, 0, 0], { tap: START.tap, slide: START.slide * part }, level).contact;
+			const c = swingOf(pitch, [ms, 0, 0], { tap: START.tap, slide: part }, level).contact;
 			return [c.contact === (mph !== 0) && (mph === null || Math.round(c.exit_mph) === mph)
 				&& Math.abs(c.spray_deg - spray) <= 0.6, `${c.kind}, ${c.exit_mph.toFixed(2)} mph, ${c.spray_deg.toFixed(2)} deg`];
 		});

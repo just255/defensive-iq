@@ -238,11 +238,12 @@ async function runTests(spec,page,baseUrl) {
   }
   if(spec==='hit') {
     // The batted-ball shots, 13U, camera B (wide), a seeded at-bat. Each case is a tap on the Count's middle
-    // fastball; the frame is the first one 40% into the play where the ball is on screen.
-    const cases=[['hit-flight',FLY_TAP,0.45],['hit-popup',POPUP_TAP,0.2],['hit-grounder',[0,2],0.3]];
-    for(const [name,[dx,dy],share] of cases) {
+    // fastball, `ms` off; the frame is the first one 40% into the play where the ball is on screen. The grounder goes
+    // to the third baseman, who throws to first: one back up the middle gets past the pitcher.
+    const cases=[['hit-flight',FLY_TAP,0.45,-5],['hit-popup',POPUP_TAP,0.2,-5],['hit-grounder',[0,2],0.3,-24]];
+    for(const [name,[dx,dy],share,ms] of cases) {
       await go(testPage+'?level=13u&seed=shots'+REAL_SCALES);
-      const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,${dx},${dy},-5)`);
+      const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,${dx},${dy},${ms})`);
       let shown=false;
       for(let s=share*row.play_s;s<row.play_s && !shown;s+=.05) shown=await evaluate(`proof.hitAt(${s})`);
       console.log(name,JSON.stringify(row),'ball on screen:',shown);
