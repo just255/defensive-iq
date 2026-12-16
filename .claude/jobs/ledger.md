@@ -10,3 +10,8 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-15 | the Count SHEET-17 | TOTAL (Claude agents) | - | 1,354,150 | - | - | PASS, pushed as ed74e13. Bounced 2: the sheet review and work review 1; causes sheet 2, worker 1. Plus Astra's bat art: 920,127 in / 14,760 out (Codex) |
 | 2026-12-16 | the Count SHEET-18 | reviewer af8fa1da (sheet review 1) | claude-opus-5-5 | 151,198 | 8 | 4.0 | FAIL, 6 blocking; all applied in rev 2 (cause: sheet) |
 | 2026-12-16 | the Count SHEET-18 | builder adde7bd5 (build) | claude-opus-5-5 | 276,592 | 23 | 22.6 | DONE; all rows pass, 8 wrong versions fail their rows; work review 1 running |
+| 2026-12-16 | the Count SHEET-18 | reviewer a4a7fbe2 (work review 1) | claude-opus-5-5 | 151,126 | 9 | - | STOPPED by me: the owner removed the line-drive area (bb-1560) |
+| 2026-12-16 | the Count SHEET-18 | reviewer a3677880 (work review 2) | claude-opus-5-5 | 74,999 | 5 | - | STOPPED by me: I had also removed the Sweet core ring, which the owner wanted kept (bb-1561; cause: fix) |
+| 2026-12-16 | the Count SHEET-18 | reviewer ad6c357e (work review 3) | claude-opus-5-5 | 97,271 | 8 | 1.7 | PASS |
+| 2026-12-16 | the Count SHEET-18 | TOTAL (Claude agents) | - | 751,186 | - | - | PASS, pushed as e11d16c. Bounced 3: sheet 1, ruling 1, fix 1. Most of the build (the shaded line-drive area) was thrown away: I added it without asking |
+| 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (sheet review 1) | gpt-6.2-sol | 2,671,764 in / 15,547 out (Codex) | - | 6.1 | FAIL; findings in `artifacts/SHEET-19/sheet-review-1.md` |

@@ -14,3 +14,7 @@
   folder failed only its cleanup: read the `.err`, repeat the run, remove the folder (same report).
 - **The bat has two angles.** The attack angle (about 9 deg) is the way the barrel moves and sets the launch; the bat's lean (`vba_for`, about -32 deg) is how it is held and turns the oval. SHEET-16 read the owner's "swing tilt" (bb-1543) as the first and got the
   oval wrong until bb-1556. When the owner names an angle, say in plain words which of the two is meant.
+- **Ask before adding anything to a view the owner did not ask for.** SHEET-18's shaded line-drive area was my idea; I "told" the owner, took no reply as a yes, and spent most of 751,186 tokens on it. It was cut (bb-1560: "It's confusing and doesn't tell me anything").
+- **When "remove that" could mean two things on the screen, name both before removing.** bb-1560's "that line" was the shaded band only; I also removed the green ring and had to put it back (bb-1561).
+- **`listen`, `record` and `outlineEdge` are not in the live tree:** `overlay-marks.mjs` and `oval-proof.mjs` are in `working/view-mock-astra/artifacts/SHEET-18/removed-green-area/`; the live recorder is the local one in `forgive-proof.mjs`.
+- **Stopping a `build-*/runs.sh` run leaves its node and Chrome alive.** Run `working/view-mock-astra/build-18/stop-run.ps1` (it names the spec in its node filter) before the next run.
