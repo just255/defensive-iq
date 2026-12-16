@@ -27,3 +27,5 @@
 - **A copy of `shoot.mjs` in a `build-*/` folder runs from that folder:** it changes to its own folder first, so give `PAGE` and output paths relative to it.
 - **Read `run.jsonl` a minute after starting Codex, before telling the owner it is working.** The SHEET-20 rev 3 review hit Codex's usage limit on its first request (2026-12-15 23:41, limit resets 04:04); `agent_run.py` waits silently, and I told the
   owner "Codex is reviewing the plan now" 13 minutes later. A `turn.failed` line in `<out-dir>/run.jsonl` is the sign.
+- **Do not add an exception to the owner's own words and count silence as a yes.** bb-1568 said "Not to bases"; SHEET-20 rev 3 still let an outfielder throw to a base for an out ("my call, no veto"). The Codex review failed it; following the words exactly changed 2 of 490 throws (`working/view-mock-astra/artifacts/SHEET-20/rev4/rows.txt`).
+- **When a shape or rule in a sheet changes, re-run its typed test balls.** MLB 99.5 / 30 / 32 cleared the pointed wall and is a double off the rounded one (`artifacts/SHEET-21/scripts/clear.mjs`).
