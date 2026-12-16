@@ -353,6 +353,7 @@
       <label>Height <input id="height" type="range" min="0.35" max="1.75" step=".005"><output for="height"></output></label>
       <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
       <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
+      <label>Hit oval <input id="show-oval" type="checkbox"></label>
       <dl id="readout">
         <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
         <div><dt>Ratio W:H</dt><dd id="ratio"></dd></div>
@@ -1373,7 +1374,7 @@
 	};
 
 	// ---- Tin game (baseball-game-tin, scripts/game/ at HEAD): the hit oval, the Count's contact test (SHEET-10, owner
-	// bb-1479). Ported: hit_oval.gd's constants, size_from, read and slide (not its drawing: the oval is not shown);
+	// bb-1479). Ported: hit_oval.gd's constants, size_from, read and slide (drawn only in the debug view, drawHitOval);
 	// hitter.gd's contact_reach and sweet_half; swing_types.gd's NORMAL window and speed; aim_modes.gd's
 	// clamp_to_reach. Not ported: the swing-plane tilt (SHEET-10 call 2 sets it to 0, so the oval is never rotated),
 	// the other swing types, and oval_gate.gd's is_tip (call 6). The oval lies in the contact plane, Field.FRONT_Z: x
@@ -1506,8 +1507,12 @@
 			const ball = new Vec2(at.p.x, at.p.y);
 			const aimed = HitOval.clamp_to_reach(swing.aim, swing.zone);
 			const slide_m = HitOval.slide(dt);
-			const read = HitOval.read(oval, aimed.add(new Vec2(slide_m, 0.0)), ball);
+			const centre = aimed.add(new Vec2(slide_m, 0.0));
+			const read = HitOval.read(oval, centre, ball);
 			read.slide_m = slide_m;
+			// Where the oval was aimed and where the timing left it, for the debug view (drawHitOval).
+			read.aimed = aimed;
+			read.centre = centre;
 			// On the neck the ball is struck at the barrel's end (SHEET-10 call 6).
 			const u = new Vec2(clampf(read.off.x, -1.0, 1.0), read.off.y);
 			const out = {
@@ -7491,6 +7496,49 @@ function markBall(position) {
   }
   ellipse(ctx,point.x,point.y,Math.max(r+.6,4.5),Math.max(r+.6,4.5),null,'#fff1bcdd',1.5);
 }
+// Debug view of the hit oval (the Camera panel's "Hit oval", or ?oval=1), at true size on the plate plane. Three
+// rings: the sweet core, the barrel, and the weak contact off its ends (HitOval.read). Before a tap the oval waits at
+// the middle of the zone; after it, it sits where the tap put it; in review the dashed one is the tap's and the solid
+// one is where the timing slid it, the oval the pitch was judged against.
+const OVAL_COLORS={core:'#7dffb2',barrel:'#ffe27a',ends:'#ff9d7a'};
+const OVAL_TEXT_TOP=64;   // px from the canvas top, under the count
+const ovalSwitch=$('show-oval');
+ovalSwitch.checked=query.get('oval')==='1';
+ovalSwitch.onchange=()=>drawOverlay();
+function ovalRing(at,rx,ry,color,width) {
+  trail(Array.from({length:73},(_,i)=>v(at.x+rx*cos(i*PI/36),at.y+ry*sin(i*PI/36),0)),color,width);
+}
+function ovalRings(at,size,width) {
+  ovalRing(at,size.rx*TL.HitOval.TAPER_X,size.ry,OVAL_COLORS.ends,width);
+  ovalRing(at,size.rx,size.ry,OVAL_COLORS.barrel,width);
+  ovalRing(at,size.core_rx,size.core_ry,OVAL_COLORS.core,width);
+}
+function drawHitOval({phase,swing}) {
+  if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
+  const size=TL.HitOval.of_hitter(TL.HitOval.AVERAGE), read=swing?.contact.oval, review=phase==='review';
+  if(review && !read) return;
+  ctx.save();
+  if(read && review) {
+    ctx.setLineDash([4,4]);
+    ctx.globalAlpha=.6;
+    ovalRing(read.aimed,size.rx,size.ry,OVAL_COLORS.barrel,1.25);
+    ctx.setLineDash([]);
+    ctx.globalAlpha=1;
+  }
+  ovalRings(read ? review ? read.centre : read.aimed : {x:0,y:(L.zone[0]+L.zone[1])/2},size,2);
+  const inches=(rx,ry)=>`${(2*rx/IN).toFixed(1)} x ${(2*ry/IN).toFixed(1)} in`;
+  ctx.font='600 11px system-ui,sans-serif';
+  ctx.textAlign='left';
+  [['core','Sweet core '+inches(size.core_rx,size.core_ry)],['barrel','Barrel '+inches(size.rx,size.ry)],
+    ['ends','Weak, off the ends '+inches(size.rx*TL.HitOval.TAPER_X,size.ry)]].forEach(([key,text],i)=>{
+    ctx.lineWidth=3;
+    ctx.strokeStyle='#08191d';
+    ctx.strokeText(text,10,OVAL_TEXT_TOP+15*i);
+    ctx.fillStyle=OVAL_COLORS[key];
+    ctx.fillText(text,10,OVAL_TEXT_TOP+15*i);
+  });
+  ctx.restore();
+}
 function drawReview(pitch,swing,play) {
   const plate=screen(pitch.crossing);
   // Keep low chase pitches and taps clear of the key.
@@ -7518,6 +7566,7 @@ function drawReview(pitch,swing,play) {
 function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);
   const {phase,pitch,swing,play}=game;
+  drawHitOval(game);
   if(phase==='review') drawReview(pitch,swing,play);
   if(phase==='flight') {
     if(baseball.visible) {

@@ -246,6 +246,31 @@ async function runTests(spec,page,baseUrl) {
     await shot('hit-result');
     return;
   }
+  if(spec==='oval') {
+    // The hit oval's debug view: waiting at the middle of the zone, then in review after a late tap below the ball.
+    await go(testPage+'?level=hs&seed=shots&oval=1');
+    await shot('oval-ready');
+    await evaluate("document.querySelector('#camera-toggle').click()");
+    await shot('oval-switch');
+    await evaluate("document.querySelector('#camera-toggle').click()");
+    const row=await evaluate(`(()=>{
+      const p=proof,g=p.game; p.startPitch(); cancelAnimationFrame(g.frame);
+      p.delivery.pose(p.RELEASE); p.throwPitch(g.pitch,p.delivery.inHand(p.RELEASE));
+      const at=g.pitch.crossing.clone(); at.x-=.05; at.y-=.06;
+      g.swing=p.swingAt(g.pitch,at,g.pitch.flightMs-p.CONTACT_POSE_MS+20); g.play=null;
+      p.baseball.position.copy(g.pitch.crossing); g.result={text:'Oval check',terminal:false};
+      g.phase='review'; p.render();
+      const o=g.swing.contact.oval, b=g.pitch.crossing;
+      // The ball read against the DRAWN centre must give the read's own offset.
+      const s=p.TL.HitOval.of_hitter(p.TL.HitOval.AVERAGE);
+      return {off:[o.off.x,o.off.y],drawn:[(b.x-o.centre.x)/s.rx,(b.y-o.centre.y)/s.ry],slide_in:o.slide_m/.0254,hit:o.hit,
+        inches:[2*s.rx/.0254,2*s.ry/.0254,2*s.core_rx/.0254,2*s.core_ry/.0254]};
+    })()`);
+    console.log('oval',JSON.stringify(row));
+    for(const i of [0,1]) if(Math.abs(row.off[i]-row.drawn[i])>1e-9) throw Error('The drawn oval is not the judged one');
+    await shot('oval-review');
+    return;
+  }
   if(spec==='follow') {
     // SHEET-6's ball follow, 13U, camera B, seeded. Expected values are the source's (at_bat_camera.gd), typed here
     // as literals: 22.5 deg down, 21 m out, at most 8 m past the wall. "Settled": the ball's ground point has moved
@@ -2137,7 +2162,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow'].includes(spec)) {
+      'physics','follow','oval'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }
