@@ -1,0 +1,15 @@
+s=open('index.html',encoding='utf-8',newline='').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+r("		const R = field.wallFt / U.M_TO_FT;\n","		const K = field.wallFt / U.M_TO_FT / Park.solve(0.0);\n		const Rb = (b) => K * Park.radius_at(b);\n		const Rp = (p) => Rb(Field.bearing_of(p));\n")
+r("Field.FOUL_LINE_DEG ? R : -1.0","Field.FOUL_LINE_DEG ? Rb(bearing_deg) : -1.0")
+r("			radius_at() {\n				return R;","			radius_at(b) {\n				return Rb(b);")
+r("d < R - TRACK_WIDTH_M","d < Rp(p) - TRACK_WIDTH_M")
+r("return in_fan(p) && d < R;","return in_fan(p) && d < Rp(p);")
+r("				const n = p.normalized();\n				return new Vec3(-n.x, 0.0, -n.y);","				return TL_PARK.wall_normal(p.mul(1.0 / K));")
+r("Field.ground_distance(g) > R)","Field.ground_distance(g) > Rp(g))")
+r("p.normalized().mul(R)","p.normalized().mul(Rp(g))")
+r("Math.max(R, Field","Math.max(Rp(g), Field")
+r("? level.wallFt / (Park.solve(Field.bearing_of(spot)) * U.M_TO_FT)","? level.wallFt / (Park.solve(0.0) * U.M_TO_FT)")
+open('build-19/wall.html','w',encoding='utf-8',newline='').write(s)

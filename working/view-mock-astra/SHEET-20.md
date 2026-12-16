@@ -2,6 +2,8 @@
 
 Rev 2 (2026-12-15): sheet review 1 (`artifacts/SHEET-20/sheet-review-1.md`, Codex) applied, except its finding 1 (see T1). Base: commit b12dedb (SHEET-19, live). Built by Codex (owner bb-1564: "You can still use codex"). Line numbers are only where things were found.
 
+**HELD (2026-12-15, bb-1568):** "Outfielders throw to cutoffs. Not to bases. But to do that you'll have to look up DPBs player positioning logic." Rev 2 is built (uncommitted in the tree; `artifacts/SHEET-20/built-throw-to-bases.patch`), node and browser checks pass, its work review was stopped. Rev 3 sends the throw to the cutoff man.
+
 For: builder.
 
 **Owner** (phone, MLB, 2026-12-15):

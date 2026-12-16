@@ -19,3 +19,5 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-16 | the Count SHEET-19 | Codex gpt-6.2-sol xhigh (work review 1) | gpt-6.2-sol | 3,524,475 in / 19,985 out (Codex) | - | 8.4 | PASS, after a 52 min wait for Codex's limit; `artifacts/SHEET-19/work-review.md` |
 | 2026-12-16 | the Count SHEET-19 | TOTAL (Codex) | gpt-6.2-sol | 14,756,209 in / 75,231 out; no Claude agents | - | 30.4 | PASS. Bounced 1: the sheet review (cause: sheet). workflow: lead-qa-v1 |
 | 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (sheet review 1) | gpt-6.2-sol | 3,462,966 in / 18,937 out (Codex) | - | 8.4 | FAIL; findings in `artifacts/SHEET-20/sheet-review-1.md` (cause: sheet) |
+| 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (build) | gpt-6.2-sol | 3,026,572 in / 18,821 out (Codex) | - | 7.9 | DONE; node and browser checks pass; HELD: the owner wants cutoffs, not bases (bb-1568; cause: ruling) |
+| 2026-12-16 | the Count SHEET-20 | Codex gpt-6.2-sol xhigh (work review 1) | gpt-6.2-sol | not recorded | - | 6 | STOPPED by me after bb-1568 |
