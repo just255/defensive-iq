@@ -3,7 +3,7 @@
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -30,6 +30,8 @@ function keptV7(name) {
 }
 // The page every spec loads: index.html, or a mutant copy for the checks' own tests.
 const PAGE_FILE=process.env.PAGE||'index.html';
+// The version /site/version.json answers with, when a spec sets one.
+let siteVersion;
 // The address of a page that judges every swing at the player's real miss and Tin's own timing, half the slider
 // (SHEET-17, bb-q1289): the specs whose fixed taps are chosen for what they do there.
 const REAL_SCALES='&tap=1&slide=0.5';
@@ -71,15 +73,33 @@ async function go(url) {
   if(url.includes('/proof/')) await evaluate(KIT_INSTALL);
 }
 // Every sign on every published menu opens its game, from the files as the site serves them.
-async function menuModes(page) {
+async function menuModes(baseUrl) {
   const at=()=>evaluate('({file:location.pathname.split("/").pop(),menu:document.body?.hasAttribute("data-menu"),loaded:document.body?.dataset.loaded==="true"})');
   for(const menu of ['index.html','menu-6.html','menu-7.html']) for(const [mode,lands] of [['live',menu],['slow','slow.html']]) {
-    await go(new URL(menu,page).href);
+    await go(baseUrl+'/site/'+menu);
     if(!(await at()).menu) throw Error(menu+' did not open its menu');
     await evaluate('document.querySelector("[data-mode='+mode+']").click()');
     await until(async()=>{const a=await at();return a.file===lands && a.loaded && !a.menu;},menu+': the '+mode+' sign did not open '+lands);
     console.log('MODES PASS '+menu+' '+mode+' opens '+lands);
   }
+}
+// The Update button shows only when the site serves a newer version than the page, and opens that version.
+async function updateButton(baseUrl) {
+  const now=JSON.parse(readFileSync('version.json','utf8')).version;
+  const shown=()=>evaluate('document.querySelector("#update").getClientRects().length>0');
+  const name='index.html', url=baseUrl+'/site/'+name;
+  siteVersion=now;
+  await go(url);
+  await until(()=>evaluate('performance.getEntriesByType("resource").some(e=>e.name.startsWith('+JSON.stringify(baseUrl+'/site/version.json')+') && e.responseEnd>0)'),name+' did not ask the site for its version');
+  await sleep(300);
+  if(await shown()) throw Error(name+': Update shows on the newest version');
+  siteVersion=now+1;
+  await go(url);
+  await until(shown,name+': Update does not show when version '+siteVersion+' is out');
+  await evaluate('document.querySelector("#update").click()');
+  await until(()=>evaluate('location.pathname==="/site/'+name+'" && location.search==="?v='+siteVersion+'"'),name+': Update did not open version '+siteVersion);
+  console.log('UPDATE PASS '+name);
+  siteVersion=undefined;
 }
 async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
@@ -384,7 +404,8 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='check') {
-    await menuModes(page);
+    await menuModes(baseUrl);
+    await updateButton(baseUrl);
     // T1 on its own load, first, so testRules' seeded pitches and tally are untouched.
     await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
     await evaluate(RIG_INSTALL);
@@ -2322,6 +2343,16 @@ try {
   // Local test harness only. Expose scene references for the proof cameras
   // without adding a side camera, debug APIs or a separate asset to the game.
   server=createServer((req,res)=>{
+    // /site/ serves the folder as GitHub Pages does: real files, and a 404 for what is not there.
+    const [path]=req.url.split('?');
+    if(path.startsWith('/site/')) {
+      const file=path.slice(6);
+      if(file==='version.json' && siteVersion) { res.end(JSON.stringify({version:siteVersion})); return; }
+      if(!existsSync(file)) { res.writeHead(404).end(); return; }
+      res.setHeader('Content-Type',{html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json'}[file.split('.').pop()]||'application/octet-stream');
+      res.end(readFileSync(file));
+      return;
+    }
     if(req.url.split('?')[0]==='/proof/version.json') {
       res.setHeader('Content-Type','application/json');
       res.end(readFileSync('version.json'));

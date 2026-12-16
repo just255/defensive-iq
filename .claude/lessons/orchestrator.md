@@ -73,3 +73,9 @@
   blank (black sky, no crowd, no lettering), while a `DataTexture` survives. A screen that draws only on demand stays
   empty until something redraws it. Re-check: `node gpu-lost-check.mjs <folder>` (CDP `Browser.crashGpuProcess`, real
   GPU; the swiftshader runs in `shoot.mjs` cannot show it). Before the fix 419 of 765 worst change, after it 0.
+- **A mock built in a subfolder keeps `../` paths; after copying it over the live page, `grep -n '\.\./' index.html` and
+  read `git diff` without the art** (v34 to v36, 2026-12-16). Sign 7's copy gave a 404 on Work the Count and silently
+  stopped the Update button (`../version.json`; the failure is only a console warning). The owner found both. The live
+  page's console showed that 404 while I was checking another bug, and I passed over it: an error on the live page is
+  followed up the moment it is seen. `shoot.mjs check` now serves the folder as Pages does (`/site/`, real 404s),
+  presses every sign and tests the Update button.

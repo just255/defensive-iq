@@ -7812,7 +7812,7 @@ function showUpdate() {
 async function checkVersion() {
   if (document.hidden) return;
   try {
-    const reply = await fetch(`../version.json?t=${Date.now()}`, { cache: "no-store" });
+    const reply = await fetch(`version.json?t=${Date.now()}`, { cache: "no-store" });
     if (!reply.ok) throw new Error(`HTTP ${reply.status}`);
     const { version } = await reply.json();
     if (!Number.isInteger(version)) throw new Error(`version is ${version}`);
