@@ -66,7 +66,8 @@ async function evaluate(expression) {
 }
 async function go(url) {
   await call('Page.navigate',{url});
-  await until(()=>evaluate('location.href==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
+  // The address the page was opened at: the page takes the sliders' scales out of its own.
+  await until(()=>evaluate('performance.getEntriesByType("navigation")[0]?.name==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
   if(url.includes('/proof/')) await evaluate(KIT_INSTALL);
 }
 async function changeSize(width,height,dpr=2) {
@@ -2226,6 +2227,11 @@ try {
   // Local test harness only. Expose scene references for the proof cameras
   // without adding a side camera, debug APIs or a separate asset to the game.
   server=createServer((req,res)=>{
+    if(req.url.split('?')[0]==='/proof/version.json') {
+      res.setHeader('Content-Type','application/json');
+      res.end(readFileSync('version.json'));
+      return;
+    }
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",

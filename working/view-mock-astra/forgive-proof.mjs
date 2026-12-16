@@ -8,7 +8,7 @@
 export const BATS={youth:{lengthIn:30,tipIn:8.25},'13u':{lengthIn:34.0157,tipIn:7.7953},hs:{lengthIn:33,tipIn:7.865},
   mlb:{lengthIn:34.0157,tipIn:7.7953}};
 // The sheet's numbers for the collision (m): Tin's barrel reach, bat and ball radii (contact.gd, bat.gd:38-43), and the
-// slide of a bat 30 ms off at full scale (hit_oval.gd:194).
+// slide of a bat 30 ms off at Tin's own timing, 50% on the slider (hit_oval.gd:194).
 export const COLLISION={reach:.10,batR:.033,ballR:.037,slide30:.1685};
 export const MIDDLE_LEAN=-32.2;
 // SHEET-19's average hitter. Zone and plate coordinates are in half-widths.
@@ -196,19 +196,19 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
   report((await inPage(swingMarks,hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,MIDDLE_LEAN,
     'take','hs','A',null,null,BATS.hs)).rows);
 
-  // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: 20 / 30 of the 30 ms slide at full scale).
+  // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: 20 / 30 of the 30 ms slide at 50%, so twice that at 100%).
   await open('?level=hs&seed=forgive');
-  const s=await inPage(nextSwing,hitCase,moveScale), near=(a,b)=>Math.abs(a-b)<1e-3, full=COLLISION.slide30*20/30;
+  const s=await inPage(nextSwing,hitCase,moveScale), near=(a,b)=>Math.abs(a-b)<1e-3, full=2*COLLISION.slide30*20/30;
   const uses=(j,tap,slide)=>near(j.aimIn[0],2*tap)&&near(j.aimIn[1],-1.5*tap)&&near(j.slideM,full*slide);
   report([
     {id:'T12 last',pass:s.same&&uses(s.first,1/3,1/2)&&JSON.stringify(s.first)===JSON.stringify(s.kept),
       text:'the judged swing '+JSON.stringify(s.first)+' after the move '+JSON.stringify(s.kept)},
     {id:'T12 next',pass:uses(s.next,.6,.6),text:'the next swing '+JSON.stringify(s.next)},
-    {id:'T12 address',pass:s.moved.search==='?level=hs&seed=forgive&tap=0.6&slide=0.6'&&s.moved.after.join()==='60%,60%',
+    {id:'T12 address',pass:s.moved.search==='?level=hs&seed=forgive'&&s.moved.after.join()==='60%,60%',
       text:s.moved.search+' '+s.moved.after}
   ]);
   // The labels on load, and the address as the owner opens the page: from a file.
-  for(const [search,labels,after] of [['?cam=B','33%,50%','?cam=B&slide=0.75'],['?tap=0.42&oval=1','42%,50%','?tap=0.42&oval=1&slide=0.75']]) {
+  for(const [search,labels,after] of [['?cam=B','33%,50%','?cam=B'],['?tap=0.42&oval=1','42%,50%','?oval=1']]) {
     await go(page+search);
     const r=await inPage(moveScale,'slide-scale','0.75');
     report([{id:'T12 load',pass:r.before.join()===labels&&r.search===after,text:'file '+search+': '+r.before+', then '+r.search}]);
