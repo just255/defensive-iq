@@ -74,14 +74,117 @@ async function go(url) {
 }
 // Every sign on every published menu opens its game, from the files as the site serves them.
 async function menuModes(baseUrl) {
-  const at=()=>evaluate('({file:location.pathname.split("/").pop(),menu:document.body?.hasAttribute("data-menu"),loaded:document.body?.dataset.loaded==="true"})');
-  for(const menu of ['index.html','menu-6.html','menu-7.html']) for(const [mode,lands] of [['live',menu],['slow','slow.html']]) {
+  const at=()=>evaluate('({file:location.pathname.split("/").pop(),menu:document.body?.hasAttribute("data-menu"),loaded:document.body?.dataset.loaded==="true",game:document.body?.dataset.game})');
+  for(const menu of ['index.html','menu-6.html','menu-7.html']) for(const [mode,lands] of [['live',menu],['slow','index.html']]) {
     await go(baseUrl+'/site/'+menu);
     if(!(await at()).menu) throw Error(menu+' did not open its menu');
     await evaluate('document.querySelector("[data-mode='+mode+']").click()');
-    await until(async()=>{const a=await at();return a.file===lands && a.loaded && !a.menu;},menu+': the '+mode+' sign did not open '+lands);
+    await until(async()=>{const a=await at();return a.file===lands && a.loaded && !a.menu && (lands!=='index.html' || a.game===mode);},menu+': the '+mode+' sign did not open '+lands);
     console.log('MODES PASS '+menu+' '+mode+' opens '+lands);
   }
+  await go(baseUrl+'/site/index.html');
+  for(const mode of ['slow','live','slow']) {
+    await evaluate('document.querySelector(".menu [data-mode='+mode+']").click()');
+    const a=await at();
+    if(a.menu || a.game!==mode) throw Error('The menu did not start '+mode);
+    await evaluate('document.getElementById("to-menu").click()');
+    if(!(await at()).menu) throw Error('The logo did not go back to the menu from '+mode);
+  }
+  // A strikeout in Work the Count stays out of Swing Away's tally.
+  await go(baseUrl+'/proof/?mode=slow&level=mlb');
+  const tally=await evaluate('(()=>{const {game}=proof;deck.querySelector("[data-do=step]").click();kit.stop();game.strikes=2;game.pitch.inZone=true;proof.throwPitch(game.pitch,game.pitch.release??proof.delivery.inHand(proof.RELEASE));proof.finishPitch();const out=game.result.text;document.getElementById("to-menu").click();document.querySelector(".menu [data-mode=live]").click();return [out,strikeouts.textContent,document.getElementById("at-bats").textContent,new URLSearchParams(location.search).get("mode")].join()})()');
+  if(tally!=='Strikeout looking,0,0,live') throw Error('Leaving Work the Count after a strikeout: '+tally);
+  console.log('MODES PASS Work the Count keeps out of the tally, and the address follows the mode');
+  console.log('MODES PASS the logo goes back to the menu, and either mode starts from there');
+}
+// Work the Count, played on a stepped clock. Returns [row, passed, what it saw].
+function slowCase(level) {
+  const {game,SLOW,L,PITCH_TYPES,START_SCALES}=proof, rows=[], row=(name,ok,saw)=>rows.push([level+' '+name,!!ok,String(saw)]);
+  const find=s=>deck.querySelector(s), seen=s=>document.querySelector(s).getClientRects().length>0;
+  const clickOn=s=>find(s).click(), score=()=>deck.querySelectorAll('.score b')[2].textContent;
+  // The frames are stepped, not looked at: without this each is drawn in software (NOTES-tests.md).
+  proof.renderer.render=()=>proof.camera.updateMatrixWorld();
+  let now;
+  // Frames of 16 ms until `done`, at most `most` ms.
+  const run=(done,most=60000)=>{ for(let ms=0;ms<most;ms+=16) { if(done()) return ms; kit.step(now+=16); } return -1; };
+  const stepIn=()=>{ clickOn('[data-do=step]'); kit.stop(); now=game.pitch.windupAt; };
+  const open=()=>find('[data-do=swing]')?.disabled===false, over=()=>game.phase==='review';
+  const toSlow=()=>run(open);
+
+  row('scouting shows his pitches and not the live panels',find('.arsenal') && !['.feedback','#action','.tally','#tap-scale'].some(seen) && seen('.scoreboard') && seen('.bases'),deck.innerText.slice(0,40));
+  stepIn();
+  run(()=>game.phase==='windup' && now-game.pitch.windupAt>300);
+  clickOn('[data-pick=type]');
+  const box=field.getBoundingClientRect(), target=proof.screen(new proof.THREE.Vector3(0,(proof.ZONE.top+proof.ZONE.bottom)/2,0));
+  const press=type=>field.dispatchEvent(new PointerEvent(type,{isPrimary:true,button:0,buttons:1,pointerId:1,bubbles:true,clientX:box.left+target.x,clientY:box.top+target.y}));
+  field.setPointerCapture=()=>{};
+  press('pointerdown'); press('pointerup');
+  row('Swing waits for the pitch to slow',!open() && game.phase==='windup',game.phase);
+  run(()=>game.phase==='flight');
+  const p=game.pitch, share=SLOW.seen[level], took=toSlow(), want=p.flightMs/L.speedShare*share-SLOW.easeMs;
+  row('is seen at the level\'s speed',Math.abs(took-want)<40,took+' ms to the slowdown, want '+Math.round(want));
+  run(()=>false,400);
+  const slow=p.progress;
+  row('slows at its share of the flight',Math.abs(slow-share)<.05,slow.toFixed(3)+' of the flight, set '+share);
+  row('keeps a pick made in the windup',find('[data-pick=type]').getAttribute('aria-pressed')==='true' && !game.swing,find('[data-pick=type]').innerText);
+  run(()=>false,2000);
+  row('nearly stops',p.progress-slow<.02 && p.progress>slow,(p.progress-slow).toFixed(4)+' of the flight in 2 s');
+  clickOn('[data-pick=swing][data-value=contact]');
+  clickOn('[data-do=swing]');
+  row('swings with the picks',game.swing && Math.abs(game.swing.point.x)<1e-9 && Math.abs(game.swing.point.y-(proof.ZONE.top+proof.ZONE.bottom)/2)<1e-9,JSON.stringify(game.swing?.point));
+  run(over);
+  row('scores the pitch',over() && /\/ 100/.test(find('.total strong').textContent) && score().endsWith('/30'),deck.innerText.replace(/\s+/g,' ').slice(0,150));
+  const ended=run(()=>game.frame===0,8000);
+  row('puts the batter back in his stance',ended>=0,ended+' ms after the result');
+
+  // Back to a new pitch, whatever the last one did.
+  const again=()=>{ clickOn('[data-do=step]'); stepIn(); toSlow(); };
+  again();
+  clickOn('[data-do=take]'); run(over);
+  row('takes',over() && !game.swing && /Took a/.test(deck.innerText),game.result.text);
+  again();
+  const waited=run(()=>!open());
+  row('the time runs out: no pick is a take',Math.abs(waited-SLOW.limitMs[level])<40 && !game.swing,waited+' ms, set '+SLOW.limitMs[level]);
+  run(over); again();
+  clickOn('[data-pick=timing][data-value=early]');
+  run(()=>!open());
+  row('the time runs out: a pick is a swing',!!game.swing,game.swing?.timingMs);
+  // The picks reach the swing: the named pitch's error, the timing meant, the swing's own bat and the spot on the ball.
+  const swung=picks=>{
+    run(over); again();
+    const kind=picks.right ? game.pitch.type.kind : PITCH_TYPES.find(t=>t!==game.pitch.type).kind;
+    clickOn('[data-value='+kind+']'); clickOn('[data-value='+picks.timing+']'); clickOn('[data-value='+picks.swing+']');
+    for(let i=0;i<(picks.up||0);i++) find('.big-ball').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));
+    clickOn('[data-do=swing]');
+    return game.swing;
+  };
+  const meant=swung({right:true,timing:'early',swing:'normal'});
+  row('the right pitch, early on purpose',meant.error===0 && Math.abs(meant.timingMs-SLOW.timingMs.early)<1e-6 && Math.abs(meant.contact.oval.slide_m)<1e-9,meant.timingMs+' ms, slid '+meant.contact.oval.slide_m);
+  const fooled=swung({right:false,timing:'middle',swing:'normal'});
+  row('the wrong pitch is mistimed',Math.abs(fooled.error)>10 && Math.abs(fooled.timingMs-fooled.error)<1e-6 && fooled.contact.oval.slide_m*fooled.error>0,fooled.error);
+  const chop=swung({right:true,timing:'middle',swing:'power',up:4}), {shape,aimed}=chop.contact.oval;
+  const center=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(chop.point.x,chop.point.y),proof.ZONE), at=game.pitch.crossing;
+  const tap=START_SCALES.tap*SLOW.swings.power.share, plain2=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(at.x+(center.x-at.x)*tap,at.y+(center.y-at.y)*tap),proof.ZONE);
+  const lifted=aimed.sub(plain2).rotated(-shape.tilt);
+  row('the top of the ball puts the bat over it, by the Power swing\'s share of the miss',Math.abs(lifted.y-SLOW.ballReach*shape.ry)<1e-6 && Math.abs(lifted.x)<1e-6,lifted.y+' m, want '+SLOW.ballReach*shape.ry);
+  const attack=type=>proof.TL.Contact.resolve(game.pitch.path,{type,click_t:0,aim:new proof.TL.Vec2(at.x,at.y),zone:proof.ZONE,tap_scale:1,slide_scale:1},proof.BATTER).attack_deg;
+  const {POWER,NORMAL}=proof.TL.Swing;
+  row('Power swings Tin\'s power swing',chop.contact.attack_deg===attack(POWER) && attack(POWER)!==attack(NORMAL),chop.contact.attack_deg+' deg, a normal swing '+attack(NORMAL));
+  run(over); again();
+  kit.step(now+=3600000);
+  row('an hour in the background uses no time',open(),open());
+  return rows;
+}
+async function slowSpec(testPage) {
+  const failed=[];
+  for(const level of ['youth','13u','hs','mlb']) {
+    await go(testPage+'?mode=slow&level='+level+'&seed=slow-'+level);
+    for(const [name,ok,saw] of await evaluate('('+slowCase.toString()+')('+JSON.stringify(level)+')')) {
+      console.log('SLOW '+(ok?'PASS ':'FAIL ')+name+' | '+saw);
+      if(!ok) failed.push(name);
+    }
+  }
+  if(failed.length) throw Error('slow failed: '+failed.join('; '));
 }
 // The Update button shows only when the site serves a newer version than the page, and opens that version.
 async function updateButton(baseUrl) {
@@ -202,6 +305,7 @@ function gloveCloseup() {
 async function runTests(spec,page,baseUrl) {
   const testPage=baseUrl+'/proof/';
   if(spec==='home') { await homeSpec(page,testPage); return; }
+  if(spec==='slow') { await slowSpec(testPage); return; }
   if(spec==='wall') {
     await changeSize(...DESKTOP);
     await go(testPage+'?level=mlb');
@@ -2365,14 +2469,14 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={SLOW,START_SCALES,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
   const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
     'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','forgive','look',
-    'look-test','batter','test'];
+    'look-test','batter','slow','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     const desktop = spec.startsWith('desktop');
@@ -2388,7 +2492,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','wall','oval','forgive'].includes(spec)) {
+      'physics','follow','wall','oval','forgive','slow'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

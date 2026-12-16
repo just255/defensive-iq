@@ -308,7 +308,7 @@ for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 0, 0], ["mlb", FORGI
 const START = pageDecl(PAGE, "START_SCALES");
 const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
-const pitchTime = pageDecl(PAGE, "pitchTime");
+const sinceRelease = pageDecl(PAGE, "sinceRelease", { mode: "live" });
 const fastballGuide = pageDecl(PAGE, "fastballGuide", { FASTBALL_MPH });
 const release = fromTL(TL.Field.release_point(TL.Field.RIGHT));
 const shares = { youth: 0.68, "13u": 0.78, hs: 0.86, mlb: 1 };
@@ -341,7 +341,7 @@ for (const [key, share] of Object.entries(shares)) {
 row("LEVEL Youth 20 ms late in real time is 13.6 ms late in the swing", () => {
 	const pitch = levelPitch("youth");
 	const stamp = pitch.releaseAt + (pitch.flightMs - CONTACT_POSE_MS) * pitch.stretch + 20;
-	const swing = swingAt(pitch, pitch.crossing, pitchTime(pitch, stamp), START);
+	const swing = swingAt(pitch, pitch.crossing, sinceRelease(pitch, stamp) / pitch.stretch, START);
 	return [Math.abs(swing.timingMs - 13.6) < 1e-9, `${swing.timingMs.toFixed(3)} ms`];
 });
 for (const [part, rows] of [[1, [[0, 112, 0], [-15, 108, -27], [-20, 84, -36], [20, null, 36], [-30, 0, 0], [30, 0, 0]]],

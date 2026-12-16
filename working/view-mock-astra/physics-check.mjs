@@ -1331,6 +1331,36 @@ function groupForgive() {
 		...reviewBat(), ...forgiveAddress()];
 }
 
+// Work the Count (bb-1578): what the batter chose, his timing (`meant_s`) and the spot on the ball (`bat_over`), is no
+// mistake. The chosen timing only turns the ball; the spot only lifts or drops it.
+function groupChosen() {
+	const p = pitch("four-seam", FOUR_SEAM_MPH, middle()), b = { bats: "R", power: 50 }, c = plate(p).p;
+	const at = (dt, chosen) => Contact.resolve(p, { ...swingAimed(p, NORMAL, dt, new Vec2(c.x, c.y)), ...chosen }, b);
+	const near = (x, y) => Math.abs(x - y) <= INVERSE_TOL;
+	const plain = at(-0.02, {}), zero = at(-0.02, { meant_s: 0.0, bat_over: 0.0 }), square = at(0.0, {});
+	const out = [["C1 a swing that chose nothing is the same as choosing 0 and 0", JSON.stringify(plain) === JSON.stringify(zero),
+		`spray ${plain.spray_deg}, ${zero.spray_deg}`]];
+	for (const meant of [-0.025, 0.025]) {
+		const r = at(meant, { meant_s: meant }), real = at(meant, {});
+		out.push([`C2 ${msText(meant)} on purpose keeps the sweet spot and sprays as any swing that late does`,
+			near(r.oval.slide_m, 0.0) && r.oval.sweet && near(r.exit_mph, square.exit_mph) && near(r.launch_deg, square.launch_deg)
+			&& r.spray_deg === real.spray_deg && r.spray_deg * meant > 0.0,
+			`slide ${r.oval.slide_m}, exit ${r.exit_mph} vs ${square.exit_mph}, spray ${r.spray_deg}`]);
+	}
+	const both = at(-0.035, { meant_s: -0.025 }), wrong = at(-0.010, {}), early = at(-0.035, {});
+	out.push(["C3 fooled by 10 ms and 25 ms early on purpose slides 10 ms' worth and sprays 35 ms' worth",
+		near(both.oval.slide_m, wrong.oval.slide_m) && wrong.oval.slide_m < 0.0 && both.spray_deg === early.spray_deg,
+		`slide ${both.oval.slide_m} vs ${wrong.oval.slide_m}, spray ${both.spray_deg}`]);
+	for (const over of [-0.5, 0.5]) {
+		const r = at(0.0, { bat_over: over });
+		out.push([`C4 the bat ${over} of the oval over the ball moves the launch angle, not the spray or the spot along the bat`,
+			near(r.off_y, -over) && near(r.u.x, 0.0) && r.spray_deg === square.spray_deg
+			&& (r.launch_deg - square.launch_deg) * over < 0.0 && r.kind === "in_play",
+			`off_y ${r.off_y}, u.x ${r.u.x}, launch ${r.launch_deg} vs ${square.launch_deg}, ${r.kind}`]);
+	}
+	return out;
+}
+
 // Ported: every group of contact_cases.gd `all()` (:66-79) but `edge` (its "exactly R" is the nearest FLOAT32 aim,
 // tests/f32.gd - a float32 property this double port does not have), `tilt_mirror` (flies with `Ball.fly`, the
 // ground game, not ported), and `plane`, `timing` and power's disc rows (the hit oval replaced the meeting point and
@@ -1340,6 +1370,7 @@ const CONTACT_GROUPS = [
 	["perfect", groupPerfect], ["barrel", groupBarrel], ["spray", groupSpray], ["offset_y", groupOffsetY],
 	["power", groupPower], ["foul_bands", groupFoulBands], ["inverse", groupInverse], ["oval", groupOval],
 	["bat_angle", groupBatAngle], ["forgive", groupForgive],
+	["chosen", groupChosen],
 ];
 const CONTACT_SKIPPED = ["edge (float32 aims)", "tilt_mirror (needs Ball.fly)"];
 

@@ -245,7 +245,7 @@
   .action:hover:enabled { filter: brightness(1.05); }
   .action:active:enabled { box-shadow: inset 0 3px 0 #a9713a; }
   .action:disabled { --face: linear-gradient(#22363f, #162731); --bolt: radial-gradient(circle, #14232c 0 1.5px, #3d545d 2px 4px, transparent 5px); box-shadow: inset 0 2px 0 #3d545d, inset 0 -4px 0 #0e1a22; color: #a8bdc3; cursor: default; }
-  #action-label { grid-column: 2; }
+  .action > span { grid-column: 2; }
   .action kbd {
     grid-column: 3;
     justify-self: end;
@@ -329,6 +329,68 @@
     #readout dd, .guide { font-size: .69rem; }
   }
   @media (max-height: 770px) { .park { height: clamp(305px, 100svh - 279px, 480px); } }
+  /* Work the Count: its own panel in place of the feedback, the Swing button and the tally. */
+  [data-game="live"] .deck, [data-game="slow"] :is(.feedback, #action, .tally, .live-only) { display: none !important; }
+  [data-game="slow"] .park { height: clamp(236px, 100svh - 404px, 520px); }
+  .deck { margin-top: 8px; }
+  .deck .row { display: flex; gap: 6px; }
+  .deck .row > button { flex: 1; min-width: 0; }
+  .deck .row > [data-do="swing"] { flex: 2; }
+  .deck .action { margin-top: 0; }
+  /* Take is the menu's green sign beside the gold one. */
+  .deck [data-do="take"]:enabled {
+    --face: linear-gradient(#2c5a4e, #1b3d38 55%, #14302e);
+    box-shadow: inset 0 2px 0 #b9d8bd, inset 0 -4px 0 #0d2322;
+    color: var(--ink);
+  }
+  .card {
+    margin-bottom: 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--trim);
+    border-radius: 7px;
+    background: linear-gradient(#1a2d38, #101f2a);
+    box-shadow: var(--panel-line);
+  }
+  .card .micro, .deck .label { color: var(--muted); }
+  .card h2 { margin: 0; font-size: .98rem; line-height: 1.25; }
+  .chip {
+    min-height: 40px;
+    padding: 4px 6px;
+    border: 1px solid #c99a5866;
+    border-radius: 7px;
+    background: #10202b;
+    color: #c9d8cf;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.12;
+    cursor: pointer;
+  }
+  .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
+  .chip[aria-pressed="true"] { border-color: var(--amber); background: var(--enamel); box-shadow: var(--panel-line); color: #ffd694; }
+  .chip[aria-pressed="true"] small { color: #c9d8cf; }
+  .deck .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  .deck .label.aim { letter-spacing: 0; text-align: center; white-space: nowrap; }
+  .tip { min-height: 1.3em; margin-bottom: 5px; color: var(--muted); font-size: .78rem; text-align: center; }
+  .clock { height: 7px; margin-bottom: 7px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
+  .clock i { display: block; height: 100%; background: var(--mint); transform-origin: left; }
+  .clock i.low { background: #ff8f70; }
+  .picks[inert] { opacity: .45; }
+  .picks .mid { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; margin: 7px 0; }
+  .picks .stack { display: grid; gap: 6px; }
+  .big-ball { display: block; width: 88px; height: 88px; margin: 0 auto; touch-action: none; cursor: pointer; }
+  .big-ball:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; border-radius: 50%; }
+  .ball-word { margin-top: 2px; color: var(--mint); font-size: .72rem; font-weight: 700; text-align: center; white-space: nowrap; }
+  .arsenal { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 7px; text-align: center; }
+  .arsenal b { display: block; font-size: .8rem; }
+  .arsenal strong { color: #ffd694; font-size: 1.12rem; }
+  .arsenal span { color: var(--muted); font-size: .68rem; }
+  .arsenal svg { display: block; width: 100%; max-width: 84px; height: 54px; margin: 2px auto; }
+  .total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .total strong { color: var(--amber); font-size: 1.35rem; white-space: nowrap; }
+  .score { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; margin-top: 7px; font-size: .84rem; }
+  .score span { color: var(--muted); }
+  .score em { font-style: normal; }
+  .score b { text-align: right; }
   /* The main menu: a title screen over the live park, which fills the window while `data-menu` is set on the body. */
   h1 button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
   .menu { display: none; }
@@ -500,7 +562,7 @@
 
   <section class="park" id="park" data-phase="ready" aria-label="Catcher's view">
 
-    <canvas id="field" role="img" aria-label="Night game from behind the plate. Tap near the strike zone after release to aim and swing."></canvas>
+    <canvas id="field" role="img" aria-label=""></canvas>
     <canvas id="overlay" aria-hidden="true"></canvas>
     <div class="field-header micro">
       <div class="camera">
@@ -516,7 +578,7 @@
     </div>
     <div class="legend" id="legend" hidden>
       <span><i class="plate-key"></i>Plate crossing</span>
-      <span class="swing-key"><i class="tap-key"></i>Tap</span>
+      <span class="swing-key"><i class="tap-key"></i><span id="tap-label"></span></span>
     </div>
   </section>
 
@@ -526,8 +588,8 @@
       <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
       <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
       <label>Hit oval <input id="show-oval" type="checkbox"></label>
-      <label>Tap miss <input id="tap-scale" type="range"><output for="tap-scale"></output></label>
-      <label>Timing slide <input id="slide-scale" type="range"><output for="slide-scale"></output></label>
+      <label class="live-only">Tap miss <input id="tap-scale" type="range"><output for="tap-scale"></output></label>
+      <label class="live-only">Timing slide <input id="slide-scale" type="range"><output for="slide-scale"></output></label>
       <dl id="readout">
         <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
         <div><dt>Ratio W:H</dt><dd id="ratio"></dd></div>
@@ -536,6 +598,8 @@
       </dl>
     </div>
   </section>
+
+  <section class="deck digits" id="deck" aria-label="Your at-bat"></section>
 
   <section class="feedback" aria-label="Pitch feedback">
     <div>
@@ -1342,10 +1406,13 @@
 	const Swing = {
 		NORMAL: "normal",
 		POWER: "power",
+		// COUNT EXTENSION: a slower swing that Work the Count makes surer. Its bat speed is a PLACEHOLDER.
+		CONTACT: "contact",
 		// Click to contact plane (s), bat speed at the sweet spot (mph), attack angle (deg) (swing.gd:17-22).
 		TYPES: {
 			normal: { time_s: 0.200, bat_mph: 70.0, attack_deg: 9.0 },
 			power: { time_s: 0.230, bat_mph: 74.0, attack_deg: 13.0 },
+			contact: { time_s: 0.200, bat_mph: 65.0, attack_deg: 9.0 },
 		},
 		// `power` adds -4 mph (0) to +4 mph (99) of bat speed (swing.gd:27-29).
 		POWER_MPH_MIN: -4.0,
@@ -1687,7 +1754,9 @@
 		// its miss scaled, then clamped to reach, is the average hitter's oval centre, the timing slides it, and a ball
 		// outside it or a swing outside the FOUL window misses. COUNT EXTENSION (SHEET-17, bb-1544): `tap_scale` is the
 		// share of the aim's miss that counts and `slide_scale` the share of the timing's miss, for the slide and for the
-		// spray alike (bb-q1289); 1 and 1 are Tin's own.
+		// spray alike (bb-q1289); 1 and 1 are Tin's own. COUNT EXTENSION (Work the Count, bb-1578): `meant_s` is the part
+		// of the timing the batter chose (negative early): it turns the ball but does not slide the bat; `bat_over` is how
+		// far over the ball he chose to put the bat (negative under), in oval heights. Both are 0 when not given.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -1709,8 +1778,10 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), zone_y, ball.x, hitter.contact, adapt);
 			const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, zone_y, ball.x, hitter.contact, adapt);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), lean);
-			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone);
-			const slide_m = HitOval.slide(dt) * swing.slide_scale;
+			const { meant_s = 0.0, bat_over = 0.0 } = swing;
+			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone)
+				.add(new Vec2(0.0, bat_over * oval.ry).rotated(oval.tilt));
+			const slide_m = HitOval.slide(dt - meant_s) * swing.slide_scale;
 			const centre = HitOval.slid(oval, aimed, slide_m);
 			const read = HitOval.read(oval, centre, ball);
 			read.slide_m = slide_m;
@@ -5729,13 +5800,23 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 38;
+const VERSION = 39;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
 const canvas = $('field');
 const query = new URLSearchParams(location.search);
 $('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : START_LEVEL;
+// The mode being played: "live" is Swing Away, "slow" is Work the Count. The menu picks it, or the address (?mode=).
+let mode;
+function setMode(name) {
+  mode = name;
+  document.body.dataset.game = name;
+  $('tap-label').textContent = name === 'slow' ? 'Your aim' : 'Tap';
+  canvas.setAttribute('aria-label', `Night game from behind the plate. ${name === 'slow' ? 'Tap or drag the strike zone to mark where the pitch is going.'
+    : 'Tap near the strike zone after release to aim and swing.'}`);
+}
+setMode(query.get('mode') === 'slow' ? 'slow' : 'live');
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -7544,11 +7625,13 @@ function pitchAt(pitch, ms) {
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
-function swingAt(pitch, point, elapsedMs, scales) {
-  const type = TL.Swing.NORMAL, judged = elapsedMs + CONTACT_POSE_MS;
+// Work the Count also chooses the swing's `type`, how early or late it is meant to be, and how far over the ball
+// (TL.Contact.resolve's `meant_s` and `bat_over`).
+function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0 } = {}) {
+  const judged = elapsedMs + CONTACT_POSE_MS;
   const contact = TL.Contact.resolve(pitch.path, { type, click_t: judged / 1000 - TL.Swing.swing_time(type),
     aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-    slide_scale: scales.slide * TIMING_STRICTNESS }, BATTER);
+    slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver }, BATTER);
   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
     aimIn: point.distanceTo(pitch.crossing) / IN, contact };
 }
@@ -7570,6 +7653,7 @@ function contactLabel(c) {
 }
 
 function advance() {
+  if (mode === 'slow') return slowMode.step();
   if (preset === "L") return;
   if (game.phase === "ready") startPitch();
   else if (game.phase === "review") {
@@ -7589,12 +7673,17 @@ function timingPhrase(ms) {
   return Math.abs(ms) < ON_TIME_MS ? "on time" : Math.abs(ms) >= WAY_OFF_MS ? `way ${when}` : when;
 }
 
+// The session's tally is Swing Away's: Work the Count shows none and keeps its own score.
+function count(stat) {
+  if (mode === "live") game.tally[stat] += 1;
+}
+
 function strikeResult(label, strikeoutLabel, detail = "") {
   game.strikes += 1;
   if (game.strikes === STRIKES_FOR_STRIKEOUT) {
     game.outs = 1;
-    game.tally.atBats += 1;
-    game.tally.strikeouts += 1;
+    count("atBats");
+    count("strikeouts");
     return { text: strikeoutLabel + detail, terminal: true };
   }
   return { text: label + detail };
@@ -7604,7 +7693,7 @@ function takeResult(pitch) {
   if (pitch.inZone) return strikeResult("Called strike", "Strikeout looking");
   game.balls += 1;
   if (game.balls === BALLS_FOR_WALK) {
-    game.tally.walks += 1;
+    count("walks");
     return { text: "Walk", terminal: true, base: 1 };
   }
   return { text: `Ball ${game.balls}` };
@@ -7773,8 +7862,8 @@ function playText(play) {
   return play.out_how ? `Out: ${play.out_how}` : play.scoring || "Out";
 }
 function ballInPlay(play, label) {
-  game.tally.atBats += 1;
-  if (play.hit) game.tally.hits += 1;
+  count("atBats");
+  if (play.hit) count("hits");
   else game.outs = 1;
   return { text: playText(play), quality: label, terminal: true, base: play.hit && !play.out_how ? play.bases : 0 };
 }
@@ -7803,6 +7892,7 @@ function finishPitch() {
     }
   }
   game.phase = "review";
+  if (mode === 'slow') slowMode.finish();
   updateUI();
 }
 
@@ -7873,6 +7963,7 @@ function updateUI() {
   }
   ui.pitchDetails.hidden = !review;
   ui.timing.hidden = !review;
+  if (mode === 'slow') slowMode.paint();
   ui.legend.hidden = !review;
   ui.aim.hidden = !review || !swing;
   if (!review) return;
@@ -8248,6 +8339,7 @@ function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);
   const {phase,pitch,swing,play}=game;
   drawHitOval(game);
+  if(mode==='slow') slowMode.draw();
   if(phase==='review') drawReview(pitch,swing,play);
   if(phase==='flight') {
     if(baseball.visible && ahead(baseball.position)) {
@@ -8281,26 +8373,32 @@ function inTouchArea(point) {
   const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
   return abs(point.x)<=PLATE_W/2+margin && point.y>=ZONE.bottom-margin && point.y<=ZONE.top+margin;
 }
-function handlePointer(event) {
-  const {phase,pitch,swing}=game;
-  if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
-  const time=pointerTime(event);
-  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
-  const elapsed=pitchTime(pitch,time);
+// Where a pointer is on the plate plane, where the zone is drawn and the pitch crosses, so an inch is an inch in every
+// camera.
+function platePoint(event) {
   const box=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
   ray.setFromCamera({
     x: 2*(event.clientX-box.left)/box.width-1,
     y: 1-2*(event.clientY-box.top)/box.height
   },camera);
-  // Bound the touch area and judge the swing on the plate plane, where the
-  // zone is drawn and the pitch crosses, so an inch is an inch in every camera.
-  const point=ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
+  return ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
+}
+// A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
+// tap plus CONTACT_POSE_MS).
+function startSwing(pitch,swing) {
+  game.swing=swing;
+  game.play=swing.contact.kind==='in_play' ? simulatePlay(swing.contact,pitch.number) : null;
+}
+function handlePointer(event) {
+  if(mode==='slow') return slowMode.press(event);
+  const {phase,pitch,swing}=game;
+  if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
+  const time=pointerTime(event);
+  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
+  const point=platePoint(event);
   if (!inTouchArea(point)) return;
-  game.swing=swingAt(pitch,point,elapsed,swingScales);
-  // A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
-  // tap plus CONTACT_POSE_MS).
-  game.play=game.swing.contact.kind==='in_play' ? simulatePlay(game.swing.contact,pitch.number) : null;
+  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,swingScales));
   drawOverlay();
 }
 let slow=false, viewWidth=0, viewHeight=0;
@@ -8310,14 +8408,15 @@ function fastballGuide(flightMs, stretch) {
 function pitchStretch(level, slow) {
   return (slow ? 4 : 1) / level.speedShare;
 }
-function pitchTime(pitch, now) {
-  return Math.max(0,now-pitch.releaseAt)/pitch.stretch;
+// Real time since the release, ms; Work the Count slows it. The ball flies on this over `pitch.stretch`.
+function sinceRelease(pitch, now) {
+  return mode==='slow' ? slowMode.slowed(pitch,now) : Math.max(0,now-pitch.releaseAt);
 }
 function startPitch() {
   cancelAnimationFrame(game.frame);
   const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs);
   game.kinds.push(pitch.type.kind);
-  pitch.stretch=pitchStretch(L,slow);
+  pitch.stretch=pitchStretch(L,slow && mode==='live');
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
   placeFielders();
@@ -8346,7 +8445,7 @@ function animatePitch(now) {
       game.phase='flight';
       ui.park.dataset.phase='flight';
     }
-    const elapsed=pitchTime(pitch,now), realMs=Math.max(0,now-pitch.releaseAt);
+    const realMs=sinceRelease(pitch,now), elapsed=realMs/pitch.stretch;
     const clipTime=RELEASE+realMs/1000;
     delivery.pose(Math.min(clipTime,delivery.duration));
     const {play}=game, contactMs=play ? 1000*play.t_contact : Infinity;
@@ -8392,6 +8491,7 @@ function nextAtBat() {
   cancelAnimationFrame(game.frame);
   // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
   endFollow();
+  if(mode==='slow') slowMode.reset();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,outs:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
   placeFielders();
   delivery.pose(0);
@@ -8441,13 +8541,299 @@ for(const [name,start] of Object.entries(START_SCALES)) {
   for(const name of Object.keys(START_SCALES)) address.searchParams.delete(name);
   if(address.href!==location.href) history.replaceState(history.state,'',address);
 }
+// ---- Work the Count, the slow mode (bb-1578 to bb-1582) ----
+// The same pitch, park and contact physics as Swing Away. The pitch nearly stops on its way in, and the player's picks,
+// not a tap, make the swing.
+const SLOW = {
+  // PLACEHOLDERS until the owner has played it: how long the pitch waits, ms, and the share of its flight seen first.
+  limitMs: { youth: 40000, '13u': 35000, hs: 30000, mlb: 25000 },
+  seen: { youth: .6, '13u': .55, hs: .5, mlb: .5 },
+  // The near-stop's speed, and how fast the clock eases into it and out of it, ms.
+  creep: .002, easeMs: 90, speedUpMs: 160,
+  // A frame longer than this (the page was in the background) does not use up the player's time, ms.
+  longestFrameMs: 60,
+  // PLACEHOLDERS: the timing each pick means, ms (25 is about 22 degrees of spray), and how far the spot on the ball can
+  // move the bat, as a share of the oval's height.
+  timingMs: { early: -25, middle: 0, late: 25 },
+  ballReach: .5,
+  // The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
+  swings: { contact: { type: TL.Swing.CONTACT, share: .75 }, normal: { type: TL.Swing.NORMAL, share: 1 },
+    power: { type: TL.Swing.POWER, share: 1.35 } },
+  // What the pitcher throws in a count is counted over this many of his pitches, and this many are drawn.
+  scouted: 240, scoutedDots: 60
+};
+// What each at-bat is for, in turn, and what a result is worth in it. PLACEHOLDERS.
+const SITUATIONS = [
+  { when: '1st inning · leading off', goal: 'Get on base any way you can.', worth: { walk: 1, hits: [1, 1, 1, 1] } },
+  { when: '9th inning · tie game · leading off', goal: 'One swing can win it. Look for a ball to drive.', worth: { walk: .6, hits: [.65, .85, .9, 1] } },
+  { when: '8th inning · down three · nobody on', goal: 'You need baserunners. Make him throw strikes.', worth: { walk: 1, hits: [1, 1, 1, .9] } }
+];
+// The most each part of the 100-point score gives; a foul or a hard-hit out earns PARTIAL of the result's part.
+const SCORE = { pitch: 25, location: 25, decision: 30, result: 20 }, PARTIAL = .4;
+const slowMode = (() => {
+  const deck = $('deck');
+  const CELL_W = PLATE_W / 3, CELL_H = (ZONE.top - ZONE.bottom) / 3;
+  const fresh = () => ({ type: null, cells: new Set(), timing: 'middle', swing: 'normal', ball: 0, touched: false });
+  // `stage`: "scout" before each pitch, then "live" through its review. `clock` belongs to the pitch in the air: `ms` its
+  // slowed time since the release, `state` "in" before the near-stop, "pick" during it, "out" after it.
+  let stage = 'scout', atBat = 0, scores = [], graded = null, picks = fresh(), clock = null, marking = null;
+
+  const cellCenter = i => [(i % 3 - 1) * CELL_W, ZONE.top - (Math.floor(i / 3) + .5) * CELL_H];
+  // The middle of the chosen cells; none chosen is the same as all of them (the owner).
+  function aimPoint() {
+    const cells = [...picks.cells].map(cellCenter), n = cells.length;
+    if (!n) return v(...cellCenter(4), 0);
+    return v(cells.reduce((sum, [x]) => sum + x, 0) / n, cells.reduce((sum, [, y]) => sum + y, 0) / n, 0);
+  }
+  const situation = () => SITUATIONS[atBat % SITUATIONS.length];
+  const waiting = () => clock?.state === 'pick';
+  // The picks are open from the windup until the swing or the take.
+  const choosing = () => stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && clock?.state !== 'out');
+
+  // Real time since the release as the pitch sees it: full speed, nearly stopped while the player picks, full speed.
+  function slowed(pitch, now) {
+    clock ??= { last: now, ms: 0, rate: 1, state: 'in', left: SLOW.limitMs[ui.level.value] };
+    const dt = clamp(now - clock.last, 0, SLOW.longestFrameMs);
+    clock.last = now;
+    if (clock.state === 'in' && clock.ms >= pitch.flightMs * pitch.stretch * SLOW.seen[ui.level.value] - SLOW.easeMs) {
+      clock.state = 'pick';
+      openSwing();
+    }
+    if (clock.state === 'pick') {
+      clock.rate = Math.max(SLOW.creep, clock.rate * Math.exp(-dt / SLOW.easeMs));
+      clock.left = Math.max(0, clock.left - dt);
+      showTimeLeft();
+      if (!clock.left) decide(picks.touched);
+    } else if (clock.state === 'out') clock.rate = Math.min(1, clock.rate + dt / SLOW.speedUpMs);
+    return clock.ms += dt * clock.rate;
+  }
+
+  // How long `type` would take to the plate, thrown as this pitch was.
+  function flightOf(pitch, type) {
+    const speed = pitch.speed / pitch.type.speedRatio * type.speedRatio;
+    const path = TL.PitchPath.make('R', TL.PitchPath.kind_row(type.kind), speed, 1, plateTarget(pitch), toTL(pitch.release));
+    return 1000 * path.time_at_z(TL.Field.FRONT_Z);
+  }
+  // The swing the picks make. `error`: the named pitch sets it, timed for that pitch, or for the middle of his fastest
+  // and slowest with none named. The timing pick turns the ball and the spot on the ball lifts or drops the bat; neither
+  // is a mistake, so neither takes the barrel off the ball along the bat.
+  function pickedSwing(pitch) {
+    const flights = PITCH_TYPES.map(type => flightOf(pitch, type));
+    const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
+    const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
+    const meantMs = SLOW.timingMs[picks.timing], { type, share } = SLOW.swings[picks.swing];
+    return { ...swingAt(pitch, aimPoint(), pitch.flightMs + error + meantMs - CONTACT_POSE_MS,
+      { tap: START_SCALES.tap * share, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver: SLOW.ballReach * picks.ball }), error };
+  }
+  // Swing with the picks, or take; the pitch speeds up again either way.
+  function decide(swings) {
+    if (!waiting()) return;
+    clock.state = 'out';
+    if (swings) startSwing(game.pitch, pickedSwing(game.pitch));
+    paint();
+  }
+
+  // What he throws in this count: the game's own pitcher, asked SLOW.scouted times after the pitches of this at-bat.
+  function tendencies() {
+    const thrown = Array.from({ length: SLOW.scouted }, (_, i) =>
+      makePitch(game.balls, game.strikes, `scout${game.pitchNumber}-${i}`, game.kinds, game.outs));
+    return PITCH_TYPES.map(type => {
+      const pitches = thrown.filter(pitch => pitch.type === type);
+      return { type, pitches, share: pitches.length / SLOW.scouted };
+    });
+  }
+
+  function resultWorth({ swing, play, pitch, result }) {
+    const { worth } = situation();
+    if (!swing) return pitch.inZone ? 0 : result.terminal ? worth.walk : 1;
+    const { kind, exit_mph } = swing.contact;
+    if (kind === 'foul' || play?.ruling === 'foul') return PARTIAL;
+    if (play?.hit) return worth.hits[play.bases - 1];
+    return kind === 'in_play' && exit_mph >= HARD_HIT_MPH ? PARTIAL : 0;
+  }
+  // The pitch's score, as rows of [what, in words, points, most].
+  function grade({ pitch, swing, result }) {
+    const named = picks.type, name = pitch.type.name.toLowerCase(), aim = aimPoint(), at = pitch.crossing;
+    const cellsOff = Math.hypot((aim.x - at.x) / CELL_W, (aim.y - at.y) / CELL_H), placed = picks.cells.size > 0;
+    const off = swing ? `: ${Math.round(Math.abs(swing.error))} ms ${swing.error < 0 ? 'early' : 'late'}` : '';
+    const rows = [
+      ['Pitch', !named ? `No guess. It was a ${name}` : named === pitch.type ? `${pitch.type.name}. You were on it.`
+        : `You said ${named.name.toLowerCase()}, it was a ${name}${off}`, named === pitch.type ? SCORE.pitch : 0, SCORE.pitch],
+      // All of it within .6 of a cell, none from 2 cells away.
+      ['Location', !placed ? 'No guess' : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
+        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : 0, SCORE.location],
+      ['Decision', `${swing ? 'Swung at' : 'Took'} a ${pitch.inZone ? 'strike' : 'ball'}`, !!swing === pitch.inZone ? SCORE.decision : 0, SCORE.decision],
+      ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultWorth(game)), SCORE.result]
+    ];
+    return { rows, total: rows.reduce((sum, [, , points]) => sum + points, 0) };
+  }
+
+  // ---- The panel under the field ----
+  const sign = (action, label, attributes = '') => `<button class="action" data-do="${action}" ${attributes}><span>${label}</span></button>`;
+  const chip = (group, value, label, small = '') => `<button class="chip" data-pick="${group}" data-value="${value}" aria-pressed="${value === (group === 'type' ? picks.type?.kind : picks[group])}">${label}${small && `<small>${small}</small>`}</button>`;
+  const mph = type => `${Math.round(FASTBALL_MPH * type.speedRatio)} mph`;
+  const heat = ({ type, pitches }) => '<svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-1" y="-1" width="2" height="2" fill="none" stroke="#f5f5eb" stroke-width=".06"/>' +
+    pitches.slice(0, SLOW.scoutedDots).map(p => `<circle cx="${clamp(p.x, -1.55, 1.55).toFixed(2)}" cy="${clamp(p.y, -1.45, 1.45).toFixed(2)}" r=".15" fill="${type.color}" opacity=".42"/>`).join('') + '</svg>';
+  const scoutPanel = () => `<div class="card"><span class="micro">${situation().when}</span><h2>${situation().goal}</h2></div>
+    <div class="card"><span class="micro">What he throws at ${game.balls}–${game.strikes}</span><div class="arsenal">${tendencies().map(row =>
+      `<div><b style="color:${row.type.color}">${row.type.name}</b>${heat(row)}<strong>${Math.round(100 * row.share)}%</strong> <span>${mph(row.type)}</span></div>`).join('')}</div></div>
+    ${sign('step', 'Step into the box')}`;
+  function scorePanel() {
+    const over = game.result.terminal, average = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    return `<div class="card"><div class="total"><h2>${over ? `At-bat score ${average}` : 'This pitch'}</h2><strong>${graded.total} / 100</strong></div>
+      <div class="score">${graded.rows.map(([what, words, points, most]) => `<span>${what}</span><em>${words}</em><b>${points}/${most}</b>`).join('')}</div></div>
+      ${sign('step', over ? 'Next at-bat' : 'Step out')}`;
+  }
+  // The spot on the ball, -1 (its bottom) to 1 (its top): the pick's range, its words, and px on the drawn ball.
+  const BALL_PX = 34, BALL_STEP = .25;
+  const ballWord = spot => spot > .6 ? 'Chop it down' : spot > .2 ? 'Grounder' : spot >= -.2 ? 'Line drive' : spot >= -.75 ? 'Fly ball' : 'Way under';
+  const PICK_TIP = 'Tap or drag the cells where you think it is going';
+  function pickPanel() {
+    const closed = waiting() ? '' : 'disabled';
+    const tip = waiting() ? PICK_TIP : choosing() ? 'Start picking. Watch it out of his hand'
+      : game.phase === 'play' ? contactLabel(game.swing.contact) : game.swing ? 'Swinging' : 'Taking';
+    return `<p class="tip">${tip}</p><div class="clock"><i></i></div><div class="picks" ${choosing() ? '' : 'inert'}>
+      <div class="row">${PITCH_TYPES.map(type => chip('type', type.kind, type.name, mph(type))).join('')}</div>
+      <div class="mid"><div><span class="label aim">Aim on the ball</span><svg class="big-ball" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where to hit the ball" aria-valuemin="-100" aria-valuemax="100">
+        <circle r="46" fill="#fff6df" stroke="#0c172a" stroke-width="2"/><path d="M-33 -32Q-12 0 -33 32M33 -32Q12 0 33 32" fill="none" stroke="#b8442f" stroke-width="3" stroke-dasharray="4 3"/>
+        <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
+        <p class="ball-word"></p></div>
+      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'middle')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
+        <div><span class="label">Swing</span><div class="row">${chip('swing', 'contact', 'Contact')}${chip('swing', 'normal', 'Normal')}${chip('swing', 'power', 'Power')}</div></div></div></div>
+      <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
+  }
+  function paint() {
+    const picking = stage === 'live' && !graded;
+    deck.innerHTML = stage === 'scout' ? scoutPanel() : picking ? pickPanel() : scorePanel();
+    if (!picking) return;
+    showBall();
+    if (clock) showTimeLeft();
+  }
+  function showBall() {
+    const svg = deck.querySelector('.big-ball'), word = ballWord(picks.ball);
+    deck.querySelector('.bat-line').setAttribute('transform', `translate(0 ${-BALL_PX * picks.ball})`);
+    deck.querySelector('.ball-word').textContent = word;
+    svg.setAttribute('aria-valuenow', Math.round(100 * picks.ball));
+    svg.setAttribute('aria-valuetext', word);
+  }
+  function showTimeLeft() {
+    const bar = deck.querySelector('.clock i'), left = clock.left / SLOW.limitMs[ui.level.value];
+    bar.style.transform = `scaleX(${left})`;
+    bar.classList.toggle('low', left < .3);
+  }
+  // The pitch has slowed: Swing and Take open. The panel is not rebuilt, so a drag on the ball goes on.
+  function openSwing() {
+    deck.querySelector('.tip').textContent = PICK_TIP;
+    deck.querySelectorAll('[data-do]').forEach(button => { button.disabled = false; });
+  }
+
+  // The panel's one main button, and the space bar.
+  function step() {
+    if (waiting()) return decide(true);
+    if (stage === 'live' && game.phase !== 'review') return;
+    // He bats from the batting view, not from Look around.
+    if (preset === 'L') selectCamera('A');
+    if (stage === 'scout') {
+      picks = fresh(); graded = clock = null; stage = 'live';
+      startPitch();
+    } else if (game.result.terminal) {
+      atBat += 1;
+      nextAtBat();
+    } else {
+      stage = 'scout';
+      paint();
+    }
+  }
+  function choose({ dataset: { pick, value } }) {
+    picks[pick] = pick !== 'type' ? value : picks.type?.kind === value ? null : PITCH_TYPES.find(type => type.kind === value);
+    picks.touched = true;
+    const on = pick === 'type' ? picks.type?.kind : value;
+    deck.querySelectorAll(`[data-pick=${pick}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.value === on));
+  }
+  deck.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.pick) choose(button);
+    else if (button.dataset.do === 'step') step();
+    else decide(button.dataset.do === 'swing');
+  });
+  function aimOnBall(spot) {
+    picks.ball = clamp(spot, -1, 1);
+    picks.touched = true;
+    showBall();
+  }
+  function dragBall(event) {
+    const svg = event.target.closest('.big-ball');
+    if (!svg || event.type === 'pointermove' && !event.buttons) return;
+    if (event.type === 'pointerdown') svg.setPointerCapture(event.pointerId);
+    const box = svg.getBoundingClientRect();
+    aimOnBall(-((event.clientY - box.top) / box.height * 100 - 50) / BALL_PX);
+  }
+  deck.addEventListener('pointerdown', dragBall);
+  deck.addEventListener('pointermove', dragBall);
+  deck.addEventListener('keydown', event => {
+    if (!event.target.matches('.big-ball') || !/^Arrow(Up|Down)$/.test(event.key)) return;
+    event.preventDefault();
+    aimOnBall(picks.ball + (event.key === 'ArrowUp' ? BALL_STEP : -BALL_STEP));
+  });
+
+  // ---- The cells on the zone ----
+  // The cell under the finger; a little outside the zone still counts as its edge.
+  function cellAt(event) {
+    const point = platePoint(event), column = point.x / CELL_W + 1.5, row = (ZONE.top - point.y) / CELL_H;
+    if ([column, row].some(n => n < -.3 || n > 3.3)) return -1;
+    return clamp(Math.floor(row), 0, 2) * 3 + clamp(Math.floor(column), 0, 2);
+  }
+  function markCell(i) {
+    if (i < 0) return;
+    picks.cells[marking](i);
+    picks.touched = true;
+  }
+  // The first cell touched says whether the drag adds cells or takes them away.
+  function press(event) {
+    if (!event.isPrimary || event.button !== 0 || !choosing()) return;
+    const i = cellAt(event);
+    if (i < 0) return;
+    marking = picks.cells.has(i) ? 'delete' : 'add';
+    canvas.setPointerCapture(event.pointerId);
+    markCell(i);
+  }
+  canvas.addEventListener('pointermove', event => { if (event.isPrimary && marking && choosing()) markCell(cellAt(event)); });
+  for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, event => { if (event.isPrimary) marking = null; });
+  // The cells on the plate plane: all of them while picking, the chosen ones again in the review.
+  function draw() {
+    const picking = choosing(), reviewing = game.phase === 'review' && graded;
+    if (!picking && !reviewing) return;
+    for (let i = 0; i < 9; i++) {
+      const on = picks.cells.has(i);
+      if (reviewing && !on) continue;
+      const [x, y] = cellCenter(i), w = CELL_W / 2, h = CELL_H / 2;
+      const corners = [[-w, h], [w, h], [w, -h], [-w, -h], [-w, h]].map(([dx, dy]) => v(x + dx, y + dy, 0));
+      if (!corners.every(ahead)) continue;
+      shape(ctx, corners.map(screen).map(p => [p.x, p.y]), on ? reviewing ? '#9edcb72e' : '#9edcb766' : '#0b141e26',
+        on ? '#9edcb7' : '#f5f5eb8c', on ? 1.6 : 1);
+    }
+    if (!picking) return;
+    const aim = screen(aimPoint());
+    ellipse(ctx, aim.x, aim.y, 5, 5, TAP_COLOR, '#0c172a', 1.8);
+  }
+  return { slowed, draw, step, paint, press,
+    // The pitch is over: score it.
+    finish() {
+      graded = grade(game);
+      scores.push(graded.total);
+    },
+    // A new at-bat.
+    reset() {
+      stage = 'scout'; scores = []; graded = clock = marking = null; picks = fresh();
+    } };
+})();
 // ---- The main menu (bb-1583, bb-1586) ----
 // A plain link opens it; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
 // park fills the window behind it and the camera drifts slowly from side to side.
 const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs: 56_000, frameMs: 33 };
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const menu = { open: [...query.keys()].every(key => key === 'v'), frame: 0, drawnAt: 0, openedAt: 0 };
-const SLOW_PAGE = 'slow.html';
 function menuCamera(now) {
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;
   camera.position.set(menuMotion.matches ? 0 : MENU_VIEW.sway * sin(phase), MENU_VIEW.height, MENU_VIEW.back);
@@ -8485,8 +8871,16 @@ function showMenu(open) {
   else if (!menuMotion.matches) menu.frame = requestAnimationFrame(driftMenu);
 }
 $('to-menu').onclick = () => showMenu(true);
-document.querySelector('[data-mode=live]').onclick = () => showMenu(false);
-document.querySelector('[data-mode=slow]').onclick = () => { location.href = `${SLOW_PAGE}?level=${$('level').value}`; };
+for (const sign of document.querySelectorAll('.menu .mode')) sign.onclick = () => {
+  setMode(sign.dataset.mode);
+  // An address that names a mode names this one now, so a refresh or an update comes back to it.
+  const address = new URL(location.href);
+  if (address.searchParams.has('mode')) {
+    address.searchParams.set('mode', mode);
+    history.replaceState(history.state, '', address);
+  }
+  showMenu(false);
+};
 function cameraSettings() {
   if(menu.open) return menuCamera(performance.now());
   if(preset==='L') {
@@ -8633,7 +9027,7 @@ $('camera-menu').addEventListener('click',()=>openCameraMenu(false));
 document.addEventListener('pointerdown',e=>{ if(!e.target.closest('.camera')) openCameraMenu(false); });
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(menu.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action)')) return;
+  if(menu.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });

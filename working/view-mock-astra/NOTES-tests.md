@@ -111,3 +111,9 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   fielders with the `reactions` seam (`build-24/late-sweep.mjs`).
 - **Node evidence:** `build-24/sweep.mjs` compares outcomes, throws, random draws and fielder distances against
   `base.html`. `build-24/job-mutants.mjs` runs the play check against each wrong page and prints its failing row.
+
+## 2026-12-16 (Work the Count in index.html)
+- **`node shoot.mjs slow`** plays Work the Count at every level on a stepped clock. Drawing is switched off (`renderer.render` replaced): with it, one level took over a minute in software.
+- **`game.pitch.releaseAt` is the real clock even in a stepped run**, so a stepped time is measured from the test's own `now`.
+- **The server's `/site/` serves the folder as Pages does**, with real 404s. `page` (the address most specs use) is on it.
+- **`node gpu-lost-check.mjs <folder> "index.html?mode=slow"`** needs a real GPU and runs outside `shoot.mjs`.
