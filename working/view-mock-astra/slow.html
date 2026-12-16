@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141e">
-<title>The Count: slow mode (mock)</title>
+<title>The Count: Work the Count</title>
 <meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
 
 <link rel="icon" href="data:,">
@@ -321,6 +321,59 @@
   }
   @media (min-height: 900px) { .camera-bar { gap: 10px; } }
   @media (max-height: 770px) { .park { height: clamp(305px, 100svh - 319px, 440px); } }
+  /* The main menu: a title screen over the live park, which fills the window while `data-menu` is set on the body. */
+  h1 button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+  .menu { display: none; }
+  [data-menu] { overflow: hidden; background: var(--night); }
+  [data-menu] main > :not(.park, .outdated), [data-menu] .park > :not(#field) { display: none !important; }
+  [data-menu] .park { position: fixed; inset: 0; height: auto; border: 0; border-radius: 0; }
+  [data-menu] .outdated { position: fixed; inset: max(10px, env(safe-area-inset-top)) 12px auto; z-index: 3; }
+  [data-menu] .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(clamp(30px, 8svh, 84px), env(safe-area-inset-top)) 18px max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(#0b141e8c, #0b141e00 34% 46%, #0b141ed9 78%, #0b141ef2);
+  }
+  .title { width: min(100%, 430px); filter: drop-shadow(0 10px 18px #050a10b3); }
+  .title svg { display: block; width: 100%; overflow: visible; }
+  .title text { font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif; font-weight: 900; }
+  .modes { display: grid; gap: 12px; width: min(100%, 430px); }
+  .mode {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: clamp(84px, 14svh, 112px);
+    overflow: hidden;
+    padding: 0 18px;
+    border: 2px solid var(--trim);
+    border-radius: 14px;
+    background: linear-gradient(105deg, var(--deep) 45%, var(--glow));
+    box-shadow: 0 5px 0 var(--edge), 0 14px 26px #050a1099, inset 0 1px 0 #ffffff38;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: transform .09s, box-shadow .09s;
+  }
+  .mode strong { position: relative; font-size: clamp(1.45rem, 6.9vw, 1.9rem); font-weight: 850; letter-spacing: -.035em; line-height: 1; text-shadow: 0 2px 0 #0b141e99; }
+  .mode svg { position: absolute; right: 0; top: 0; height: 100%; }
+  .mode:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge), 0 5px 12px #050a1099, inset 0 1px 0 #ffffff38; }
+  .mode[data-mode=live] { --deep: #7a3520; --glow: #d9823b; --trim: #ffc98a; --edge: #4a1d12; }
+  .mode[data-mode=slow] { --deep: #17463b; --glow: #2c7a62; --trim: #9edcb7; --edge: #0c2a23; }
+  .menu footer { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 2px; }
+  .menu .level { color: var(--ink); }
+  .menu .version { align-self: center; }
+  @media (prefers-reduced-motion: no-preference) {
+    .title { animation: title-in .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+    .mode { animation: mode-in .38s .1s ease-out backwards; }
+    .mode + .mode { animation-delay: .18s; }
+    @keyframes title-in { from { opacity: 0; transform: translateY(-26px) scale(1.12); } }
+    @keyframes mode-in { from { opacity: 0; transform: translateY(34px); } }
+  }
   /* Slow mode mock */
   section[aria-label="Camera"], .feedback, .action, .tally, .field-header { display: none !important; }
   .deck { margin-top: 8px; }
@@ -359,10 +412,44 @@
 </script>
 </head>
 <body>
+<section class="menu" id="menu" aria-label="Main menu">
+  <div class="title" role="img" aria-label="The Count">
+    <svg viewBox="0 0 430 190" aria-hidden="true">
+      <defs>
+        <linearGradient id="title-face" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset=".5" stop-color="#ffe3ac"/><stop offset=".52" stop-color="#ffb956"/><stop offset="1" stop-color="#f08a35"/></linearGradient>
+        <radialGradient id="title-ball" cx=".38" cy=".3"><stop stop-color="#fffdf5"/><stop offset=".7" stop-color="#f6e6c8"/><stop offset="1" stop-color="#cfae83"/></radialGradient>
+      </defs>
+      <g transform="translate(0 12) skewY(-4)">
+        <path d="M22 54H150M280 54H408" stroke="#ffc56e" stroke-width="4"/>
+        <text x="215" y="68" text-anchor="middle" font-size="42" letter-spacing="9" fill="#f5f5eb" stroke="#0b141e" stroke-width="7" paint-order="stroke" textLength="112">THE</text>
+        <g font-size="132" stroke-linejoin="round" paint-order="stroke">
+          <g fill="#6a2817" stroke="#0b141e" stroke-width="18" transform="translate(0 8)"><text x="14" y="180" textLength="84" lengthAdjust="spacingAndGlyphs">C</text><circle cx="150" cy="133" r="44"/><text x="202" y="180" textLength="214" lengthAdjust="spacingAndGlyphs">UNT</text></g>
+          <g fill="url(#title-face)" stroke="#8e3a1d" stroke-width="7"><text x="14" y="180" textLength="84" lengthAdjust="spacingAndGlyphs">C</text><text x="202" y="180" textLength="214" lengthAdjust="spacingAndGlyphs">UNT</text></g>
+        </g>
+        <g transform="translate(150 133)"><circle r="46" fill="url(#title-ball)" stroke="#8e3a1d" stroke-width="4"/>
+          <path d="M-30 -33Q-8 0 -30 33M30 -33Q8 0 30 33" fill="none" stroke="#c0432f" stroke-width="2.5"/>
+          <path d="M-30 -33Q-8 0 -30 33M30 -33Q8 0 30 33" fill="none" stroke="#c0432f" stroke-width="11" stroke-dasharray="2.5 6"/></g>
+      </g>
+    </svg>
+  </div>
+  <div class="modes">
+    <button class="mode" data-mode="live">
+      <svg viewBox="0 0 170 100" aria-hidden="true"><path d="M8 100Q50 20 170 4V34Q84 44 46 100Z" fill="#ffe1a5" opacity=".22"/><path d="M40 100Q72 44 170 30V46Q98 56 66 100Z" fill="#ffe1a5" opacity=".28"/>
+        <g transform="rotate(-38 92 62)"><path d="M18 59Q60 58 92 52Q128 46 150 50Q160 54 160 62Q160 70 150 74Q128 78 92 72Q60 66 18 65Z" fill="#f2c27c" stroke="#4a1d12" stroke-width="3"/><path d="M22 59V65H48V58Z" fill="#26323c"/><circle cx="16" cy="62" r="6" fill="#f2c27c" stroke="#4a1d12" stroke-width="3"/></g>
+        <circle cx="146" cy="24" r="13" fill="#fff6df" stroke="#4a1d12" stroke-width="3"/><path d="M139 15Q145 24 139 33M153 15Q147 24 153 33" fill="none" stroke="#c0432f" stroke-width="2"/></svg>
+      <strong>Swing Away</strong>
+    </button>
+    <button class="mode" data-mode="slow">
+      <svg viewBox="0 0 130 100" aria-hidden="true"><g transform="translate(46 14)"><path d="M0 0H60V72H0Z" fill="#0b141e" opacity=".45"/><path d="M20 48H40V72H20Z" fill="#9edcb7" opacity=".8"/><path d="M0 0H60V72H0ZM20 0V72M40 0V72M0 24H60M0 48H60" fill="none" stroke="#f5f5eb" stroke-width="2.5"/><circle cx="30" cy="60" r="8" fill="#fff6df" stroke="#0c2a23" stroke-width="2.5"/></g></svg>
+      <strong>Work the Count</strong>
+    </button>
+    <footer id="menu-foot"></footer>
+  </div>
+</section>
 <main>
   <div class="outdated digits" id="outdated" role="status" hidden><span id="outdated-text"></span><button id="update">Update</button></div>
   <header>
-    <div class="brand"><span class="brand-ball" aria-hidden="true"></span><h1>Count</h1><span class="version digits">slow mode</span><span id="version" hidden></span></div>
+    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><span class="brand-ball" aria-hidden="true"></span>Count</button></h1><span class="version digits">Work the Count</span><span id="version" hidden></span></div>
     <label class="level"><span class="micro">Level</span>
       <select id="level">
         <option value="youth">Youth (50/70)</option>
@@ -5666,7 +5753,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 25;
+const VERSION = 26;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8312,7 +8399,45 @@ for(const [name,start] of Object.entries(START_SCALES)) {
   for(const name of Object.keys(START_SCALES)) address.searchParams.delete(name);
   if(address.href!==location.href) history.replaceState(history.state,'',address);
 }
+// ---- The main menu (bb-1583, bb-1586) ----
+// A plain link opens it; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
+// park fills the window behind it and the camera drifts slowly from side to side.
+const MENU_VIEW = { fov: 52, near: .5, height: 4.2, back: 3.5, aimHeight: 15, aimShare: .9, sway: 5, periodMs: 46_000, frameMs: 33 };
+const menu = { open: false, frame: 0, drawnAt: 0 };
+const SLOW_PAGE = 'slow.html';
+function menuCamera(now) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  camera.position.set(still ? 0 : MENU_VIEW.sway*sin(2*PI*now/MENU_VIEW.periodMs), MENU_VIEW.height, MENU_VIEW.back);
+  camera.fov = MENU_VIEW.fov;
+  camera.near = MENU_VIEW.near;
+  camera.lookAt(0, MENU_VIEW.aimHeight, -MENU_VIEW.aimShare*wall);
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+function driftMenu(now) {
+  menu.frame = requestAnimationFrame(driftMenu);
+  if (now-menu.drawnAt < MENU_VIEW.frameMs) return;
+  menu.drawnAt = now;
+  menuCamera(now);
+}
+function showMenu(open) {
+  menu.open = open;
+  document.body.toggleAttribute('data-menu', open);
+  // The version and the level select are one control each, shown on the menu and in the game's header.
+  (open ? $('menu-foot') : document.querySelector('.brand')).append($('version'));
+  (open ? $('menu-foot') : document.querySelector('header')).append(document.querySelector('.level'));
+  hitter.body.visible = frame.visible = !open;
+  cancelAnimationFrame(menu.frame);
+  nextAtBat();
+  resize();
+  if (open) driftMenu(performance.now());
+  else selectCamera(preset);
+}
+$('to-menu').onclick = () => { location.href = `index.html?v=${VERSION}`; };
+document.querySelector('[data-mode=live]').onclick = () => showMenu(false);
+document.querySelector('[data-mode=slow]').onclick = () => { location.href = `${SLOW_PAGE}?level=${$('level').value}`; };
 function cameraSettings() {
+  if(menu.open) return menuCamera(performance.now());
   if(preset==='L') {
     // The orbit owns the camera; the preset readout does not apply.
     camera.updateProjectionMatrix();
@@ -8348,6 +8473,7 @@ function cameraSettings() {
   render();
 }
 function render() {
+  if(menu.open) return;
   renderer.render(scene,camera);
   drawOverlay();
   slowMode.draw();
@@ -8457,7 +8583,7 @@ $('camera-toggle').onclick=()=>{
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>selectCamera(b.dataset.cam));
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action)')) return;
+  if(menu.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });
@@ -8696,7 +8822,8 @@ if(query.has('ball')) {
   poseBatter(RELEASE+f*pitch.flightMs/1000);
   baseball.position.copy(pitchAt(pitch,f*pitch.flightMs));
 }
-resize();
+if(menu.open) showMenu(true);
+else resize();
 new ResizeObserver(resize).observe(canvas);
 document.body.dataset.loaded='true';
 </script>
