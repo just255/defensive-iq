@@ -1,0 +1,48 @@
+# The friends server on Cloudflare. No secret and no account id belongs in this file: the repo is public.
+name = "derby-friends"
+main = "worker.mjs"
+compatibility_date = "2026-12-17"
+workers_dev = true
+preview_urls = false
+
+# How long a player nobody has seen is kept, in days, and when the daily run looks (08:10 UTC). One seen on one day only is kept for
+# KEEP_ONE_DAY days, in settings.mjs.
+[vars]
+KEEP_DAYS = 365
+
+[triggers]
+crons = ["10 8 * * *"]
+
+# `wrangler d1 create` prints the id that goes here (README). It names the database and opens nothing by itself.
+[[d1_databases]]
+binding = "DB"
+database_name = "derby-friends"
+database_id = "30ef3591-5547-4f5d-993d-f72f4bc58eba"
+
+# The rate limits, in calls a minute. Cloudflare counts in memory and keeps nothing. A home or a school shares one
+# address, and an IPv6 /64 counts as one (address.mjs).
+[[ratelimits]]
+name = "NEW_PLAYERS_BY_ADDRESS"
+namespace_id = "7301"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "WRITES_BY_ADDRESS"
+namespace_id = "7302"
+simple = { limit = 60, period = 60 }
+
+# Reading friends' rows: README.md has the sum against the free plan's reads.
+[[ratelimits]]
+name = "ROWS_BY_ADDRESS"
+namespace_id = "7304"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "WRITES_BY_KEY"
+namespace_id = "7303"
+simple = { limit = 20, period = 60 }
+
+# Cloudflare turns its logs on for a new Worker, and they hold each caller's address. They stay off. `wrangler tail` shows the
+# server's own error lines live.
+[observability]
+enabled = false
