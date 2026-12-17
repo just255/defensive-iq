@@ -81,3 +81,4 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-17 | friends server, work review 2 | reviewer aa44f82e 158,837 | claude-opus-5-5 | 158,837 | 22 | 5 | PASS; 6 small items, 5 being fixed now |
 | 2026-12-17 | friends server, small fixes after review 2 | builder af0fcbec 112,774 | claude-opus-5-5 | 112,774 | 33 | 5 | DONE; 175 rows, 10 mutants caught; committed, database made, publishing waits for his email check |
 | 2026-12-17 | smoke, seam and close fire looks (bb-1674 to bb-1679) | builder a690ac41 300,459 | claude-opus-5-5 | 300,459 | 71 | 23 | DONE; pictures and clips sent 12:49, pick open; looks.patch |
+| 2026-12-17 | settings menu pictures (bb-1683) | builder a2835173 | claude-opus-5-5 | 138,724 | 36 | 4 | DONE; settings.png sent, pick open |

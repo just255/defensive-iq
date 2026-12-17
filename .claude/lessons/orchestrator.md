@@ -278,3 +278,6 @@
 - A GIF with one median-cut palette turns fire beige and white smoke green: give the fire and the whites palette entries of their own (builder a690ac41).
 - `pitch.flightMs` is empty until the release: a picture script that reads it in the windup stays at the release with no error (builder a690ac41).
 - `git diff --no-index a b` doubles the paths (`a/a/page`): rewrite them before `patch -p1` (builder a690ac41).
+- The first minutes after a Worker's first publish some calls answer 500 with "error code: 1104" (2 of 14 preflights, 2026-12-17), then none: repeat a failed call 10 times over 30 s before tracing it.
+- Opened pictures only: `shots/` mixes old and new looks under fresh dates, and there is no current 412 x 807 picture of the top main menu (builder a2835173).
+- A picture script that calls `main()` at import rewrites approved pictures when another script borrows from it: ask for a guarded `main()` (builder a2835173).
