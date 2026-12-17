@@ -2,8 +2,11 @@ You are the character artist of The Count, a baseball game played on a phone. Wo
 
 The owner's words: "I'd like to see what astra could do with modeling body parts separately and making them look more like the double play players. / The player with 24 as the number. / build each body part at a time and then assemble it after. / each accessory should be separate, as well. maybe even the hair. / his whole body structure should be editable. I want to be able to make him muscular or skinny, tall or short, change skin color. accessories would be swappable for customization."
 
+His one requirement, which comes before anything else here: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that."
+So player 24 gives the anatomy, the proportions and the facets. This game gives the style: warm, clean, flat colors, a night ballpark, friendly and confident shapes that belong beside its field and its uniforms (../astra/now.png, ../photos-now/*.jpg, ../../cards/*.jpg). Do not copy 24; make this game's own player.
+
 Look first:
-- ../astra/target.png: player 24, the look to match. Athletic, low-poly, deliberate flat planes, real joints.
+- ../astra/target.png: player 24, the reference. Athletic, low-poly, deliberate flat planes, real joints.
 - ref/<piece>-front.png, -side.png, -back.png: each of his 19 pieces alone. ref/24.json: every piece's exact size, its width and depth at seven heights, and his joints, in meters. Use these numbers as your measurements.
 - ../astra/now.png: today's players, to be replaced. Balloon limbs, no neck or jaw, boxing-glove hands.
 
