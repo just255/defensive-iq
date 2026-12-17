@@ -15,3 +15,5 @@
 - Calls made while building, for the owner's veto: a coach tosses about 68 mph down the middle; every swing is the power swing (with the
   normal one a centered ball died at 392 ft); the strongest hitter bats first, and any of the nine can be sent up from his card;
   the next pitch comes by itself after 1.5 s; a lit ball leaves 6% faster; `?streak=9` starts near the fire and sets no record.
+- 2026-12-17: the camera watches the ball in the derby (it used to look at the grass under it, so a high homer left the frame), a homer flies on past
+  the wall to the seats, the fire is bigger in flight, and sparks scatter as it clears the wall.

@@ -1,0 +1,17 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). Someone else puts the parts on the skeleton and animates them.
+
+The owner's requirement: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that." ref/helmet-*.png is player 24's, which has TWO ear guards; ours has ONE. ref/helmet/ holds photos of real ones, for their shape only: 02 and 05 the guarded side, 07 the bare side, 09 from the front.
+
+Every other piece in PIECES was built in earlier jobs. Do not change any of them. LOOK at them first (python -B view.py player pitcher) and match them: FEW, BIG, CLEAN planes. No thin triangles, no wrinkles, no fine detail.
+
+This job builds the batting helmet, then stops for the owner's look. Put it in PIECES in its own module helmet.mjs: name 'helmet', joint 'head', group 'batter', slot 'headwear', worn in place of the cap.
+- A hard shell, rounder and fuller than the cap: it stands off the head by about .012, comes low on the forehead and down to the nape, and has thickness at its edge, so you see a rim and a dark inside, never a paper edge.
+- A short, stiff bill that curves down at its sides, one piece with the shell.
+- ONE ear guard, on the side that faces the pitcher: his LEFT (+x) for a right-handed batter. It drops from the shell to the jaw in front of and around the ear, with the ear hole. The other side is cut clean above the ear, so the ear and the hair show. build(body, joints, side = 'L') takes the guard's side; 'R' is the same function mirrored.
+- Two or three wide facets may carry a shallow raised ridge over the crown. No vents, no logo.
+Shell 'navy', inside and rim 'trim'. It fits over head and hair_short with nothing poking through, and the eyes and eyebrows stay clear. At most 260 triangles. Draw it on head, neck and hair_short from both sides, the front, the back and three-quarters.
+
+How it works here: body.mjs (do not change it) has BODY, BODIES and joints(body); build every piece from those numbers so all six bodies come out right and plainly differ. pieces.mjs exports PIECES, each { name, joint, group, slot, build(body, joints), joints?(body, joints) }, and build returns surfaces [{ color, points, faces }] in the standing pose: meters, feet on y = 0, facing +z, his left is +x; faces are triangles or flat quads, counterclockwise from outside. Colors are names from view.py's PALETTE. shapes.mjs has the shared helpers; no copied code. Model the LEFT side only; the right one is the same function mirrored, never a second copy.
+node export.mjs checks everything. python -B view.py piece <names> draws pieces alone; player pitcher [body] a whole standing player; pose pitcher [body] the bends. Pictures go to out/. Magenta means you are seeing the inside of a surface. Look from the front, the side, three-quarters and the back, large and at phone size; fix what looks wrong and look again. Check the six bodies and the poses.
+
+Change nothing but pieces.mjs, shapes.mjs and your new modules. Do not start Chrome, Blender or a server. No Python from standard input. No git command that writes. No real team, league or brand marks. US spelling. Spend your effort on the modeling, not on reports. Keep pieces.mjs working after every save: the owner is sent a picture as it stands. Return DONE or STOPPED on line 1, then under 120 words: the triangle counts and what you are least happy with.

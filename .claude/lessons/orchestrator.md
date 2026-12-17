@@ -191,3 +191,14 @@
   PC the oval was drawn 53 px off and the spec failed once in three runs. Two animation frames fixed it.
 - **`git add` with one path that is not there stages nothing** and says so on stderr, which a `2>/dev/null` hides: check
   `git diff --cached --name-only` before the commit.
+
+- **Fly every kind a new table adds** (The Count v50, found by the owner 2026-12-17). Brannigan's sweeper had a name, odds, a role and a color but
+  no row in `Arsenal.KINDS`, so each one thrown stopped the game, and in Work the Count no swing at him went off at all (it times every pitch he
+  has). All 22 checks passed because none threw one. `staff-check.mjs` now flies every kind, and `shoot.mjs fuzz` plays Work the Count at random
+  against all five (about 850 pitches, 2 minutes; it hit the bug on pitch 2). Run `fuzz` before every publish.
+- **Look at the moment the owner asked for, frame by frame** (v51). The derby's checks passed while the burning ball was out of the frame (the
+  follow looks at the grass) and the sparks never drew (a homer's play ended as it cleared the wall). `node build-51/frames.mjs on` then
+  `FRAMES=1 ... shoot.mjs derby` pictures a whole homer; `off` takes the line out again.
+- **Answers to his questions go in the last message of the turn.** Written between tool calls they do not reach him ("i didn't see any answers").
+- **A photo search by name brings back junk** (1888 cards, gloves on grass): look at every picture, keep the few clear modern ones, and tell him which.
+  Wikimedia answers "too many requests" after a few quick calls: 4 s between pictures, 20 s between searches.
