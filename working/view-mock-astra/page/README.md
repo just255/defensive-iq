@@ -21,14 +21,14 @@ of the parts, in the page's order. It holds no script or style code of its own.
 
 In `main/`, by subject:
 
-- What it loads and is set to: `imports`, `settings`, `version`, `opening-choices`.
+- What it loads and is set to: `imports`, `tuning`, `version`, `opening-choices`.
 - The park: `renderer`, `mesh-kit`, `field-frame`, `skyline`, `steelwork`, `wall-padding`, `stands`, `trees`, `light-towers`, `stand-behind-home`, `ground`, `strike-zone`.
 - The men and the ball: `player-lights`, `figure-kit`, `gloves-and-shoes`, `uniform`, `rig`, `pitcher`, `swing-clip`, `bat`, `arm-reach`, `batter`, `fielders-and-runners`, `ball`.
   `swing-clip` also holds the drawn bat's size and tilt, and how far the top arm may reach.
 - The game: `elements`, `game-state`, `helpers`, `pitch-maker`, `physics-adapter`, `contact-words`, `advance`, `tap-time`, `timing-words`, `scoring`, `play`, `play-figures`, `play-words`, `finish-pitch`, `taps`, `pitch-clock`, `new-game`, `pitch-loop`, `swing-scales`, `level`.
-- What is drawn over the field, and the panels: `panels`, `drawing`, `review-bat`, `swing-marks`, `overlay-kit`, `hit-oval`, `overlay`, `update-button`.
+- What is drawn over the field, and the panels: `panels`, `drawing`, `review-bat`, `swing-marks`, `overlay-kit`, `hit-oval`, `hold-ring` (the ring round the press), `overlay`, `update-button`.
 - The cameras: `follow-camera`, `camera-controls`, `camera-fit`, `render`, `look-around`, `camera-views`.
-- The modes and screens: `work-the-count`, `lineup-at-the-plate`, `player-cards`, `menu`.
+- The modes and screens: `work-the-count`, `lineup-at-the-plate`, `player-cards`, `menu`, `settings` (the power ring, with `styles/settings.css`).
 - Last: `controls` connects the buttons and keys, `open-page` starts it all.
 
 ## Adding a feature

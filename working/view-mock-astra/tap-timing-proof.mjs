@@ -21,7 +21,7 @@ export function testTapTiming() {
   check(game.phase==='review','T1 review');
   check(document.getElementById('timing-error').textContent==='0 ms'&&
     Math.abs(parseFloat(document.getElementById('timing-marker').style.left)-50)<1e-3,'T1 bar');
-  // Pitch 2: taps at the late gate's own expression (handlePointer's order of operations), at its edge and 1 ms
+  // Pitch 2: taps at the late gate's own expression (lastSwingAt's order of operations), at its edge and 1 ms
   // before it.
   proof.nextAtBat();
   const q=startMiddle();

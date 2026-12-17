@@ -13,6 +13,7 @@ function menuCamera(now) {
   camera.lookAt(0, MENU_VIEW.height + wall * .054, -wall);
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
+  if (settings.open) drawOverlay();
 }
 function driftMenu(now) {
   menu.frame = requestAnimationFrame(driftMenu);
@@ -31,9 +32,9 @@ function showMenu(open) {
   menu.open = open;
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
-  // The version and the level select are one control each, shown on the menu and in the game's header.
+  // The version and the header controls follow the player into and out of the menu.
   (open ? $('menu-top') : document.querySelector('.brand')).append($('build'));
-  (open ? $('menu-top') : document.querySelector('header')).append(document.querySelector('.level'));
+  (open ? $('menu-top') : document.querySelector('header')).append($('header-tools'));
   frame.visible = !open;
   cancelAnimationFrame(menu.frame);
   nextAtBat(true);
@@ -57,6 +58,7 @@ $('to-menu').onclick = () => {
   showMenu(true);
 };
 addEventListener('popstate', ({ state }) => {
+  if (settings.onHistory(state)) return;
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
   // A step between a game and its own card or board changes nothing in the game.

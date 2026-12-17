@@ -3,15 +3,17 @@ function inTouchArea(point) {
   const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
   return abs(point.x)<=PLATE_W/2+margin && point.y>=ZONE.bottom-margin && point.y<=ZONE.top+margin;
 }
+// Where a pointer is in the canvas, px.
+function canvasPoint(event) {
+  const box=canvas.getBoundingClientRect();
+  return {x:event.clientX-box.left,y:event.clientY-box.top};
+}
 // Where a pointer is on the plate plane, where the zone is drawn and the pitch crosses, so an inch is an inch in every
 // camera.
 function platePoint(event) {
-  const box=canvas.getBoundingClientRect();
+  const {x,y}=canvasPoint(event), {width,height}=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
-  ray.setFromCamera({
-    x: 2*(event.clientX-box.left)/box.width-1,
-    y: 1-2*(event.clientY-box.top)/box.height
-  },camera);
+  ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},camera);
   return ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
 }
 // A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
@@ -20,16 +22,59 @@ function startSwing(pitch,swing) {
   game.swing=swing;
   game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
 }
+// The press held in Swing Away, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
+// null while it is held), on the page's clock, and where the finger is, px in the canvas.
+let hold=null;
+// From this moment on no swing at `pitch` counts; before he lets the ball go there is none.
+function lastSwingAt(pitch) {
+  return pitch.releaseAt===undefined ? Infinity : pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch;
+}
+// Swings at `pitch` where and when `event` is, if the ball is on its way and the finger is in the touch area. `share` is how
+// much of an aim miss counts.
+function swingFrom(event,pitch,{type,share}) {
+  const time=pointerTime(event);
+  if(game.phase!=='flight' || time<pitch.releaseAt || time>=lastSwingAt(pitch)) return;
+  const point=platePoint(event);
+  if(!inTouchArea(point)) return;
+  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
+    {tap:swingScales.tap*share,slide:swingScales.slide},{type}));
+  drawOverlay();
+}
+// A press on the field. In the derby it is the swing, and everybody swings for the fences; in Swing Away it starts the load.
 function handlePointer(event) {
+  if(pitchWaiting()) return;
   if(mode==='slow') return slowMode.press(event);
   const {phase,pitch,swing}=game;
-  if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
-  const time=pointerTime(event);
-  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
-  const point=platePoint(event);
-  if (!inTouchArea(point)) return;
-  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,swingScales,
-    // Everybody swings for the fences in the derby.
-    mode==='derby' ? { type: TL.Swing.POWER } : undefined));
-  drawOverlay();
+  if(!event.isPrimary || event.button!==0 || swing || preset==='L' || phase!=='windup' && phase!=='flight') return;
+  if(mode==='derby') return swingFrom(event,pitch,{type:TL.Swing.POWER,share:1});
+  const from=pointerTime(event);
+  if(hold?.until===null || from<pitch.windupAt || !inTouchArea(platePoint(event))) return;
+  canvas.setPointerCapture(event.pointerId);
+  hold={pitch,finger:event.pointerId,from,until:null,...canvasPoint(event)};
+}
+// Is `event` from the finger that is holding?
+const isHolding=event=>hold?.until===null && event.pointerId===hold.finger;
+function moveHold(event) {
+  if(!isHolding(event)) return;
+  // With another mouse button still down, releasing the swing button arrives as a move.
+  if(event.pointerType==='mouse' && event.button===0 && !(event.buttons&1)) return letGo(event);
+  Object.assign(hold,canvasPoint(event));
+}
+// The press is over.
+function endHold(event) {
+  Object.assign(hold,{until:pointerTime(event)},canvasPoint(event));
+}
+function cancelHold(event) {
+  if(isHolding(event)) hold.until=pointerTime(event);
+}
+function dropHold() {
+  const finger=hold?.finger;
+  hold=null;
+  if(finger!==undefined && canvas.hasPointerCapture(finger)) canvas.releasePointerCapture(finger);
+}
+// Letting go is the swing, with what the press has loaded.
+function letGo(event) {
+  if(!isHolding(event)) return;
+  endHold(event);
+  if(!pitchWaiting() && hold.pitch===game.pitch) swingFrom(event,hold.pitch,Hold.SWINGS[Hold.level(hold.until-hold.from)]);
 }

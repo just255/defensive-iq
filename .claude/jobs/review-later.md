@@ -160,3 +160,11 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 3. The fire moved from the picture over the field into the 3D scene (`page/derby/flame.js`), on the pitch and the hit. It stays within two ball widths of the ball, is never over it, and leaves embers (`cinders.js`).
 4. In the wind-up the fire and the smoke come out of the glove, hidden by the mitt and the body. `delivery.gloved` (`page/main/pitcher.js`) says how far in the mitt the ball is, from where the two hands are.
 5. Not reviewed (owner bb-1572, bb-1610), and not seen on a real phone.
+
+## v58: hold for power, the settings sheet, and mid-gray smoke (2026-12-17)
+
+1. Holding the press grows a ring; a longer hold gives more power and a later swing (`page/main/hold-ring.js`, `page/blocks/hold.js`, `ring-size.js`).
+2. A Settings sheet holds the tuning values (`page/main/settings.js`, `tuning.js`, `page/styles/settings.css`).
+3. The derby smoke is mid-gray, halfway between v56's light gray and v57's near black (`page/derby/fire.js`).
+4. The game spec finishes the stepped pitch before opening the batter card (test only; the card was fine in play).
+5. Not reviewed, and not seen on a real phone.

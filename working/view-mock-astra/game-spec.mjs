@@ -34,10 +34,8 @@ function playExhibition({ id, pitches, random }) {
       if (u() < .7) {
         const aim = p.crossing.clone(), loose = u() < .3 ? 5 : 1;
         aim.x += g() * loose * .0254; aim.y += (g() * loose - 1) * .0254;
-        const pos = screen(aim), box = field.getBoundingClientRect(), reach = proof.inTouchArea(aim);
-        const e = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0, clientX: box.left + pos.x, clientY: box.top + pos.y, cancelable: true });
-        Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs + Math.min(g() * 14 * loose, proof.LATE_TAP_MS - 1) - proof.CONTACT_POSE_MS) });
-        field.dispatchEvent(e);
+        const pos = screen(aim), reach = proof.inTouchArea(aim);
+        kit.tap(pos.x, pos.y, p.releaseAt + p.stretch * (p.flightMs + Math.min(g() * 14 * loose, proof.LATE_TAP_MS - 1) - proof.CONTACT_POSE_MS));
         want(!!game.swing === reach, reach ? 'a tap near the ball swings' : 'a tap out of reach does nothing');
       }
       const play = game.play;
@@ -69,6 +67,40 @@ function playExhibition({ id, pitches, random }) {
   for (const type of proof.mound.arm.types) if (!kinds[type.kind]) bad.push('never threw his ' + type.kind);
   if (Object.keys(lineup).length !== 9) bad.push('only ' + Object.keys(lineup).length + ' hitters batted');
   return { bad, kinds, results, tally: { ...tally } };
+}
+
+// The next pitch, down the middle, on the kit's clock: in the windup, or with `thrown`, just let go.
+function middlePitch(thrown) {
+  proof.startPitch(); kit.stop();
+  const p = Object.assign(proof.game.pitch, { x: 0, y: 0, inZone: true });
+  if (thrown) kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
+}
+
+// The last swing: how steeply the bat rose (Tin League's type has its own angle), and the player's aim and timing.
+function swingSeen() {
+  const { swing, phase } = proof.game;
+  return { phase, rise: swing?.contact.attack_deg ?? null, aimIn: swing?.aimIn, ms: swing?.timingMs };
+}
+
+// A press on the ball's crossing held `held` ms, begun `slide` px to its left, and let go for a swing that is on time.
+function heldSwing(held, slide) {
+  const { game: { pitch: p }, screen } = proof, at = screen(p.crossing);
+  kit.tap(at.x, at.y, p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS), held, [at.x - slide, at.y]);
+}
+
+// A press on the zone's middle `from` ms after the pitch's own `start` ("windupAt" or "releaseAt"), let go at `to`, with a frame
+// at each of `frames`. Returns how strongly the bottom of the ring is drawn in each frame, 0 to 255.
+function watchedPress(start, from, to, frames) {
+  const { game: { pitch: p }, screen, ZONE, THREE } = proof, at = screen(new THREE.Vector3(0, (ZONE.bottom + ZONE.top) / 2, 0));
+  const canvas = document.getElementById('overlay'), px = canvas.width / canvas.getBoundingClientRect().width, RADIUS = 75, seen = [];
+  kit.finger('pointerdown', at.x, at.y, p[start] + from);
+  let held = true;
+  for (const ms of frames) {
+    if (held && ms >= to) { kit.finger('pointerup', at.x, at.y, p[start] + to); held = false; }
+    kit.step(p[start] + ms);
+    seen.push(canvas.getContext('2d').getImageData(Math.round(at.x * px), Math.round((at.y + RADIUS) * px), 1, 1).data[3]);
+  }
+  return seen;
 }
 
 // How many pixels over the field are the flash or the sparks of a ball catching fire, at the frame on the screen.
@@ -213,6 +245,30 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   }
   row('strikeouts, walks, hits, homers and outs all happened', ['strikeout', 'walk', 'hit', 'homer', 'out'].every(what => all[what] > 0), all);
 
+  // ---- Holding to load (bb-1680, bb-1682) ----
+  await go(testPage + '?mode=live&level=mlb&seed=hold');
+  const riseIs = (a, b) => Math.abs(a - b) < .01;   // the bat's rise comes out of the swing's own math, a few millionths off
+  const swingOf = async (held, slide = 0) => { await run(middlePitch, true); await run(heldSwing, held, slide); return run(swingSeen); };
+  for (const [what, held, rise] of [['a quick tap is a contact swing', 80, 9], ['a short hold is a normal swing', 300, 12], ['a full hold is a power swing', 600, 16]]) {
+    const seen = await swingOf(held);
+    row(what, riseIs(seen.rise, rise) && Math.abs(seen.ms) < .001, seen);
+  }
+  const slid = await swingOf(300, 60);
+  row('the aim is where the finger lets go, after a slide', riseIs(slid.rise, 12) && slid.aimIn < .01, slid);
+  await run(middlePitch, true);
+  const through = await run(watchedPress, 'releaseAt', 20, 1500, [320, 1000, 1500]), taken = await run(swingSeen);
+  row('held through is a take', taken.phase === 'review' && taken.rise === null, taken);
+  row('the ring is drawn while he holds, and gone once the pitch is past', through[0] > 200 && through[1] === 0 && through[2] === 0, through);
+  await run(middlePitch, false);
+  const early = await run(watchedPress, 'windupAt', 300, 700, [600, 750, 900]), none = await run(swingSeen);
+  row('letting go in the windup is no swing, and the ring fades', none.phase === 'windup' && none.rise === null && early[0] > early[1] && early[1] > 0 && early[2] === 0, { ...none, early });
+  await evaluate('kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01)');
+  await run(heldSwing, 300, 0);
+  const again = await run(swingSeen);
+  row('and he can press again for the same pitch', riseIs(again.rise, 12), again);
+  // The stepped clock is still in flight. Finish the pitch so the cards are available between pitches.
+  await evaluate('kit.finish()');
+
   // ---- What a refresh keeps, and what it does not (bb-1575) ----
   const saved = () => evaluate('(()=>{const man=Lineup.PLAYERS[0];return {stats:proof.savedStats.line(man.id),contact:man.contact}})()');
   const before = await saved();
@@ -242,6 +298,11 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     await go(testPage + '?level=mlb&mode=derby&seed=derby-game' + extra);
     await evaluate('localStorage.clear();proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
   };
+  await derby();
+  await run(middlePitch, true);
+  await evaluate('(({pitch:p},at)=>kit.finger("pointerdown",at.x,at.y,p.releaseAt+p.stretch*(p.flightMs-proof.CONTACT_POSE_MS)))(proof.game,proof.screen(proof.game.pitch.crossing))');
+  const pressed = await run(swingSeen);
+  row('the derby swings on the press, at full power', riseIs(pressed.rise, 16) && Math.abs(pressed.ms) < .001, pressed);
   const homer = async stop => { for (let i = 0; i < 12; i++) { const r = await run(derbyHomer, stop); if (r) return r; } return null; };
   const regular = await (async () => { await derby(); return evaluate('proof.camera.position.y'); })();
   const low = await homer(1); await evaluate('proof.render()');

@@ -1,5 +1,16 @@
 ui.action.onclick=advance;
 canvas.addEventListener('pointerdown',handlePointer);
+canvas.addEventListener('pointermove',moveHold);
+canvas.addEventListener('pointerup',letGo);
+canvas.addEventListener('pointercancel',cancelHold);
+canvas.addEventListener('lostpointercapture',cancelHold);
+addEventListener('blur',dropHold);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) dropHold();
+  syncPitchPause();
+});
+// A long press is a load, never the phone's menu.
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
 ui.slow.onclick=()=>{
   slow=!slow;
   $('slow').setAttribute('aria-pressed',slow);
@@ -22,7 +33,7 @@ $('camera-menu').addEventListener('click',()=>openCameraMenu(false));
 document.addEventListener('pointerdown',e=>{ if(!e.target.closest('.camera')) openCameraMenu(false); });
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
+  if(pitchWaiting() || menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });

@@ -14,7 +14,7 @@ const EVERY_MODE = "check slow game";
 // specs that test what those files do, not every spec that loads them.
 const ROWS = [
 	// What every mode runs through.
-	["page/main/", "imports.js settings.js renderer.js mesh-kit.js elements.js game-state.js helpers.js advance.js pitch-loop.js render.js open-page.js", EVERY_MODE],
+	["page/main/", "imports.js tuning.js renderer.js mesh-kit.js elements.js game-state.js helpers.js advance.js pitch-loop.js render.js open-page.js", EVERY_MODE],
 	["page/main/", "opening-choices.js", `${EVERY_MODE} oval`],   // oval: the level the page opens at
 	["page/main/", "pitch-clock.js taps.js", `${EVERY_MODE} test`],   // test: the real clock and real touches
 	["page/main/", "pitch-maker.js", `${EVERY_MODE} strategy`],
@@ -50,12 +50,15 @@ const ROWS = [
 	["page/blocks/", "tl-pitching.js", "strategy fuzz game"],
 	["page/blocks/", "staff.js", "strategy fuzz cards game"],
 	["page/blocks/", "lineup.js", "cards game"],
+	["page/blocks/", "hold.js", "slow game"],   // slow: Work the Count chooses from its swings
+	["page/blocks/", "ring-size.js", "check game"],
 
 	// What is drawn over the field, and the panels.
 	["page/main/", "panels.js", `${EVERY_MODE} cards`],
 	["page/main/", "drawing.js review-bat.js swing-marks.js", "forgive oval"],
 	["page/main/", "overlay-kit.js overlay.js", "forgive oval derby game"],
 	["page/main/", "hit-oval.js", "oval"],
+	["page/main/", "hold-ring.js", "check game"],
 	["page/main/", "update-button.js version.js", "check"],
 
 	// The cameras.
@@ -68,6 +71,7 @@ const ROWS = [
 	["page/main/", "lineup-at-the-plate.js", "cards game"],
 	["page/main/", "player-cards.js", "cards"],
 	["page/main/", "menu.js", "check derby"],
+	["page/main/", "settings.js", "check"],
 	["page/main/", "controls.js", "test check game"],
 	["page/derby/", "", "derby game"],
 	["page/derby/", "cloud.js cinders.js flame.js fire.js", "derby game"],
@@ -86,6 +90,7 @@ const ROWS = [
 	["page/styles/", "work-the-count.css", "slow cards"],
 	["page/styles/", "wide-screen.css", "test leaderboard"],
 	["page/styles/", "menu.css menu-signs.css", "check derby"],
+	["page/styles/", "settings.css", "check"],
 
 	// What the page loads beside itself, and the older addresses that still open it.
 	["cards/", "", "cards"],

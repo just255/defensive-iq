@@ -19,9 +19,9 @@ function updateUI() {
   ui.action.disabled = underway || look;
   ui.actionLabel.textContent = review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
-  ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : "Tap to aim and swing";
+  ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : mode === "derby" ? "Tap to aim and swing" : "Hold to load, let go to swing";
   ui.guide.hidden = review;
-  if (pitching) ui.guide.textContent = "Tap once after release to place the bat.";
+  if (pitching) ui.guide.textContent = mode === "derby" ? "Tap once after release to place the bat." : "Let go as it arrives, where you want the bat.";
   if (phase === "play") ui.guide.textContent = contactLabel(swing.contact);
   if (look && phase === 'ready') {
     ui.guide.innerHTML = 'Drag to look around <span>·</span> pinch or wheel to zoom <span>·</span> A or B to bat';

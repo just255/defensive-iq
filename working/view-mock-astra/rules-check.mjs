@@ -1,10 +1,10 @@
 // node rules-check.mjs [page]: the at-bat's rules and Work the Count's scoring, as they stand in the page's own code.
-// Balls, strikes, outs, runners and the tally after every kind of pitch; then the points a pitch earns.
+// Balls, strikes, outs, runners and the tally after every kind of pitch; then the points a pitch earns, and what its swings make of an aim miss.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { argPage, checker, loadPage, pageDecl } from "./tl-blocks.mjs";
 
-const PAGE = argPage(), { TL, Staff } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff"], PAGE);
+const PAGE = argPage(), { TL, Staff, Hold } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff", "hold"], PAGE);
 const { check, passed, failures } = checker();
 const row = (name, ok, seen) => check(name, ok, ok ? "" : JSON.stringify(seen));
 const decl = (name, scope) => pageDecl(PAGE, name, scope);
@@ -104,6 +104,17 @@ s = graded({ cell: [0, 1.4] });
 row("a spot two cells off earns nothing", s.points[1] === 0, s);
 const single = graded({ swing: hit, play: { hit: true, bases: 1 }, situation: 1 }).points[3], homer = graded({ swing: hit, play: { hit: true, bases: 4 }, situation: 1 }).points[3];
 row("in a tie in the ninth a homer is worth more than a single", homer === 20 && single < homer, [single, homer]);
+
+// How much of an aim miss each swing counts, through slowMode's own `pickedSwing`: a batter who manages 1 of it, so the scale
+// handed to the swing is the share itself.
+const picked = (swing) => vm.runInNewContext(`${inner("pickedSwing")}\npickedSwing({ type: "fast", flightMs: 400 })`, { Math, Hold, SLOW: decl("SLOW", { TL }),
+	TL: { HitOval: { aim_share: () => 1 } }, BATTER: {}, TIMING_STRICTNESS: 2, CONTACT_POSE_MS: 50, mound: { arm: { types: ["fast"] } },
+	picks: { type: "fast", timing: "middle", swing, ball: 0 }, flightOf: () => 400, aimPoint: () => null,
+	swingAt: (pitch, point, ms, scales, { type }) => ({ type, share: scales.tap }) });
+for (const [swing, share] of [["contact", .75], ["normal", 1], ["power", 1.35]]) {
+	const got = picked(swing);
+	row(`Work the Count's ${swing} swing counts ${share} of an aim miss`, got.type === swing && got.share === share, got);
+}
 
 console.log(`RULES: ${failures.length ? `FAIL ${failures.length} of ${passed() + failures.length}: ${failures.join("; ")}` : `PASS ${passed()}`}`);
 process.exitCode = failures.length ? 1 : 0;

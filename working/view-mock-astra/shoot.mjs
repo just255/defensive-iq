@@ -178,7 +178,7 @@ function slowCase(level) {
   row('the wrong pitch is mistimed',Math.abs(fooled.error)>10 && Math.abs(fooled.timingMs-fooled.error)<1e-6 && fooled.contact.oval.slide_m<0,fooled.error);
   const chop=swung({right:true,timing:'middle',swing:'power',up:4}), {shape,aimed}=chop.contact.oval;
   const center=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(chop.point.x,chop.point.y),proof.ZONE), at=game.pitch.crossing;
-  const tap=proof.TL.HitOval.aim_share(proof.BATTER)*SLOW.swings.power.share, plain2=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(at.x+(center.x-at.x)*tap,at.y+(center.y-at.y)*tap),proof.ZONE);
+  const tap=proof.TL.HitOval.aim_share(proof.BATTER)*Hold.SWINGS.power.share, plain2=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(at.x+(center.x-at.x)*tap,at.y+(center.y-at.y)*tap),proof.ZONE);
   const lifted=aimed.sub(plain2).rotated(-shape.tilt);
   row('the top of the ball puts the bat over it, by the Power swing\'s share of the miss',Math.abs(lifted.y-SLOW.ballReach*shape.ry)<1e-6 && Math.abs(lifted.x)<1e-6,lifted.y+' m, want '+SLOW.ballReach*shape.ry);
   const attack=type=>proof.TL.Contact.resolve(game.pitch.path,{type,click_t:0,aim:new proof.TL.Vec2(at.x,at.y),zone:proof.ZONE,tap_scale:1,slide_scale:1},proof.BATTER).attack_deg;
@@ -267,6 +267,143 @@ async function installable(baseUrl) {
 async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
   await call('Emulation.setTouchEmulationEnabled',{enabled:width<600});
+}
+async function settingsRows(testPage) {
+  const open = () => evaluate('document.getElementById("settings-sheet").open');
+  const click = selector => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
+  const gear = () => click('#open-settings');
+  const closed = () => until(async () => !await open(), 'Settings stayed open');
+  const row = (name, ok, seen) => {
+    if (!ok) throw Error('SETTINGS FAIL ' + name + ' | ' + JSON.stringify(seen));
+    console.log('SETTINGS PASS ' + name);
+  };
+  const size = value => evaluate(`(s=>{s.value=${value};s.dispatchEvent(new Event('input',{bubbles:true}))})(document.getElementById('power-ring-size'))`);
+  const paintedWidth = () => evaluate(`(()=>{
+    const canvas=document.getElementById('overlay'),{width,height}=canvas;
+    const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
+    let left=width,right=-1;
+    for(let i=0;i<data.length;i+=4) if(data[i]>250 && data[i+1]>230 && data[i+2]>195 && data[i+3]>210) {
+      const x=(i/4)%width;
+      left=Math.min(left,x); right=Math.max(right,x);
+    }
+    return Math.max(0,right-left+1)*canvas.clientWidth/width;
+  })()`);
+  const value = () => evaluate('document.getElementById("power-ring-percent").textContent');
+  const layout = () => evaluate(`(()=>{
+    const gear=document.getElementById('open-settings'), level=document.getElementById('level');
+    const top=gear.closest('header,.menu-top'), rect=top.getBoundingClientRect();
+    const ids=['#build','#level','#open-settings'], boxes=ids.map(s=>document.querySelector(s).getBoundingClientRect());
+    if(top.matches('header')) boxes.unshift(document.getElementById('to-menu').getBoundingClientRect());
+    if(level.previousElementSibling.getClientRects().length) boxes.splice(boxes.length-2,0,level.previousElementSibling.getBoundingClientRect());
+    const style=getComputedStyle(level), measure=document.createElement('canvas').getContext('2d');
+    measure.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+    const text=measure.measureText(level.selectedOptions[0].textContent).width;
+    return gear.getAttribute('aria-label')==='Settings' && boxes.at(-1).width>=44 && boxes.at(-1).height>=44 &&
+      boxes.every((b,i)=>b.width>0 && b.left>=rect.left && b.right<=rect.right+1 &&
+        Math.abs((b.top+b.bottom-rect.top-rect.bottom)/2)<1 && (!i || b.left>=boxes[i-1].right-1)) &&
+      level.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)>=text && rect.right<=innerWidth;
+  })()`);
+  const settled = () => evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
+  const widestLevel = () => evaluate('level.value="hs";level.dispatchEvent(new Event("change"))');
+  const fit = async name => {
+    await widestLevel();
+    const fits = [];
+    for (const width of [412,375,360]) {
+      await changeSize(width,844);
+      await settled();
+      fits.push(await layout());
+    }
+    row(name+' header fits at 412, 375 and 360 px',fits.every(Boolean),fits);
+  };
+
+  const menuUrl=testPage+'?v=settings';
+  await changeSize(412,844);
+  await go(menuUrl);
+  await evaluate('localStorage.removeItem("count-ring-size")');
+  await go(testPage+'?v=settings-clean');
+  await fit('main menu');
+  await evaluate('level.value="mlb";level.dispatchEvent(new Event("change"))');
+  await changeSize(412,844);
+  await settled();
+  await gear();
+  const at100=await paintedWidth();
+  row('opens from the main menu with the full power ring over the park',await open() && at100>140 && await evaluate('document.body.hasAttribute("data-menu")'),at100);
+  await size(125);
+  const at125=await paintedWidth();
+  row('the slider changes the drawn ring',await value()==='125%' && at125>at100*1.19 && at125<at100*1.31,[at100,at125]);
+  await shot('settings-menu');
+  await click('#settings-done');
+  await closed();
+  const beforeReload=await evaluate('performance.timeOrigin');
+  await call('Page.reload');
+  await until(()=>evaluate(`performance.timeOrigin!==${beforeReload} && document.body?.dataset.loaded==='true'`),'Settings refresh did not finish');
+  await gear();
+  row('the size and ring drawing survive reload',await value()==='125%' && Math.abs(await paintedWidth()-at125)<3);
+  await click('#settings-reset');
+  row('Reset restores 100 percent and the original drawing',await value()==='100%' && Math.abs(await paintedWidth()-at100)<3);
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await closed();
+  row('Escape closes the sheet over the main menu',await evaluate('document.body.hasAttribute("data-menu")'));
+
+  for (const mode of ['live','slow','derby']) {
+    await go(testPage+'?mode='+mode);
+    await fit(mode);
+    await gear();
+    row('opens in '+mode,await open() && await evaluate('document.getElementById("open-settings").closest("header")!==null'));
+    if (mode==='derby') {
+      await click('#settings-done'); await closed();
+      await evaluate('proof.startPitch();kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01);kit.finish();proof.settingsPitch=proof.game.pitch');
+      await gear();
+      await sleep(1800);
+      row('an automatic derby pitch waits for the sheet to close',await evaluate('proof.game.phase==="review" && proof.game.pitch===proof.settingsPitch'));
+    }
+    await evaluate('history.back()');
+    await closed();
+    row('phone Back closes only the sheet in '+mode,await evaluate(`document.body.dataset.game===${JSON.stringify(mode)} && !document.body.hasAttribute('data-menu')`));
+    if (mode==='derby') {
+      await until(()=>evaluate('proof.game.pitch!==proof.settingsPitch'),'The derby did not resume after closing Settings');
+      row('the derby resumes its automatic pitching after Back',await evaluate('proof.game.pitchNumber===2'));
+    }
+  }
+
+  await changeSize(412,844);
+  await go(testPage+'?mode=live&seed=settings');
+  await gear();
+  await click('#action');
+  row('Ready cannot start a pitch while Settings is up',await evaluate('proof.game.phase==="ready" && !proof.game.pitch'));
+  const tapField = async () => {
+    const point=await evaluate(`(()=>{const b=field.getBoundingClientRect(),s=document.getElementById('settings-sheet').getBoundingClientRect();
+      return {x:b.left+b.width/2,y:(b.top+Math.min(b.bottom,s.top))/2}})()`);
+    await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  await tapField(); await closed();
+  row('a tap on the park closes the sheet',!await open());
+  await evaluate(`new Promise(done=>{
+    proof.startPitch();
+    const flight=()=>{
+      const {game}=proof;
+      if(game.phase!=='flight') return requestAnimationFrame(flight);
+      document.getElementById('open-settings').click();
+      const p=proof.settingsPitch=game.pitch, at=proof.screen(p.crossing);
+      kit.tap(at.x,at.y,p.releaseAt+p.stretch*(p.flightMs-proof.CONTACT_POSE_MS));
+      done(proof.settingsFrame=p.frameAt);
+    };
+    requestAnimationFrame(flight);
+  })`);
+  await size(125);
+  await shot('settings-in-flight');
+  await sleep(700);
+  row('a pitch in flight waits in place and a tap cannot swing',await evaluate(`(()=>{
+    const g=proof.game; return g.phase==='flight' && g.pitch===proof.settingsPitch && g.pitch.frameAt===proof.settingsFrame && !g.swing;
+  })()`));
+  await click('#settings-done');
+  await closed();
+  await until(()=>evaluate('proof.game.phase==="review"'),'The paused pitch did not finish after closing Settings');
+  row('the same pitch finishes after closing Settings',await evaluate('proof.game.pitch===proof.settingsPitch'));
+  await evaluate('localStorage.removeItem("count-ring-size")');
+  await changeSize(...PHONE);
 }
 // The two emulated screens every spec uses: a phone (CSS px, DPR 2) and the desktop.
 const PHONE=[390,844,2], DESKTOP=[1280,900,1];
@@ -781,6 +918,7 @@ async function runTests(spec,page,baseUrl) {
   }
   if(spec==='check') {
     await menuModes(baseUrl);
+    await settingsRows(testPage);
     await updateButton(baseUrl);
     await installable(baseUrl);
     // T1 on its own load, first, so testRules' seeded pitches and tally are untouched.
@@ -1072,13 +1210,7 @@ function testRules(middleLean) {
   check(LATE_TAP_MS===90,'Late gate 90 ms');
   const choose=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
   const setCamera=cam=>document.querySelector('[data-cam="'+cam+'"]').click();
-  const tap=(x,y,stamp)=>{
-    const box=field.getBoundingClientRect();
-    const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
-      clientX:box.left+x,clientY:box.top+y,cancelable:true});
-    Object.defineProperty(e,'timeStamp',{value:stamp});
-    field.dispatchEvent(e);
-  };
+  const {tap}=kit;
   const data=[], types=new Set(), guide=document.getElementById('guide');
   for(let n=1;n<=500;n++)types.add(makePitch(1,2,n).type.name);
   check(types.size===3&&types.has('Fastball')&&types.has('Changeup')&&types.has('Curveball'),'Pitch types');
@@ -1262,11 +1394,8 @@ function ownerSwing() {
     Object.assign(p,{type:PITCH_TYPES[0],speed:94.2,inZone:true,x:.3,y:-.2});
     kit.step(p.windupAt+1000*RELEASE+.01);
     const aim=p.crossing.clone();aim.x+=dx;aim.y+=dy;
-    const pos=screen(aim), box=field.getBoundingClientRect();
-    const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
-      clientX:box.left+pos.x,clientY:box.top+pos.y,cancelable:true});
-    Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.flightMs-8-proof.CONTACT_POSE_MS});
-    field.dispatchEvent(e);
+    const pos=screen(aim);
+    kit.tap(pos.x,pos.y,p.releaseAt+p.flightMs-8-proof.CONTACT_POSE_MS);
     const c=game.swing.contact, play=game.play;
     kit.finish();
     let carry='';
@@ -1292,11 +1421,8 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
   Object.assign(p,{type:PITCH_TYPES[type],speed:FASTBALL_MPH*PITCH_TYPES[type].speedRatio,x,y,inZone:proof.inCallZone({x,y})});
   kit.step(p.windupAt+1000*RELEASE+.01);
   const aim=p.crossing.clone();aim.x+=dx*.0254;aim.y+=dy*.0254;
-  const pos=screen(aim), box=field.getBoundingClientRect();
-  const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
-    clientX:box.left+pos.x,clientY:box.top+pos.y,cancelable:true});
-  Object.defineProperty(e,'timeStamp',{value:p.releaseAt+p.stretch*(p.flightMs+ms-proof.CONTACT_POSE_MS)});
-  field.dispatchEvent(e);
+  const pos=screen(aim);
+  kit.tap(pos.x,pos.y,p.releaseAt+p.stretch*(p.flightMs+ms-proof.CONTACT_POSE_MS));
   const c=game.swing?.contact, play=game.play;
   proof.hitAt=s=>{kit.step(kit.playStamp(p,c.t_contact,s));return proof.onScreen()};
   proof.hitEnd=()=>{kit.step((play?kit.playStamp(p,play.t_contact,play.t_end-play.t_contact):p.releaseAt+p.stretch*(p.flightMs+100))+1);return result.textContent};
@@ -1608,16 +1734,6 @@ function rigHelpers() {
   const EXACT=1e-9, near=(a,b)=>Math.abs(a-b)<=EXACT;
   // The level select set to `key`, as a player's change.
   const setLevel=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
-  // A touch at (x, y) CSS px in the field, at page time `stamp` when given (else now); returns the event's time stamp
-  // (the page's tap time).
-  const tap=(x,y,stamp)=>{
-    const rect=field.getBoundingClientRect();
-    const e=new PointerEvent('pointerdown',{isPrimary:true,pointerType:'touch',button:0,
-      clientX:rect.left+x,clientY:rect.top+y,bubbles:true,cancelable:true});
-    if(stamp!==undefined) Object.defineProperty(e,'timeStamp',{value:stamp});
-    field.dispatchEvent(e);
-    return e.timeStamp;
-  };
   // Resolves with performance.now() when the game enters `phase`.
   const waitPhase=(phase,ms=30000)=>new Promise((resolve,reject)=>{
     const observer=new MutationObserver(()=>{
@@ -1719,7 +1835,7 @@ function rigHelpers() {
     renderer.setDrawingBufferSize(rect.width,rect.height,ratio);
     return data;
   };
-  window.rig={tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,throwAt,knuckles,offAxis,paint,lit,handsSight,
+  window.rig={tap:kit.tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,throwAt,knuckles,offAxis,paint,lit,handsSight,
     handsCrop,W,table,EXACT,near,setLevel};
 }
 // The page expressions that install `window.pix`, and `window.pix` (when absent) then `window.rig`.
@@ -1727,10 +1843,15 @@ const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+
 // The pitch clock under the check's control (`window.kit`), installed by `go` on every proof page: `stop` cancels the
 // page's frame loop, `step` runs one frame at pitch clock `ms` and stops again, and `sim` plays the next pitch with
 // no flight: the call (`inZone`) and the swing given, then the page's own result. `finish` steps the clock past the
-// current pitch's end (the play's end, or 200 ms past the plate), on the slow clock too.
+// current pitch's end (the play's end, or 200 ms past the plate), on the slow clock too. `tap` is the one way a check swings.
 function pageKit() {
   const stop=()=>cancelAnimationFrame(proof.game.frame);
-  const step=ms=>{stop();proof.animatePitch(ms);stop()};
+  const step=ms=>{
+    const {game}=proof, winding=game.phase==='windup';
+    stop(); proof.animatePitch(ms); stop();
+    // Keep a stepped Swing Away release on the same clock as its windup, so a long synthetic hold can start there.
+    if(winding && game.phase==='flight' && document.body.dataset.game==='live') game.pitch.releaseAt=game.pitch.frameAt=ms;
+  };
   const sim=(inZone,swing=null)=>{
     action.click();stop();
     Object.assign(proof.game.pitch,{inZone});
@@ -1744,7 +1865,24 @@ function pageKit() {
     const p=proof.game.pitch, play=proof.game.play;
     step((play?playStamp(p,play.t_contact,play.t_end-play.t_contact):p.releaseAt+p.stretch*(p.flightMs+200))+1);
   };
-  window.kit={stop,step,sim,finish,playStamp};
+  // One finger's event in the field: `type` at (x, y) CSS px, at page time `stamp`.
+  const finger=(type,x,y,stamp)=>{
+    const box=field.getBoundingClientRect();
+    const e=new PointerEvent(type,{isPrimary:true,pointerType:'touch',button:0,clientX:box.left+x,clientY:box.top+y,bubbles:true,cancelable:true});
+    Object.defineProperty(e,'timeStamp',{value:stamp});
+    field.setPointerCapture=()=>{};   // the browser captures only a pointer it made itself
+    field.dispatchEvent(e);
+  };
+  // A player's swing at (x, y) at page time `stamp` (now, when not given), which it returns. Swing Away swings where and when
+  // the finger lets go, so the press comes `held` ms sooner (a normal swing, unless said), at `from`; the derby swings on the press.
+  const tap=(x,y,stamp=performance.now(),held=300,from=[x,y])=>{
+    const derby=document.body.dataset.game==='derby';
+    finger('pointerdown',...from,derby?stamp:stamp-held);
+    if(from[0]!==x || from[1]!==y) finger('pointermove',x,y,stamp);
+    finger('pointerup',x,y,derby?stamp+held:stamp);
+    return stamp;
+  };
+  window.kit={stop,step,sim,finish,playStamp,finger,tap};
 }
 const KIT_INSTALL='('+pageKit.toString()+')()';
 // swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.

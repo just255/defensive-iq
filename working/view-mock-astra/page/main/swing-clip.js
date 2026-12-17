@@ -3,7 +3,7 @@
 // contact (contact_t), as Tin League's data/swing_path_cmu.json solved them.
 const SWING_HZ = 120;  // the clip's key rate, frames per second
 const SWING_LOAD = 81 / SWING_HZ, SWING_CONTACT = 92 / SWING_HZ;
-// The load ends this much pitch clock before the release, the earliest tap that counts (handlePointer).
+// The load ends this much pitch clock before the release, the earliest swing that counts (swingFrom).
 const LOAD_LEAD_S = .1;
 const LOAD_START = RELEASE - LOAD_LEAD_S - SWING_LOAD;
 // The contact pose is on screen at most 50 ms after the tap; the clip reaches it one DISPLAY_HZ frame sooner.

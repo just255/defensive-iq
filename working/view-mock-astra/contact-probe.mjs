@@ -4,7 +4,7 @@
 // past the FOUL window at the crossing (`Contact.foul_window`, 63-90 ms) or the ball is outside the slid oval's taper
 // (`oval.hit` false). `sweep` replaces the rows by one ideal tap per pitch per location cell (SWEEP_CELLS).
 // Every tap is a real touch sent through Chrome's input pipeline
-// (CDP Input.dispatchTouchEvent: hit test, pointerdown on the canvas, the page's own handlePointer), never a call into
+// (CDP Input.dispatchTouchEvent: hit test, a press held HELD_MS and let go on the canvas, the page's own letGo), never a call into
 // Contact. The pitch clock is held by shoot.mjs's `kit` (frames stepped by hand), and each touch carries an explicit
 // time stamp, so the tap's time is exact while the page's input path is the player's.
 // Reused from shoot.mjs by its text (it runs Chrome when imported and exports nothing): the Chrome executable and flags,
@@ -79,10 +79,10 @@ const PHONE = Function('return ' + SHOOT.match(/const PHONE=(\[[^\]]+\])/)[1])()
 const KIT_INSTALL = '(' + cut('pageKit') + ')()';
 
 // ---- Page functions (run in the page from their text) ----
-// Records every pointerdown the page receives (capture phase, before handlePointer): the tap's real event.
+// Records every pointerup the page receives (capture phase, before letGo): the swing's real event.
 function installRecorder() {
   window.probe = { last: null };
-  addEventListener('pointerdown', e => {
+  addEventListener('pointerup', e => {
     window.probe.last = { stamp: e.timeStamp, target: e.target.id || e.target.tagName, type: e.pointerType,
       primary: e.isPrimary, button: e.button, x: e.clientX, y: e.clientY };
   }, true);
@@ -204,11 +204,13 @@ async function load(url) {
   }
   throw Error('Page did not load: ' + url);
 }
-// A touch at client (x, y) with the page time stamp T (ms after timeOrigin), corrected by the measured bias.
+// How long each touch is held, ms: a normal swing (page/blocks/hold.js).
+const HELD_MS = 300;
+// A touch at client (x, y) let go at the page time stamp T (ms after timeOrigin), corrected by the measured bias.
 async function touch(x, y, T, origin, biasMs) {
   const timestamp = (origin + T - biasMs) / 1000;
-  await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp });
-  await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: timestamp + .001 });
+  await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: timestamp - HELD_MS / 1000 });
+  await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp });
 }
 // CDP's epoch time stamp against the page's event.timeStamp: three touches on the field in the ready phase (which the
 // page ignores), each stamped 300 ms ahead; bias = what the page saw minus what was asked.
@@ -219,7 +221,7 @@ async function calibrate() {
       'return {now:performance.now(),origin:performance.timeOrigin,x:b.left+b.width/2,y:b.top+b.height/2}})()');
     await touch(x, y, now + 300, origin, 0);
     const ev = await evaluate('window.probe.last');
-    if (!ev) throw Error('Calibration touch reached no pointerdown');
+    if (!ev) throw Error('Calibration touch reached no pointerup');
     biases.push(ev.stamp - (now + 300));
   }
   return biases;
@@ -243,7 +245,7 @@ function tapRows() {
 }
 const fmt = (x, n = 1) => x == null ? '-' : (+x).toFixed(n);
 const range = (xs, n) => xs.length ? fmt(Math.min(...xs), n) + '..' + fmt(Math.max(...xs), n) : '-';
-// The lines both outputs open with: the run, the touch path, the time-stamp calibration and the pointerdown targets.
+// The lines both outputs open with: the run, the touch path, the time-stamp calibration and the pointerup targets.
 function header(taps, calib, title) {
   const out = [];
   const say = s => out.push(s);
@@ -259,7 +261,7 @@ function header(taps, calib, title) {
     ' (' + stampErr.length + ' events of ' + taps.length + ' taps)');
   const targets = {};
   for (const t of taps) { const k = t.event ? t.event.target + '/' + t.event.type : 'no event'; targets[k] = (targets[k] || 0) + 1; }
-  say('pointerdown target/pointerType: ' + JSON.stringify(targets));
+  say('pointerup target/pointerType: ' + JSON.stringify(targets));
   say('');
   return out;
 }

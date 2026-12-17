@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141e">
 <title>Count | Catcher's view</title>
-<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
+<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and hold-to-load, let-go-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
 
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -29,6 +29,7 @@
 <!-- part: page/derby/derby.css -->
 <!-- part: leaderboard/board.css -->
 <!-- part: page/styles/menu-signs.css -->
+<!-- part: page/styles/settings.css -->
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -150,14 +151,19 @@
 <main>
   <header>
     <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version"></span><button id="update" hidden>Update</button></span></div>
-    <label class="level"><span class="micro">Level</span>
-      <select id="level">
-        <option value="youth">Youth</option>
-        <option value="13u">13U</option>
-        <option value="hs">High school</option>
-        <option value="mlb">MLB</option>
-      </select>
-    </label>
+    <div class="header-tools" id="header-tools">
+      <label class="level"><span class="micro">Level</span>
+        <select id="level" aria-label="Level">
+          <option value="youth">Youth</option>
+          <option value="13u">13U</option>
+          <option value="hs">High school</option>
+          <option value="mlb">MLB</option>
+        </select>
+      </label>
+      <button type="button" id="open-settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-sheet">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13 2h6l.6 4.1 2.2.9 3.3-2.5 4.2 4.2-2.5 3.3.9 2.2 4.1.6v6l-4.1.6-.9 2.2 2.5 3.3-4.2 4.2-3.3-2.5-2.2.9-.6 4.1h-6l-.6-4.1-2.2-.9-3.3 2.5-4.2-4.2 2.5-3.3-.9-2.2-4.1-.6v-6l4.1-.6.9-2.2-2.5-3.3 4.2-4.2 3.3 2.5 2.2-.9L13 2ZM16 12.6a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4Z" transform="translate(1.7 -.15) scale(.9)"/></svg>
+      </button>
+    </div>
   </header>
 
   <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
@@ -217,7 +223,7 @@
 
   <section class="feedback" aria-label="Pitch feedback">
     <div>
-      <p class="result" id="result" aria-live="polite">Tap to aim and swing</p>
+      <p class="result" id="result" aria-live="polite">Hold to load, let go to swing</p>
       <p class="guide digits" id="guide"></p>
       <div class="pitch-details digits" id="pitch-details" hidden>
         <i aria-hidden="true"></i><span id="pitch-info"></span><strong id="quality"></strong>
@@ -240,6 +246,21 @@
     <button id="pitcher-card"><span class="micro"></span><b></b><small></small></button>
   </section>
 </main>
+<dialog id="settings-sheet" aria-labelledby="settings-title">
+  <div class="settings-panel">
+    <h2 id="settings-title">Settings</h2>
+    <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
+    <div class="ring-slider" id="ring-slider">
+      <input type="range" id="power-ring-size">
+      <div class="ring-tick" aria-hidden="true"></div>
+      <div class="ring-scale" aria-hidden="true"><b>Small</b><span id="power-ring-start"></span><b>Large</b></div>
+    </div>
+    <div class="settings-actions">
+      <button class="action" id="settings-reset" type="button"><span>Reset</span></button>
+      <button class="action" id="settings-done" type="button" autofocus><span>Done</span></button>
+    </div>
+  </div>
+</dialog>
 <dialog class="digits" id="cards" aria-label="Player card"></dialog>
 <dialog class="digits" id="leaderboard" aria-label="Home Run Derby leaderboard"></dialog>
 <script id="tl-physics">
@@ -276,10 +297,16 @@
 <script id="lineup">
 <!-- part: page/blocks/lineup.js -->
 </script>
+<script id="hold">
+<!-- part: page/blocks/hold.js -->
+</script>
+<script id="ring-size">
+<!-- part: page/blocks/ring-size.js -->
+</script>
 <script type="module">
 <!-- part: page/main/imports.js -->
 
-<!-- part: page/main/settings.js -->
+<!-- part: page/main/tuning.js -->
 
 <!-- part: page/main/version.js -->
 
@@ -371,6 +398,7 @@
 <!-- part: page/main/swing-scales.js -->
 <!-- part: page/main/work-the-count.js -->
 <!-- part: page/main/lineup-at-the-plate.js -->
+<!-- part: page/main/hold-ring.js -->
 
 <!-- part: page/main/player-cards.js -->
 <!-- part: page/derby/cloud.js -->
@@ -384,6 +412,7 @@
 <!-- part: page/main/look-around.js -->
 <!-- part: page/main/camera-views.js -->
 <!-- part: page/main/level.js -->
+<!-- part: page/main/settings.js -->
 <!-- part: page/main/controls.js -->
 <!-- part: page/main/open-page.js -->
 </script>

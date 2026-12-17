@@ -15,6 +15,7 @@ if(query.has('ball')) {
 }
 if(menu.open) showMenu(true);
 else resize();
+if(history.state?.settings) settings.onHistory(history.state);
 new ResizeObserver(resize).observe(canvas);
 watchVersion();
 document.body.dataset.loaded='true';

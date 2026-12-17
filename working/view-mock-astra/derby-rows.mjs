@@ -90,10 +90,8 @@ function tapOff(name, level, ms) {
 	let t = 0, before = z(0), after = z(STEP);
 	for (; after < p.crossing.z; t += STEP, before = after, after = z(t + STEP)) if (t > 2000) throw Error('the ball never reached the plate');
 	const arrival = t + STEP * (p.crossing.z - before) / (after - before);
-	const pos = screen(p.crossing), box = field.getBoundingClientRect();
-	const e = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0, clientX: box.left + pos.x, clientY: box.top + pos.y });
-	Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + arrival + ms - proof.CONTACT_POSE_MS * p.stretch });
-	field.dispatchEvent(e);
+	const pos = screen(p.crossing);
+	kit.tap(pos.x, pos.y, p.releaseAt + arrival + ms - proof.CONTACT_POSE_MS * p.stretch);
 	kit.finish();
 	proof.derbyMode.cancel();
 	return { arrival, says: document.getElementById('timing-error').textContent, missed: game.swing?.contact.timing_miss };

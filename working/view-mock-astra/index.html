@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141e">
 <title>Count | Catcher's view</title>
-<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
+<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and hold-to-load, let-go-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
 
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -139,8 +139,12 @@
     border-radius: 7px;
     background: #17332e;
     isolation: isolate;
+    /* A long press loads a swing: it selects nothing and opens no menu of the phone's. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
   .field-header {
     display: flex;
     justify-content: space-between;
@@ -632,6 +636,152 @@
     @keyframes marquee-in { from { opacity: 0; transform: translateY(-7px); } }
     @keyframes tickets-in { from { opacity: 0; transform: translateY(8px); } }
   }
+  .header-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
+  .header-tools .level { min-width: 0; }
+  .header-tools select { min-width: 0; min-height: 44px; }
+  .brand, .menu-top .build { flex: none; }
+  .menu-top {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  #open-settings {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--trim);
+    border-radius: 7px;
+    background: linear-gradient(#1d323c, #10202b);
+    box-shadow: inset 0 1px 0 #ffe2a82e;
+    color: var(--amber);
+    cursor: pointer;
+  }
+  #open-settings svg { width: 27px; height: 27px; }
+  @media (max-width: 375px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
+    .header-tools .micro { display: none; }
+  }
+  @media (max-width: 460px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
+    .header-tools select { padding-inline: 8px 21px; background-position: right 6px center, 0 0; }
+    header:has(#update:not([hidden])) { gap: 6px; }
+    header:has(#update:not([hidden])) :is(.brand, .header-tools) { gap: 6px; }
+    header #update { padding-inline: 6px; }
+    header:has(#update:not([hidden])) .header-tools select { width: 105px; font-size: .8rem; }
+  }
+
+  [data-settings] :is(header, .menu-top, .scoreboard) { opacity: .45; }
+  [data-settings] .derby-end { visibility: hidden; }
+  [data-menu][data-settings] .park > #overlay { display: block !important; }
+  @media (max-aspect-ratio: 5/4) {
+    [data-settings][data-game="slow"] .deck { display: none; }
+  }
+  #settings-sheet {
+    --corners: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%, 0 12px);
+    inset: auto 0 0;
+    width: min(100%, 530px);
+    height: auto;
+    max-height: 100dvh;
+    margin-inline: auto;
+    padding: 1.5px 1.5px 0;
+    clip-path: var(--corners);
+    background: var(--trim);
+    color: var(--ink);
+  }
+  .settings-panel {
+    padding: 10px max(11px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(11px, env(safe-area-inset-left));
+    clip-path: var(--corners);
+    background: linear-gradient(#1a2d38, #0e1d27);
+  }
+  #settings-title {
+    margin: 0 3px;
+    padding: 0 0 7px;
+    border-bottom: 1px solid #c99a5870;
+    text-align: center;
+    font-size: 1.25rem;
+    font-weight: 850;
+  }
+  .ring-label {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 6px 6px;
+    font-size: 1.2rem;
+    font-weight: 850;
+  }
+  #power-ring-percent { color: var(--amber); }
+  .ring-slider { --knob: 29px; position: relative; margin-inline: 6px; }
+  #power-ring-size {
+    appearance: none;
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  #power-ring-size:focus-visible { outline: 2px solid var(--mint); }
+  .ring-slider::before {
+    content: "";
+    position: absolute;
+    inset: 18.5px calc(var(--knob) / 2) auto;
+    height: 7px;
+    border: 1px solid #506670;
+    border-radius: 8px;
+    background: linear-gradient(to right, var(--amber) var(--ring-fill), #0b1921 var(--ring-fill));
+    pointer-events: none;
+  }
+  #power-ring-size::-webkit-slider-runnable-track { height: var(--knob); }
+  #power-ring-size::-moz-range-track { height: var(--knob); background: transparent; }
+  #power-ring-size::-webkit-slider-thumb {
+    appearance: none;
+    position: relative;
+    width: var(--knob);
+    height: var(--knob);
+    border: 2px solid #fff3d8;
+    border-radius: 50%;
+    background: radial-gradient(circle, #a7733c 0 27%, transparent 29%), var(--gold);
+    box-shadow: inset 0 0 0 1px var(--amber), 0 2px 0 #07131a;
+  }
+  #power-ring-size::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--knob);
+    height: var(--knob);
+    border: 2px solid #fff3d8;
+    border-radius: 50%;
+    background: radial-gradient(circle, #a7733c 0 27%, transparent 29%), var(--gold);
+    box-shadow: inset 0 0 0 1px var(--amber), 0 2px 0 #07131a;
+  }
+  .ring-tick, .ring-scale { position: relative; margin-inline: calc(var(--knob) / 2); pointer-events: none; }
+  .ring-tick { height: 0; }
+  .ring-tick::before {
+    content: "";
+    position: absolute;
+    left: var(--ring-default);
+    top: -32px;
+    width: 2px;
+    height: 20px;
+    border-radius: 2px;
+    background: var(--ink);
+    transform: translateX(-50%);
+  }
+  .ring-scale { display: flex; justify-content: space-between; font-size: .875rem; }
+  .ring-scale span { position: absolute; left: var(--ring-default); transform: translateX(-50%); color: var(--muted); }
+  .settings-actions { display: grid; grid-template-columns: 3fr 7fr; gap: 8px; margin-top: 34px; }
+  .settings-actions .action { margin: 0; padding-inline: 0; }
+  #settings-reset {
+    background: linear-gradient(#21363f, #152630);
+    box-shadow: inset 0 2px 0 #506670, inset 0 -4px 0 #3d545d;
+    color: var(--ink);
+  }
+  #settings-reset:focus-visible { outline-color: var(--mint); }
+  @media (max-height: 710px) {
+    .settings-actions { margin-top: 16px; }
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -753,14 +903,19 @@
 <main>
   <header>
     <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version"></span><button id="update" hidden>Update</button></span></div>
-    <label class="level"><span class="micro">Level</span>
-      <select id="level">
-        <option value="youth">Youth</option>
-        <option value="13u">13U</option>
-        <option value="hs">High school</option>
-        <option value="mlb">MLB</option>
-      </select>
-    </label>
+    <div class="header-tools" id="header-tools">
+      <label class="level"><span class="micro">Level</span>
+        <select id="level" aria-label="Level">
+          <option value="youth">Youth</option>
+          <option value="13u">13U</option>
+          <option value="hs">High school</option>
+          <option value="mlb">MLB</option>
+        </select>
+      </label>
+      <button type="button" id="open-settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-sheet">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13 2h6l.6 4.1 2.2.9 3.3-2.5 4.2 4.2-2.5 3.3.9 2.2 4.1.6v6l-4.1.6-.9 2.2 2.5 3.3-4.2 4.2-3.3-2.5-2.2.9-.6 4.1h-6l-.6-4.1-2.2-.9-3.3 2.5-4.2-4.2 2.5-3.3-.9-2.2-4.1-.6v-6l4.1-.6.9-2.2-2.5-3.3 4.2-4.2 3.3 2.5 2.2-.9L13 2ZM16 12.6a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4Z" transform="translate(1.7 -.15) scale(.9)"/></svg>
+      </button>
+    </div>
   </header>
 
   <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
@@ -820,7 +975,7 @@
 
   <section class="feedback" aria-label="Pitch feedback">
     <div>
-      <p class="result" id="result" aria-live="polite">Tap to aim and swing</p>
+      <p class="result" id="result" aria-live="polite">Hold to load, let go to swing</p>
       <p class="guide digits" id="guide"></p>
       <div class="pitch-details digits" id="pitch-details" hidden>
         <i aria-hidden="true"></i><span id="pitch-info"></span><strong id="quality"></strong>
@@ -843,6 +998,21 @@
     <button id="pitcher-card"><span class="micro"></span><b></b><small></small></button>
   </section>
 </main>
+<dialog id="settings-sheet" aria-labelledby="settings-title">
+  <div class="settings-panel">
+    <h2 id="settings-title">Settings</h2>
+    <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
+    <div class="ring-slider" id="ring-slider">
+      <input type="range" id="power-ring-size">
+      <div class="ring-tick" aria-hidden="true"></div>
+      <div class="ring-scale" aria-hidden="true"><b>Small</b><span id="power-ring-start"></span><b>Large</b></div>
+    </div>
+    <div class="settings-actions">
+      <button class="action" id="settings-reset" type="button"><span>Reset</span></button>
+      <button class="action" id="settings-done" type="button" autofocus><span>Done</span></button>
+    </div>
+  </div>
+</dialog>
 <dialog class="digits" id="cards" aria-label="Player card"></dialog>
 <dialog class="digits" id="leaderboard" aria-label="Home Run Derby leaderboard"></dialog>
 <script id="tl-physics">
@@ -6920,6 +7090,80 @@ globalThis.Lineup = (() => {
 	return { PLAYERS, POSITIONS, STATS, blank, credit, rates, three, book };
 })();
 </script>
+<script id="hold">
+// Holding to load a swing (bb-1680): what a press's length makes of it, and the swings both Swing Away and Work the Count
+// choose from. Pure: nothing here reads the game or the page. Uses tl-physics.
+globalThis.Hold = (() => {
+	"use strict";
+
+	// PLACEHOLDERS until the owner has played it: the shortest press that is a normal swing, and a power swing, real ms.
+	const NORMAL_MS = 150, POWER_MS = 500;
+	// The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
+	const SWINGS = {
+		contact: { type: TL.Swing.CONTACT, share: 0.75 },
+		normal: { type: TL.Swing.NORMAL, share: 1 },
+		power: { type: TL.Swing.POWER, share: 1.35 },
+	};
+
+	// The swing, a key of SWINGS, that a press of `ms` makes.
+	const level = (ms) => (ms < NORMAL_MS ? "contact" : ms < POWER_MS ? "normal" : "power");
+	// How much of the ring a press of `ms` fills, 0 to 1: all of it when it is a power swing.
+	const fill = (ms) => Math.min(Math.max(ms / POWER_MS, 0), 1);
+
+	return { SWINGS, level, fill };
+})();
+</script>
+<script id="ring-size">
+// The size of the ring round the press, a setting (bb-1683): 1 is the size of the picture the owner picked. Pure: the page
+// hands in the storage and what its address asked for. The sheet calls `save` or `reset`, and the drawing reads `size`.
+globalThis.RingSize = (() => {
+	"use strict";
+
+	const KEY = "count-ring-size";
+	const LIMITS = { min: .75, max: 1.5 };
+	const START = 1;
+	const allowed = (size) => size >= LIMITS.min && size <= LIMITS.max;
+	const range = `a number from ${LIMITS.min} to ${LIMITS.max}`;
+
+	// The size kept in `storage`; START when none is, and, with a warning, when it is not one the ring can have.
+	function kept(storage) {
+		const text = storage.getItem(KEY);
+		if (text === null) {
+			return START;
+		}
+		if (allowed(Number(text))) {
+			return Number(text);
+		}
+		console.warn(`The ring's kept size, ${text}, is not ${range}; using ${START}`);
+		return START;
+	}
+
+	// `asked` is the address's own size (?ring=), or null: it is used until the page closes
+	// and never kept. A size that cannot be kept still counts until then, and says so.
+	function open(storage, asked = null) {
+		let size = kept(storage);
+		if (asked !== null && allowed(Number(asked))) {
+			size = Number(asked);
+		} else if (asked !== null) {
+			console.warn(`?ring=${asked} is not ${range}; using ${size}`);
+		}
+		function save(next) {
+			if (!allowed(next)) {
+				throw new RangeError(`The ring's size ${next} is not ${range}`);
+			}
+			size = next;
+			try {
+				storage.setItem(KEY, String(next));
+			} catch (error) {
+				console.warn(`The ring's size is not saved on this device (${error.message})`);
+			}
+		}
+		return { get size() { return size; }, save, reset() { save(START); } };
+	}
+
+	return { LIMITS, START, open };
+})();
+</script>
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -7010,7 +7254,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 57;
+const VERSION = 58;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7032,9 +7276,10 @@ let mode;
 function setMode(name) {
   mode = name;
   document.body.dataset.game = name;
-  $('tap-label').textContent = name === 'slow' ? 'Your aim' : 'Tap';
-  canvas.setAttribute('aria-label', `Night game from behind the plate. ${name === 'slow' ? 'Tap or drag the strike zone to mark where the pitch is going.'
-    : 'Tap near the strike zone after release to aim and swing.'}`);
+  $('tap-label').textContent = { slow: 'Your aim', derby: 'Tap', live: 'Let go' }[name];
+  canvas.setAttribute('aria-label', `Night game from behind the plate. ${{ slow: 'Tap or drag the strike zone to mark where the pitch is going.',
+    derby: 'Tap near the strike zone after release to aim and swing.',
+    live: 'Hold near the strike zone to load, and let go where the pitch is going to swing. A longer hold has more power.' }[name]}`);
 }
 setMode(MODES.find(name => name === (history.state?.mode ?? query.get('mode'))) ?? 'live');
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
@@ -8467,7 +8712,7 @@ const delivery = await loadDelivery(uniform(scene));
 // contact (contact_t), as Tin League's data/swing_path_cmu.json solved them.
 const SWING_HZ = 120;  // the clip's key rate, frames per second
 const SWING_LOAD = 81 / SWING_HZ, SWING_CONTACT = 92 / SWING_HZ;
-// The load ends this much pitch clock before the release, the earliest tap that counts (handlePointer).
+// The load ends this much pitch clock before the release, the earliest swing that counts (swingFrom).
 const LOAD_LEAD_S = .1;
 const LOAD_START = RELEASE - LOAD_LEAD_S - SWING_LOAD;
 // The contact pose is on screen at most 50 ms after the tap; the clip reaches it one DISPLAY_HZ frame sooner.
@@ -8928,6 +9173,7 @@ function contactLabel(c) {
 }
 
 function advance() {
+  if(pitchWaiting()) return;
   if (mode === 'slow') return slowMode.step();
   if (mode === 'derby' && derbyMode.over) {
     newGame();
@@ -9326,9 +9572,9 @@ function updateUI() {
   ui.action.disabled = underway || look;
   ui.actionLabel.textContent = review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
-  ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : "Tap to aim and swing";
+  ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : mode === "derby" ? "Tap to aim and swing" : "Hold to load, let go to swing";
   ui.guide.hidden = review;
-  if (pitching) ui.guide.textContent = "Tap once after release to place the bat.";
+  if (pitching) ui.guide.textContent = mode === "derby" ? "Tap once after release to place the bat." : "Let go as it arrives, where you want the bat.";
   if (phase === "play") ui.guide.textContent = contactLabel(swing.contact);
   if (look && phase === 'ready') {
     ui.guide.innerHTML = 'Drag to look around <span>·</span> pinch or wheel to zoom <span>·</span> A or B to bat';
@@ -9712,9 +9958,11 @@ function drawReview(pitch,swing,play) {
 }
 function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);
+  if(settings.open) return drawSettingsRing();
   if(derbyMode.finished) return;   // the round's card covers the field: nothing of the last swing over it
   const {phase,pitch,swing,play}=game;
   drawHitOval(game);
+  drawHoldRing(game);
   if(mode==='slow') slowMode.draw();
   if(mode==='derby') derbyMode.draw();
   if(phase==='review') drawReview(pitch,swing,play);
@@ -9750,15 +9998,17 @@ function inTouchArea(point) {
   const margin=SWING_MARGIN_ZONE_WIDTH*PLATE_W;
   return abs(point.x)<=PLATE_W/2+margin && point.y>=ZONE.bottom-margin && point.y<=ZONE.top+margin;
 }
+// Where a pointer is in the canvas, px.
+function canvasPoint(event) {
+  const box=canvas.getBoundingClientRect();
+  return {x:event.clientX-box.left,y:event.clientY-box.top};
+}
 // Where a pointer is on the plate plane, where the zone is drawn and the pitch crosses, so an inch is an inch in every
 // camera.
 function platePoint(event) {
-  const box=canvas.getBoundingClientRect();
+  const {x,y}=canvasPoint(event), {width,height}=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
-  ray.setFromCamera({
-    x: 2*(event.clientX-box.left)/box.width-1,
-    y: 1-2*(event.clientY-box.top)/box.height
-  },camera);
+  ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},camera);
   return ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
 }
 // A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
@@ -9767,18 +10017,61 @@ function startSwing(pitch,swing) {
   game.swing=swing;
   game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
 }
+// The press held in Swing Away, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
+// null while it is held), on the page's clock, and where the finger is, px in the canvas.
+let hold=null;
+// From this moment on no swing at `pitch` counts; before he lets the ball go there is none.
+function lastSwingAt(pitch) {
+  return pitch.releaseAt===undefined ? Infinity : pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch;
+}
+// Swings at `pitch` where and when `event` is, if the ball is on its way and the finger is in the touch area. `share` is how
+// much of an aim miss counts.
+function swingFrom(event,pitch,{type,share}) {
+  const time=pointerTime(event);
+  if(game.phase!=='flight' || time<pitch.releaseAt || time>=lastSwingAt(pitch)) return;
+  const point=platePoint(event);
+  if(!inTouchArea(point)) return;
+  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
+    {tap:swingScales.tap*share,slide:swingScales.slide},{type}));
+  drawOverlay();
+}
+// A press on the field. In the derby it is the swing, and everybody swings for the fences; in Swing Away it starts the load.
 function handlePointer(event) {
+  if(pitchWaiting()) return;
   if(mode==='slow') return slowMode.press(event);
   const {phase,pitch,swing}=game;
-  if (!event.isPrimary || event.button!==0 || phase!=='flight' || swing || preset==='L') return;
-  const time=pointerTime(event);
-  if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
-  const point=platePoint(event);
-  if (!inTouchArea(point)) return;
-  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,swingScales,
-    // Everybody swings for the fences in the derby.
-    mode==='derby' ? { type: TL.Swing.POWER } : undefined));
-  drawOverlay();
+  if(!event.isPrimary || event.button!==0 || swing || preset==='L' || phase!=='windup' && phase!=='flight') return;
+  if(mode==='derby') return swingFrom(event,pitch,{type:TL.Swing.POWER,share:1});
+  const from=pointerTime(event);
+  if(hold?.until===null || from<pitch.windupAt || !inTouchArea(platePoint(event))) return;
+  canvas.setPointerCapture(event.pointerId);
+  hold={pitch,finger:event.pointerId,from,until:null,...canvasPoint(event)};
+}
+// Is `event` from the finger that is holding?
+const isHolding=event=>hold?.until===null && event.pointerId===hold.finger;
+function moveHold(event) {
+  if(!isHolding(event)) return;
+  // With another mouse button still down, releasing the swing button arrives as a move.
+  if(event.pointerType==='mouse' && event.button===0 && !(event.buttons&1)) return letGo(event);
+  Object.assign(hold,canvasPoint(event));
+}
+// The press is over.
+function endHold(event) {
+  Object.assign(hold,{until:pointerTime(event)},canvasPoint(event));
+}
+function cancelHold(event) {
+  if(isHolding(event)) hold.until=pointerTime(event);
+}
+function dropHold() {
+  const finger=hold?.finger;
+  hold=null;
+  if(finger!==undefined && canvas.hasPointerCapture(finger)) canvas.releasePointerCapture(finger);
+}
+// Letting go is the swing, with what the press has loaded.
+function letGo(event) {
+  if(!isHolding(event)) return;
+  endHold(event);
+  if(!pitchWaiting() && hold.pitch===game.pitch) swingFrom(event,hold.pitch,Hold.SWINGS[Hold.level(hold.until-hold.from)]);
 }
 let slow=false, viewWidth=0, viewHeight=0;
 // The speed a pitch thrown at `mph` is seen at: the one the player reads.
@@ -9817,7 +10110,31 @@ function newGame() {
   for(const stat of Object.keys(game.tally)) game.tally[stat]=0;
   Object.assign(order,{up:0,done:false});
 }
+function pitchWaiting() {
+  return settings.open || document.hidden;
+}
+let pitchPause = null;
+// Keep the same pitch and shift its clocks by the time without animation. The next frame picks up where it left off.
+function syncPitchPause() {
+  if(pitchWaiting()) {
+    if(!pitchPause && game.frame) {
+      cancelAnimationFrame(game.frame);
+      pitchPause={pitch:game.pitch,at:performance.now()};
+    }
+    return;
+  }
+  if(!pitchPause) return;
+  const {pitch,at}=pitchPause;
+  pitchPause=null;
+  if(pitch!==game.pitch) return;
+  const waited=performance.now()-at;
+  pitch.windupAt+=waited;
+  if(pitch.releaseAt!==undefined) pitch.releaseAt+=waited;
+  if(mode==='slow') slowMode.shiftClock(waited);
+  game.frame=requestAnimationFrame(animatePitch);
+}
 function startPitch() {
+  if(pitchWaiting()) return;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
   const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
@@ -9832,9 +10149,12 @@ function startPitch() {
   updateUI();
   animatePitch(pitch.windupAt);
 }
+// `pitch.frameAt` is the frame's time on the page's clock, ms.
 // `pitch.clock` is the pitch's own time, s: the delivery's up to the release, then the ball's, which a slower level stretches.
 function animatePitch(now) {
+  if(pitchWaiting()) return;
   const pitch=game.pitch;
+  pitch.frameAt=now;
   const t=Math.max(0,now-pitch.windupAt)/1000;
   if(game.phase==='windup' && t<RELEASE) {
     pitch.clock=t;
@@ -9849,7 +10169,7 @@ function animatePitch(now) {
       delivery.pose(RELEASE);
       throwPitch(pitch,delivery.inHand(RELEASE));
       pitch.releaseAt=performance.now();
-      now=pitch.releaseAt;
+      now=pitch.frameAt=pitch.releaseAt;
       game.phase='flight';
       ui.park.dataset.phase='flight';
     }
@@ -9959,9 +10279,6 @@ const SLOW = {
   // late (TL.BattedBall.PULL_ON_TIME).
   timingMs: { early: -18, middle: 0, late: 35 },
   ballReach: .5,
-  // The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
-  swings: { contact: { type: TL.Swing.CONTACT, share: .75 }, normal: { type: TL.Swing.NORMAL, share: 1 },
-    power: { type: TL.Swing.POWER, share: 1.35 } },
   // What the pitcher throws in a count is counted over this many of his pitches, and this many are drawn.
   scouted: 240, scoutedDots: 60
 };
@@ -9991,7 +10308,7 @@ const slowMode = (() => {
   const situation = () => SITUATIONS[atBat % SITUATIONS.length];
   const waiting = () => clock?.state === 'pick';
   // The picks are open from the windup until the swing or the take.
-  const choosing = () => stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && clock?.state !== 'out');
+  const choosing = () => !pitchWaiting() && stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && clock?.state !== 'out');
 
   // Real time since the release as the pitch sees it: full speed, nearly stopped while the player picks, full speed.
   function slowed(pitch, now) {
@@ -10024,13 +10341,13 @@ const slowMode = (() => {
     const flights = mound.arm.types.map(type => flightOf(pitch, type));
     const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
-    const meantMs = SLOW.timingMs[picks.timing], { type, share } = SLOW.swings[picks.swing];
+    const meantMs = SLOW.timingMs[picks.timing], { type, share } = Hold.SWINGS[picks.swing];
     return { ...swingAt(pitch, aimPoint(), pitch.flightMs + error + meantMs - CONTACT_POSE_MS,
       { tap: TL.HitOval.aim_share(BATTER) * share, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver: SLOW.ballReach * picks.ball }), error };
   }
   // Swing with the picks, or take; the pitch speeds up again either way.
   function decide(swings) {
-    if (!waiting()) return;
+    if (pitchWaiting() || !waiting()) return;
     clock.state = 'out';
     if (swings) startSwing(game.pitch, pickedSwing(game.pitch));
     paint();
@@ -10127,6 +10444,7 @@ const slowMode = (() => {
 
   // The panel's one main button, and the space bar.
   function step() {
+    if (pitchWaiting()) return;
     if (waiting()) return decide(true);
     if (stage === 'live' && game.phase !== 'review') return;
     // He bats from the batting view, not from Look around.
@@ -10162,7 +10480,7 @@ const slowMode = (() => {
   }
   function dragBall(event) {
     const svg = event.target.closest('.big-ball');
-    if (!svg || event.type === 'pointermove' && !event.buttons) return;
+    if (pitchWaiting() || !svg || event.type === 'pointermove' && !event.buttons) return;
     if (event.type === 'pointerdown') svg.setPointerCapture(event.pointerId);
     const box = svg.getBoundingClientRect();
     aimOnBall(-((event.clientY - box.top) / box.height * 100 - 50) / BALL_PX);
@@ -10216,6 +10534,7 @@ const slowMode = (() => {
     ellipse(ctx, aim.x, aim.y, 5, 5, TAP_COLOR, '#0c172a', 1.8);
   }
   return { slowed, draw, step, paint, press,
+    shiftClock(waited) { if (clock) clock.last += waited; },
     // The pitch is over: score it.
     finish() {
       graded = grade(game);
@@ -10269,6 +10588,79 @@ function scout(counts, n, key, kinds = [], outs = 0, bases = TL.Regulation.EMPTY
     const pitches = thrown.filter(pitch => pitch.type === type);
     return { type, pitches, share: pitches.length / thrown.length };
   });
+}
+// ---- The ring round the press in Swing Away (bb-1682) ----
+// It fills from the bottom as the press loads, and fades in its last look once he lets go. What the press is worth is
+// Hold's, the press itself is taps.js's `hold`, and the size is the player's own.
+const ringSize = RingSize.open(deviceStore, query.get('ring'));
+// The sizes of the picked picture (look 3 of 2026-12-17-power-meter), CSS px. `ballGap` is left clear round the ball, which
+// counts as `leastBall` px in radius when it is smaller.
+const RING = { radius: 75, edge: 3, fadeMs: 150, ballGap: 4, leastBall: 6, dark: '#0b141e', track: '#f5f5eb',
+  rays: { count: 12, from: 10, to: 18, width: 4, color: '#ffc56e' } };
+// A level's arc: its color, width, and glow (how far it reaches from the arc's middle, px, and how strong it is). Full power
+// also has a hot middle and the rays.
+const RING_LOOKS = {
+  contact: { color: '#a7c8f8', width: 4.5, glow: { reach: 9, alpha: .55 } },
+  normal: { color: '#ffc56e', width: 6.5, glow: { reach: 10, alpha: .55 } },
+  power: { color: '#e2572b', width: 10, glow: { reach: 28, alpha: .95 }, core: '#fff3d8', rays: true }
+};
+// Strokes the part `fill` (0 to 1) of the ring, spread evenly from its bottom.
+function ringArc(fill, color, width, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, RING.radius, PI * (.5 - fill), PI * (.5 + fill));
+  ctx.stroke();
+  ctx.restore();
+}
+// A soft light along the arc, strongest at its middle.
+function ringGlow(fill, color, { reach, alpha }) {
+  const light = ctx.createRadialGradient(0, 0, RING.radius - reach, 0, 0, RING.radius + reach);
+  for (const [at, strength] of [[0, '00'], [.25, '4d'], [.5, 'ff'], [.75, '4d'], [1, '00']]) light.addColorStop(at, color + strength);
+  ringArc(fill, light, 2 * reach, alpha);
+}
+function ringRays({ count, from, to, width, color }) {
+  for (const [stroke, wide] of [[RING.dark, width + RING.edge], [color, width]]) for (let i = 0; i < count; i++) {
+    const x = cos(2 * PI * i / count), y = sin(2 * PI * i / count);
+    shape(ctx, [from, to].map(out => [x * (RING.radius + out), y * (RING.radius + out)]), null, stroke, wide);
+  }
+}
+// Keeps what is drawn next off the ball, with a gap round it.
+function clearOfBall() {
+  if (!baseball.visible || !ahead(baseball.position)) return;
+  const { x, y } = screen(baseball.position), r = Math.max(screenRadius(baseball.position, BALL_R), RING.leastBall) + RING.ballGap;
+  ctx.beginPath();
+  ctx.rect(0, 0, viewWidth, viewHeight);
+  ctx.ellipse(x, y, r, r, 0, 0, 2 * PI);
+  ctx.clip('evenodd');
+}
+// The press's ring at the frame on the screen. A press still held when no swing can count any more is over then.
+function drawHoldRing({ pitch }) {
+  if (!hold || hold.pitch !== pitch) return;
+  const over = Math.min(hold.until ?? Infinity, lastSwingAt(pitch)), now = pitch.frameAt, faded = Math.max(0, now - over) / RING.fadeMs;
+  if (faded >= 1 || faded > 0 && menuMotion.matches) return;
+  const ms = Math.min(now, over) - hold.from;
+  drawPowerRing(hold.x, hold.y, Hold.fill(ms), RING_LOOKS[Hold.level(ms)], 1 - faded);
+}
+function drawPowerRing(x, y, fill, look, alpha) {
+  ctx.save();
+  clearOfBall();
+  ctx.translate(x, y);
+  ctx.scale(ringSize.size, ringSize.size);
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = 'round';
+  ringArc(1, RING.dark, 4, .55);
+  ringArc(1, RING.track, 1.5, .75);
+  if (fill > 0) {
+    ringGlow(fill, look.color, look.glow);
+    ringArc(fill, RING.dark, look.width + RING.edge, .9);
+    ringArc(fill, look.color, look.width);
+    if (look.core) ringArc(fill, look.core, look.width / 2);
+    if (look.rays) ringRays(RING.rays);
+  }
+  ctx.restore();
 }
 
 const playerCards = (() => {
@@ -10579,7 +10971,7 @@ const derbyFire = (() => {
   const smoke = softCloud('smoke', PUFFS, { radius: 1, strength: 1 }, {
     varying: 'varying float shade;',
     vertex: 'shade = strength; gl_PointSize = 2. * radius * pxPerM;',
-    fragment: 'float edge = max(0., 1. - off * off); gl_FragColor = vec4(.07, .065, .065, shade * edge * edge);'
+    fragment: 'float edge = max(0., 1. - off * off); gl_FragColor = vec4(.335, .338, .348, shade * edge * edge);'
   });
   const OUT_M_S = .55, OUT_RISE = 1.9;   // out of the mitt it also comes forward, in front of him, and rises faster, to clear the dark wall
   let puffs = [];   // { n, at, out }: puff n left the ball at n * PUFF_S on the pitch's clock, where the ball was then, `out` (0 to 1) of the mitt
@@ -10719,7 +11111,7 @@ const derbyMode = (() => {
     cancel();
     timer = setTimeout(() => {
       if (mode !== 'derby' || menu.open || game.phase !== 'review' || Derby.over(round)) return;
-      if (playerCards.open || standings.open || document.hidden) return queue();
+      if (playerCards.open || standings.open || pitchWaiting()) return queue();
       startPitch();
     }, NEXT_MS);
   }
@@ -10861,6 +11253,7 @@ function menuCamera(now) {
   camera.lookAt(0, MENU_VIEW.height + wall * .054, -wall);
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
+  if (settings.open) drawOverlay();
 }
 function driftMenu(now) {
   menu.frame = requestAnimationFrame(driftMenu);
@@ -10879,9 +11272,9 @@ function showMenu(open) {
   menu.open = open;
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
-  // The version and the level select are one control each, shown on the menu and in the game's header.
+  // The version and the header controls follow the player into and out of the menu.
   (open ? $('menu-top') : document.querySelector('.brand')).append($('build'));
-  (open ? $('menu-top') : document.querySelector('header')).append(document.querySelector('.level'));
+  (open ? $('menu-top') : document.querySelector('header')).append($('header-tools'));
   frame.visible = !open;
   cancelAnimationFrame(menu.frame);
   nextAtBat(true);
@@ -10905,6 +11298,7 @@ $('to-menu').onclick = () => {
   showMenu(true);
 };
 addEventListener('popstate', ({ state }) => {
+  if (settings.onHistory(state)) return;
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
   // A step between a game and its own card or board changes nothing in the game.
@@ -11070,8 +11464,104 @@ function placeField() {
   frame.position.y=(ZONE.bottom+ZONE.top)*.5;
   return middle.flightMs;
 }
+const settings = (() => {
+  const sheet = $('settings-sheet'), slider = $('power-ring-size'), track = $('ring-slider');
+  const { min, max } = RingSize.LIMITS;
+  const percent = size => Math.round(size * 100);
+  const share = size => (size - min) / (max - min) * 100 + '%';
+  slider.min = percent(min);
+  slider.max = percent(max);
+  slider.step = 1;
+  track.style.setProperty('--ring-default', share(RingSize.START));
+  $('power-ring-start').textContent = percent(RingSize.START) + '%';
+
+  function paint() {
+    slider.value = percent(ringSize.size);
+    const value = slider.value + '%';
+    $('power-ring-percent').textContent = value;
+    slider.setAttribute('aria-valuetext', value);
+    track.style.setProperty('--ring-fill', share(slider.valueAsNumber / 100));
+    drawOverlay();
+  }
+  function clearAddressSize(state = history.state) {
+    const address = new URL(location.href);
+    if (!address.searchParams.has('ring')) return false;
+    address.searchParams.delete('ring');
+    history.replaceState(state, '', address);
+    return true;
+  }
+  let closing = false, backdropPress = false, editedOverride = false;
+  function show() {
+    editedOverride = !!history.state?.editedRingOverride;
+    dropHold();
+    sheet.showModal();
+    document.body.setAttribute('data-settings', '');
+    syncPitchPause();
+    paint();
+  }
+  function leave() {
+    if (closing) return;
+    closing = true;
+    history.back();
+  }
+  function onHistory(state) {
+    if (state?.settings) {
+      if (!sheet.open) show();
+      return true;
+    }
+    if (!sheet.open) return false;
+    sheet.close();
+    document.body.removeAttribute('data-settings');
+    if (editedOverride) clearAddressSize();
+    closing = backdropPress = editedOverride = false;
+    syncPitchPause();
+    if (!menu.open) drawOverlay();
+    return true;
+  }
+  function changed() {
+    if (clearAddressSize({ ...history.state, editedRingOverride: true })) editedOverride = true;
+    paint();
+  }
+  $('open-settings').onclick = () => {
+    if (sheet.open) return;
+    history.pushState({ ...history.state, settings: true }, '');
+    show();
+  };
+  $('settings-done').onclick = leave;
+  $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
+  slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
+  sheet.addEventListener('cancel', event => { event.preventDefault(); leave(); });
+  function outside(event) {
+    const { left, top, right, bottom } = sheet.getBoundingClientRect();
+    return event.target === sheet && (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom);
+  }
+  sheet.addEventListener('pointerdown', event => { backdropPress = outside(event); });
+  sheet.addEventListener('click', event => { if (backdropPress && outside(event)) leave(); });
+  return { get open() { return sheet.open; }, onHistory };
+})();
+
+function drawSettingsRing() {
+  const field = canvas.getBoundingClientRect(), sheet = $('settings-sheet').getBoundingClientRect();
+  const top = Math.max(0, -field.top), bottom = Math.min(viewHeight, sheet.top - field.top);
+  if (bottom <= top) return;
+  const room = bottom - top;
+  const edge = Math.min(room / 2, (RING.radius + RING.rays.to + RING.rays.width) * ringSize.size);
+  const y = clamp(top + .65 * room, top + edge, bottom - edge);
+  drawPowerRing(viewWidth / 2, y, 1, RING_LOOKS.power, 1);
+}
 ui.action.onclick=advance;
 canvas.addEventListener('pointerdown',handlePointer);
+canvas.addEventListener('pointermove',moveHold);
+canvas.addEventListener('pointerup',letGo);
+canvas.addEventListener('pointercancel',cancelHold);
+canvas.addEventListener('lostpointercapture',cancelHold);
+addEventListener('blur',dropHold);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) dropHold();
+  syncPitchPause();
+});
+// A long press is a load, never the phone's menu.
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
 ui.slow.onclick=()=>{
   slow=!slow;
   $('slow').setAttribute('aria-pressed',slow);
@@ -11094,7 +11584,7 @@ $('camera-menu').addEventListener('click',()=>openCameraMenu(false));
 document.addEventListener('pointerdown',e=>{ if(!e.target.closest('.camera')) openCameraMenu(false); });
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
+  if(pitchWaiting() || menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });
@@ -11115,6 +11605,7 @@ if(query.has('ball')) {
 }
 if(menu.open) showMenu(true);
 else resize();
+if(history.state?.settings) settings.onHistory(history.state);
 new ResizeObserver(resize).observe(canvas);
 watchVersion();
 document.body.dataset.loaded='true';

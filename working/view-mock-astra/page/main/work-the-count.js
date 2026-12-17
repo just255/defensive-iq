@@ -14,9 +14,6 @@ const SLOW = {
   // late (TL.BattedBall.PULL_ON_TIME).
   timingMs: { early: -18, middle: 0, late: 35 },
   ballReach: .5,
-  // The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
-  swings: { contact: { type: TL.Swing.CONTACT, share: .75 }, normal: { type: TL.Swing.NORMAL, share: 1 },
-    power: { type: TL.Swing.POWER, share: 1.35 } },
   // What the pitcher throws in a count is counted over this many of his pitches, and this many are drawn.
   scouted: 240, scoutedDots: 60
 };
@@ -46,7 +43,7 @@ const slowMode = (() => {
   const situation = () => SITUATIONS[atBat % SITUATIONS.length];
   const waiting = () => clock?.state === 'pick';
   // The picks are open from the windup until the swing or the take.
-  const choosing = () => stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && clock?.state !== 'out');
+  const choosing = () => !pitchWaiting() && stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && clock?.state !== 'out');
 
   // Real time since the release as the pitch sees it: full speed, nearly stopped while the player picks, full speed.
   function slowed(pitch, now) {
@@ -79,13 +76,13 @@ const slowMode = (() => {
     const flights = mound.arm.types.map(type => flightOf(pitch, type));
     const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
-    const meantMs = SLOW.timingMs[picks.timing], { type, share } = SLOW.swings[picks.swing];
+    const meantMs = SLOW.timingMs[picks.timing], { type, share } = Hold.SWINGS[picks.swing];
     return { ...swingAt(pitch, aimPoint(), pitch.flightMs + error + meantMs - CONTACT_POSE_MS,
       { tap: TL.HitOval.aim_share(BATTER) * share, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver: SLOW.ballReach * picks.ball }), error };
   }
   // Swing with the picks, or take; the pitch speeds up again either way.
   function decide(swings) {
-    if (!waiting()) return;
+    if (pitchWaiting() || !waiting()) return;
     clock.state = 'out';
     if (swings) startSwing(game.pitch, pickedSwing(game.pitch));
     paint();
@@ -182,6 +179,7 @@ const slowMode = (() => {
 
   // The panel's one main button, and the space bar.
   function step() {
+    if (pitchWaiting()) return;
     if (waiting()) return decide(true);
     if (stage === 'live' && game.phase !== 'review') return;
     // He bats from the batting view, not from Look around.
@@ -217,7 +215,7 @@ const slowMode = (() => {
   }
   function dragBall(event) {
     const svg = event.target.closest('.big-ball');
-    if (!svg || event.type === 'pointermove' && !event.buttons) return;
+    if (pitchWaiting() || !svg || event.type === 'pointermove' && !event.buttons) return;
     if (event.type === 'pointerdown') svg.setPointerCapture(event.pointerId);
     const box = svg.getBoundingClientRect();
     aimOnBall(-((event.clientY - box.top) / box.height * 100 - 50) / BALL_PX);
@@ -271,6 +269,7 @@ const slowMode = (() => {
     ellipse(ctx, aim.x, aim.y, 5, 5, TAP_COLOR, '#0c172a', 1.8);
   }
   return { slowed, draw, step, paint, press,
+    shiftClock(waited) { if (clock) clock.last += waited; },
     // The pitch is over: score it.
     finish() {
       graded = grade(game);

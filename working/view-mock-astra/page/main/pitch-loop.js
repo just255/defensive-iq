@@ -1,4 +1,28 @@
+function pitchWaiting() {
+  return settings.open || document.hidden;
+}
+let pitchPause = null;
+// Keep the same pitch and shift its clocks by the time without animation. The next frame picks up where it left off.
+function syncPitchPause() {
+  if(pitchWaiting()) {
+    if(!pitchPause && game.frame) {
+      cancelAnimationFrame(game.frame);
+      pitchPause={pitch:game.pitch,at:performance.now()};
+    }
+    return;
+  }
+  if(!pitchPause) return;
+  const {pitch,at}=pitchPause;
+  pitchPause=null;
+  if(pitch!==game.pitch) return;
+  const waited=performance.now()-at;
+  pitch.windupAt+=waited;
+  if(pitch.releaseAt!==undefined) pitch.releaseAt+=waited;
+  if(mode==='slow') slowMode.shiftClock(waited);
+  game.frame=requestAnimationFrame(animatePitch);
+}
 function startPitch() {
+  if(pitchWaiting()) return;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
   const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
@@ -13,9 +37,12 @@ function startPitch() {
   updateUI();
   animatePitch(pitch.windupAt);
 }
+// `pitch.frameAt` is the frame's time on the page's clock, ms.
 // `pitch.clock` is the pitch's own time, s: the delivery's up to the release, then the ball's, which a slower level stretches.
 function animatePitch(now) {
+  if(pitchWaiting()) return;
   const pitch=game.pitch;
+  pitch.frameAt=now;
   const t=Math.max(0,now-pitch.windupAt)/1000;
   if(game.phase==='windup' && t<RELEASE) {
     pitch.clock=t;
@@ -30,7 +57,7 @@ function animatePitch(now) {
       delivery.pose(RELEASE);
       throwPitch(pitch,delivery.inHand(RELEASE));
       pitch.releaseAt=performance.now();
-      now=pitch.releaseAt;
+      now=pitch.frameAt=pitch.releaseAt;
       game.phase='flight';
       ui.park.dataset.phase='flight';
     }

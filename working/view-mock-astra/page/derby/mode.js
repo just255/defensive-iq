@@ -42,7 +42,7 @@ const derbyMode = (() => {
     cancel();
     timer = setTimeout(() => {
       if (mode !== 'derby' || menu.open || game.phase !== 'review' || Derby.over(round)) return;
-      if (playerCards.open || standings.open || document.hidden) return queue();
+      if (playerCards.open || standings.open || pitchWaiting()) return queue();
       startPitch();
     }, NEXT_MS);
   }

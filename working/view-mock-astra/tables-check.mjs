@@ -6,13 +6,13 @@
 // throws; the twelve counts (BAND_PCT, COUNT_RUNS, FAST_PCT, the role odds) and the stages and places Staff reads;
 // the pitchers' and hitters' cards (season, photo file, position, batting-order word); the play's words (BALL_TYPE_NAMES,
 // CATCH_NAMES, HIT_NAMES, HOMER_NAMES, MULTI_OUTS, POSITION_NAMES) against every value the play layer returns; and the
-// levels (LEVELS, the level select, SLOW's per-level tables, SLOW's picks against the pick buttons).
+// levels (LEVELS, the level select, SLOW's per-level tables, SLOW's picks and Hold's swings against the pick buttons).
 import { existsSync, readFileSync } from "node:fs";
 import { argPage, checker, DEFAULT_PAGE, loadPage, mulberry32, pageDecl } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
 const text = readFileSync(PAGE, "utf8");
-const { TL, Staff, Lineup } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff", "lineup"], PAGE);
+const { TL, Staff, Lineup, Hold } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff", "lineup", "hold"], PAGE);
 const { PitchSpots, PitchingPlans, Pitcher, Pitch, Arsenal, BallType, Defense, PlayCount, Launch, Vec2, Vec3, Field } = TL;
 const { row, passed, failures } = checker();
 const { PITCHERS } = Staff;
@@ -136,7 +136,7 @@ row("T19 every result the play layer gives over 480 plays is a name the result t
 
 // ---- Levels: the key set is the select's options, and every per-level table has all of them ----
 const LEVELS = pageDecl(PAGE, "LEVELS"), SLOW = pageDecl(PAGE, "SLOW", { TL });
-const select = text.match(/<select id="level">([\s\S]*?)<\/select>/)[1];
+const select = text.match(/<select\b[^>]*\bid="level"[^>]*>([\s\S]*?)<\/select>/)[1];
 const options = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
 row("T20 the level select offers exactly the levels LEVELS has", () => [options.length === keys(LEVELS).length && missing(options, LEVELS).length === 0, `select ${options.join(", ")}; LEVELS ${keys(LEVELS).join(", ")}`]);
 for (const name of ["limitMs", "seen"]) {
@@ -150,7 +150,7 @@ row("T22 every level-named table in SLOW is complete", () => {
 const START_LEVEL = text.match(/const START_LEVEL = '?"?(\w+)/)?.[1];
 row("T23 the level the page opens at is one of the levels", () => [Object.hasOwn(LEVELS, START_LEVEL), `${START_LEVEL}`]);
 same("T24 SLOW.timingMs has a row for every timing button", pageWords(/chip\('timing', '(\w+)'/g), SLOW.timingMs);
-same("T25 SLOW.swings has a row for every swing button", pageWords(/chip\('swing', '(\w+)'/g), SLOW.swings);
+same("T25 Hold.SWINGS has a row for every swing button", pageWords(/chip\('swing', '(\w+)'/g), Hold.SWINGS);
 row("T26 each at-bat's situation pays for a single, a double, a triple and a home run", () => {
 	const bad = pageDecl(PAGE, "SITUATIONS").filter((s) => s.worth.hits.length !== 4 || !Number.isFinite(s.worth.walk)).map((s) => s.when);
 	return [bad.length === 0, `bad: ${bad.join(", ") || "none"}`];

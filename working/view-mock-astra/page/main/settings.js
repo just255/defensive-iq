@@ -1,82 +1,85 @@
-// === TUNING CONSTANTS: pitch selection and aim are Tin League's (`tl-pitching` above, SHEET-8); the pitch speeds stay
-// the Count's. Everything from the pitch's flight to the play's result is Tin League's physics (the TL section above,
-// SHEET-5). ===
-// The recorded delivery replaces the 2D random 1000–1500 ms windup.
-const ZONE_WIDTH_IN = 17;
-const SWING_MARGIN_ZONE_WIDTH = 0.5;
-const BALLS_FOR_WALK = TL.Count.BALLS_FOR_WALK;
-const STRIKES_FOR_STRIKEOUT = TL.Count.STRIKES_FOR_OUT;
-const ON_TIME_MS = 8;
-const WAY_OFF_MS = 65;
-const TIMING_BAR_RANGE_MS = 150;
+const settings = (() => {
+  const sheet = $('settings-sheet'), slider = $('power-ring-size'), track = $('ring-slider');
+  const { min, max } = RingSize.LIMITS;
+  const percent = size => Math.round(size * 100);
+  const share = size => (size - min) / (max - min) * 100 + '%';
+  slider.min = percent(min);
+  slider.max = percent(max);
+  slider.step = 1;
+  track.style.setProperty('--ring-default', share(RingSize.START));
+  $('power-ring-start').textContent = percent(RingSize.START) + '%';
 
-// ---- Field sizes (meters).
-const FT = 0.3048, IN = 0.0254;
-const PLATE_W = ZONE_WIDTH_IN * IN, PLATE_DEPTH = 17 * IN, BALL_R = 1.45 * IN;
-// Where the (unmodeled) catcher's mitt stops the ball: 7 in behind the plate's
-// back point, 24 in behind its front edge. An estimate, not a sourced value.
-const CATCH_DEPTH = 24 * IN;
-// Pitch display speed shares are placeholders.
-const LEVELS = {
-  youth: { label: "Youth", speedShare: 0.68 },
-  "13u": { label: "13U", speedShare: 0.78 },
-  hs:    { label: "HS", speedShare: 0.86 },
-  mlb:   { label: "MLB", speedShare: 1 }
-};
-const { COUNT_PARK, BACKSTOP, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
-const MOUND_H = 10 * IN;
-const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
+  function paint() {
+    slider.value = percent(ringSize.size);
+    const value = slider.value + '%';
+    $('power-ring-percent').textContent = value;
+    slider.setAttribute('aria-valuetext', value);
+    track.style.setProperty('--ring-fill', share(slider.valueAsNumber / 100));
+    drawOverlay();
+  }
+  function clearAddressSize(state = history.state) {
+    const address = new URL(location.href);
+    if (!address.searchParams.has('ring')) return false;
+    address.searchParams.delete('ring');
+    history.replaceState(state, '', address);
+    return true;
+  }
+  let closing = false, backdropPress = false, editedOverride = false;
+  function show() {
+    editedOverride = !!history.state?.editedRingOverride;
+    dropHold();
+    sheet.showModal();
+    document.body.setAttribute('data-settings', '');
+    syncPitchPause();
+    paint();
+  }
+  function leave() {
+    if (closing) return;
+    closing = true;
+    history.back();
+  }
+  function onHistory(state) {
+    if (state?.settings) {
+      if (!sheet.open) show();
+      return true;
+    }
+    if (!sheet.open) return false;
+    sheet.close();
+    document.body.removeAttribute('data-settings');
+    if (editedOverride) clearAddressSize();
+    closing = backdropPress = editedOverride = false;
+    syncPitchPause();
+    if (!menu.open) drawOverlay();
+    return true;
+  }
+  function changed() {
+    if (clearAddressSize({ ...history.state, editedRingOverride: true })) editedOverride = true;
+    paint();
+  }
+  $('open-settings').onclick = () => {
+    if (sheet.open) return;
+    history.pushState({ ...history.state, settings: true }, '');
+    show();
+  };
+  $('settings-done').onclick = leave;
+  $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
+  slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
+  sheet.addEventListener('cancel', event => { event.preventDefault(); leave(); });
+  function outside(event) {
+    const { left, top, right, bottom } = sheet.getBoundingClientRect();
+    return event.target === sheet && (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom);
+  }
+  sheet.addEventListener('pointerdown', event => { backdropPress = outside(event); });
+  sheet.addEventListener('click', event => { if (backdropPress && outside(event)) leave(); });
+  return { get open() { return sheet.open; }, onHistory };
+})();
 
-// The practice arm: the pitches the park is measured with and the checks throw. The game's pitchers are Staff's.
-const FASTBALL_MPH = 94.2;
-// Off-speed ratios are placeholders. Tin League's arsenal supplies spin and the pitcher's choice of kind.
-const PITCH_TYPES = [
-  { name: "Fastball", kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
-  { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
-  { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
-];
-const PITCHER_CONTROL = 80;
-const PITCHER_CARD = {
-  control: Object.fromEntries(PITCH_TYPES.map(t => [t.kind, PITCHER_CONTROL])),
-  composure: 80,
-  tilt_deg: TL.PitchMiss.POOLED_TILT_DEG,
-  reach_back: TL.PitcherRatings.REACH_BACK_UNRATED
-};
-const PRACTICE_ARM = { man: null, fastball: FASTBALL_MPH, types: PITCH_TYPES, card: PITCHER_CARD,
-  choose: ({ count, kinds, zone, bases, outs, bats_right }, rng) =>
-    TL.PitchingPlans.choose(count, kinds, 0, zone, rng, TL.Pitcher.practice(PITCH_TYPES.map(t => t.kind)), bases, outs, bats_right) };
-// The pitcher on the mound (putOnMound), as Staff.arm makes one, and what the game's pitchers have seen this player do.
-const mound = { arm: PRACTICE_ARM };
-const habits = Staff.memory();
-// A pitcher's tiredness f: a fresh arm on every pitch (SHEET-12 R2: the Count keeps no pitch count yet).
-const PITCHER_TIREDNESS = 0;
-// The meter's dials: Tin League's defaults, as a session's `dials`.
-const METER_DIALS = TL.MeterLaw.dials();
-// The judged contact (the tap plus CONTACT_POSE_MS, `swingAt`) counts until the bare FOUL window after the ball
-// reaches the plate, Tin game's own take cutoff (at_bat.gd:2137, SHEET-10), so a tap counts until LATE_TAP_MS -
-// CONTACT_POSE_MS: every later swing misses anyway.
-const LATE_TAP_MS = TL.Contact.MS_PER_S * TL.Contact.WINDOW_FOUL;
-// The man at the plate (SHEET-5), whose ratings change with the order (seatBatter); this one, a slugger (power 99,
-// bb-1590), bats in Work the Count. Right-handed, Tin League's NORMAL swing (swing.gd:19-22). His
-// contact rating sizes his hit oval's sweet core and is the aim assist (TL.HitOval.aim_share); his card's slider sets it.
-const BATTER = { bats: "R", power: 99, contact: 50, timing: 50, speed: 50, aggressive: 50 };
-// Statcast's Barrel (mlb.com/glossary/statcast/barrel, read 2026-12-14): at least 98 mph; launch angle 26-30 deg at
-// 98, 25-31 at 99, 24-33 at 100, then widening "two to three degrees" per mph to 8-50 at 116 and above. MLB gives
-// only these points; between 100 and 116 the edges are interpolated straight (about 2.1 deg per mph).
-const BARREL_EDGES = [[98, 26, 30], [99, 25, 31], [100, 24, 33], [116, 8, 50]];
-// Statcast's hard-hit ball: 95 mph or more (stated on mlb.com/glossary/statcast/sweet-spot, read 2026-12-14).
-const HARD_HIT_MPH = 95;
-// How much of the timing's miss counts in a swing (SHEET-17, bb-1544), for an average batter, until his timing rating or the
-// address (?slide=) says otherwise; and the range the address can set. The batter's contact rating says it for a tap's miss, or,
-// for a test, the address (?tap=).
-const START_SCALES = { slide: 1 / 2 };
-// The share of a timing miss that counts for a batter whose timing is rated `rating`: all of it at 0, START_SCALES.slide
-// at 50, its square near 99. The contact rating works the same way (TL.HitOval.aim_share).
-const timingShare = rating => START_SCALES.slide ** (rating / 50);
-// How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball goes foul about
-// 18 ms early (on time is already pulled, bb-1607) and is missed by 27 either way (bb-1612). 50% on the slider is Tin's own.
-const TIMING_STRICTNESS = 2;
-const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
-// The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
-const START_LEVEL = "mlb";
-// === END TUNING CONSTANTS ===
+function drawSettingsRing() {
+  const field = canvas.getBoundingClientRect(), sheet = $('settings-sheet').getBoundingClientRect();
+  const top = Math.max(0, -field.top), bottom = Math.min(viewHeight, sheet.top - field.top);
+  if (bottom <= top) return;
+  const room = bottom - top;
+  const edge = Math.min(room / 2, (RING.radius + RING.rays.to + RING.rays.width) * ringSize.size);
+  const y = clamp(top + .65 * room, top + edge, bottom - edge);
+  drawPowerRing(viewWidth / 2, y, 1, RING_LOOKS.power, 1);
+}

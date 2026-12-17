@@ -17,9 +17,10 @@ let mode;
 function setMode(name) {
   mode = name;
   document.body.dataset.game = name;
-  $('tap-label').textContent = name === 'slow' ? 'Your aim' : 'Tap';
-  canvas.setAttribute('aria-label', `Night game from behind the plate. ${name === 'slow' ? 'Tap or drag the strike zone to mark where the pitch is going.'
-    : 'Tap near the strike zone after release to aim and swing.'}`);
+  $('tap-label').textContent = { slow: 'Your aim', derby: 'Tap', live: 'Let go' }[name];
+  canvas.setAttribute('aria-label', `Night game from behind the plate. ${{ slow: 'Tap or drag the strike zone to mark where the pitch is going.',
+    derby: 'Tap near the strike zone after release to aim and swing.',
+    live: 'Hold near the strike zone to load, and let go where the pitch is going to swing. A longer hold has more power.' }[name]}`);
 }
 setMode(MODES.find(name => name === (history.state?.mode ?? query.get('mode'))) ?? 'live');
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';

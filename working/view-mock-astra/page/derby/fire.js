@@ -9,7 +9,7 @@ const derbyFire = (() => {
   const smoke = softCloud('smoke', PUFFS, { radius: 1, strength: 1 }, {
     varying: 'varying float shade;',
     vertex: 'shade = strength; gl_PointSize = 2. * radius * pxPerM;',
-    fragment: 'float edge = max(0., 1. - off * off); gl_FragColor = vec4(.07, .065, .065, shade * edge * edge);'
+    fragment: 'float edge = max(0., 1. - off * off); gl_FragColor = vec4(.335, .338, .348, shade * edge * edge);'
   });
   const OUT_M_S = .55, OUT_RISE = 1.9;   // out of the mitt it also comes forward, in front of him, and rises faster, to clear the dark wall
   let puffs = [];   // { n, at, out }: puff n left the ball at n * PUFF_S on the pitch's clock, where the ball was then, `out` (0 to 1) of the mitt

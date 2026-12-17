@@ -17,9 +17,11 @@ function drawReview(pitch,swing,play) {
 }
 function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);
+  if(settings.open) return drawSettingsRing();
   if(derbyMode.finished) return;   // the round's card covers the field: nothing of the last swing over it
   const {phase,pitch,swing,play}=game;
   drawHitOval(game);
+  drawHoldRing(game);
   if(mode==='slow') slowMode.draw();
   if(mode==='derby') derbyMode.draw();
   if(phase==='review') drawReview(pitch,swing,play);
