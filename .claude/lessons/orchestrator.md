@@ -156,3 +156,10 @@
   shows a tab's saved copy however old it is, so the owner saw the Work the Count page retired in v39. A redirect alone does not
   reach it: `fetch(url, { cache: "reload" })` on the tab's own entries (`navigation.entries()`) replaces the saved copy. A screen
   that opens without a new address needs `history.pushState`, or Back leaves the app. Proof: `build-47/back.mjs` (v44 fails it).
+
+- **A ported rule carries its old partner's assumption** (The Count v48, 2026-12-16). Tin League's aim rule sends every 0-0 pitch to the
+  heart because its first pitcher missed widely; SHEET-12 swapped in a rated pitcher who misses by inches and nobody re-measured, so first
+  pitches were 100% strikes for 35 versions while every check passed. When one half of a pair is swapped, print the RESULT the player sees
+  (`build-48/by-count.mjs`: strikes and bands by count) beside MLB's, not only each half's own checks.
+- **League rates as a pitcher's plan are not a personality** (same day). The owner asked of v48 "is he pitching for a result or is he
+  pitching because that's his style?" A league table is a starting point a player's type moves away from; say so before he has to ask.
