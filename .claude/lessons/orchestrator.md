@@ -229,3 +229,5 @@
 - **`review_save.py --review` knows only sheet-review and plan-review**: a work review is saved with `--to <artifacts>/<job>/work-review-<n>/review.md`, before the fix builder that reads it starts.
 - **A sheet that runs a browser spec may not fence off `shots/`** (v54, builder a4fe3753, 2026-12-17): `shoot.mjs leaderboard` rewrites the tracked `shots/leaderboard-*.png`. Say "restore them after".
   A one-off picture needs no edit to `shoot.mjs`: `node --import <hook>` with `registerHooks` swaps in a scratch spec.
+- **A resumed session ends its background timers** (2026-12-17): the 8:50 am Astra timer died at about 7:42 with exit code 4 when the session was resumed, and its failure notice went unread until the owner wrote. After a resume, or on any "failed" notice, look at the job and set it again.
+- **Read a builder's comments for family or tester words before the full test run** (v54): "Example Cousin" sat in a comment of the built page; taking it out after the run would have cost another 27 minutes (bb-q1360).
