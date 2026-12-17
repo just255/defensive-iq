@@ -104,3 +104,18 @@
 - **`scratchpad/rv` already holds another agent's files:** a reviewer's `mkdir -p` + `cp` went into it. A review prompt
   names a scratch folder of its own.
 - Tin League's play files are in `E:/dev/tin-league/sim/play`; `E:/dev/baseball-game-tin` has none.
+
+- **The pitch's spin does not reach the batted ball** (v41, bb-1607). MLB 2025: at one exit speed and launch, balls off fastballs and off
+  breaking balls carry within a few feet of each other (`build-41/real-carry.mjs`), and Nathan's page says the outgoing spin is
+  nearly independent of the incoming (baseball.physics.illinois.edu/oblique.html). With the pitch's spin out, GRIP 0.40 is still the best
+  fit. Carry off a fastball: 39 ft rms from MLB's medians in v40, 8 ft in v41 (`build-41/carry.mjs`).
+- **High flies carried 15 to 40 ft too far** for want of drag that grows with the spin factor. One term above S = 0.30 fixes it
+  and leaves pitches alone (`build-41/fit2.mjs`). Wind is not the cause: roofed and open parks have the same medians within 5 ft, only a
+  narrower spread (`build-41/wind-pull.mjs`).
+- **The bat's lean makes grounders pulled and flies go the other way.** Launch and spray were independent before. On-time contact on a
+  middle pitch is pulled about 13 deg in MLB 2025, and location turns it 13.4 deg per half plate, not 22.
+- **Send REAL balls through the game before blaming the fielders or the park** (`build-41/outcomes.mjs`): speed, angle and bearing
+  from Statcast, our play engine, then compare the results. It split "what the swing makes" from "what the field does" in one run.
+- **Keep recorded baselines, switch the new settings off for them** (`tinLeagueSettings` in tl-blocks.mjs), and hold the Count's own
+  values to outside data in their own check (`real-check.mjs`, which v40 fails). No row was re-based.
+- A batch of play simulations that keeps its result objects runs out of memory at about 5,000 plays: keep the words, not the play.

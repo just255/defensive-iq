@@ -1,0 +1,37 @@
+# The Count: changes to review again later
+
+Owner, 2026-12-16: until the usage reset, big changes get one quick review (or none, for small ones) and every change is
+logged here, so the later, deeper reviews have a list to work from. "The idea is to catch the big stuff first and we can
+come back later to see the smaller stuff."
+
+One row per build: what changed, what was checked, and what a deeper review should look at. Mark a row DONE with the
+review's date when it has had one.
+
+| Build | Commit | What changed | Checked already | Look deeper at | State |
+|---|---|---|---|---|---|
+| v28 to v34 | a9b2fd9 to ee0df33 | Rounded wall, speed-only levels, slugger, batter reset, menu signs, top bar | Node checks, browser specs, pictures | Look around mode; old phones' memory; menu-6 and menu-7 still lose their sky in the background | open |
+| v35 to v37 | b086ec7 to 2e257c5 | Sky survives a phone dropping graphics memory; mode links; Update button | Emulated memory loss, link checks | The real phone: background, wait, return | open |
+| v38 | e68c156 | Installable app | Manifest and icon load | Install on a real phone, and an update after installing | open |
+| v39 | a06ce68 | Work the Count runs in the main page | One review, browser specs | Saved settings, leaving mid pitch, the two modes sharing state | open |
+| v40 | 2d6a728 | Runners on base | One review (0 P1, 0 P2), every state of bases and outs | Tag plays, rundowns, runner choices against real rates, long result texts | open |
+| v41 | see git log | Batted balls tuned to MLB 2025; Runs box; Work the Count timing picks re-aimed | real-check.mjs, six node checks, browser specs, one quick review | Results with runners on; left-handed batters; the timing picks' feel; very slow and very fast contact | open |
+
+## Test plan per build
+
+Written before the build's checks run, five parts, short:
+
+1. **What changed for the player**, one line each.
+2. **What must be true now**, each with the check that would fail if it were not.
+3. **What must not have changed**, and the check that holds it.
+4. **What to look at** on a 412 x 694 phone screen.
+5. **What was not tested**, so the later review starts there.
+
+### v41
+
+1. Hard fastballs carry; on-time contact is pulled; grounders are pulled and flies go the other way; outfielders read the
+   ball a beat longer; a Runs box.
+2. Carry within 10 ft rms of MLB, a curve and a fastball carry alike, both directions bend, on-time is 13 deg to the pull
+   side, results within a few points of MLB (`real-check.mjs`, which v40 fails).
+3. Tin League's recorded physics and plays with the new settings off (`physics-check.mjs`, `play-check.mjs`).
+4. Five boxes in the totals; a home run to left; a grounder pulled; Work the Count's timing labels.
+5. Runner advancement on the new mix of balls; foul balls (a real hitter fouls off about half his contact, ours fewer).
