@@ -1,3 +1,4 @@
+import { shin as uniformShin } from './shin.mjs';
 import { backedPatch, panel, panels, paddedSurface, sidedPiece } from './shapes.mjs';
 
 // The inside skin follows the same tooling as the face. The returns are
@@ -23,13 +24,16 @@ function arc(b,stations,origin=0,crown=false) {
       const x=Math.max(u*width*g,-b.hipWidth/2+.002);
       const capEdge=edge && origin===0;
       const yRadius=capEdge ? r*.63 : r;
-      const zRadius=edge ? r*(capEdge ? .16 : .54) : r;
+      const depth = origin===0 ? .68 : 1;
+      const zRadius=r*depth*(edge ? (capEdge ? .16 : .54) : 1);
       return [x,origin+yRadius*Math.sin(a),zRadius*Math.cos(a)];
     }));
   const inset=([x,y,z])=>[x*.95,origin+(y-origin)*.965,z*.955];
   if (!crown) return shell(rows,inset);
   const [bottom,middle,top]=rows;
-  const brow=[-.078,.078].map(x=>[x*g,.098*g,.162*g]);
+  // Only the face of the cup rolls over the brow. Both wings retain
+  // one broad plane from the hinge to the rim.
+  const brow=middle.slice(1,3).map(([x])=>[x*.97,.105*g,.110*g]);
   const faces=[...panels(bottom,middle),
     ...panels(middle.slice(1,3),brow),...panels(brow,top.slice(1,3)),
     [middle[0],middle[1],brow[0]],...panel(middle[0],brow[0],top[1],top[0]),
@@ -51,7 +55,7 @@ function thigh(b) {
 
 function knee(b) {
   const upper=arc(b,[[-25,.171,.088,6],
-    [9,.155,.095,0],[54,.206,.097,6]],0,true);
+    [9,.167,.095,0],[54,.206,.088,6]],0,true);
   const lower=arc(b,[[-61,.167,.078,4],[-18,.154,.078,-2]]);
   return [['navy',[...upper,...lower]]];
 }
@@ -68,16 +72,27 @@ function shin(b) {
     row(-.46,.078,.081,-.011,-.003),row(-.130*legScale(b)/b.shin,.076,.067,-.005,-.005)];
   const plate=shell(rows,([x,y,z])=>[x*.925,y,z-.005]);
   const bands=[];
-  for(const [h,back] of [[-1+.079/b.shin,.061],[-.728,.078],[-.615,.087]]) {
-    // Two broad rear corners. The strap ends taper into the wing.
+  // Read the two back corners at each sock station. Interpolating both
+  // edges of each band lets it follow the taper on short and tall shins.
+  const [sock]=uniformShin('L').build(b,{at:{'knee.L':[0,0,0]}});
+  const stations=[...new Set(sock.points.map(p=>p[1]))].sort((a,b)=>a-b).map(y=>{
+    const ring=sock.points.filter(p=>p[1]===y);
+    const back=Math.min(...ring.map(p=>p[2]));
+    return ring.filter(p=>p[2]===back).sort((a,b)=>a[0]-b[0]);
+  });
+  for(const h of [-1+.079/b.shin,-.728,-.615]) {
     const outline=hOffset=>{
       const y=h*b.shin+hOffset;
       const a=rows[0][4], upper=rows[1][4], t=(y-a[1])/(upper[1]-a[1]);
-      const w=.966*(a[0]+t*(upper[0]-a[0]));
+      const w=.974*(a[0]+t*(upper[0]-a[0]));
       const z=a[2]+t*(upper[2]-a[2])-.001;
-      const outside=[[-w,y,z],[-w*.71,y,-back*g],[w*.71,y,-back*g],[w,y,z]];
-      const inner=i=>outside[i].map((v,k)=>k===0?v*.96:k===2?v+.004:v);
-      return [...outside,inner(2),inner(1),outside[0]];
+      const i=stations.findIndex(r=>r[0][1]>=y);
+      const lo=stations[i-1], hi=stations[i];
+      const f=(y-lo[0][1])/(hi[0][1]-lo[0][1]);
+      const rear=lo.map((p,j)=>[p[0]+f*(hi[j][0]-p[0])+(j? .002:-.002),
+        y,p[2]+f*(hi[j][2]-p[2])-.004]);
+      const frontCorner=([x,y,z])=>[x,y,z+.003];
+      return [[-w,y,z],...rear,[w,y,z],frontCorner(rear[1]),frontCorner(rear[0]),[-w,y,z]];
     };
     const low=outline(-.012), high=outline(.012);
     const lid=r=>[[r[0],r[1],r[5]],[r[1],r[2],r[4],r[5]],[r[2],r[3],r[4]]];

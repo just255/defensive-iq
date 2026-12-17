@@ -6,7 +6,7 @@ const unit = [1,1,1];
 // Rows describe the broad frontal plane, its beveled corner and the swept wing.
 // Heights follow the torso from the hip to the collar.
 function padRow(t, width, height, rise, front, fall) {
-  return [[0,height*t,front],[.61*width,height*t,front],
+  return [[.61*width,height*t,front],
     [width,(height+rise)*t,front-fall]];
 }
 
@@ -17,8 +17,7 @@ function molded(half, inset) {
 const padBack = ([x,y,z]) => [.975*x,y,z-.012];
 
 function frontPad(rows) {
-  const sections = rows.map(row => {
-    const half = row.slice(1);
+  const sections = rows.map(half => {
     return [...mirrored([half])[0],...half];
   });
   const face = sections.slice(1).flatMap((s,i)=>panels(sections[i],s));
@@ -32,36 +31,39 @@ export const protector = {
     const shoulder = body.shoulderWidth/2, g = body.armGirth;
     const ribW = .45*w+.55*body.waistWidth, ribD = .45*d+.55*body.waistDepth;
     const origin = joints.at.pelvis;
-    const hem = padRow(t,Math.min(.157*w,.157*ribW,shoulder-.076*g),.407,.057,.121*ribD+.024,.019*d);
-    const groove = padRow(t,Math.min(.158*w,shoulder-.076*g),.574,.044,.138*d+.019,.018*d);
-    
-    const upperRoll = groove.map(([x,y,z])=>[x,y+.022*t,z+.009]);
-    const pec = padRow(t,Math.min(.143*w,shoulder-.080*g),.744,.038,.145*d+.021,.012*d);
+    const hem = padRow(t,.151*ribW,.410,.056,.130*ribD+.009,.049*ribD);
+    const lowerFace = padRow(t,.166*ribW,.447,.050,.134*ribD+.034,.048*ribD);
+    const upperFace = padRow(t,.171*w,.594,.043,.141*d+.035,.048*d);
+    const groove = padRow(t,.169*w,.631,.047,.142*d+.010,.046*d);
+    const pecBase = padRow(t,.170*w,.653,.045,.144*d+.012,.045*d);
+    const pec = padRow(t,.175*w,.693,.035,.145*d+.038,.047*d);
+    const breast = padRow(t,.181*w,.838,.037,.136*d+.032,.043*d);
     const collarWidth = .076*body.neckGirth;
-    const neckline = [[0,.901*t,.138*d],[.62*collarWidth,.901*t,.138*d],
-      [collarWidth+.014, .972*t,.108*d]];
-    const plate = frontPad([hem,groove,upperRoll,pec,neckline]);
+    // The center dips at the neck while the two outer corners climb to the yoke.
+    const neckline = [[.69*collarWidth,.899*t,.141*d],
+      [.101*w,.958*t,.122*d]];
+    const plate = frontPad([hem,lowerFace,upperFace,groove,pecBase,pec,breast,neckline]);
 
-    // A high shoulder saddle bridges the plate to the harness over the sleeve pivot.
+    // Trace the fixed jersey yoke to its sleeve socket. Keep the outer lip
+    // short so that a raised sleeve can rotate out from under the shell.
     const pivot = t-body.shoulderDrop;
-    const capFront = [neckline[2],[shoulder-.075*g,pivot+.019*g,.130*d],
-      [shoulder-.016*g,pivot+.087*g,.076*d],[shoulder+.066*g,pivot+.073*g,.044*d]];
-    const capCrest = [[collarWidth+.014,1.042*t,.056*d],
-      [shoulder-.074*g,pivot+.048*g,.036*d],[shoulder-.019*g,pivot+.083*g,-.011*d],
-      [shoulder+.066*g,pivot+.058*g,-.022*d]];
-    const capRear = [[collarWidth+.025,1.048*t,-.065*d],
-      [shoulder-.070*g,1.043*t,-.073*d],[shoulder-.046*g,1.040*t,-.072*d],
-      [shoulder+.040*g,pivot+.029*g,-.063*d]];
-    const eave = [[shoulder+.083*g,pivot+.012*g,.054*d],
-      [shoulder+.083*g,pivot+.002*g,-.018*d],[shoulder+.056*g,pivot+.003*g,-.058*d]];
+    const capFront = [neckline[1],[shoulder-.021*w,pivot+.045*t+.011,.074*d],
+      [shoulder+.021*w,pivot+.018*t+.008,.042*d]];
+    const capCrest = [[collarWidth+.006,1.064*t+.014,.009*d],
+      [shoulder-.022*w,pivot+.050*t+.016,.004*d],
+      [shoulder+.022*w,pivot+.024*t+.013,.002*d]];
+    const capRear = [[collarWidth+.022,1.027*t+.014,-.097*d],
+      [shoulder-.023*w,pivot+.050*t+.012,-.077*d],
+      [shoulder+.020*w,pivot+.022*t+.009,-.047*d]];
+    const lip = [[shoulder+.048*g,pivot-.014*g,.051*g],
+      [shoulder+.051*g,pivot-.008*g,.001*g],[shoulder+.046*g,pivot-.014*g,-.048*g]];
     const cap = [...panels(capFront,capCrest),...panels(capCrest,capRear),
-      ...panels(eave,[capFront[3],capCrest[3],capRear[3]]),
-      [pec[2],capFront[1],capFront[0]]];
-    const saddles = paddedSurface(both(cap),.008*g);
-
+      ...panels(lip,[capFront[2],capCrest[2],capRear[2]]),
+      ...panels([breast[1],[shoulder-.014*w,.895*t,.102*d]],[capFront[0],capFront[1]])];
+    const saddles = paddedSurface(both(cap),.006);
     // A continuous Y on each half meets its reflection at the central back junction.
     const strap = (x,y,z,width) => [[x-width/2,y*t,z],[x+width/2,y*t,z]];
-    const upper = strap(collarWidth+.041,1.035,-.066*d,.033);
+    const upper = [.12,.58].map(f => capRear[0].map((v,i) => v+f*(capRear[1][i]-v)));
     const scapula = strap(.098*w,.987,-.115*d,.034);
     const back = strap(.073*w,.867,-.132*d,.034);
     
@@ -70,7 +72,7 @@ export const protector = {
     const lower = strap(.106*ribW,.533,-.119*ribD,.035);
     const corner = [[.146*ribW,.465*t,-.085*ribD],[.145*ribW,.530*t,-.089*ribD]];
     const side = [[.167*ribW,.465*t,-.008*d],[.169*ribW,.530*t,-.009*d]];
-    const end = [[hem[2][0]-.004,.474*t,hem[2][2]],[groove[2][0]-.005,.535*t,groove[2][2]+.004]];
+    const end = [[hem[1][0]-.004,.474*t,hem[1][2]],[groove[1][0]-.005,.535*t,groove[1][2]+.004]];
     const ribbons = [...panels(upper,scapula),...panels(scapula,back),...panels(back,cross),
       ...panels(cross,middle),...panels(middle,lower),...panels(lower,corner),
       ...panels(corner,side),...panels(side,end)];
@@ -84,23 +86,12 @@ export const protector_belly = {
   build(body,joints) {
     const t = body.torso, w = body.waistWidth, d = body.waistDepth;
     const ribW = .45*body.chestWidth+.55*w, ribD = .45*body.chestDepth+.55*d;
-    const tip = padRow(t,.062*w,.102,.040,.112*d+.014,.006);
-    const lower = padRow(t,.111*w,.207,.042,.112*d+.023,.021*d);
-    const valley = padRow(t,.136*w,.300,.048,.113*d+.012,.035*d);
-    const roll = valley.map(([x,y,z])=>[x,y+.018*t,z+.009]);
-    const belly = padRow(t,Math.min(.151*ribW,body.shoulderWidth/2-.073*body.armGirth),.406,.05,.121*ribD+.013,.038*ribD);
-    const tongue = padRow(t,Math.min(.147*ribW,body.shoulderWidth/2-.078*body.armGirth),.566,.037,.130*ribD+.011,.039*ribD);
-    const face = frontPad([tip,lower,valley,roll,belly,tongue]);
+    const tip = padRow(t,.065*w,.103,.036,.112*d+.012,.011*d);
+    const lower = padRow(t,.120*w,.199,.047,.112*d+.033,.034*d);
+    const faceTop = padRow(t,.146*ribW,.338,.046,.120*ribD+.033,.043*ribD);
+    const valley = padRow(t,.150*ribW,.397,.054,.122*ribD+.010,.045*ribD);
+    const tongue = padRow(t,.142*ribW,.540,.048,.127*ribD+.009,.043*ribD);
+    const face = frontPad([tip,lower,faceTop,valley,tongue]);
     return [surface('navy',face,unit,joints.at.pelvis)];
   },
 };
-
-
-
-
-
-
-
-
-
-
