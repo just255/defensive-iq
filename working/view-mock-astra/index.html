@@ -5135,8 +5135,8 @@
 // strategy"; SHEET-12, owner bb-1501: Tin League's rated computer pitcher's throw in place of the random miss).
 //
 // Source: E:/dev/baseball-game-tin, branch tin-look, commit 1841a2a0 (read-only, `git show HEAD:<path>`),
-// scripts/game/: pitching_plans.gd, pitch_roles.gd, attack_zones.gd, pitch.gd (the zone mapping, the aim cells, the
-// call zone), pitch_feel.gd (the choice weight), count.gd, pitcher.gd (PRACTICE_ROLES, best_pitch); `PitchMiss`'s oval
+// scripts/game/: pitching_plans.gd (not its aim: see PitchSpots), pitch_roles.gd, attack_zones.gd, pitch.gd (the zone
+// mapping, the call zone), pitch_feel.gd (the choice weight), count.gd, pitcher.gd (PRACTICE_ROLES, best_pitch); `PitchMiss`'s oval
 // shape and tilt are pitch_miss.gd's at e2fa660c^. The retired league-mean miss (pitch_miss.gd@e2fa660c^ `offset`) was
 // removed by SHEET-12 (bb-1500); `PitchMiss` keeps only the oval shape and tilt the meter law reads.
 // SHEET-12's objects - `PitchSpot`, `PitcherRatings`, `Stamina`, `Bisect`, `MeterLaw`, `ComputerMeter`, `ReachBack`,
@@ -5202,13 +5202,10 @@
 
 	PitchFeel.CHOICE_WEIGHT = { [PitchFeel.GOOD]: 1.5, [PitchFeel.NORMAL]: 1.0, [PitchFeel.OFF]: 0.5 };
 
-	// ---- pitch.gd: the aim cells, the zone mapping, the call zone and the weighted scan ----
+	// ---- pitch.gd: the kinds, the zone mapping, the call zone and the weighted scan ----
 	const Pitch = {
-		// The pitch every other is quoted relative to (pitch.gd:37).
-		REF_PITCH: "four-seam",
-		// Zone-normalized aim cells, x in half widths of the drawn zone, y 0 at its bottom to 1 at its top (pitch.gd:40,
-		// 73-112: each KINDS row's "aim"; the rest of each row is pitch physics, which the Count takes from TL.Arsenal).
-		KINDS: null,
+		// The kinds in pitch.gd's order (:73-112; each row's physics is TL.Arsenal's, its aim cells are not ported).
+		KIND_NAMES: ["four-seam", "sinker", "slider", "cutter", "splitter", "changeup", "curveball", "sweeper"],
 		// pitch.gd:294-299.
 		zone_point(ax, ay, zone) {
 			const hw = zone.half_width;
@@ -5222,11 +5219,6 @@
 			const bot = zone.bottom;
 			const top = zone.top;
 			return [x_m / hw, (y_m - bot) / (top - bot)];
-		},
-		// One of `kind`'s aim cells, one `randi` (pitch.gd:311-314).
-		aim_cell(kind, rng) {
-			const aims = kind.aim;
-			return aims[rng.randi() % aims.length];
 		},
 		// The zone that decides: the drawn zone grown by a ball radius on every side (pitch.gd:318-321).
 		call_zone(zone) {
@@ -5248,25 +5240,9 @@
 			return -1;
 		},
 		kind_names() {
-			return Pitch.KINDS.map((k) => k.name);
-		},
-		// The KINDS entry called `name`, `null` when there is none (pitch.gd:385-389).
-		kind_named(name) {
-			return Pitch.KINDS.find((k) => k.name === name) ?? null;
+			return [...Pitch.KIND_NAMES];
 		},
 	};
-	// The breaking balls' aim cells, the slider's and the sweeper's (pitch.gd:40).
-	const BREAKING_AIM = [[0.95, 0.10], [-0.95, 0.10], [0.62, 0.04]];
-	Pitch.KINDS = [
-		{ name: "four-seam", aim: [[-0.88, 0.82], [0.88, 0.82], [0.00, 0.95], [-0.92, 0.38], [0.92, 0.38]] },
-		{ name: "sinker", aim: [[-0.80, 0.18], [0.80, 0.18], [0.00, 0.08]] },
-		{ name: "slider", aim: BREAKING_AIM },
-		{ name: "cutter", aim: [[0.86, 0.46], [-0.86, 0.46], [0.70, 0.66]] },
-		{ name: "splitter", aim: [[0.00, -0.02], [-0.45, 0.06], [0.45, 0.06]] },
-		{ name: "changeup", aim: [[0.70, 0.16], [-0.70, 0.16], [0.00, 0.02]] },
-		{ name: "curveball", aim: [[0.00, -0.04], [-0.55, 0.08], [0.55, 0.08]] },
-		{ name: "sweeper", aim: BREAKING_AIM },
-	];
 
 	// ---- attack_zones.gd: WHERE a pitch is, in rings of the call zone (Savant's attack-zone chart) ----
 	const AttackZones = {
@@ -5279,7 +5255,6 @@
 		HEART_RING: 2.0 / 3.0,
 		SHADOW_RING: 4.0 / 3.0,
 		CHASE_RING: 2.0,
-		ZONE_RING: 1.0,
 		// attack_zones.gd:29-31.
 		to_rings(loc_m, zone) {
 			const size = AttackZones._half_sizes(zone);
@@ -5311,18 +5286,6 @@
 		},
 		band_name(band) {
 			return AttackZones.BAND_NAMES[band];
-		},
-		// attack_zones.gd:74-82.
-		band_middle(band) {
-			switch (band) {
-				case AttackZones.HEART:
-					return AttackZones.HEART_RING / 2.0;
-				case AttackZones.SHADOW:
-					return AttackZones.ZONE_RING;
-				case AttackZones.CHASE:
-					return (AttackZones.SHADOW_RING + AttackZones.CHASE_RING) / 2.0;
-			}
-			return AttackZones.CHASE_RING + (AttackZones.CHASE_RING - AttackZones.SHADOW_RING) / 2.0;
 		},
 		// [H, V, mid] of the call zone (attack_zones.gd:86-89).
 		_half_sizes(zone) {
@@ -5442,7 +5405,7 @@
 	};
 	PitchRoles.ROLES = [PitchRoles.MAIN, PitchRoles.OUT, PitchRoles.PACE];
 
-	// ---- pitching_plans.gd: the situation, the intent, the aim and the choice ----
+	// ---- pitching_plans.gd: the situation and the choice ----
 	const PitchingPlans = {
 		FASTBALL: 0,
 		BREAKING: 1,
@@ -5455,15 +5418,6 @@
 		EVEN: "even",
 		TWO_STRIKES: Count.STRIKES_FOR_OUT - 1,
 		THREE_BALLS: Count.BALLS_FOR_WALK - 1,
-		ATTACK: 0,
-		WASTE: 1,
-		EXPAND: 2,
-		EDGE: 3,
-		HEART: 4,
-		INTENT_NAMES: ["attack", "waste", "expand", "edge", "heart"],
-		LOW: 0,
-		OFF_PLATE: 1,
-		HIGH: 2,
 
 		// pitching_plans.gd:50-54: an unknown name is an error, and FASTBALL.
 		family(kind_name) {
@@ -5491,80 +5445,12 @@
 			}
 			return PitchingPlans.EVEN;
 		},
-		// pitching_plans.gd:78-85.
-		intent(count) {
-			if (count.balls > count.strikes) {
-				return PitchingPlans.ATTACK;
-			}
-			if (count.strikes >= PitchingPlans.TWO_STRIKES) {
-				return count.balls === 0 ? PitchingPlans.WASTE : PitchingPlans.EXPAND;
-			}
-			if (count.strikes > count.balls) {
-				return PitchingPlans.EDGE;
-			}
-			return PitchingPlans.HEART;
-		},
-		// pitching_plans.gd:96-115: the ONE home of the aim rule; zone-normalized, as `Pitch.zone_point` reads it.
-		intent_target(kind_name, cell, intent, zone, bats_right) {
-			const p = Pitch.zone_point(cell[0], cell[1], zone);
-			const at = AttackZones.to_rings(new Vec2(p[0], p[1]), zone);
-			let rings;
-			switch (intent) {
-				case PitchingPlans.HEART:
-				case PitchingPlans.ATTACK:
-					rings = PitchingPlans._along(at, AttackZones.band_middle(AttackZones.HEART));
-					break;
-				case PitchingPlans.EDGE:
-					rings = PitchingPlans._along(at, AttackZones.band_middle(AttackZones.SHADOW));
-					break;
-				default: {
-					let band = PitchingPlans.family(kind_name) === PitchingPlans.FASTBALL
-						? AttackZones.SHADOW : AttackZones.CHASE;
-					if (intent === PitchingPlans.WASTE) {
-						band += 1;
-					}
-					rings = PitchingPlans._in_its_way(kind_name, at, AttackZones.band_middle(band));
-				}
-			}
-			rings[0] = PitchingPlans.away_sign(bats_right) * Math.abs(rings[0]);
-			const m = AttackZones.from_rings(rings[0], rings[1], zone);
-			const c = Pitch.zone_cell(m.x, m.y, zone);
-			return new Vec2(c[0], c[1]);
-		},
-		// pitching_plans.gd:119-121: +x, away from a right-handed batter; no left-handed batter yet (bb-q950).
-		away_sign(bats_right) {
-			if (!bats_right) {
-				throw new Error("pitching_plans: no left-handed batter yet (bb-q950)");
-			}
-			return 1.0;
-		},
-		// pitching_plans.gd:126-128.
-		_along(at, ring) {
-			const s = ring / Math.max(Math.abs(at[0]), Math.abs(at[1]));
-			return [at[0] * s, at[1] * s];
-		},
-		// pitching_plans.gd:134-145: cutter OFF_PLATE, four-seam HIGH, every other kind LOW.
-		_in_its_way(kind_name, at, ring) {
-			let way = PitchingPlans.LOW;
-			if (kind_name === "cutter") {
-				way = PitchingPlans.OFF_PLATE;
-			} else if (kind_name === Pitch.REF_PITCH) {
-				way = PitchingPlans.HIGH;
-			}
-			switch (way) {
-				case PitchingPlans.OFF_PLATE:
-					return [ring, at[1]];
-				case PitchingPlans.HIGH:
-					return [at[0], ring];
-			}
-			return [at[0], -ring];
-		},
 		// pitching_plans.gd:150-152.
 		pick(weights, r) {
 			const i = Pitch.weighted_index(weights, r);
 			return i >= 0 ? i : weights.length - 1;
 		},
-		// pitching_plans.gd:162-181: EXACTLY three draws in this order - role (randf), kind (randf), cell (randi).
+		// pitching_plans.gd:162-181: role (randf), then kind (randf); then PitchSpots.aim's four draws, the Count's own.
 		choose(count, kinds_this_pa, trip_n, zone, rng, pitcher, bases, outs, bats_right) {
 			const plan = PitchingPlans.situation(count, kinds_this_pa);
 			const probs = PitchRoles.weights(pitcher, plan, bases, outs, trip_n);
@@ -5582,10 +5468,56 @@
 			const kinds = PitchRoles.kinds_in(pitcher, role);
 			const role_share = role_shares[ri];
 			const kind = kinds[PitchingPlans.pick(kinds.map((k) => probs[k] / role_share), rng.randf())];
-			const cell = Pitch.aim_cell(Pitch.kind_named(kind), rng);
-			const want = PitchingPlans.intent(count);
-			return { kind: kind, family: PitchingPlans.family(kind), role: role, situation: plan, intent: want,
-				aim: PitchingPlans.intent_target(kind, cell, want, zone, bats_right) };
+			const spot = PitchSpots.aim(kind, count, zone, rng, bats_right);
+			return { kind: kind, family: PitchingPlans.family(kind), role: role, situation: plan, band: spot.band, aim: spot.aim };
+		},
+	};
+
+	// ---- The Count's own: the spot he throws for (v48) ----
+	// Tin League aims every pitch of a count at one band (pitching_plans.gd:78-145), which needs a pitcher who misses
+	// widely; the rated pitcher misses by inches, so every 0-0 pitch was a strike over the heart. Here he picks by odds:
+	// how far off the middle by the count, then which way by the pitch. Both tables are where MLB's pitches went on ten
+	// days of 2025 (43,550 pitches, Baseball Savant; build-48/make-tables.mjs).
+	const PitchSpots = {
+		// Each count's heart / shadow / chase / waste %, in AttackZones' band order.
+		BAND_PCT: {
+			"0-0": [30, 44, 20, 6], "0-1": [25, 43, 24, 8], "0-2": [16, 36, 30, 19],
+			"1-0": [33, 43, 19, 5], "1-1": [27, 45, 21, 7], "1-2": [19, 39, 28, 14],
+			"2-0": [33, 46, 17, 5], "2-1": [32, 46, 18, 4], "2-2": [24, 42, 24, 9],
+			"3-0": [36, 47, 15, 3], "3-1": [36, 44, 16, 4], "3-2": [34, 44, 17, 5],
+		},
+		// Outside the heart, which way off the middle, %: away from the batter, up and away, up, up and in, in, low and
+		// in, low, low and away. In the heart every way is alike.
+		WAY_PCT: {
+			"four-seam": [17, 21, 19, 13, 10, 6, 6, 8],
+			"changeup": [18, 6, 1, 2, 4, 13, 29, 26],
+			"curveball": [13, 6, 4, 2, 5, 20, 27, 22],
+		},
+		ANY_WAY: [1, 1, 1, 1, 1, 1, 1, 1],
+		// The bands' edges in rings, the waste band as deep as the chase band is.
+		EDGES: [0, AttackZones.HEART_RING, AttackZones.SHADOW_RING, AttackZones.CHASE_RING,
+			2 * AttackZones.CHASE_RING - AttackZones.SHADOW_RING],
+
+		// The index drawn from `weights`, whatever they add up to.
+		_draw(weights, u) {
+			return PitchingPlans.pick(weights, u * weights.reduce((a, w) => a + w, 0));
+		},
+		// EXACTLY four draws (randf): the band, the way, the angle within that way, the ring within the band. Returns the
+		// band and the aim, zone-normalized as `Pitch.zone_point` reads it; never lower than a ball on the ground.
+		aim(kind_name, count, zone, rng, bats_right) {
+			const bands = PitchSpots.BAND_PCT[`${count.balls}-${count.strikes}`], ways = PitchSpots.WAY_PCT[kind_name];
+			if (!bands || !ways) {
+				throw new Error(`PitchSpots: no odds for a ${kind_name} at ${count.balls}-${count.strikes}`);
+			}
+			const band = PitchSpots._draw(bands, rng.randf());
+			const way = PitchSpots._draw(band === AttackZones.HEART ? PitchSpots.ANY_WAY : ways, rng.randf());
+			const angle = (way - 0.5 + rng.randf()) * Math.PI / 4;
+			const u = rng.randf(), lo = PitchSpots.EDGES[band], hi = PitchSpots.EDGES[band + 1];
+			const ring = band === AttackZones.HEART ? hi * Math.sqrt(u) : lo + (hi - lo) * u;
+			const x = Math.cos(angle), y = Math.sin(angle), far = ring / Math.max(Math.abs(x), Math.abs(y));
+			const at = AttackZones.from_rings((bats_right ? 1 : -1) * x * far, y * far, zone);
+			const cell = Pitch.zone_cell(at.x, Math.max(at.y, Bat.BALL_R), zone);
+			return { band: band, aim: new Vec2(cell[0], cell[1]) };
 		},
 	};
 	PitchingPlans.FAMILY_OF = {
@@ -6122,7 +6054,8 @@
 	};
 
 	globalThis.TL = Object.freeze(Object.assign({}, TL0, {
-		Count, PitchFeel, Pitch, AttackZones, PitchRoles, PitchingPlans, Pitcher, PitchMiss, PitchSpot, PitcherRatings,
+		Count, PitchFeel, Pitch, AttackZones, PitchRoles, PitchingPlans, PitchSpots, Pitcher, PitchMiss, PitchSpot,
+		PitcherRatings,
 		Stamina, Bisect, MeterLaw, ComputerMeter, ReachBack, Leverage, ComputerPitch,
 	}));
 })();
@@ -6208,7 +6141,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 47;
+const VERSION = 48;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8004,7 +7937,7 @@ function pitchLeverage(outs, bases, balls, strikes) {
 }
 
 // Pitch `number` of the at-bat at `balls`-`strikes` after `kinds` (the at-bat's pitches so far): Tin League's
-// pitcher picks the kind and the aim (tl-pitching's PitchingPlans.choose), then throws it as Tin League's rated
+// pitcher picks the kind and his spot (tl-pitching's PitchingPlans.choose), then throws it as Tin League's rated
 // computer pitcher does (TL.ComputerPitch.throw, SHEET-12): PITCHER_CARD, fresh, at the Leverage Index `li`, with the
 // Count's rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
 // effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
@@ -8023,7 +7956,7 @@ function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regu
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
   const { x, y } = pitchXY(TL.Pitch.zone_cell(aimM[0] + miss[0], aimM[1] + miss[1], zone));
   const pitch = { type, x, y, speed: thrown.mph, effort: thrown.effort, number,
-    situation: plan.situation, intent: plan.intent, role: plan.role, aim: plan.aim, miss };
+    situation: plan.situation, band: plan.band, role: plan.role, aim: plan.aim, miss };
   pitch.inZone = inCallZone(pitch);
   return pitch;
 }

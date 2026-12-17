@@ -1,7 +1,7 @@
 // Checks the JavaScript port in the page's tl-pitching block (SHEET-8): Tin League's computer pitcher - the situation,
-// the intent, the aim, the role weights, the draw order and the call zone.
+// the role weights, the draw order and the call zone - and the Count's own odds of where he throws (PitchSpots).
 // Run: node pitch-check.mjs [page]   (page defaults to the index.html beside this file; exit 0 on PASS, 1 on any
-// failure; one [PASS]/[FAIL] line per row P0-P6, P8, P9 (P7 retired by SHEET-12), last line PITCH: PASS n /
+// failure; one [PASS]/[FAIL] line per row P0, P1, P3-P6, P8 (P7 retired by SHEET-12, P2 and P9 by v48), last line PITCH: PASS n /
 // PITCH: FAIL <rows>)
 //
 // Every expected value comes from strategy-cases.mjs (the lead-made tables and Tin League's own TL_CASES) or is a
@@ -21,9 +21,12 @@ const WEIGHT_TOL = 1e-12;
 const EDGE_MAX_STEPS = 8;
 // P8: how far past a grown edge the "ball" point lies, metres.
 const EDGE_PAST_M = 1e-9;
-// P9: aim_cell is given randi values lap * length + i for each cell index i and each of these laps, so the cell it
-// draws must be index i whatever the lap (pitch.gd:311-313).
-const DRAW_LAPS = [0, 1, 1000];
+// P3: the spots drawn per kind, count and zone, and how far a share may sit from its table, points (over 3 standard
+// errors of the smallest group compared, and the tables' own rounding).
+const SPOTS = 20000;
+const SHARE_TOL = 2;
+// P3: an aim may sit this far outside its band's edges, rings (the round trip through the zone cell).
+const RING_TOL = 1e-9;
 // The Count's batter is right-handed (index.html BATTER).
 const BATS_RIGHT = true;
 
@@ -94,47 +97,56 @@ if (TL) {
 		return [t.ok(), t.detail(`histories ${hist.length}`)];
 	});
 
-	row("P2 intent at all 12 counts", () => {
-		const t = tally();
-		for (const name of C.COUNTS) {
-			const got = P.INTENT_NAMES[P.intent(countOf(name))];
-			t.expect(got === C.INTENT[name], `${name} is ${got}, want ${C.INTENT[name]}`);
-		}
-		return [t.ok(), t.detail()];
-	});
-
-	row("P3 every aim's rings on AIM_RING and its x ring >= 0 (2 zones x the Count's kinds x their cells x 5 intents)",
+	row("P3 PitchSpots: every aim in the band drawn and off the ground, each count's bands and each kind's sides on the tables",
 		() => {
 			const t = tally();
 			let worst = 0;
+			const near = (got, want, what) => {
+				worst = Math.max(worst, Math.abs(got - want));
+				t.expect(Math.abs(got - want) <= SHARE_TOL, `${what} ${got.toFixed(1)}%, want ${want}`);
+			};
 			for (const [zn, zone] of Object.entries(ZONES)) {
 				for (const kind of COUNT_KINDS) {
-					for (const cell of TL.Pitch.kind_named(kind).aim) {
-						for (let intent = 0; intent < P.INTENT_NAMES.length; intent++) {
-							const a = P.intent_target(kind, cell, intent, zone, BATS_RIGHT);
-							const m = TL.Pitch.zone_point(a.x, a.y, zone);
-							const r = Z.to_rings(new TL.Vec2(m[0], m[1]), zone);
-							const want = C.AIM_RING[P.INTENT_NAMES[intent]][kind];
-							const off = C.aimRingError(want, r);
-							worst = Math.max(worst, off);
-							t.expect(off <= C.AIM_TOL,
-								`${zn} ${kind} [${cell}] ${P.INTENT_NAMES[intent]} rings [${r}], want ${want.join(" ")}`);
+					let out = 0, away = 0, up = 0;
+					for (const name of C.COUNTS) {
+						const rng = TL.PlayCount.Rng(mulberry32(C.COUNTS.indexOf(name) + 1)), bands = C.BANDS.map(() => 0);
+						for (let i = 0; i < SPOTS; i++) {
+							const spot = TL.PitchSpots.aim(kind, countOf(name), zone, rng, BATS_RIGHT);
+							const [x, y] = TL.Pitch.zone_point(spot.aim.x, spot.aim.y, zone);
+							const at = new TL.Vec2(x, y), ring = Z.ring_of(at, zone), grounded = y <= C.BALL_R_M + RING_TOL;
+							bands[spot.band]++;
+							t.expect(y >= C.BALL_R_M - RING_TOL && (grounded || Z.band_of(at, zone) === spot.band
+								|| C.TL_CASES.BAND_EDGES.some(([e]) => Math.abs(ring - e) <= RING_TOL)),
+								`${zn} ${kind} ${name} drew ${C.BANDS[spot.band]}, aimed at ring ${ring}, ${y} m up`);
+							if (spot.band > 0) {
+								out++;
+								away += x > 0;
+								up += Z.to_rings(at, zone)[1] > 0;
+							}
 						}
+						const total = C.BAND_SHARES[name].reduce((a, w) => a + w, 0);
+						C.BANDS.forEach((b, i) => near(100 * bands[i] / SPOTS, 100 * C.BAND_SHARES[name][i] / total, `${zn} ${kind} ${name} ${b}`));
 					}
+					near(100 * away / out, C.SIDE_SHARES[kind].away, `${zn} ${kind} away`);
+					near(100 * up / out, C.SIDE_SHARES[kind].up, `${zn} ${kind} up`);
 				}
 			}
-			return [t.ok(), t.detail(`zones ${Object.keys(ZONES).join(" ")}, worst ring error ${worst.toExponential(2)}`)];
+			// A left-handed batter's spot is the same one mirrored; a kind or count with no odds is an error.
+			const draw = (right) => TL.PitchSpots.aim("curveball", countOf("1-1"), ZONES.mlb, TL.PlayCount.Rng(mulberry32(9)), right).aim;
+			t.expect(draw(true).x !== 0 && draw(true).x === -draw(false).x && draw(true).y === draw(false).y, "the left-handed batter's spot is not the mirror");
+			for (const [kind, name] of [["slider", "0-0"], ["curveball", "4-0"]]) {
+				let threw = false;
+				try { TL.PitchSpots.aim(kind, countOf(name), ZONES.mlb, TL.PlayCount.Rng(mulberry32(1)), true); } catch { threw = true; }
+				t.expect(threw, `${kind} at ${name} has no odds and did not throw`);
+			}
+			return [t.ok(), t.detail(`zones ${Object.keys(ZONES).join(" ")}, worst share off by ${worst.toFixed(2)} points`)];
 		});
 
-	row("P4 band names and middles, the to/from-rings round trip, each band edge in its band and just past it in the next",
+	row("P4 band names, the to/from-rings round trip, each band edge in its band and just past it in the next",
 		() => {
 			const t = tally();
 			const T = C.TL_CASES;
-			const names = Object.keys(C.BAND_MIDDLES);
-			for (let i = 0; i < names.length; i++) {
-				t.expect(Z.band_name(i) === names[i] && Math.abs(Z.band_middle(i) - C.BAND_MIDDLES[names[i]]) <= T.ZONES_TOL,
-					`band ${i} is ${Z.band_name(i)} at ${Z.band_middle(i)}, want ${names[i]} at ${C.BAND_MIDDLES[names[i]]}`);
-			}
+			C.BANDS.forEach((name, i) => t.expect(Z.band_name(i) === name, `band ${i} is ${Z.band_name(i)}, want ${name}`));
 			for (const [zn, zone] of Object.entries(ZONES)) {
 				for (const [x, y] of T.ROUND_TRIP_POINTS) {
 					const r = Z.to_rings(new TL.Vec2(x, y), zone);
@@ -177,7 +189,7 @@ if (TL) {
 		return [t.ok(), t.detail(`worst ${worst.toExponential(2)}`)];
 	});
 
-	row("P6 draw order: choose takes randf, randf, randi (5 situations x 2 lists)", () => {
+	row("P6 draw order: choose takes six randf, role, kind and the spot's four (5 situations x 2 lists)", () => {
 		const t = tally();
 		const situations = new Map();
 		for (const r of C.TL_CASES.SITUATION_ROWS) {
@@ -198,7 +210,7 @@ if (TL) {
 				};
 				const plan = P.choose({ balls, strikes }, kinds, 0, C.DEFAULT_ZONE, rec, TL.Pitcher.practice(list),
 					TL.Regulation.EMPTY_BASES, 0, BATS_RIGHT);
-				t.expect(plan.situation === want && log.join() === "randf,randf,randi",
+				t.expect(plan.situation === want && log.join() === Array(6).fill("randf").join(),
 					`${want} ${level}: situation ${plan.situation}, choose drew [${log}]`);
 			}
 		}
@@ -226,25 +238,6 @@ if (TL) {
 		return [t.ok(), t.detail()];
 	});
 
-	row("P9 the Count's kinds' aim cells on AIM_CELLS (pitch.gd), and aim_cell draws cell randi() % length", () => {
-		const t = tally();
-		const cellKinds = Object.keys(C.AIM_CELLS).sort().join();
-		t.expect(cellKinds === [...COUNT_KINDS].sort().join(), `AIM_CELLS holds [${cellKinds}], want [${COUNT_KINDS}]`);
-		for (const [kind, cells] of Object.entries(C.AIM_CELLS)) {
-			const ported = TL.Pitch.kind_named(kind);
-			t.expect(JSON.stringify(ported?.aim) === JSON.stringify(cells),
-				`${kind} aim ${JSON.stringify(ported?.aim)}, want ${JSON.stringify(cells)}`);
-			for (let i = 0; i < cells.length; i++) {
-				for (const lap of DRAW_LAPS) {
-					const r = lap * cells.length + i;
-					const drawn = ported ? TL.Pitch.aim_cell(ported, { randi: () => r }) : null;
-					t.expect(JSON.stringify(drawn) === JSON.stringify(cells[i]),
-						`${kind} randi ${r} drew ${JSON.stringify(drawn)}, want ${JSON.stringify(cells[i])}`);
-				}
-			}
-		}
-		return [t.ok(), t.detail()];
-	});
 }
 
 // The point at `coord` (> 0) along a band edge, stepped down one double at a time until its ring is at or under `e`:

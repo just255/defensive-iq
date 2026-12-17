@@ -1,10 +1,9 @@
 // The ONE home of the pitcher-strategy checks' expected values (SHEET-8). pitch-check.mjs (node) and shoot.mjs's
 // `strategy` spec (browser) both import it. Every value is a literal from a source named beside it, never read from
 // the code under test. Hand-edited since SHEET-12 (the retired miss constants removed, the pitcher rows PITCHER_*
-// and measureRow added); .proof-8/lead_make_cases.py, which generated it (the weight rows run through lead_weights.py,
+// added; v48: the odds tables in place of the fixed target); .proof-8/lead_make_cases.py, which generated it (the weight rows run through lead_weights.py,
 // an independent Python copy of pitch_roles.gd), is SHEET-8's record, no longer its source. TL_CASES sits below the
 // marker.
-import { readFileSync } from "node:fs";
 
 // The Count's 12 counts, "balls-strikes".
 export const COUNTS = ["0-0", "0-1", "0-2", "1-0", "1-1", "1-2", "2-0", "2-1", "2-2", "3-0", "3-1", "3-2"];
@@ -28,11 +27,6 @@ export function situationAfter(count, kinds) {
   const ff = kinds.length >= 2 && kinds.slice(-2).every((k) => FASTBALL_KINDS.includes(k));
   return SITUATION[count][ff ? 1 : 0];
 }
-// The intent per count (pitching_plans.gd:78-85; Tin League's list at exhibition/run.gd:790-802).
-export const INTENT = {
-  "0-0": "heart", "0-1": "edge", "0-2": "waste", "1-0": "attack", "1-1": "heart", "1-2": "expand",
-  "2-0": "attack", "2-1": "attack", "2-2": "expand", "3-0": "attack", "3-1": "attack", "3-2": "attack",
-};
 // The histories the `strategy` spec walks, per count: a history as long as the count's pitches (balls + strikes),
 // NONE ending in a changeup (not two fastballs) and, from two pitches on, FF ending in two four-seams. 21 cells.
 export function histories(count) {
@@ -42,38 +36,19 @@ export function histories(count) {
   return n < 2 ? [{ name: "none", kinds: none }]
     : [{ name: "none", kinds: none }, { name: "FF", kinds: [...Array(n - 2).fill("changeup"), "four-seam", "four-seam"] }];
 }
-// Each attack-zone band's middle, in rings of the call zone (attack_zones.gd:74-82; Tin League's T23 list at
-// exhibition/run.gd:770-787). The ONE home of these four values AND of the band names: its keys, in band order
-// (HEART 0, SHADOW 1, CHASE 2, WASTE 3), are `AttackZones.band_name(i)` (T23's names, run.gd:782).
-export const BAND_MIDDLES = { heart: 1 / 3, shadow: 1, chase: 5 / 3, waste: 7 / 3 };
-const MID = BAND_MIDDLES;
-// Where each aim lands, in rings of the call zone. "along": ring_of(aim) is `ring` (the aim cell scaled along its own direction). "y": the aim's
-// y ring is `ring` (the kind's way: the four-seam HIGH, the changeup and curveball LOW; pitching_plans.gd:96-145).
-// Every aim's x ring is >= 0 (away from the right-handed batter, pitching_plans.gd:119-121).
-export const AIM_RING = {
-  heart: { "four-seam": ["along", MID.heart], changeup: ["along", MID.heart], curveball: ["along", MID.heart] },
-  attack: { "four-seam": ["along", MID.heart], changeup: ["along", MID.heart], curveball: ["along", MID.heart] },
-  edge: { "four-seam": ["along", MID.shadow], changeup: ["along", MID.shadow], curveball: ["along", MID.shadow] },
-  expand: { "four-seam": ["y", MID.shadow], changeup: ["y", -MID.chase], curveball: ["y", -MID.chase] },
-  waste: { "four-seam": ["y", MID.chase], changeup: ["y", -MID.waste], curveball: ["y", -MID.waste] },
+// The attack-zone bands, in band order (HEART 0, SHADOW 1, CHASE 2, WASTE 3): `AttackZones.band_name(i)` (T23's
+// names, run.gd:782).
+export const BANDS = ["heart", "shadow", "chase", "waste"];
+// How often he throws for each band at each count, %: where MLB's pitches went on ten days of 2025 (43,550 pitches,
+// Baseball Savant), as build-48/make-tables.mjs printed them. Each row adds to 99-101 (rounding).
+export const BAND_SHARES = {
+  "0-0": [30, 44, 20, 6], "0-1": [25, 43, 24, 8], "0-2": [16, 36, 30, 19], "1-0": [33, 43, 19, 5],
+  "1-1": [27, 45, 21, 7], "1-2": [19, 39, 28, 14], "2-0": [33, 46, 17, 5], "2-1": [32, 46, 18, 4],
+  "2-2": [24, 42, 24, 9], "3-0": [36, 47, 15, 3], "3-1": [36, 44, 16, 4], "3-2": [34, 44, 17, 5],
 };
-// The tolerance on an aim's ring (pitch-check P3, the strategy spec's S4).
-export const AIM_TOL = 1e-9;
-// How far an aim's rings `rings` ([x, y], AttackZones.to_rings) are off its AIM_RING row `[mode, ring]`: "along" reads
-// the larger |ring|, "y" the y ring; Infinity when the x ring is under 0 (toward the batter). The ONE reading of an
-// AIM_RING row (pitch-check P3, S4); it closes over nothing, so the strategy spec passes its source into the page.
-export function aimRingError([mode, ring], rings) {
-  if (rings[0] < 0) {
-    return Infinity;
-  }
-  const got = mode === "along" ? Math.max(Math.abs(rings[0]), Math.abs(rings[1])) : rings[1];
-  return Math.abs(got - ring);
-}
-// The landing band order per intent (S5, SHEET-12 rulings 8-10): along this order the heart share falls and the waste
-// share does not fall. (Each intent's own band is not its index here: S5 reads it per kind from the page's aim.) HEART
-// and ATTACK share their aims, so their heart shares agree within POINTS. (SHEET-8's BAND_STEP_MIN, 3 points per
-// step, retired: it held only with the retired league-mean miss; build-12/B2-strategy.txt.)
-export const BAND_ORDER = ["heart", "edge", "expand", "waste"];
+// Outside the heart, how often each kind goes to the side away from the batter and above the middle, %, from the same
+// pitches (the eight ways' shares, a way on the line counted half).
+export const SIDE_SHARES = { "four-seam": { away: 58.5, up: 66.5 }, changeup: { away: 65, up: 20 }, curveball: { away: 56.5, up: 21 } };
 // The sheet's tolerance (SHEET-8 Proof): role shares within 2 points.
 export const POINTS = 2;
 // Pitches per strategy cell (the sheet asks at least 2,000 per level; 21 cells x 10,000 = 210,000 per level).
@@ -87,15 +62,6 @@ export const DEFAULT_ZONE = { half_width: 0.2159, bottom: 0.485, top: 1.036 };
 // no curveball.
 export const PITCH_LIST = { youth: ["four-seam", "changeup"], "13u": ["four-seam", "changeup", "curveball"],
   hs: ["four-seam", "changeup", "curveball"], mlb: ["four-seam", "changeup", "curveball"] };
-// The Count's kinds' aim cells in KINDS order, zone-normalized [x in half widths, y 0 at the zone's bottom to 1 at its
-// top] (Tin League scripts/game/pitch.gd at HEAD 1841a2a0: four-seam :76-77, changeup :100, curveball :103), and
-// aim_cell's draw: the cell at index randi() % length (pitch.gd:311-313). pitch-check P9.
-export const AIM_CELLS = {
-  "four-seam": [[-0.88, 0.82], [0.88, 0.82], [0.00, 0.95], [-0.92, 0.38], [0.92, 0.38]],
-  changeup: [[0.70, 0.16], [-0.70, 0.16], [0.00, 0.02]],
-  curveball: [[0.00, -0.04], [-0.55, 0.08], [0.55, 0.08]],
-};
-
 // PitchRoles.weights' expected probabilities (lead_weights.txt): Tin League's practice machine, and the Count's whole
 // input set (both lists x 5 situations x outs 0-2, bases empty, trip 0, Balanced).
 export const WEIGHT_CASES = [
@@ -183,80 +149,16 @@ export function kindShares(level, situation) {
     && c.kinds.join() === kinds.join()).probs;
 }
 
-// ---- The pitcher's throw (SHEET-12, the strategy spec's rows S12-S14) ----
-// The measurement's run (artifacts/pitcher-measure/tin-pitcher-measure.mjs `atBats`, :711-746): per level, this many
-// never-swing at-bats, each pitch on its own stream keyed `<seed>|pitch|<n>` with this seed, n from 1 at each level.
+// ---- The pitcher's throw (SHEET-12, the strategy spec's row S14) ----
+// Per level, this many never-swing at-bats, each pitch on its own stream keyed `<seed>|pitch|<n>`.
 export const PITCHER_SEED = "s";
 export const PITCHER_AT_BATS = 5000;
-// The card (control/composure: the Count's, R1, bb-1503) and the LI whose rows results.txt is read for.
-export const PITCHER_MEASURE_CARD = { control: 80, composure: 80 };
+// The Leverage Index the first half is thrown at; the second half at the page's own.
 export const PITCHER_MEASURE_LI = 1;
-// The level results.txt's section 1 grid was thrown at (its title, "Grid at HS"; measureRow checks the title).
-export const PITCHER_GRID_LEVEL = "hs";
-// The radii, inches, of results.txt's "<=3in" and "<=6in" columns (tin-pitcher-measure.mjs :732-733), by the names
-// measureRow gives those columns.
-export const PITCHER_WITHIN_IN = { within3: 3, within6: 6 };
-// Exact tallies of those at-bats per level, from build-12/lead-probe2.txt (sha256
-// 515b188e85144eaa5a7ed89e89a809f704ccf95a3e807aa5e3e7de3b6ef787b1, the measurement's port): thrown at LI 1
-// (PITCHER_LI1, its "LI1" columns) and at the page's own LI per count (PITCHER_PAGE_LI, its "slice LI" columns).
-export const PITCHER_LI1 = {
-  youth: { pitches: 25847, strikes: 14990, walks: 10 },
-  "13u": { pitches: 27624, strikes: 14989, walks: 11 },
-  hs: { pitches: 27656, strikes: 14993, walks: 7 },
-  mlb: { pitches: 27650, strikes: 14995, walks: 5 },
-};
-export const PITCHER_PAGE_LI = {
-  youth: { pitches: 25853, strikes: 14984, walks: 16 },
-  "13u": { pitches: 27636, strikes: 14989, walks: 11 },
-  hs: { pitches: 27668, strikes: 14992, walks: 8 },
-  mlb: { pitches: 27662, strikes: 14995, walks: 5 },
-};
-// The measurement's saved results, read (never typed) by measureRow.
-const MEASURE_RESULTS = new URL("./artifacts/pitcher-measure/results.txt", import.meta.url);
-// Each section's table: its header row as words, and the names of the values a row gives after its card.
-const MEASURE_TABLES = {
-  "1b": { head: ["card", "youth", "13u", "hs", "mlb"] },
-  "1": { head: ["ctl", "cmp", "<=3in", "<=6in", "mean", "in", "zone%", "walk%"],
-    values: ["within3", "within6", "mean", "zone", "walk"] },
-};
-// The row of results.txt's section `section` for PITCHER_MEASURE_CARD at LI PITCHER_MEASURE_LI, as the file's text:
-// "1b" -> `level`'s { zone, walk } (its "zone/ walk" column); "1" (the grid, thrown at the one level its title names)
-// -> { within3, within6, mean, zone, walk }. A section, LI block, header, level or row not found throws.
-export function measureRow(level, section) {
-  const table = MEASURE_TABLES[section];
-  if (!table) throw Error(`measureRow: no table for section "${section}"`);
-  const lines = readFileSync(MEASURE_RESULTS, "utf8").split(/\r?\n/);
-  const start = lines.findIndex((l) => l.startsWith(`== ${section}. `));
-  if (start < 0) throw Error(`measureRow: section "${section}" not in results.txt`);
-  if (table.values && !lines[start].includes(` ${level.toUpperCase()} `)) {
-    throw Error(`measureRow: section "${section}" is not thrown at ${level}: ${lines[start]}`);
-  }
-  const li = lines.findIndex((l, i) => i > start && l === `-- LI ${PITCHER_MEASURE_LI} --`);
-  const next = lines.findIndex((l, i) => i > start && l.startsWith("== "));
-  if (li < 0 || (next >= 0 && li > next)) throw Error(`measureRow: no LI ${PITCHER_MEASURE_LI} block in "${section}"`);
-  const head = lines[li + 1].trim().split(/\s+/);
-  if (head.join(" ") !== table.head.join(" ")) throw Error(`measureRow: "${section}" header is ${lines[li + 1]}`);
-  const { control, composure } = PITCHER_MEASURE_CARD;
-  const rows = [];
-  for (let i = li + 2; i < lines.length && lines[i].trim(); i++) rows.push(lines[i].trim());
-  if (!table.values) {
-    const column = head.indexOf(level) - 1;
-    const card = `${control}/${composure}`;
-    const row = rows.find((r) => r.split(/\s+/)[0] === card);
-    const cells = row ? [...row.slice(card.length).matchAll(/([\d.]+)\/\s*([\d.]+)/g)] : [];
-    if (column < 0 || !cells[column]) throw Error(`measureRow: no ${card} ${level} cell in "${section}"`);
-    return { zone: cells[column][1], walk: cells[column][2] };
-  }
-  const words = rows.map((r) => r.split(/\s+/)).find((w) => w[0] === `${control}` && w[1] === `${composure}`);
-  if (!words || words.length !== 2 + table.values.length) {
-    throw Error(`measureRow: no ${control} ${composure} row in "${section}"`);
-  }
-  return Object.fromEntries(table.values.map((name, i) => [name, words[2 + i]]));
-}
 
 // ---- TL_CASES (B1 appends below: Tin League's own cases, each citing its exhibition/run.gd lines) ----
 // Tin League's own rows, copied from E:/dev/baseball-game-tin tests/exhibition/run.gd (commit 1841a2a0, read with
-// `git show HEAD:`). The band names and middles are not here: they are BAND_MIDDLES above.
+// `git show HEAD:`). The band names are not here: they are BANDS above.
 export const TL_CASES = {
   // D-T3 (run.gd:4868-4880): the situation is the first that applies, in the sheet's order. [balls, strikes, the
   // at-bat's kinds so far, the situation's name].
@@ -277,6 +179,6 @@ export const TL_CASES = {
   BAND_EDGES: [[2 / 3, 0], [4 / 3, 1], [2, 2]],
   // How far past an edge the "past" point lies, rings (run.gd:96).
   ZONES_PAST_EDGE: 1e-6,
-  // T23's tolerance for the round trip (metres) and the band middles (rings) (run.gd:98).
+  // T23's tolerance for the round trip (metres) (run.gd:98).
   ZONES_TOL: 1e-12,
 };

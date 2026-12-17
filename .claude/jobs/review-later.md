@@ -77,3 +77,11 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 1. The batter's contact rating (0 to 99) is the aim assist: 50 counts a third of a tap's miss as before, 0 all of it, 99 a ninth; it also sizes the sweet core and how well he fits his swing to a pitch's height, as in Tin League (`real-check.mjs`, the contact rows; `HitOval.hitter_of`, `aim_share`).
 2. The Contact slider replaces Tap miss and works in both modes; a refresh puts it back at 50; `?tap=` is for tests only.
 3. Simulated at power 99 with the same taps (`build-47/contact.txt`): a lower rating misses and fouls more and hits for a lower average, but homers per fair ball only fall from 18.8% at 50 to 15.4% at 20.
+
+## v48: the pitcher picks his spot by odds (2026-12-16)
+
+1. Tin League's fixed target per count (heart at 0-0, waste at 0-2, always the away side) is gone. `PitchSpots` in the tl-pitching block draws how far off the middle by the count, then which way by the pitch; both tables are where 43,550 MLB pitches of ten 2025 days went (`build-48/make-tables.mjs`).
+2. Before, 0-0 was 100% strikes and 95% over the heart, 0-2 was 0% strikes; now 51% and 29%, and 33% (MLB 54%, 30%, 33%): `build-48/by-count-v47.txt`, `by-count-v48.txt`.
+3. Not changed: which pitch he throws. He throws fewer fastballs than MLB at 3-0 (52% against 93%) and 3-1 (52% against 77%).
+4. Checks: pitch-check P2 and P9 and strategy S2, S12 and S13 tested the old target and are retired; P3, S4 and S5 now test the odds. v47's page fails the new pitch-check.
+5. Not reviewed: how a ring drawn evenly inside a band compares with the real spread inside it; a left-handed batter (mirrored, no batter uses it yet).
