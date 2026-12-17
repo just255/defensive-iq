@@ -67,3 +67,7 @@ Written before the build's checks run, five parts, short:
 
 1. The totals count home runs (Swing Away only): a grand slam and an inside-the-park homer add one each.
 2. Six boxes at 360 px wide and on a phone held sideways ("Strikeouts" is the tight one).
+
+**Homers in v46** (`build-47/homers.mjs`, rows in `build-47/homers.txt`; simulated taps, so a guide and not a target): homers per
+fair ball with the same taps are 18.5% at power 99 and 5.5% at 50 with the swing help on, 11.9% and 3.7% with it off. The help
+raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses from 34.0% to 7.6%.

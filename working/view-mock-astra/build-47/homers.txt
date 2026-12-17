@@ -1,0 +1,12 @@
+taps off 30 ms 3 in | help on  | power 99 | miss   7.6% foul  11.4% | HR per fair ball  18.5% per swing  15.0% | exit 106.0 mph, hard  92.6%
+taps off 30 ms 3 in | help on  | power 75 | miss   7.6% foul  11.4% | HR per fair ball  11.3% per swing   9.2% | exit 103.6 mph, hard  90.9%
+taps off 30 ms 3 in | help on  | power 50 | miss   7.6% foul  11.4% | HR per fair ball   5.5% per swing   4.5% | exit 101.2 mph, hard  88.4%
+taps off 30 ms 3 in | help off | power 99 | miss  34.0% foul  20.3% | HR per fair ball  11.9% per swing   5.4% | exit 97.3 mph, hard  68.4%
+taps off 30 ms 3 in | help off | power 75 | miss  34.0% foul  20.3% | HR per fair ball   7.2% per swing   3.3% | exit 95.2 mph, hard  64.1%
+taps off 30 ms 3 in | help off | power 50 | miss  34.0% foul  20.2% | HR per fair ball   3.7% per swing   1.7% | exit 93.1 mph, hard  59.1%
+taps off 45 ms 5 in | help on  | power 99 | miss  18.9% foul  17.0% | HR per fair ball  16.6% per swing  10.7% | exit 102.6 mph, hard  82.7%
+taps off 45 ms 5 in | help on  | power 75 | miss  18.9% foul  17.0% | HR per fair ball  10.2% per swing   6.5% | exit 100.4 mph, hard  79.4%
+taps off 45 ms 5 in | help on  | power 50 | miss  18.9% foul  16.9% | HR per fair ball   6.0% per swing   3.8% | exit 98.1 mph, hard  75.3%
+taps off 45 ms 5 in | help off | power 99 | miss  61.1% foul  13.3% | HR per fair ball  10.2% per swing   2.6% | exit 93.8 mph, hard  58.4%
+taps off 45 ms 5 in | help off | power 75 | miss  61.1% foul  13.3% | HR per fair ball   5.7% per swing   1.4% | exit 91.9 mph, hard  54.2%
+taps off 45 ms 5 in | help off | power 50 | miss  61.1% foul  13.3% | HR per fair ball   4.1% per swing   1.1% | exit 89.9 mph, hard  50.0%
