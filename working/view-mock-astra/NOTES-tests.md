@@ -26,7 +26,7 @@ The page's code lives in `page/`, one file per job, and `node build-page.mjs` bu
 | The park and wall | `backstop-check.mjs` (the net and stand behind home); `play-check.mjs` (the park data) | `wall` (pad and sign matrices against the rounded wall); `follow` |
 | Tables looked up by name | `tables-check.mjs` (every table the page looks up by name has a row for each name: pitch kinds, counts, levels, the cards, the play's words) | NONE |
 | The page is what its source files build | `page-check.mjs` (names the file and line that differ; no code in the markup file; no file left out); `test-all.mjs --passed` runs it again before publishing | NONE |
-| Every function of the page's logic blocks | `coverage.mjs` (names each page function no unit check runs; fails on a new one; `test-all.mjs` runs it after the checks) | NONE |
+| Every function of the page's logic blocks | `coverage.mjs` (names each page function no unit check runs; fails on a new one; `test-all.mjs` runs each check once and takes this verdict from the same runs) | NONE |
 
 Not in the list the player sees but run by it: `swing`, `forgive`, `oval` and `batter` cover tapping and the batter's pose. `swing-rig`, `owner`, `home`, `sweep` and `physics` are `shoot.mjs` specs that `test-all.mjs` does not run. `gpu-lost-check.mjs` needs a real graphics card and is run by hand.
 `node shoot.mjs rivals` is a maker, not a test: it plays the computer rivals' ten rounds each in the page and writes `leaderboard/rivals.js` from `leaderboard/people.json`. Two runs on one page give the same bytes.
@@ -163,4 +163,8 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   `if(location.pathname.startsWith("/site/"))document.write('<base href="../">')` in the copy. Each takes 4 to 6 minutes; one that ends in seconds never launched.
 - `row(name, ok || text)` can never fail: the text is always true. In `evaluate`, elements with ids are globals; other things come through `proof`.
 - A new `*-check.mjs` in this folder blocks a publish that is already tested (`--passed` counts every one): keep the next version's out until it is live.
-- `coverage.mjs` takes 4 to 7 minutes.
+- `coverage.mjs` is the whole node part of `test-all.mjs`: about 3 minutes, nearly all of it `play-check.mjs` (it was 9, with each check run twice, in series).
+- The node checks run at the same time in this folder (`run-checks.mjs`), so a check may not write a file here or read what another one writes.
+- A typed line number of a growing file in a proof goes stale at the next version: `build-54/proof.mjs` expected `page/page.html` line 388, and v54 made it 391.
+  That one is counted now; its other typed ones (255, 12, 42) can go the same way (builder a1650bfc).
+- A scratch copy of the node checks also needs `build-11/stats-expected.json` and `build-11/stats-fixture.json` (`stats-check.mjs` reads both; builder a1650bfc).
