@@ -209,3 +209,14 @@
   first tested but not packaged. Publishing the owner's fixes alone, ahead of the leaderboard, kept them safe.
 - **A plan's dictated code is run before its review, a random seed is named, and one mutant page is run before the plan says how to make them** (v52).
 - **The session cannot write a publish script itself** (hand-off guard, 2026-12-17): ask the builder for `build-<N>/publish.sh`, then read and run it.
+
+- **An empty test-all log is not a hang** (v53): `test-all.mjs` prints nothing until every node test has finished, about 8 minutes now that coverage.mjs is in it.
+- **A "fits inside" check passes when the card touches the edge** (v53, leads a01e2606): at 412x694 a 290 px card 40 px down a 332 px field passed; only the
+  capture showed it. Ask for a minimum gap. Also: `.park::after` paints over any card in `.park` that has no `z-index`.
+- **A background test command ends with the test's own exit code** (v53): one that ended in `date` said "exit code 0" whatever the tests did.
+- **A builder writes its closing script before the long run** (v53): C2 reached its context limit during the 25-minute run; its ready `c2_done.sh` closed the step.
+- **A tie-break test needs a row where each two neighboring ranking fields disagree** (v53 review): swapping homers and longest in `board.js` stayed green (bb-q1354).
+- **coverage.mjs sees only its BLOCKS list** (v53 review): a new function in the main page script passes the gate (bb-q1354). To try the gate on a copy: cut BLOCKS,
+  keep one check, write `.rc` files holding 0, run `test-all.mjs --from`.
+- **The rivals' rounds are cheap to replay** (v53): 110 derby rounds with drawing off take 25 s; `shoot.mjs derby` takes about 5 minutes.
+- **Waiting on Codex by process name never ends** (2026-12-17): the Codex desktop app is always running. Wait on `parts-run-<N>/last.txt`, or run run-next.sh itself in the background.
