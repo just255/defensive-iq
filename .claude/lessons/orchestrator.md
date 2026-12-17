@@ -220,3 +220,7 @@
   keep one check, write `.rc` files holding 0, run `test-all.mjs --from`.
 - **The rivals' rounds are cheap to replay** (v53): 110 derby rounds with drawing off take 25 s; `shoot.mjs derby` takes about 5 minutes.
 - **Waiting on Codex by process name never ends** (2026-12-17): the Codex desktop app is always running. Wait on `parts-run-<N>/last.txt`, or run run-next.sh itself in the background.
+- **A page rewritten with the same bytes makes its recorded browser results read as stale** (page split, a9e46304, 2026-12-17): `--from <prefix>` compares file times, so compare them before a sheet promises that route (page 03:44, s113 about 03:30).
+- **A scratch copy of the Count needs `cards/` and `build-11/stats-*.json`** besides the scripts: without `cards/`, tables-check T11 and T12 fail and a 9-minute run ends rc 1 (a9e46304, a00f0434).
+- **A check that names where two texts differ** needs a case at the last character of a part and one past the end of the file; a search for code in page attributes needs a quoted `>`, a missing space and a slash among its cases. The plan's proof had none of them and all passed wrongly (a00f0434).
+- **`anim/pitching-alt.glb` and `cmu-swing.glb` equal the page's two data blocks, but git does not track them**: a build must not read them (a9e46304).
