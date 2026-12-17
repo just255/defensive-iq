@@ -33,7 +33,12 @@ while used() < goal and not ended:
     time.sleep(EVERY_S)
     ended = not running()
 print(f'used {used()}% of the 5 hours; job {"ended" if ended else "running"}')
-for step in (['node', 'export.mjs'], [sys.executable, '-B', 'view.py', 'piece', *pieces]):
+for step in (['node', 'export.mjs'], [sys.executable, '-B', 'view.py', 'piece']):
+    if 'view.py' in step:
+        with open('out/parts.json', encoding='utf-8') as f:
+            made = json.load(f)['athlete']['pieces']
+        print('not made yet:', ' '.join(n for n in pieces if n not in made) or 'none')
+        step = step + [n for n in pieces if n in made]
     done = subprocess.run(step, capture_output=True, text=True)
     # export.mjs exits 1 on a problem it lists, and still writes the parts; only view.py's failure leaves no picture.
     if done.returncode and 'view.py' in step:
