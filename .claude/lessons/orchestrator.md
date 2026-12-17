@@ -248,3 +248,20 @@
 - A phone mock with several screens: one `srcdoc` iframe per phone, so the game's own `100vw` and `100dvh` rules work unchanged, and
   `leaderboard/screen.js` runs in node with a stand-in dialog (builder a8604bec).
 - `shots/leaderboard-*-board.png` shows the owner's name: not for a picture that must have no real names (builder a8604bec).
+- A per-address limit needs a test from many addresses in one IPv6 /64: 300 of 300 got through where one IPv4 got 5 (reviewer a1eb5967).
+- "Nothing is logged" needs the output of EVERY call searched, not one refused call: three leaks passed 112 of 112 rows (reviewer a1eb5967).
+- A server sheet says how much may be STORED in all and what happens at the free plan's limit, not only how fast calls may come (reviewer a1eb5967).
+- To make a pitch look faster, speed up the ball's path (`haste`, `physics-adapter.js`), not `pitch.stretch`: taps are judged on the stretched
+  clock, and a tap 40 ms early read as 55 and missed (builder accfe0fc).
+- A mutant page for `stats-check.mjs` needs the `stats-*.js` files beside it; run the unchanged control first (builder accfe0fc).
+- A browser row that steps the clock many times turns drawing off and steps 10 ms: 17 s against over 170 (builder accfe0fc).
+- A fixed miss in real ms means less at slower levels: 70 ms early is 48 at Youth, no miss there (builder accfe0fc).
+- A publish script refuses any uncommitted file under `leaderboard/`: keep another job's new file out of there, or name it in the script (v56).
+- Never show a pitch at one speed and hit it at another (v56, bb-1678): the owner calls it messing with the physics. Get the timing from a real
+  cause (where the arm stands, the real speed) and let the scores follow.
+- A round is saved before the derby's end card gathers its rows (`finish()` in `page/derby/mode.js`), so anything that reads the old rounds runs in `start()` (builder aba79e4c).
+- `node coverage.mjs` takes over 120 s: in the background, with no build during it, since it reads `index.html` (builder aba79e4c).
+- A check on what is logged captures every console method and prints objects in full, not only `log` and `error` (builder a05a8e6e).
+- `lines[0].includes(...)` crashes instead of failing when nothing was logged: `lines[0]?.includes` (builder a05a8e6e).
+- A new rule on how long data is kept: look again at every test player, an old row can be erased by it (builder a05a8e6e).
+- `server-check.mjs`'s 8 s are the homer search: give mutant copies its saved result (153 mutants in under 100 s) (builder a05a8e6e).
