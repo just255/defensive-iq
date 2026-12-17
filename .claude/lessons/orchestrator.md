@@ -231,3 +231,20 @@
   A one-off picture needs no edit to `shoot.mjs`: `node --import <hook>` with `registerHooks` swaps in a scratch spec.
 - **A resumed session ends its background timers** (2026-12-17): the 8:50 am Astra timer died at about 7:42 with exit code 4 when the session was resumed, and its failure notice went unread until the owner wrote. After a resume, or on any "failed" notice, look at the job and set it again.
 - **Read a builder's comments for family or tester words before the full test run** (v54): "Example Cousin" sat in a comment of the built page; taking it out after the run would have cost another 27 minutes (bb-q1360).
+
+## 2026-12-17 midday filing (session 6729b300)
+- **A feel complaint about timing is about what the player SEES, not the physics.** "67mph is SLOW and it messes with timing" became a true
+  94 mph toss on my call, and the computer players hit up to 177 homers in a round (42 before). The levels already had the mechanism
+  (bb-1585: change only the speed a pitch is seen at). Before a game number moves, look for that split and read what else uses the number.
+- Run `node --check` on every edited `.mjs` before `test-all.mjs`: a name declared twice in `game-spec.mjs` failed all 18 browser specs at
+  load, and a shortened copy of the spec had hidden it (builder aefb3217).
+- `test-all.mjs` goes on after a failure: read the `.rc` files as they appear (builder aefb3217).
+- Smoke behind a pitch is seen end-on from the plate: it took puffs growing from .075 to .35 m and rising 1.2 m/s to show (builder aefb3217).
+- The derby swings with `TL.Swing.POWER`, not `NORMAL` (`page/main/taps.js`): a sweep with `NORMAL` gave a longest homer of 435 ft where
+  recorded play has 458. Check a simulated limit against recorded play (builder a71fb53c).
+- Cloudflare turns Workers Logs on for a new Worker, and they can hold callers' addresses: `[observability] enabled = false` (builder a71fb53c).
+- Cloudflare's docs come as clean markdown with `curl -H "Accept: text/markdown"`. WebFetch's summary missed facts the pages do hold
+  (Supabase's one-week pause): read the raw text for prices and limits (researcher acbac5b2).
+- A phone mock with several screens: one `srcdoc` iframe per phone, so the game's own `100vw` and `100dvh` rules work unchanged, and
+  `leaderboard/screen.js` runs in node with a stand-in dialog (builder a8604bec).
+- `shots/leaderboard-*-board.png` shows the owner's name: not for a picture that must have no real names (builder a8604bec).
