@@ -1,4 +1,4 @@
-// Checks the JavaScript port in tl-play.js (sub-sheet 5b): Tin League's play layer, bases empty.
+// Checks the JavaScript port in tl-play.js (sub-sheet 5b): Tin League's play layer.
 // Run: node play-check.mjs   (exit 0 on PASS, 1 on any failure; last line PLAY: PASS n / PLAY: FAIL ...)
 //
 // DATA   the park and defense data tl-play.js embeds equal TL's data/park.json and data/defense.json.
@@ -24,7 +24,7 @@ if (!TL || !TL.PlayCount) {
 	throw new Error("tl-play.js did not add TL.PlayCount");
 }
 const { Vec2, Vec3, Field, Units, Launch, Flight, Air, Ball, Body, Defense, FieldClamp, Read, Choice, Throw, Covers,
-	Play, Bat, PlayCount, Regulation, BallType } = TL;
+	Play, Bat, PlayCount, Regulation, BallType, Bases, Runners, PlayResolve } = TL;
 const M_TO_FT = Units.M_TO_FT;
 const PARK = PlayCount.COUNT_PARK;
 
@@ -87,14 +87,14 @@ function sampleOf(result) {
 	return Math.round((result.t - T_CONTACT) / Flight.STEP);
 }
 
-// A play on TL's park and TL's spots (Play.make, as play_kit.gd:134-138 builds it): bases empty, a right-handed
+// A play on TL's park and TL's spots (Play.make, as play_kit.gd:134-138 builds it): `bases` (none) and `outs`, a right-handed
 // batter (`speeds` overrides ratings), the league-average nine; `reactions` [] draws them from `rng`.
-function tlPlay(row, { reactions = meanReactions(), rng = null, runnerError = null, speeds = {} } = {}) {
-	const situation = PlayCount.situation();
+function tlPlay(row, { reactions = meanReactions(), rng = null, runnerError = null, speeds = {}, bases, outs } = {}) {
+	const situation = PlayCount.situation(bases, outs);
 	Object.assign(situation.speeds, speeds);
 	const state = kitLaunch(row[0], row[1], row[2]);
 	return Play.make(state, T_CONTACT, situation, PlayCount.defense(), rng === null ? PlayCount.Rng(mulberry32(1)) : rng,
-		reactions, runnerError);
+		reactions, runnerError, undefined, bases ? Array(3).fill(meanReactions()[Defense.POSITIONS.indexOf("1B")]) : []);
 }
 
 // The play stepped to its end, with each new throw recorded (bases_play_cases.gd:186-201, 264-273).
@@ -537,7 +537,7 @@ function sampleProblem(res, launch) {
 	const step = Flight.STEP / 2.0;
 	for (let t = T_CONTACT - 0.1; t <= res.t_end + 0.1; t += step) {
 		const s = res.sample(t);
-		const pts = [s.ball, s.batter].concat(s.fielders.map((f) => f.pos));
+		const pts = [s.ball, ...s.runners.map((r) => r.pos)].concat(s.fielders.map((f) => f.pos));
 		if (s.fielders.length !== 9 || pts.some((p) => !Number.isFinite(p.x + p.y + p.z))) {
 			return `bad frame at t ${t.toFixed(3)}`;
 		}
@@ -795,9 +795,11 @@ function cutoffAfterRun() {
 }
 
 function pagePlayText() {
-	const scope = Object.fromEntries(["CATCH_NAMES", "POSITION_NAMES", "HIT_NAMES"].map((name) => [name, pageDecl(PAGE, name)]));
+	const scope = Object.fromEntries(["CATCH_NAMES", "POSITION_NAMES", "HIT_NAMES", "HOMER_NAMES", "MULTI_OUTS", "runsText"]
+		.map((name) => [name, pageDecl(PAGE, name)]));
 	const fieldOfBearing = pageDecl(PAGE, "fieldOfBearing", { TL });
 	scope.fieldOf = pageDecl(PAGE, "fieldOf", { TL, fieldOfBearing });
+	scope.playCall = pageDecl(PAGE, "playCall", scope);
 	return pageDecl(PAGE, "playText", scope);
 }
 
@@ -934,6 +936,11 @@ function outWording() {
 		[{ out_how: "thrown out at first", fielder: "", throws: [] }, "Grounded out to a fielder"],
 		[{ out_how: "thrown out at second" }, "Out: thrown out at second"],
 		[{ ruling: "error" }, "Play not decided"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 1, runs: 1 }, "Grounded out to shortstop, 1 run scores"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 2, runs: 0 }, "Grounded into a double play"],
+		[{ out_how: "caught", ball_type: "line_drive", fielder: "SS", outs: 2, runs: 0 }, "Lined into a double play"],
+		[{ out_how: "caught", ball_type: "fly_ball", fielder: "CF", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sacrifice fly to center field, 1 run scores"],
+		[{ out_how: "", scoring: "fielders_choice", outs: 1, runs: 2, runner_out: "second" }, "Fielder's choice, runner out at second, 2 runs score"],
 	];
 	const mismatches = cases.flatMap(([play, want]) => {
 		const got = playText(play);
@@ -1086,8 +1093,112 @@ function fielderJobs() {
 		&& Covers.to_outfield(new Vec3(0, 0, -150.01 / M_TO_FT)));
 }
 
+// Runners on base. TL's own cases (bases_play_cases.gd:607-1010), with the balls PR1 chose (:89-111), then every state of the
+// bases and the outs over a spread of balls in the Count's park.
+const HOME_RUN = [110, 28, 0], BOUNCES_OVER = [100, 28, -12]; // ruling_cases.gd:36-38
+const PR1 = { DP: [103, -1, -20.5], SF360: [98, 35, -10], SF180: [60, 32, -12], DBL: [51, 24, 0], DBL1B: [50, 22, 42],
+	LFL: [78, 24, -26], Q3: [56, 24, -1], ONE: [98, -1, 42.5], LEFT: [80, 4, -28] };
+const on = (...held) => [1, 2, 3].map((base) => held.includes(base) ? PlayCount.RUNNER : Regulation.EMPTY);
+function runnerCases() {
+	const play = (row, bases, outs, extra = {}) => traced(tlPlay(row, { runnerError: 0, bases, outs, ...extra }));
+	const out = (c, who) => c.events.find((e) => e.who === who && e.kind === "out");
+	const safe = (c, who) => c.events.find((e) => e.who === who && e.kind === "safe");
+	const is = (e, how, force, base) => e !== undefined && e.how === how && e.force === force && e.base === base;
+	const story = (c) => `${c.scoring || c.result.kind}; ${c.events.map((e) => `${e.who} ${e.kind} ${e.how ?? ""} ${e.base} ${e.t.toFixed(3)}`).join(", ")}; ${
+		c.throws.map((th) => `${th.by}-${th.to_base}`).join(" ")}`;
+	const say = (name, ok, c) => check(`TL bases_play_cases ${name}`, ok, story(c));
+	const pairs = (c) => c.throws.map((th) => [th.by, th.to_base]);
+
+	const dp = play(PR1.DP, on(1), 0);
+	say("PL-DP50 r1, nobody out: 6-4-3, both forced", is(out(dp, "r1"), "base", true, 1) && is(out(dp, "batter"), "base", true, 0)
+		&& dp.scoring === "out" && deepEqual(pairs(dp), [["SS", 2], ["2B", 1]]), dp);
+	const fast = play(PR1.DP, on(1), 0, { speeds: { batter: 99 } });
+	say("PL-DP99 a speed-99 batter beats the relay: a fielder's choice", is(out(fast, "r1"), "base", true, 1) && !out(fast, "batter")
+		&& fast.scoring === "fielders_choice", fast);
+	const sf = play(PR1.SF360, on(3), 1);
+	say("PL-SF r3 tags and scores on a 360 ft fly: a sacrifice fly", is(out(sf, "batter"), "caught", false, 0)
+		&& safe(sf, "r3")?.base === 4 && safe(sf, "r3").t > out(sf, "batter").t && sf.scoring === "sacrifice_fly", sf);
+	const short = play(PR1.SF180, on(3), 1);
+	say("PL-SF180 r3 holds on a 180 ft fly", !out(short, "r3") && safe(short, "r3")?.base === 3 && short.scoring === "out", short);
+	const dbl = play(PR1.DBL, on(2), 0);
+	say("PL-DBL r2 doubled off second on a liner", is(out(dbl, "r2"), "appeal", false, 2) && dbl.scoring === "out", dbl);
+	const dbl1 = play(PR1.DBL1B, on(1), 0);
+	say("PL-DBL1B r1 doubled off by the first baseman holding him", is(out(dbl1, "r1"), "appeal", false, 1)
+		&& out(dbl1, "r1").t === out(dbl1, "batter").t && dbl1.scoring === "out", dbl1);
+	const lf = play(PR1.LFL, on(2), 0);
+	say("PL-LF r2 gets back on a liner to left", !out(lf, "r2") && safe(lf, "r2")?.base === 2, lf);
+	const q3 = play(PR1.Q3, on(1), 0);
+	say("PL-Q3 r1 gets back on a liner at second", !out(q3, "r1") && safe(q3, "r1")?.base === 1 && q3.scoring === "out", q3);
+	const r4 = play(PR1.ONE, on(1), 0);
+	say("PL-R4 the batter first, so r1 is tagged at second", is(out(r4, "batter"), "base", true, 0) && is(out(r4, "r1"), "tag", false, 1)
+		&& r4.events.indexOf(out(r4, "batter")) < r4.events.indexOf(out(r4, "r1")), r4);
+	const hr = play(HOME_RUN, on(1, 2), 0);
+	say("PL-HR three home at the same time, lead runner first", deepEqual(hr.events.map((e) => [e.who, e.base]), [["r2", 4], ["r1", 4], ["batter", 4]])
+		&& hr.scoring === "home_run" && new Set(hr.events.map((e) => e.t)).size === 1, hr);
+	const grd = play(BOUNCES_OVER, on(1), 0);
+	say("PL-GRD the batter to second and r1 to third", deepEqual(grd.events.map((e) => [e.who, e.base]), [["r1", 3], ["batter", 2]])
+		&& grd.scoring === "ground_rule_double", grd);
+	// No two men ever stand on one base, a fast man behind a slow one.
+	const cap = tlPlay(PR1.LEFT, { runnerError: 0, bases: on(1, 2), outs: 0, speeds: { r1: 99, r2: 0 } });
+	let shared = 0;
+	while (!cap.play_over && cap.i < Play.LIMIT_STEPS) {
+		cap.step();
+		const stood = cap.runners.filter((r) => !Runners.done(r) && r.on_base > 0).map((r) => r.on_base);
+		shared += new Set(stood).size < stood.length ? 1 : 0;
+	}
+	say("PL-CAP1 a fast r1 never shares a base with a slow r2", shared === 0 && cap.play_over, { ...traced(cap) });
+	// J2's award and the third out (play_resolve.gd:80-112).
+	const walk = (...held) => { const a = Bases.award_first(on(...held), PlayCount.RUNNER); return [Bases.occupied(a.bases), a.scored.length]; };
+	check("BASES a walk moves only forced runners", deepEqual([walk(), walk(1), walk(2), walk(3), walk(1, 3), walk(1, 2, 3)],
+		[[[1], 0], [[1, 2], 0], [[1, 2], 0], [[1, 3], 0], [[1, 2, 3], 0], [[1, 2, 3], 1]]));
+	const e = (who, kind, base, at, force = false) => ({ who, kind, base, t: at, force });
+	const runs = (events, outs) => PlayResolve.resolve(events, outs).run_events.length;
+	check("BASES a run before the third out counts, and not on a force, on the batter before first, or after it",
+		deepEqual([runs([e("r3", "safe", 4, 1), e("r1", "out", 2, 2)], 2), runs([e("r3", "safe", 4, 1), e("r1", "out", 1, 2, true)], 2),
+			runs([e("r3", "safe", 4, 1), e("batter", "out", 0, 2)], 2), runs([e("r1", "out", 2, 2), e("r3", "safe", 4, 3)], 2),
+			runs([e("r3", "safe", 4, 1), e("batter", "out", 0, 2, true)], 1)], [1, 0, 0, 0, 1]));
+}
+
+function everyBaseState() {
+	const playText = pagePlayText();
+	const seen = {}, words = new Map(), bad = [];
+	let plays = 0, seed = 0;
+	for (const held of [[], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]]) {
+		for (const outs of [0, 1, 2]) {
+			for (const mph of [35, 62, 80, 94, 104]) {
+				for (const deg of [-12, 2, 12, 24, 36, 55]) {
+					for (const spray of [-38, -20, -3, 11, 29, 43]) {
+						const before = on(...held);
+						const r = PlayCount.simulate({ launch: kitLaunch(mph, deg, spray), t_contact: T_CONTACT, rng: mulberry32(++seed), bases: before, outs });
+						plays += 1;
+						const name = `${held.join("") || "-"}/${outs} ${mph}/${deg}/${spray} seed ${seed}`;
+						if (r.ruling === "foul") {
+							if (r.outs || r.runs || !deepEqual(r.bases_after, before)) bad.push(`${name}: a foul moved the runners`);
+							continue;
+						}
+						const stay = Bases.occupied(r.bases_after).length;
+						if (r.error) bad.push(`${name}: ${r.error}`);
+						else if (r.third_out !== (outs + r.outs === 3)) bad.push(`${name}: third out ${r.third_out} at ${outs + r.outs}`);
+						else if (!r.third_out && 1 + held.length !== r.outs + r.runs + stay) bad.push(`${name}: ${1 + held.length} men, ${r.outs} out, ${r.runs} in, ${stay} on`);
+						else if (r.third_out && stay) bad.push(`${name}: ${stay} left on after the third out`);
+						const text = playText(r);
+						if (/undefined|NaN|^Out/.test(text)) bad.push(`${name}: "${text}" (${r.scoring}, ${r.out_how})`);
+						const kind = text.replace(/ to .*? field| to (shortstop|pitcher|catcher|\w+ base)/, "").replace(/, unassisted/, "");
+						words.set(kind, (words.get(kind) ?? 0) + 1);
+						seen[r.scoring] = (seen[r.scoring] ?? 0) + 1;
+					}
+				}
+			}
+		}
+	}
+	check("BASES every state of the bases and outs: no man lost or counted twice, the words all known", bad.length === 0,
+		`${plays} plays, ${bad.length} bad: ${bad.slice(0, 8).join("; ")}`);
+	console.log(JSON.stringify(seen));
+	for (const [text, n] of [...words].sort((a, b) => b[1] - a[1])) console.log(String(n).padStart(6), text);
+}
+
 function main() {
-	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, wallChecks, levelChecks, cutoffSelector,
+	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, runnerCases, everyBaseState, wallChecks, levelChecks, cutoffSelector,
 		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights,
 		outWording, fielderJobs]) {
 		try {

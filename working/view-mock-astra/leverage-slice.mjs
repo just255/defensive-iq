@@ -17,10 +17,9 @@ export const TIN_SOURCE = { repo: "E:/dev/baseball-game-tin", commit: "148e8f15"
 export const TOP_HALF = 0;
 // The Count's game situation (SHEET-12 R3, orchestrator ruling 2): the first inning, top half, tied.
 export const COUNT_SITUATION = { inning: 1, half: TOP_HALF, diff: 0 };
-// The Count's slice (plan-12 F3): every pitch is thrown at outs 0 with the bases empty (`game.outs` is 1 only in the
-// strikeout and out branches, both terminal; `nextAtBat()` resets it to 0; `makePitch` passes empty bases).
+// The Count's slice: every out and every state of the bases in that half inning (game.outs, game.bases).
 const S = COUNT_SITUATION;
-export const COUNT_SLICE = { innings: S.inning, halves: [S.half], outs: [0], masks: [0], diff_min: S.diff, diff_max: S.diff };
+export const COUNT_SLICE = { innings: S.inning, halves: [S.half], outs: [0, 1, 2], masks: [0, 1, 2, 3, 4, 5, 6, 7], diff_min: S.diff, diff_max: S.diff };
 // The tl-pitching block's member indent, so the printed lines paste verbatim into `Leverage`.
 const MEMBER_INDENT = "\t\t";
 

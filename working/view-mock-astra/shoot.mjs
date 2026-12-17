@@ -920,7 +920,7 @@ function testRules(middleLean) {
 
 function resultWidth() {
   const {game,finishPitch}=proof;
-  game.play={out_how:'out unassisted at first',fielder:'CF'};
+  game.play={out_how:'out unassisted at first',fielder:'CF',outs:1,runs:0,third_out:false,bases_after:proof.TL.Regulation.EMPTY_BASES,runner_out:''};
   finishPitch();
   const text=document.getElementById('result');
   const card=text.closest('.feedback'), bounds=card.getBoundingClientRect();
@@ -1194,7 +1194,7 @@ const MISS_EARLY_MS=115;
 const U_OFFSET_FRAMES=60;
 // R14: one source for the clip's frame times and the bat's length, counted in index.html's code and comments (the
 // text before the embedded clips), with the count each must have: each pattern's matches in that text are counted.
-const R14_COUNTS=[[/81\s*\/\s*(?:120|SWING_HZ)/g,1],[/92\s*\/\s*(?:120|SWING_HZ)/g,1],[/\.675/g,0],[/\.7667/g,0],
+const R14_COUNTS=[[/81\s*\/\s*(?:120|SWING_HZ)/g,1],[/92\s*\/\s*(?:120|SWING_HZ)/g,1],[/(?<!\d)\.675/g,0],[/\.7667/g,0],
   [/\.842/g,1],[/1\.2667/g,0]];
 function printRow({id,pass,text}) {
   console.log('['+(pass?'PASS':'FAIL')+'] '+id+' '+text);
@@ -2088,7 +2088,7 @@ function strategyPitcher(cases) {
         let balls=0, strikes=0;
         const kinds=[];
         while(balls<Count.BALLS_FOR_WALK&&strikes<Count.STRIKES_FOR_OUT) {
-          const p=makePitch(balls,strikes,++number,kinds,0,...extra), missIn=Math.hypot(...p.miss)*Units.M_TO_IN;
+          const p=makePitch(balls,strikes,++number,kinds,0,undefined,...extra), missIn=Math.hypot(...p.miss)*Units.M_TO_IN;
           t.pitches++;
           t.missSum+=missIn;
           for(const [k,r] of Object.entries(cases.within)) t[k]+=missIn<=r;

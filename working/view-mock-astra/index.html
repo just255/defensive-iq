@@ -120,7 +120,7 @@
   .balls i.on { background: var(--mint); border-color: var(--mint); box-shadow: 0 0 7px #9edcb759; }
   .strikes i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 7px #ffc56e66; }
   .situation { gap: 8px; white-space: nowrap; }
-  /* First, second and third: the one the batter reached lights up. */
+  /* First, second and third: each lights up with a runner on it. */
   .bases { width: 41px; height: 28px; }
   .bases path { fill: #0d1d20; stroke: #c9d8cf; stroke-width: 1.4; stroke-linejoin: round; }
   .bases path.on { fill: var(--amber); stroke: #ffe9bd; filter: drop-shadow(0 0 3px #ffc56e99); }
@@ -1978,7 +1978,7 @@
 })();
 </script>
 <script id="tl-play">
-// Tin League's play layer, the part that decides hit or out with the BASES EMPTY, ported from GDScript to a classic
+// Tin League's play layer, the part that decides outs, hits and runs, ported from GDScript to a classic
 // browser script for the Count (sub-sheet 5b).
 //
 // Source: E:/dev/tin-league (read-only). Loads AFTER tl-physics.js and uses its chain (TL.Flight, TL.Field, TL.Launch,
@@ -1990,16 +1990,17 @@
 // Ported: sim/physics/ball.gd, bounce.gd (off_ground, roll_step), surface.gd (the surfaces, the fence and foul-wall
 // rebounds, the poles), park.gd's ground part (the foul wall, the closed field, the lips) and data/park.json's polygons;
 // sim/play/body.gd, defense.gd (+ data/defense.json), read.gd, field_clamp.gd, covers.gd, outs.gd, throw.gd, choice.gd,
-// runners.gd (the batter-runner's part), play_end.gd, scorer.gd, play.gd; the few sim/rules values they read.
+// runners.gd, play_end.gd, scorer.gd, play.gd; sim/rules/play_resolve.gd and the few sim/rules values they read.
 //
 // Differences from TL, all deliberate (each repeated where it applies):
 // - THE PARK IS A PARAMETER. Every fence, wall, field or surface question goes to a `park` object (last argument,
 //   default `TL_PARK`, Tin League's own park). The Count uses its drawn fence and backstop.
-// - BASES EMPTY ONLY. `Play.make` throws on a runner on base. Left out because they cannot occur with the bases empty:
-//   runners on base (leads, halfway/tagging/frozen first moves, retouches `owe_after_catch`, the one-base cap
-//   `apply_caps`), double-play depth and holding the runner (defense.gd:60-64), force plays at 2B/3B/home and double
-//   plays, scorer rules 5-6 (they read runner outs - the loops are kept and see none), and the scorer's
-//   `_run_after` (no run can score after a catch with nobody on: it answers false).
+// - HOME IS COVERED on an infield ball only with a runner on second or third (TL always covers it); with nobody there
+//   the catcher backs up first (Covers).
+// - WHICH OUT (Choice.pick): TL always plays the lead runner it can get. Here, with two out the surest force wins, and
+//   with fewer the force at second comes first while the batter can still be doubled up; otherwise TL's lead runner.
+// - A POP-UP OR INFIELD FLY sends the man on first back to his base, as TL's others go; TL sends him halfway and he is
+//   doubled off. Only a fly ball to the outfield takes him halfway.
 // - J2's checks of the finished play (`PlayEnd.checked` -> sim/rules/play_check.gd, play_resolve.gd) are not ported:
 //   `run()` returns the play unchecked.
 // - Random: Godot's RandomNumberGenerator is `Rng(uniform)` over the page's seeded uniform in [0,1); `randfn` is
@@ -2071,6 +2072,30 @@
 		// The base a play's `who` began on (bases.gd:9-12).
 		start_of(who) {
 			return Regulation.WHO.indexOf(who);
+		},
+		// The base numbers (1..3, in that order) that hold a runner (bases.gd:19-25).
+		occupied(bases) {
+			return [1, 2, 3].filter((base) => bases[base - 1] !== Regulation.EMPTY);
+		},
+		// A walk: the batter takes first, each forced runner moves up one, a man forced from third scores. Returns
+		// {bases, scored}, the slots that scored (bases.gd:39-56).
+		award_first(bases, batter_slot) {
+			const after = bases.slice();
+			const scored = [];
+			for (let base = Regulation.LAST_BASE; base > 0; base--) {
+				const slot = bases[base - 1];
+				if (slot === Regulation.EMPTY || !Bases.forced(bases, base)) {
+					continue;
+				}
+				if (base === Regulation.LAST_BASE) {
+					scored.push(slot);
+				} else {
+					after[base] = slot;
+				}
+				after[base - 1] = Regulation.EMPTY;
+			}
+			after[0] = batter_slot;
+			return { bases: after, scored: scored };
 		},
 		// FORCE PLAY: forced only when every base behind him is occupied (bases.gd:28-36).
 		forced(bases, base) {
@@ -2983,7 +3008,8 @@
 			return Defense.OUTFIELD.includes(position);
 		},
 		// Every fielder's spot, {position: Vec3}: P at TL's release distance, C behind the plate, the rest from
-		// defense.json (defense.gd:41-66). Bases empty: no double-play depth, nobody holding a runner.
+		// defense.json; double-play depth with a man on first and fewer than two out; the first baseman on the bag with
+		// a man on first and second open (defense.gd:41-75).
 		place(situation) {
 			const spots = {};
 			spots.P = new Vec3(0.0, 0.0, Field.RELEASE_Z);
@@ -2992,7 +3018,24 @@
 				const spot = Defense.SPOTS[position];
 				spots[position] = Field.ground_point(spot.bearing_deg[situation.bats], spot.depth_ft / U.M_TO_FT);
 			}
+			const [first_on, second_on] = situation.bases.map((b) => b !== Regulation.EMPTY);
+			if (first_on && situation.outs < Regulation.OUTS_PER_HALF - 1) {
+				for (const position of Defense.MIDDLE_INFIELD) {
+					spots[position] = Defense._double_play_depth(spots[position]);
+				}
+			}
+			if (first_on && !second_on) {
+				spots["1B"] = Field.base_pos(1);
+			}
 			return spots;
+		},
+		// "About 3 steps", ft (defense.gd:24-27).
+		DOUBLE_PLAY_STEP_FT: 7.5,
+		// That far toward home, then that far toward second base (defense.gd:70-75).
+		_double_play_depth(spot) {
+			const toward = (from, base) => from.add(Field.base_pos(base).sub(from).normalized()
+				.mul(Defense.DOUBLE_PLAY_STEP_FT / U.M_TO_FT));
+			return toward(toward(spot, 0), 2);
 		},
 	};
 
@@ -3174,16 +3217,21 @@
 		CARRY: "carry",
 		HOLD: "hold",
 
-		// The lead candidate whose margin is at least THROW_MARGIN_S; null: he holds (choice.gd:16-27).
-		pick(cands, deliveries) {
-			for (const cand of Choice._lead_first(cands)) {
-				const delivery = deliveries.get(cand.target);
-				const margin = cand.arrive_t - delivery.t;
-				if (Choice._beats_runner(margin)) {
-					return { who: cand.who, base: cand.target, margin: margin, carry: delivery.carry };
-				}
+		// Of the candidates whose margin is at least THROW_MARGIN_S (choice.gd:16-27), null when there are none and he holds:
+		// with two `outs` the surest force, which also keeps a run from counting; with fewer the force at second while the
+		// batter is still short of first, the double play; else the lead runner, TL's own rule.
+		pick(cands, deliveries, outs = 0) {
+			const makeable = Choice._lead_first(cands).map((cand) => {
+				const { t, carry } = deliveries.get(cand.target);
+				return { who: cand.who, base: cand.target, margin: cand.arrive_t - t, carry: carry, forced: cand.forced };
+			}).filter(({ margin }) => Choice._beats_runner(margin));
+			const forces = makeable.filter((play) => play.forced);
+			const [lead = null] = makeable;
+			if (outs === Regulation.OUTS_PER_HALF - 1) {
+				return forces.sort((a, b) => b.margin - a.margin)[0] ?? lead;
 			}
-			return null;
+			const batter_forced = cands.some((cand) => cand.who === "batter" && cand.forced);
+			return (batter_forced && forces.find((play) => play.base === 2)) || lead;
 		},
 		line_up(entries) {
 			const first = entries.find(({ arrive_t, throw_t }) => Choice._beats_runner(arrive_t - throw_t));
@@ -3367,15 +3415,15 @@
 			return Field.ground_distance(target) > Covers.INFIELD_EDGE_M;
 		},
 
-		// Third, second, home if covered, first, in TL's insertion order (covers.gd:12-23).
-		assign(primary, target) {
+		// Third, second, home if covered, first, in TL's insertion order (covers.gd:12-23). `bases`: before the play.
+		assign(primary, target, bases) {
 			const third = Covers._unless_primary("3B", primary, "SS");
 			let second = Field.bearing_of(target) >= 0.0 ? "SS" : "2B";
 			if (second === primary || second === third) {
 				second = Covers._other_middle(second);
 			}
 			const covers = new Map([[3, third], [2, second]]);
-			if (primary === "C" || Covers.to_outfield(target)) {
+			if (primary === "C" || Covers.to_outfield(target) || Bases.occupied(bases).some((base) => base > 1)) {
 				covers.set(Regulation.HOME_PLATE, Covers._unless_primary("C", primary, "P"));
 			}
 			covers.set(1, Covers._unless_primary("1B", primary, "P"));
@@ -3438,8 +3486,12 @@
 		},
 	};
 
-	// ---- sim/play/runners.gd: the batter-runner's part (bases empty) ----
+	// ---- sim/play/runners.gd: where each runner is, when he moves, what he decides, and the one-base cap ----
 	const Runners = {
+		// The leads at contact and a fly ball's halfway point, ft (runners.gd:27-32).
+		LEAD_FIRST_FT: 15.3,
+		LEAD_OTHER_FT: 11.7,
+		HALFWAY_FT: Field.BASE_FT / 2.0,
 		// The runner's read: his time + RUN_MARGIN_S against the defense's + an error of SD RUN_EST_SD_S; the
 		// orchestrator's starting values (runners.gd:33-37).
 		RUN_MARGIN_S: 0.3,
@@ -3473,14 +3525,22 @@
 			const k = clampf(Math.floor(path_m / Field.BASE), 0, Regulation.LAST_BASE);
 			return Field.base_pos(k).lerp(Field.base_pos(k + 1), (path_m - Runners._base_m(k)) / Field.BASE);
 		},
-		// The batter's record at contact, at home with no reaction (runners.gd:94-102). Bases empty: the batter only.
-		at_contact(who, start, speed, reaction, t_contact) {
-			if (start !== 0) {
-				throw new Error("bases-empty port: only the batter (start 0) is a runner");
+		_past_base_m(b, ft) {
+			return Runners._base_m(b) + ft / U.M_TO_FT;
+		},
+		// A runner's path point at contact, his lead; the batter at home (runners.gd:87-91).
+		lead_path_m(start) {
+			if (start === 0) {
+				return 0.0;
 			}
-			const path_m = 0.0;
-			return { who: who, start: start, speed: speed, vmax: Body.top_speed(speed), reaction: 0.0,
-				react_end: t_contact, path_m: path_m, pos: Runners.pos_of(path_m), last_base: start, prev_base: start,
+			return Runners._past_base_m(start, start === 1 ? Runners.LEAD_FIRST_FT : Runners.LEAD_OTHER_FT);
+		},
+		// A runner's record at contact, at his lead; the batter at home with no reaction (runners.gd:94-102).
+		at_contact(who, start, speed, reaction, t_contact) {
+			const react = start === 0 ? 0.0 : reaction;
+			const path_m = Runners.lead_path_m(start);
+			return { who: who, start: start, speed: speed, vmax: Body.top_speed(speed), reaction: react,
+				react_end: t_contact + react, path_m: path_m, pos: Runners.pos_of(path_m), last_base: start, prev_base: start,
 				target: start, on_base: -1, state: Runners.STANDING, mode: "", motion: null, reached: new Map(),
 				v_through: 0.0, owes: -1, owes_kind: "", last_e: 0.0 };
 		},
@@ -3496,13 +3556,25 @@
 			}
 			return Runners.GROUND;
 		},
-		// The batter runs to first in every mode (runners.gd:117-135); a runner on base is not ported.
-		on_contact(r, mode, forced, t_contact) {
+		// The batter runs to first in every mode, and with two outs everyone runs; a line drive freezes a runner; on a
+		// fly to the outfield the man on first goes halfway, and any other runner on a fly goes back to tag; on a ground ball a forced runner runs and
+		// the others decide when their reaction ends (runners.gd:117-135).
+		on_contact(r, mode, forced, t_contact, deep_fly) {
 			if (r.start === 0 || mode === Runners.TWO_OUT) {
 				Runners.advance(r, t_contact);
-				return;
+			} else if (mode === Runners.LINE_DRIVE) {
+				r.mode = Runners.FROZEN;
+			} else if (mode === Runners.FLY && r.start === 1 && deep_fly) {
+				r.mode = Runners.HALFWAY;
+				Runners.start_run(r, Runners._past_base_m(r.start, Runners.HALFWAY_FT), -1, t_contact);
+			} else if (mode === Runners.FLY) {
+				r.mode = Runners.TAGGING;
+				Runners.start_run(r, Runners._base_m(r.start), r.start, t_contact);
+			} else if (forced) {
+				Runners.advance(r, t_contact);
+			} else {
+				r.mode = Runners.UNDECIDED;
 			}
-			throw new Error("bases-empty port: a runner on base's first move is not ported");
 		},
 		move_start_t(r, trigger_t) {
 			return Math.max(trigger_t, r.react_end);
@@ -3541,11 +3613,11 @@
 		arrival_t(r, base) {
 			return Runners._time_at(r, Runners._base_m(base));
 		},
-		// The bases ahead on the current run, if he keeps going.
+		// The bases ahead of him at contact, and when he would reach each running all the way from his reaction's end.
 		bases_ahead(r) {
 			const out = [];
-			for (let base = r.motion.goal_base; base <= Regulation.HOME_PLATE; base += 1) {
-				out.push({ base: base, arrive_t: Runners.arrival_t(r, base) });
+			for (let base = r.start + 1; base <= Regulation.HOME_PLATE; base += 1) {
+				out.push({ base: base, arrive_t: r.react_end + Body.time_to(Runners._base_m(base) - r.path_m, r.vmax, 0.0) });
 			}
 			return out;
 		},
@@ -3661,6 +3733,47 @@
 		is_forced(r, bases_before, outs) {
 			return Bases.forced(bases_before, r.start) && !r.reached.has(r.start + 1) && !Runners.force_removed(r, outs);
 		},
+		// Right after a catch every runner off his start base must retouch it (runners.gd:333-345).
+		owe_after_catch(runners) {
+			for (const r of Runners.lead_first(runners)) {
+				if (r.start === 0 || Runners.done(r) || r.on_base === r.start) {
+					continue;
+				}
+				r.owes = r.start;
+				r.owes_kind = Outs.OWES_RETOUCH;
+				r.reached.delete(r.start);
+				r.last_base = r.start;
+			}
+		},
+		// His target for the one-base cap of the man behind (runners.gd:362-368).
+		cap_target(r) {
+			if ([Runners.FROZEN, Runners.HALFWAY, Runners.TAGGING, Runners.UNDECIDED].includes(r.mode)) {
+				return r.start + 1;
+			}
+			return r.target;
+		},
+		// One base, one runner: lead runner first, each man's target stays below the man's ahead (runners.gd:371-399).
+		apply_caps(runners, t) {
+			const live = Runners.lead_first(runners).filter((r) => !Runners.done(r));
+			for (let i = 1; i < live.length; i++) {
+				const r = live[i];
+				const cap = Runners.cap_target(live[i - 1]) - 1;
+				if (r.target <= cap) {
+					continue;
+				}
+				r.target = cap;
+				const cap_m = Runners._base_m(cap);
+				if (r.path_m > cap_m) {
+					Runners.start_run(r, cap_m, cap, t);
+				} else if (r.path_m === cap_m) {
+					Runners._stand_on(r, cap);
+					r.v_through = 0.0;
+				} else if (Runners._under_way(r.motion) && r.motion.goal > cap_m) {
+					r.motion.goal = cap_m;
+					r.motion.goal_base = cap;
+				}
+			}
+		},
 		out_man(r, bases_before, outs, arriving = false) {
 			let owes = r.owes;
 			let kind = r.owes_kind;
@@ -3679,15 +3792,17 @@
 				if (Runners.done(r)) {
 					continue;
 				}
+				const forced = Runners.is_forced(r, bases_before, outs);
 				if (t < r.react_end) {
-					if (Runners.is_forced(r, bases_before, outs)) {
-						out.push({ who: r.who, target: r.start + 1, arrive_t: t + Runners.time_to_next(r, t) });
+					if (forced) {
+						out.push({ who: r.who, target: r.start + 1, arrive_t: t + Runners.time_to_next(r, t), forced: true });
 					}
 					continue;
 				}
 				const m = r.motion;
 				if (Runners._under_way(m) && m.goal_base >= 0) {
-					out.push({ who: r.who, target: m.goal_base, arrive_t: Runners.arrival_t(r, m.goal_base) });
+					out.push({ who: r.who, target: m.goal_base, arrive_t: Runners.arrival_t(r, m.goal_base),
+						forced: forced && m.goal_base === r.start + 1 });
 				}
 			}
 			return out;
@@ -3767,7 +3882,6 @@
 			this._result = null;
 			this._bases_before = [];
 			this._outs_before = 0;
-			this._runs_to_win = 0;
 			this._rng = null;
 			this._runner_error = null;
 			this._covers = new Map();
@@ -3787,14 +3901,13 @@
 		}
 
 		// A play from contact (play.gd:132-185). `launch` {velocity, spin, contact_at}; `situation` {bats, bases,
-		// outs, speeds, runs_to_win}; `defense` nine {position, speed, arm}; `rng` an `Rng`. `reactions` and
+		// outs, speeds}; `defense` nine {position, speed, arm}; `rng` an `Rng`. `reactions` and
 		// `runner_error` are TL's test seams (nine reactions in position order; one error for every runner decision).
-		static make(launch, t_contact_s, situation, defense, rng, reactions = [], runner_error = null, park = TL_PARK) {
+		// `runner_reactions` is one too: r1, r2, r3 in that order.
+		static make(launch, t_contact_s, situation, defense, rng, reactions = [], runner_error = null, park = TL_PARK,
+			runner_reactions = []) {
 			if (!(reactions.length === 0 || reactions.length === Defense.POSITIONS.length)) {
 				throw new Error("reactions: nine, or none");
-			}
-			if (situation.bases.some((b) => b !== Regulation.EMPTY)) {
-				throw new Error("bases-empty port: situation.bases must be empty");
 			}
 			const p = new Play();
 			p._park = park;
@@ -3827,25 +3940,34 @@
 			}
 			p._bases_before = situation.bases;
 			p._outs_before = situation.outs;
-			p._runs_to_win = situation.runs_to_win;
 			p._rng = rng;
 			p._runner_error = runner_error;
-			p._place_runners(situation.speeds);
+			p._place_runners(situation.speeds, runner_reactions);
 			p._runners_on_contact(launch);
 			p._assign_covers();
 			p._enter(0);
 			return p;
 		}
 
-		// The batter, with no reaction (play.gd:188-201; no runner on base to draw for).
-		_place_runners(speeds) {
-			this.runners = Runners.lead_first([Runners.at_contact("batter", 0, Number(speeds.batter), 0.0, this.t_contact)]);
+		// r1, r2, r3 for the occupied bases, each reaction drawn after the fielders', then the batter, with none
+		// (play.gd:188-201).
+		_place_runners(speeds, runner_reactions) {
+			const placed = Bases.occupied(this._bases_before).map((start) => {
+				const who = Regulation.WHO[start];
+				const reaction = runner_reactions.length > 0 ? runner_reactions[start - 1] : Body.reaction(false, this._rng);
+				return Runners.at_contact(who, start, Number(speeds[who]), reaction, this.t_contact);
+			});
+			placed.push(Runners.at_contact("batter", 0, Number(speeds.batter), 0.0, this.t_contact));
+			this.runners = Runners.lead_first(placed);
 		}
 
 		_runners_on_contact(launch) {
-			const mode = Runners.mode_at_contact(BallType.of(Launch.launch_deg_of(launch.velocity)), this._outs_before);
+			const ball_type = BallType.of(Launch.launch_deg_of(launch.velocity));
+			const mode = Runners.mode_at_contact(ball_type, this._outs_before);
+			const deep_fly = ball_type === BallType.FLY_BALL
+				&& (this._primary === null || Covers.to_outfield(Read.ball_at(this.path, this._primary.i).pos));
 			for (const r of this.runners) {
-				Runners.on_contact(r, mode, Runners.is_forced(r, this._bases_before, []), this.t_contact);
+				Runners.on_contact(r, mode, Runners.is_forced(r, this._bases_before, []), this.t_contact, deep_fly);
 			}
 		}
 
@@ -3860,7 +3982,7 @@
 			const p = at_intercept.pos;
 			const target = new Vec3(p.x, 0.0, p.z).add(FieldClamp.pull(at_intercept, this._park));
 			this._spot_targets[k] = target;
-			const covers = Covers.assign(position, target);
+			const covers = Covers.assign(position, target, this._bases_before);
 			for (const [base, position] of covers) {
 				const c = Defense.POSITIONS.indexOf(position);
 				this._covers.set(base, c);
@@ -3918,8 +4040,7 @@
 			} else {
 				const evs = PlayEnd.ordered(this._events);
 				const primary = this._primary === null ? "" : this.fielders[this._primary.fielder].position;
-				const sc = Scorer.score(this.ruling, evs, this._scored_outs(), primary, this._outs_before,
-					this._runs_to_win);
+				const sc = Scorer.score(this.ruling, evs, this._scored_outs(), primary, this._outs_before);
 				this._run_result = { kind: "in_play", play: { events: evs, scoring: sc.scoring, over_fence: sc.over_fence } };
 			}
 			return this._run_result;
@@ -4136,8 +4257,7 @@
 			return true;
 		}
 
-		// Step (1), the ball (play.gd:479-507). Bases empty: nobody owes a retouch after a catch, so TL's
-		// `Runners.owe_after_catch` (play.gd:501) is not called.
+		// Step (1), the ball (play.gd:479-507).
 		_ball_phase(was_live, carry_ended) {
 			let came_to_hold = false;
 			let released = false;
@@ -4161,6 +4281,7 @@
 			const caught = was_live && this.ruling === Play.CAUGHT;
 			if (caught) {
 				this._record_out(Outs.caught(this.t));
+				Runners.owe_after_catch(this.runners);
 			}
 			let outs_at_base = 0;
 			if (came_to_hold || carry_ended) {
@@ -4300,8 +4421,7 @@
 			}
 		}
 
-		// Step (2), the runners (play.gd:657-675). One runner: TL's one-base cap `Runners.apply_caps` (play.gd:674)
-		// has no runner ahead to cap him and is not called.
+		// Step (2), the runners, lead first, then the one-base cap (play.gd:657-675).
 		_runners_phase(happened, first_touch) {
 			let commits = 0;
 			for (const r of this._live_runners()) {
@@ -4323,6 +4443,7 @@
 						break;
 				}
 			}
+			Runners.apply_caps(this.runners, this.t);
 			return commits;
 		}
 
@@ -4352,7 +4473,7 @@
 				deliveries.set(cand.target, Throw.delivery(this._hold, cand.target, this._cover_time(cand.target), this.t,
 					this._carry));
 			}
-			let pick = Choice.pick(cands, deliveries);
+			let pick = Choice.pick(cands, deliveries, this._outs_before + this._outs.length);
 			if (pick?.carry) {
 				if (pick.base !== this._held_base) {
 					this._carry = Throw.next_carry(this._carry, this.fielders[k].pos, pick.base, this.t, this._vmax[k]);
@@ -4501,9 +4622,43 @@
 		},
 	};
 
+	// ---- sim/rules/play_resolve.gd: which outs and runs of a finished play count ----
+	// The walk-off cut is not ported: the Count has no score, so no run ends a game.
+	const PlayResolve = {
+		// {out_events, run_events: event indexes, third_out, on_base: who -> base (1-3)} (play_resolve.gd:22-70).
+		resolve(events, outs_before) {
+			const third = PlayResolve._third_out(events, outs_before);
+			const out_events = [];
+			const on_base = {};
+			for (let i = 0; i < (third < 0 ? events.length : third + 1); i++) {
+				if (events[i].kind === "out") {
+					out_events.push(i);
+				} else if (events[i].base < Regulation.HOME_PLATE) {
+					on_base[events[i].who] = events[i].base;
+				}
+			}
+			return { out_events: out_events, run_events: PlayResolve._counted_runs(events, third), third_out: third >= 0,
+				on_base: on_base };
+		},
+		// The index of the out that makes three, or -1.
+		_third_out(events, outs_before) {
+			let outs = outs_before;
+			return events.findIndex((e) => e.kind === "out" && ++outs === Regulation.OUTS_PER_HALF);
+		},
+		// 5.08(a): no run when the third out is the batter before first or a force; else only runs before that out.
+		_counted_runs(events, third) {
+			const last = events[third];
+			if (third >= 0 && (last.who === "batter" && last.base === 0 || last.force)) {
+				return [];
+			}
+			return events.flatMap((e, i) => e.kind === "safe" && e.base === Regulation.HOME_PLATE
+				&& (third < 0 || i < third && e.t < last.t) ? [i] : []);
+		},
+	};
+
 	// ---- sim/play/scorer.gd: the official scorer's call, seven rules in order ----
 	const Scorer = {
-		score(ruling, events, outs, primary, outs_before, runs_to_win) {
+		score(ruling, events, outs, primary, outs_before) {
 			if (ruling === Play.HOME_RUN) {
 				return Scorer._call("home_run", true);
 			}
@@ -4515,7 +4670,7 @@
 			const batter_out = batter.kind === "out";
 			// 3: caught - a sacrifice fly or an out.
 			if (batter_out && batter.how === "caught") {
-				const fly = Scorer._run_after(events, batter_i, outs_before, runs_to_win);
+				const fly = Scorer._run_after(events, batter_i, outs_before);
 				return Scorer._call(fly ? "sacrifice_fly" : "out");
 			}
 			// 4: out at first.
@@ -4540,10 +4695,9 @@
 			// 7: a hit.
 			return Scorer._call(Regulation.hit_for_bases(Scorer._hit_bases(batter, runner_outs)));
 		},
-		// Rule 3's "a run that counts scored after the catch" (scorer.gd:51-58). Bases empty: nobody can score after
-		// the catch, so it is false without J2's PlayResolve.
-		_run_after() {
-			return false;
+		// Rule 3's "a run that counts scored after the catch" (scorer.gd:51-58).
+		_run_after(events, batter_i, outs_before) {
+			return PlayResolve.resolve(events, outs_before).run_events.some((i) => i > batter_i);
 		},
 		_hit_bases(batter, runner_outs) {
 			let bases = batter.base;
@@ -4577,13 +4731,16 @@
 	// fielder's hand, thrown, or the play over.
 	const PHASES = Object.freeze({ AIR: "air", GROUND: "ground", HELD: "held", THROW: "throw", OVER: "over" });
 
-	// The Count's situation: bases empty, nobody out, a right-handed batter rated league average (body.gd:21-22).
-	function count_situation() {
+	// The Count keeps no lineup: any base a runner holds is this slot.
+	const RUNNER = 0;
+
+	// The Count's situation: a right-handed batter and any runners, all rated league average (body.gd:21-22).
+	function count_situation(bases = Regulation.EMPTY_BASES, outs = 0) {
 		const speeds = {};
 		for (const who of Regulation.WHO) {
 			speeds[who] = Body.RATING_AVERAGE;
 		}
-		return { bats: Field.RIGHT, bases: Regulation.EMPTY_BASES.slice(), outs: 0, speeds: speeds, runs_to_win: 0 };
+		return { bats: Field.RIGHT, bases: bases.slice(), outs: outs, speeds: speeds };
 	}
 
 	// Nine fielders rated league average, speed and arm (sub-sheet 5b, "Ratings").
@@ -4592,7 +4749,7 @@
 			arm: Body.RATING_AVERAGE }));
 	}
 
-	// One frame of the view: where the ball is drawn, the nine and the batter, the holder, the phase.
+	// One frame of the view: where the ball is drawn, the nine and the runners, the holder, the phase.
 	function snapshot(play) {
 		let phase = PHASES.AIR;
 		if (play.play_over) {
@@ -4606,7 +4763,7 @@
 		}
 		// `vel`: the free ball's velocity (the page's landing ring flies it on, SHEET-6); zero before the first step.
 		return { ball: play.ball_pos, vel: play.ball !== null ? play.ball.vel : Vec3.ZERO,
-			fielders: play.fielders.map((f) => f.pos), batter: play.runners[0].pos, holder: play.holder,
+			fielders: play.fielders.map((f) => f.pos), runners: play.runners.map((r) => ({ pos: r.pos, scored: r.state === Runners.SCORED })), holder: play.holder,
 			throw: play.throw, phase: phase };
 	}
 
@@ -4623,10 +4780,30 @@
 		return (thrown ? "thrown out at " : "out unassisted at ") + BASE_NAMES[rec.at];
 	}
 
-	// Simulate one batted ball, bases empty. rng () => [0,1); reactions and runner_error are test seams.
+	// What the play leaves behind: {outs, runs, third_out, bases_after, runner_out: the name of the base where the first
+	// runner was put out, or ""}. A play with no events (a foul, an error) changes nothing.
+	function settle(play, events) {
+		if (events.length === 0) {
+			return { outs: 0, runs: 0, third_out: false, bases_after: play._bases_before, runner_out: "" };
+		}
+		const { out_events, run_events, third_out, on_base } = PlayResolve.resolve(events, play._outs_before);
+		const bases_after = Regulation.EMPTY_BASES.slice();
+		if (!third_out) {
+			for (const base of Object.values(on_base)) {
+				bases_after[base - 1] = RUNNER;
+			}
+		}
+		const runner_out = play._outs.find((o) => o.event.who !== "batter");
+		return { outs: out_events.length, runs: run_events.length, third_out: third_out, bases_after: bases_after,
+			runner_out: runner_out ? BASE_NAMES[runner_out.at] : "" };
+	}
+
+	// Simulate one batted ball with `bases` and `outs` before it (none and 0 by default). rng () => [0,1); reactions,
+	// runner_error and runner_reactions are test seams.
 	function simulate(opts) {
-		const play = Play.make(opts.launch, opts.t_contact, count_situation(), count_defense(),
-			opts.rng ? Rng(opts.rng) : null, opts.reactions || [], opts.runner_error ?? null, COUNT_PARK);
+		const play = Play.make(opts.launch, opts.t_contact, count_situation(opts.bases, opts.outs), count_defense(),
+			opts.rng ? Rng(opts.rng) : null, opts.reactions || [], opts.runner_error ?? null, COUNT_PARK,
+			opts.runner_reactions || []);
 		return record(play, opts.launch);
 	}
 
@@ -4675,7 +4852,7 @@
 				vel: a.vel.lerp(b.vel, w),
 				fielders: Defense.POSITIONS.map((position, j) => ({ position: position,
 					pos: a.fielders[j].lerp(b.fielders[j], w) })),
-				batter: a.batter.lerp(b.batter, w),
+				runners: play.runners.map(({ who }, j) => ({ who: who, pos: a.runners[j].pos.lerp(b.runners[j].pos, w), scored: a.runners[j].scored })),
 				holder: a.holder,
 				phase: a.phase,
 			};
@@ -4687,6 +4864,7 @@
 			bases: hit ? Regulation.HIT_BASES[scoring] : 0,
 			scoring: scoring,
 			out_how: out_words(play, batter_event, throws),
+			...settle(play, events),
 			fielder: ball !== null ? ball.fielder : "",
 			ball_type: BallType.of(Launch.launch_deg_of(launch.velocity)),
 			t_ball: ball !== null ? ball.t : -1.0,
@@ -4700,6 +4878,7 @@
 
 	const PlayCount = Object.freeze({
 		BACKSTOP: BACKSTOP,
+		RUNNER: RUNNER,
 		simulate: simulate,
 		COUNT_PARK,
 		WALL_FT,
@@ -4715,7 +4894,7 @@
 
 	globalThis.TL = Object.freeze(Object.assign({}, TL0, {
 		Regulation, Bases, Surface, Bounce, Ball, Body, Defense, FieldClamp, Read, Outs, Choice, Throw, Covers, Runners,
-		Play, PlayEnd, Scorer, PlayCount,
+		Play, PlayEnd, PlayResolve, Scorer, PlayCount,
 	}));
 })();
 </script>
@@ -5623,9 +5802,9 @@
 		// the slice of Tin's table that holds it (`TABLE`, Tin's format).
 		// Generated by leverage-slice.mjs from E:/dev/baseball-game-tin @ 148e8f15:data/pitch_leverage.json
 		// (git blob ad3bf68479239678b59f7b3fe0054368db06e361),
-		// slice {"innings":1,"halves":[0],"outs":[0],"masks":[0],"diff_min":0,"diff_max":0}: paste its output again, never edit by hand.
+		// slice {"innings":1,"halves":[0],"outs":[0,1,2],"masks":[0,1,2,3,4,5,6,7],"diff_min":0,"diff_max":0}: paste its output again, never edit by hand.
 		SITUATION: {"inning":1,"half":0,"diff":0},
-		TABLE: {"counts":["0-0","0-1","0-2","1-0","1-1","1-2","2-0","2-1","2-2","3-0","3-1","3-2"],"diff_min":0,"diff_max":0,"innings":1,"rows":{"1,0,0,0":[[0.51,0.747,0.804,0.81,0.933,1.01,1.099,1.225,1.326,0.951,1.664,2.007]]}},
+		TABLE: {"counts":["0-0","0-1","0-2","1-0","1-1","1-2","2-0","2-1","2-2","3-0","3-1","3-2"],"diff_min":0,"diff_max":0,"innings":1,"rows":{"1,0,0,0":[[0.51,0.747,0.804,0.81,0.933,1.01,1.099,1.225,1.326,0.951,1.664,2.007]],"1,0,0,1":[[1.003,1.342,1.443,1.417,1.578,1.705,1.886,1.987,2.184,1.528,2.696,3.196]],"1,0,0,2":[[0.939,1.284,1.305,1.167,1.406,1.498,1.376,1.696,1.861,0.971,1.925,2.537]],"1,0,0,3":[[1.358,1.768,1.863,1.836,2.07,2.212,2.346,2.54,2.819,2.178,3.58,4.16]],"1,0,0,4":[[0.861,1.105,1.196,1.124,1.337,1.463,1.246,1.53,1.563,1.081,1.885,2.475]],"1,0,0,5":[[1.202,1.54,1.641,1.468,1.743,1.95,1.947,2.009,2.365,1.682,2.535,3.256]],"1,0,0,6":[[1.095,1.59,1.634,1.296,1.59,1.913,1.483,1.926,2.344,1.14,2.381,2.893]],"1,0,0,7":[[1.572,2.015,2.318,2.113,2.504,2.786,2.659,2.977,3.427,2.376,4.09,4.437]],"1,0,1,0":[[0.374,0.528,0.571,0.58,0.666,0.715,0.799,0.877,0.956,0.664,1.182,1.448]],"1,0,1,1":[[0.797,1.081,1.174,1.105,1.281,1.408,1.423,1.565,1.766,1.164,2.105,2.567]],"1,0,1,2":[[0.812,1.136,1.24,1.097,1.338,1.484,1.223,1.564,1.797,0.823,1.726,2.412]],"1,0,1,3":[[1.246,1.71,1.872,1.76,2.048,2.24,2.281,2.424,2.769,1.869,3.19,4.064]],"1,0,1,4":[[1.018,1.437,1.753,1.198,1.626,1.95,1.184,1.806,2.346,0.941,1.903,2.762]],"1,0,1,5":[[1.387,1.911,2.323,1.722,2.141,2.558,1.861,2.414,2.949,1.42,2.605,3.735]],"1,0,1,6":[[1.228,1.998,2.328,1.555,2.085,2.618,1.474,2.203,2.957,0.908,2.285,3.479]],"1,0,1,7":[[1.776,2.371,2.723,2.47,2.792,3.18,3.129,3.458,3.894,2.959,4.542,5.46]],"1,0,2,0":[[0.238,0.336,0.374,0.356,0.42,0.457,0.465,0.534,0.597,0.354,0.682,0.863]],"1,0,2,1":[[0.56,0.743,0.793,0.748,0.886,0.966,0.941,1.08,1.205,0.675,1.354,1.728]],"1,0,2,2":[[0.75,1.083,1.17,0.965,1.247,1.394,1.038,1.405,1.644,0.52,1.455,2.09]],"1,0,2,3":[[1.041,1.519,1.559,1.451,1.743,1.904,1.687,1.971,2.379,1.076,2.405,3.101]],"1,0,2,4":[[0.79,1.169,1.361,1.105,1.382,1.519,1.132,1.566,1.846,0.496,1.637,2.386]],"1,0,2,5":[[1.122,1.598,1.762,1.471,1.89,1.973,1.686,2.105,2.484,1.14,2.308,3.315]],"1,0,2,6":[[1.357,1.963,2.024,1.685,2.269,2.333,1.774,2.472,2.859,0.964,2.441,3.562]],"1,0,2,7":[[1.841,2.388,2.647,2.574,2.977,3.156,3.398,3.902,4.188,2.465,4.937,6.171]]}},
 		// leverage.gd:25-30: the table's bases mask of `bases` (tl-play's, index 0 = first), the sum of BASE_BITS over
 		// the bases that are not `Regulation.EMPTY` (Tin's: not null).
 		bases_mask(bases) {
@@ -5772,8 +5951,6 @@ const PITCHER_CARD = {
 const PITCHER_TIREDNESS = 0;
 // The meter's dials: Tin League's defaults, as a session's `dials`.
 const METER_DIALS = TL.MeterLaw.dials();
-// The bases at every Count pitch: empty (plan-12 F3, the Count has no runners).
-const PITCH_BASES = TL.Regulation.EMPTY_BASES;
 // The judged contact (the tap plus CONTACT_POSE_MS, `swingAt`) counts until the bare FOUL window after the ball
 // reaches the plate, Tin game's own take cutoff (at_bat.gd:2137, SHEET-10), so a tap counts until LATE_TAP_MS -
 // CONTACT_POSE_MS: every later swing misses anyway.
@@ -5800,7 +5977,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 39;
+const VERSION = 40;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7440,27 +7617,33 @@ function poseBatter(td) {
   const clip = returning ? 0 : swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null);
   const left = batterEase ? 1 - THREE.MathUtils.smoothstep(td - batterEase.start, 0, STANCE_EASE_S) : 0;
   hitter.pose(clip, batterEase?.from, left);
-  const [lead, rear] = hitter.shadow(), u = turf.uniforms;
+  batterShadow(runners[0].visible);
+}
+// The shadows under the batter's feet, off the field once he has left the plate.
+const NO_FEET = [[1e4, 1e4, 1, 0], [1e4, 1e4, 1, 0]];
+function batterShadow(away) {
+  const [lead, rear] = away ? NO_FEET : hitter.shadow(), u = turf.uniforms;
   u.leadFoot.value.set(...lead); u.rearFoot.value.set(...rear); u.batterScale.value = hitter.body.scale.x;
 }
 
-// Small ready stances beyond the mound. Only the infielders and outfielders
+// Small ready stances beyond the mound, for the fielders and the runners. Only those
 // inside the camera frustum are drawn.
-function fielder() {
+function smallPlayer({shirt,cap,glove}) {
   const p = group(scene);
-  oval(p,kit.cloth,.237,.35,.152,0,1.085,0);
+  oval(p,shirt,.237,.35,.152,0,1.085,0);
   oval(p,kit.skin,.114,.143,.115,0,1.504,.117);
-  oval(p,kit.green,.155,.085,.155,0,1.62,.127);
+  oval(p,cap,.155,.085,.155,0,1.62,.127);
   oval(p,kit.trim,.193,.034,.12,0,1.586,.201);
   oval(p,kit.trim,.211,.044,.141,0,.861,0);
   for(const s of [-1,1]) {
     const leg=oval(p,kit.cloth,.107,.412,.104,.235*s,.472,0);
     leg.rotation.z=s*.345;
     oval(p,kit.shoe,.122,.076,.137,.381*s,.072,0);
-    oval(p,kit.cloth,.084,.2,.095,.25*s,1.09,.065).rotation.z=s*.39;
+    oval(p,shirt,.084,.2,.095,.25*s,1.09,.065).rotation.z=s*.39;
     oval(p,kit.trim,.067,.193,.077,.256*s,.831,.135).rotation.z=-s*.36;
   }
-  oval(p,kit.leather,.143,.134,.105,.12,.722,.201);
+  if(glove) oval(p,kit.leather,.143,.134,.105,.12,.722,.201);
+  batchUniform(p);
   return p;
 }
 // Batch rigid parts and stationary players. Their fabric, skin and leather share
@@ -7491,12 +7674,16 @@ function batchUniform(player) {
   geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   mesh(player,geo,fabric);
 }
-const infielder=fielder();
-batchUniform(infielder);
+const infielder=smallPlayer({shirt:kit.cloth,cap:kit.green,glove:true});
 // The drawn fielders: the four infielders and the three outfielders (the pitcher is the animated rig; the
 // catcher is logic only - SHEET-5 section 2). The center fielder is drawn since SHEET CF (bb-1502).
 const DRAWN = ["SS", "2B", "3B", "1B", "LF", "CF", "RF"];
 const fielders=Array.from({length:DRAWN.length},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
+// The runners in TL.Regulation.WHO's order, in the batter's colors: the batter once he is on his way, then the men who
+// began on first, second and third.
+const onFirst=smallPlayer({shirt:kit.oxblood,cap:kit.navy,glove:false});
+const runners=TL.Regulation.WHO.map((_,i)=>i===1?onFirst:put(scene,onFirst.clone()));
+runners.forEach(player=>{player.visible=false;});
 const ballMap=paint(512,256,(g,w,h)=>{
   g.fillStyle='#fff9e4';g.fillRect(0,0,w,h);
   for(let i=0;i<w;i++) {
@@ -7529,7 +7716,8 @@ const ui = {
 // ?seed= replays the same pitches and plays (the proof runs use it).
 const seed = query.get('seed') ?? String(Math.random());
 const game = {
-  phase: "ready", balls: 0, strikes: 0, outs: 0, pitchNumber: 0, kinds: [],
+  // `outs` and `bases` are the inning's: they last from one at-bat to the next.
+  phase: "ready", balls: 0, strikes: 0, outs: 0, bases: TL.Regulation.EMPTY_BASES, pitchNumber: 0, kinds: [],
   pitch: null, swing: null, result: null, frame: 0,
   tally: { atBats: 0, hits: 0, walks: 0, strikeouts: 0 }
 };
@@ -7568,12 +7756,12 @@ function inCallZone(pitch) {
   return TL.Pitch.in_zone(plateTarget(pitch), ZONE);
 }
 
-// The Leverage Index of the Count's pitch at `outs` and `balls`-`strikes` (the Count's form of Tin League's
+// The Leverage Index of the Count's pitch with `bases`, `outs` and `balls`-`strikes` (the Count's form of Tin League's
 // session.gd:439-447 `leverage_now` / `_leverage_at`): the slice's own situation (TL.Leverage.SITUATION: inning, half,
-// score difference) with the Count's bases, PITCH_BASES.
-function pitchLeverage(outs, balls, strikes) {
+// score difference).
+function pitchLeverage(outs, bases, balls, strikes) {
   const S = TL.Leverage.SITUATION;
-  return TL.Leverage.li(S.inning, S.half, outs, TL.Leverage.bases_mask(PITCH_BASES), S.diff, balls, strikes);
+  return TL.Leverage.li(S.inning, S.half, outs, TL.Leverage.bases_mask(bases), S.diff, balls, strikes);
 }
 
 // Pitch `number` of the at-bat at `balls`-`strikes` after `kinds` (the at-bat's pitches so far): Tin League's
@@ -7582,14 +7770,15 @@ function pitchLeverage(outs, balls, strikes) {
 // Count's rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
 // effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
 // changed. `li` defaults to the Count's own (pitchLeverage); no caller passes it but a proof at LI 1 (SHEET-12 S12).
-function makePitch(balls, strikes, number, kinds = [], outs = 0, li = pitchLeverage(outs, balls, strikes)) {
+function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES,
+  li = pitchLeverage(outs, bases, balls, strikes)) {
   const rng = TL.PlayCount.Rng(seededRandom(`${seed}|pitch|${number}`));
   const zone = ZONE;
   const plan = TL.PitchingPlans.choose({ balls, strikes }, kinds, 0, zone, rng,
-    TL.Pitcher.practice(PITCH_TYPES.map(t => t.kind)), PITCH_BASES, outs,
+    TL.Pitcher.practice(PITCH_TYPES.map(t => t.kind)), bases, outs,
     BATTER.bats === TL.Field.RIGHT);
   const type = PITCH_TYPES.find(t => t.kind === plan.kind);
-  const thrown = TL.ComputerPitch.throw(PITCHER_CARD, plan.kind, PITCHER_TIREDNESS, li, strikes, PITCH_BASES,
+  const thrown = TL.ComputerPitch.throw(PITCHER_CARD, plan.kind, PITCHER_TIREDNESS, li, strikes, bases,
     FASTBALL_MPH * type.speedRatio, METER_DIALS, rng.randf);
   const miss = thrown.shift;
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
@@ -7678,10 +7867,22 @@ function count(stat) {
   if (mode === "live") game.tally[stat] += 1;
 }
 
+// Outs made on this pitch; the third clears the bases.
+function addOuts(n) {
+  game.outs += n;
+  if (inningOver()) game.bases = TL.Regulation.EMPTY_BASES;
+}
+function inningOver() {
+  return game.outs >= TL.Regulation.OUTS_PER_HALF;
+}
+function runsText(runs) {
+  return runs > 0 ? `, ${runs === 1 ? "1 run scores" : `${runs} runs score`}` : "";
+}
+
 function strikeResult(label, strikeoutLabel, detail = "") {
   game.strikes += 1;
   if (game.strikes === STRIKES_FOR_STRIKEOUT) {
-    game.outs = 1;
+    addOuts(1);
     count("atBats");
     count("strikeouts");
     return { text: strikeoutLabel + detail, terminal: true };
@@ -7694,16 +7895,18 @@ function takeResult(pitch) {
   game.balls += 1;
   if (game.balls === BALLS_FOR_WALK) {
     count("walks");
-    return { text: "Walk", terminal: true, base: 1 };
+    const { bases, scored } = TL.Bases.award_first(game.bases, TL.PlayCount.RUNNER);
+    game.bases = bases;
+    return { text: "Walk" + runsText(scored.length), terminal: true };
   }
   return { text: `Ball ${game.balls}` };
 }
 
-// ==== The play (Tin League's play layer, bases empty: TL.PlayCount in the tl-play section) ====
-// Simulate the batted ball from contact to the end of the play, with the Count's seeded random for the fielders'
-// reactions and the runner's decisions. `frames` keeps the ball every 1/60 s for the drawn trail.
+// ==== The play (Tin League's play layer: TL.PlayCount in the tl-play section) ====
+// Simulate the batted ball from contact to the end of the play, with the inning's runners and outs and the Count's
+// seeded random for the reactions and the runners' decisions. `frames` keeps the ball every 1/60 s for the drawn trail.
 function simulatePlay(contact, number) {
-  const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact,
+  const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact, bases: game.bases, outs: game.outs,
     rng: seededRandom(`${seed}|play|${number}`) });
   play.t_contact = contact.t_contact;
   play.frames = [];
@@ -7718,9 +7921,36 @@ function standAt(player, at, facing) {
   const rel = at.clone().sub(facing);
   player.rotation.y = -Math.atan2(rel.x, -rel.z);
 }
-// At the start of every pitch: Tin League's standard spots for bases empty, facing home.
+// Each runner at his lead, facing home; the batter at the plate.
+function placeRunners() {
+  const held = TL.Bases.occupied(game.bases);
+  for (const base of [1, 2, 3]) {
+    runners[base].visible = held.includes(base);
+    standAt(runners[base], fromTL(TL.Runners.pos_of(TL.Runners.lead_path_m(base))), v(0, 0, PLATE_DEPTH));
+  }
+  standAt(runners[0], fromTL(TL.Field.base_pos(0)), fromTL(TL.Field.base_pos(1)));
+  sendBatter(false);
+}
+// The batter is the animated rig at the plate until he is `away`, then the small figure on the bases.
+const BATTER_AWAY_M = 2;
+function sendBatter(away) {
+  runners[0].visible = away;
+  hitter.body.visible = !away && !menu.open;
+  batterShadow(away);
+}
+// The runners in a play, each facing the way he runs; one who has scored leaves the field.
+function showRunners(s) {
+  for (const { who, pos, scored } of s.runners) {
+    const player = runners[TL.Regulation.WHO.indexOf(who)], at = fromTL(pos).setY(0), moved = at.clone().sub(player.position);
+    if (moved.length() > 1e-4) standAt(player, at, at.clone().add(moved));
+    if (who === "batter") sendBatter(TL.Field.ground_distance(pos) > BATTER_AWAY_M);
+    if (scored) player.visible = false;
+  }
+}
+// At the start of every pitch: Tin League's spots for the bases and the outs, facing home.
 function placeFielders() {
-  const spots = TL.Defense.place(TL.PlayCount.situation());
+  placeRunners();
+  const spots = TL.Defense.place(TL.PlayCount.situation(game.bases, game.outs));
   fielders.forEach((player, i) => standAt(player, fromTL(spots[DRAWN[i]]), v(0, 0, PLATE_DEPTH)));
   delivery.move({ x: 0, z: 0 }, pitcherTurn = 0);
 }
@@ -7738,7 +7968,7 @@ function showPitcher(play, now, dt) {
   pitcherTurn += THREE.MathUtils.clamp(shortest, -most, most);
   delivery.move(moved, pitcherTurn);
 }
-// One frame of the play at `t` (pitch clock, s): the ball and the fielders, each facing the ball. Returns the sample.
+// One frame of the play at `t` (pitch clock, s): the ball, the fielders facing it, and the runners. Returns the sample.
 function showPlay(play, t) {
   const s = play.sample(t), dt = t - (play.now ?? play.t_contact);
   play.now = t;
@@ -7748,6 +7978,7 @@ function showPlay(play, t) {
     standAt(fielders[i], fromTL(s.fielders.find(f => f.position === name).pos), baseball.position);
   }
   showPitcher(play, s, dt);
+  showRunners(s);
   return s;
 }
 
@@ -7840,17 +8071,28 @@ const fieldOfBearing = (bearing) => {
 function fieldOf(play) {
   return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
 }
-const HIT_NAMES = ["", "Single", "Double", "Triple", "Home run"];
+const HIT_NAMES = ["", "Single", "Double", "Triple"];
 const POSITION_NAMES = { P: "pitcher", C: "catcher", "1B": "first base", "2B": "second base", "3B": "third base",
   SS: "shortstop", LF: "left field", CF: "center field", RF: "right field" };
 const CATCH_NAMES = { popup: "Popped", line_drive: "Lined", fly_ball: "Flied", ground_ball: "Lined" };
+// A home run's name by the runs it brings in, and what a play with more than one out is called.
+const HOMER_NAMES = ["", "Home run", "Two-run home run", "Three-run home run", "Grand slam"];
+const MULTI_OUTS = { 2: "double play", 3: "triple play" };
 function playText(play) {
   if (play.ruling === "error") return "Play not decided";
+  if (play.scoring === "home_run") return `${HOMER_NAMES[play.runs]} to ${fieldOf(play)} field`;
+  return playCall(play) + runsText(play.runs);
+}
+function playCall(play) {
   if (play.hit) {
     const name = play.scoring === "ground_rule_double" ? "Ground-rule double" : HIT_NAMES[play.bases];
-    return `${name} to ${fieldOf(play)} field`;
+    const out = play.out_how ? `, ${play.out_how}` : play.runner_out ? `, runner out at ${play.runner_out}` : "";
+    return `${name} to ${fieldOf(play)} field${out}`;
   }
+  if (play.outs > 1) return `${play.out_how === "caught" ? CATCH_NAMES[play.ball_type] : "Grounded"} into a ${MULTI_OUTS[play.outs]}`;
+  if (play.scoring === "fielders_choice") return `Fielder's choice, runner out at ${play.runner_out}`;
   const position = code => Object.hasOwn(POSITION_NAMES, code) ? POSITION_NAMES[code] : "a fielder";
+  if (play.scoring === "sacrifice_fly") return `Sacrifice fly to ${position(play.fielder)}`;
   if (play.out_how === "caught") return `${CATCH_NAMES[play.ball_type]} out to ${position(play.fielder)}`;
   const unassisted = play.out_how === "out unassisted at first";
   if (unassisted || play.out_how === "thrown out at first") {
@@ -7858,14 +8100,16 @@ function playText(play) {
     if (!fielder && !unassisted) fielder = play.throws?.findLast(th => th.to_base === 1)?.by;
     return `Grounded out to ${position(fielder)}${unassisted ? ", unassisted" : ""}`;
   }
-  // Bases empty, the batter can still be put out trying for an extra base.
+  // The batter put out past first with no hit credited.
   return play.out_how ? `Out: ${play.out_how}` : play.scoring || "Out";
 }
 function ballInPlay(play, label) {
-  count("atBats");
+  // A sacrifice fly is not an at-bat.
+  if (play.scoring !== "sacrifice_fly") count("atBats");
   if (play.hit) count("hits");
-  else game.outs = 1;
-  return { text: playText(play), quality: label, terminal: true, base: play.hit && !play.out_how ? play.bases : 0 };
+  game.bases = play.bases_after;
+  addOuts(play.outs);
+  return { text: playText(play), quality: label, terminal: true };
 }
 function foulBall(label = "") {
   game.strikes = Math.min(STRIKES_FOR_STRIKEOUT - 1, game.strikes + 1);
@@ -7892,6 +8136,7 @@ function finishPitch() {
     }
   }
   game.phase = "review";
+  placeRunners();
   if (mode === 'slow') slowMode.finish();
   updateUI();
 }
@@ -7932,17 +8177,16 @@ function watchVersion() {
 }
 
 function updateUI() {
-  const { phase, pitch, swing, result, balls, strikes, outs, tally } = game;
+  const { phase, pitch, swing, result, balls, strikes, outs, bases, tally } = game;
   const review = phase === "review";
   // During a play the camera can change, Look around included, so the play can be watched from anywhere.
   const pitching = phase === "windup" || phase === "flight", underway = pitching || phase === "play";
   ui.park.dataset.phase = phase;
   ui.count.textContent = `${balls}–${strikes}`;
   ui.outs.textContent = `${outs} ${outs === 1 ? "out" : "outs"}`;
-  // The base the batter reached on this pitch; 0 or home lights none.
-  const on = review ? ["first", "second", "third"][result.base - 1] : undefined;
-  ui.bases.forEach((base, index) => base.classList.toggle("on", on !== undefined && index === result.base - 1));
-  ui.scoreboard.setAttribute("aria-label", `${balls} balls, ${strikes} strikes, ${ui.outs.textContent}, ${on ? `batter on ${on}` : "bases empty"}`);
+  const held = TL.Bases.occupied(bases), on = held.map(base => ["first", "second", "third"][base - 1]).join(" and ");
+  ui.bases.forEach((base, index) => base.classList.toggle("on", held.includes(index + 1)));
+  ui.scoreboard.setAttribute("aria-label", `${balls} balls, ${strikes} strikes, ${ui.outs.textContent}, ${on ? `${held.length > 1 ? "runners" : "runner"} on ${on}` : "bases empty"}`);
   ui.ballLights.forEach((light, index) => light.classList.toggle("on", index < balls));
   ui.strikeLights.forEach((light, index) => light.classList.toggle("on", index < strikes));
   for (const [stat, value] of Object.entries(tally)) ui[stat].textContent = value;
@@ -7950,7 +8194,7 @@ function updateUI() {
   ui.slow.disabled = underway;
   ui.lookButton.disabled = pitching;
   ui.action.disabled = underway || look;
-  ui.actionLabel.textContent = review ? (result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
+  ui.actionLabel.textContent = review ? (inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
   ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : "Tap to aim and swing";
   ui.guide.hidden = review;
@@ -8414,7 +8658,7 @@ function sinceRelease(pitch, now) {
 }
 function startPitch() {
   cancelAnimationFrame(game.frame);
-  const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs);
+  const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
   game.kinds.push(pitch.type.kind);
   pitch.stretch=pitchStretch(L,slow && mode==='live');
   pitch.windupAt=performance.now();
@@ -8487,12 +8731,15 @@ function animatePitch(now) {
   render();
   game.frame=requestAnimationFrame(animatePitch);
 }
-function nextAtBat() {
+// The next batter. The inning goes on, outs and runners as they are, until its third out; `newInning` starts another now.
+// Work the Count's at-bats each start one: every one of them is its own situation.
+function nextAtBat(newInning=false) {
   cancelAnimationFrame(game.frame);
+  if(newInning || inningOver() || mode==='slow') Object.assign(game,{outs:0,bases:TL.Regulation.EMPTY_BASES});
   // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
   endFollow();
   if(mode==='slow') slowMode.reset();
-  Object.assign(game,{phase:'ready',balls:0,strikes:0,outs:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
+  Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
   placeFielders();
   delivery.pose(0);
   batterEase=null;
@@ -8636,7 +8883,7 @@ const slowMode = (() => {
   // What he throws in this count: the game's own pitcher, asked SLOW.scouted times after the pitches of this at-bat.
   function tendencies() {
     const thrown = Array.from({ length: SLOW.scouted }, (_, i) =>
-      makePitch(game.balls, game.strikes, `scout${game.pitchNumber}-${i}`, game.kinds, game.outs));
+      makePitch(game.balls, game.strikes, `scout${game.pitchNumber}-${i}`, game.kinds, game.outs, game.bases));
     return PITCH_TYPES.map(type => {
       const pitches = thrown.filter(pitch => pitch.type === type);
       return { type, pitches, share: pitches.length / SLOW.scouted };
@@ -8863,9 +9110,9 @@ function showMenu(open) {
   // The version and the level select are one control each, shown on the menu and in the game's header.
   (open ? $('menu-top') : document.querySelector('.brand')).append($('build'));
   (open ? $('menu-top') : document.querySelector('header')).append(document.querySelector('.level'));
-  hitter.body.visible = frame.visible = !open;
+  frame.visible = !open;
   cancelAnimationFrame(menu.frame);
-  nextAtBat();
+  nextAtBat(true);
   resize();
   if (!open) selectCamera(preset);
   else if (!menuMotion.matches) menu.frame = requestAnimationFrame(driftMenu);
@@ -8977,7 +9224,7 @@ function selectCamera(key) {
 }
 function selectLevel() {
   L=LEVELS[$('level').value];
-  nextAtBat();
+  nextAtBat(true);
 }
 function placeField() {
   const base=TL.Field.BASE_FT*FT, diag=base/Math.SQRT2;
@@ -8994,7 +9241,7 @@ function placeField() {
   terraces.scale.setScalar(parkScale);
   lights.scale.setScalar(parkScale);
   delivery.place();
-  fielders.forEach(player=>player.scale.setScalar(FIELDER_SCALE));
+  [...fielders,...runners].forEach(player=>player.scale.setScalar(FIELDER_SCALE));
   // The guide's fastball down the middle from the hand at release.
   delivery.pose(RELEASE);
   const middle=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:FASTBALL_MPH},delivery.inHand(RELEASE));

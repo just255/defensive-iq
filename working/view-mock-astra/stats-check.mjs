@@ -142,14 +142,13 @@ const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, BATTER, ZON
 // The page's own pitch maker (SHEET-12: Tin's rated pitcher throws each pitch, and his effort sets its speed), read
 // with what it reads, so S1's pitches are thrown at speeds the page throws (orchestrator ruling 2b,
 // build-11/orchestrator-rulings.md). `seed` is the page's `?seed=` value, fixed here.
-const PITCH_BASES = pageDecl(PAGE, "PITCH_BASES", { TL });
 const makePitch = pageDecl(PAGE, "makePitch", {
 	TL, seed: "stats-s1", seededRandom: pageDecl(PAGE, "seededRandom"), ZONE, FASTBALL_MPH,
 	PITCHER_CARD: pageDecl(PAGE, "PITCHER_CARD",
 		{ TL, PITCH_TYPES, PITCHER_CONTROL: pageDecl(PAGE, "PITCHER_CONTROL") }),
 	PITCHER_TIREDNESS: pageDecl(PAGE, "PITCHER_TIREDNESS"), METER_DIALS: pageDecl(PAGE, "METER_DIALS", { TL }),
-	PITCH_BASES, BATTER, PITCH_TYPES, pitchXY: pageDecl(PAGE, "pitchXY"), inCallZone,
-	pitchLeverage: pageDecl(PAGE, "pitchLeverage", { TL, PITCH_BASES }),
+	BATTER, PITCH_TYPES, pitchXY: pageDecl(PAGE, "pitchXY"), inCallZone,
+	pitchLeverage: pageDecl(PAGE, "pitchLeverage", { TL }),
 });
 // The first pitch numbers searched for a page pitch of the wanted kind.
 const MAX_PITCH_NUMBER = 40;

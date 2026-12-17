@@ -438,14 +438,14 @@ if (TL) {
 			console.error = (...args) => logged.push(args.join(" "));
 			let off;
 			try {
-				off = Leverage.li(S.inning, S.half, 1, 0, S.diff, 0, 0);
+				off = Leverage.li(S.inning, S.half, 3, 0, S.diff, 0, 0);
 			} finally {
 				console.error = error;
 			}
 			const ok = bad.length === 0 && masks[0] === 0 && masks[1] === 5 && off === 1.0 && logged.length === 1
-				&& logged[0] === "Leverage: no LI for row 1,0,1,0 count 0-0";
+				&& logged[0] === "Leverage: no LI for row 1,0,3,0 count 0-0";
 			return [ok, `counts ${full.counts.length - bad.length} of ${full.counts.length} equal${bad.length ? " (bad: "
-				+ bad.join("; ") + ")" : ""}; bases_mask ${masks} (want 0,5); outs 1 reads ${off}, logged ${JSON.stringify(logged)}`];
+				+ bad.join("; ") + ")" : ""}; bases_mask ${masks} (want 0,5); outs 3 reads ${off}, logged ${JSON.stringify(logged)}`];
 		});
 
 	// K-DRAWS (plan-12 MUST-PLAN 1's draw order): (a) a scripted stream - u_reach 0.1 under the tendency 0.5 at two
