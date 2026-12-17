@@ -151,3 +151,8 @@
 - **Keep the decade he named** (bb-1614 to bb-1616): after three 90s looks were turned down he asked for a "modern retro look"; I drew the 1970s. He meant
   "modern 90s retro. not 70s". Say the direction in one line before drawing.
 - **When Codex dies at its limit, look for its unfinished files first** (bb-1614): the style sheet and the script were complete; one wrong assert had stopped the script.
+
+- **A page retired by a redirect lives on in phones' tab history** (The Count v45, 2026-12-16). The phone's Back button
+  shows a tab's saved copy however old it is, so the owner saw the Work the Count page retired in v39. A redirect alone does not
+  reach it: `fetch(url, { cache: "reload" })` on the tab's own entries (`navigation.entries()`) replaces the saved copy. A screen
+  that opens without a new address needs `history.pushState`, or Back leaves the app. Proof: `build-47/back.mjs` (v44 fails it).
