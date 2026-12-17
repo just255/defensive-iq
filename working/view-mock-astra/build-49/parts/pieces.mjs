@@ -2,6 +2,7 @@ import { head } from './head.mjs';
 import { neck } from './neck.mjs';
 import { hair_short } from './hair_short.mjs';
 import { cap } from './cap.mjs';
+import { helmet } from './helmet.mjs';
 import { chest } from './chest.mjs';
 import { abdomen } from './abdomen.mjs';
 import { pelvis } from './pelvis.mjs';
@@ -17,6 +18,7 @@ export const PIECES = [
   neck,
   hair_short,
   cap,
+  helmet,
   chest,
   abdomen,
   pelvis,
