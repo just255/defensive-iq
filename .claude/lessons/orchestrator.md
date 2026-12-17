@@ -148,6 +148,6 @@
 - **A reviewer found in 198 s what 173 passing rows missed** (v44, Codex Astra high): men on second and third on the same hit. Draw runner cases with two and three men on,
   mixed speeds, and look for a pass, a shared base and a stop (`build-44/fuzz.mjs`).
 - **A browser spec run beside a heavy node job can fail on timing** (v44, s63 `shoot.mjs test`, "Phone touch"; passed alone as s64): rerun it alone before reading it as a bug.
-- **A style word is not a brief** (bb-1614, bb-1615): four retro looks were drawn and turned down. For "modern retro" I chose the 1970s without saying so first; he "REALY" dislikes
-  the 70s style. Ask for a game, app or place he likes the look of before the next drawing.
+- **Keep the decade he named** (bb-1614 to bb-1616): after three 90s looks were turned down he asked for a "modern retro look"; I drew the 1970s. He meant
+  "modern 90s retro. not 70s". Say the direction in one line before drawing.
 - **When Codex dies at its limit, look for its unfinished files first** (bb-1614): the style sheet and the script were complete; one wrong assert had stopped the script.
