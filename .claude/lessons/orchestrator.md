@@ -95,3 +95,12 @@
   73% of grounders with a man on second became tags at third, and 41% of pop-ups with a man on first became double plays
   (`build-40/realism.mjs`). The Count's port differs on both (its header says how); tell the baseball session (bb-q1287).
 - **A command over about 32 KB does not reach the shell:** write a patch script with the Write tool, then run it.
+- **Well-hit balls off a fastball fell about 45 ft short at line-drive angles** (owner's 109.1 mph, 22 deg lineout,
+  2026-12-16, bb-1607). MLB 2023-25, 108-110.2 mph at 21-23 deg within 6 deg of center: 97 balls, median 414 ft, 51
+  home runs, 19 outs (`working/view-mock-astra/build-40/savant.mjs`); ours 368 ft to a 400 ft wall. Cause:
+  `Spin.of_contact` scales the whole friction impulse by GRIP 0.40, tuned with NO incoming pitch spin, so the ball also
+  keeps ~71% of the pitch's spin: at 22 deg, 29 rpm off a 2,200 rpm fastball, 1,601 rpm and 404 ft with none
+  (`build-40/cf-cause.mjs`). Tin League's `sim/physics/spin.gd` has the same constant.
+- **`scratchpad/rv` already holds another agent's files:** a reviewer's `mkdir -p` + `cp` went into it. A review prompt
+  names a scratch folder of its own.
+- Tin League's play files are in `E:/dev/tin-league/sim/play`; `E:/dev/baseball-game-tin` has none.
