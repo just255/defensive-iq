@@ -63,6 +63,28 @@ export function headScale(body) {
   return [body.headWidth / 2, body.headHeight, body.headDepth];
 }
 
+// The front and rear planes are wider than the flanks. Split each end
+// across the leg so the cap shares all eight corners with the wall.
+export function legRing(x, y, width, front, back) {
+  return [[.44,1],[1,.44],[1,-.36],[.58,-1],[-.48,-1],[-1,-.47],[-1,.35],[-.42,1],[.44,1]]
+    .map(([u,v]) => [x + u*width, y, v*(v > 0 ? front : back)]);
+}
+
+export function legCap(ring) {
+  return [[0,1,6,7],[1,2,5,6],[2,3,4,5]].map(face => face.map(i => ring[i]));
+}
+
+export function legPiece(name, joint, side, model) {
+  return {
+    name: name+'.'+side, joint: joint+'.'+side, group: 'both', slot: 'pants',
+    build(body, joints) {
+      const origin = joints.at[joint+'.'+side];
+      return model(body).map(([color, polygons]) =>
+        surface(color, side === 'L' ? polygons : mirrored(polygons), [1,1,1], origin));
+    },
+  };
+}
+
 // Weld shared landmarks, including vertices on a mirrored centerline.
 export function surface(color, polygons, scale, origin) {
   const index = new Map(), points = [], faces = [];
