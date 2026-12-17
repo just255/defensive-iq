@@ -27,7 +27,7 @@ for (const [name, body] of Object.entries(BODIES)) {
       if (twisted) problems.push(`${name} ${piece.name}: ${twisted} edges whose two faces point opposite ways`);
     }
     if (!known[piece.joint]) problems.push(`${piece.name}: no joint ${piece.joint}`);
-    pieces[piece.name] = { joint: piece.joint, group: piece.group ?? 'both', triangles, surfaces };
+    pieces[piece.name] = { joint: piece.joint, group: piece.group ?? 'both', slot: piece.slot, triangles, surfaces };
   }
   out[name] = { joints: known, parent, pieces };
 }

@@ -1,15 +1,16 @@
 // Shows the publish gate failing on broken copies and passing on good ones: node build-54/proof.mjs
 // First page-check.mjs, each case a fresh copy of the page and its files in the temp folder; then test-all.mjs and coverage.mjs,
-// each case a small page with checks of its own. Exit 0 when every case ends as it should.
+// each case a small page with checks of its own, and which browser specs a change calls for. Exit 0 when every case ends as it should.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { MARKUP, PAGE, pagePieces } from "../build-page.mjs";
 import { ALLOWED, BLOCKS } from "../coverage.mjs";
 import { readText } from "../read-text.mjs";
-import { BROWSER_SPECS, specName } from "../test-all.mjs";
+import { BROWSER_SPECS, specsOf, TABLE_PATHS } from "../spec-table.mjs";
+import { specName } from "../test-all.mjs";
 
 const J = join(import.meta.dirname, "..");
 const read = (folder, file) => readText(join(folder, file));
@@ -101,15 +102,27 @@ withCopy((folder) => {
 // The gate itself. A page whose blocks each hold a function that is run, and the never-run ones ALLOWED names; `more` goes in the
 // first block. Three checks: a-check.mjs ends only after b-check.mjs has, so it fails unless the two run at the same time;
 // b-check.mjs loads every block, then does `last`; gpu-lost-check.mjs must never run. Each adds its letter to runs.txt.
-const GATE = ["test-all.mjs", "coverage.mjs", "run-checks.mjs", "build-page.mjs", "read-text.mjs", "tl-blocks.mjs", "version.json"];
+const GATE = ["test-all.mjs", "test-record.mjs", "spec-table.mjs", "coverage.mjs", "run-checks.mjs", "build-page.mjs", "read-text.mjs", "tl-blocks.mjs", "version.json"];
 const RUN_LOG = "runs.txt", RECORD = "build-18/passed.json";
 const allowedIn = (id) => Object.keys(ALLOWED).filter((key) => key.startsWith(`${id}:`)).map((key) => key.slice(id.length + 1));
 const gatePage = (more) => BLOCKS.map((id, i) => [`<script id="${id}">`, "function used() {}", "used();",
 	...allowedIn(id).map((name) => `function ${name}() {}`), i ? "" : more, "</script>\n"].join("\n")).join("");
+// Every test the record `text` has a pass of.
+const passedTests = (text) => (({ checks, specs }) => [...checks, ...Object.keys(specs).map(specName)].join())(JSON.parse(text));
 const note = (letter) => `import { appendFileSync, readFileSync } from "node:fs";\nappendFileSync("${RUN_LOG}", "${letter}");\n`;
 const A = `${note("a")}const end = Date.now() + 20000;
 while (!readFileSync("${RUN_LOG}", "utf8").includes("B")) if (Date.now() > end) throw new Error("b-check.mjs did not run beside this one");\n`;
 const B = `import { loadTL } from "./tl-blocks.mjs";\n${note("b")}loadTL(${JSON.stringify(BLOCKS)});\nappendFileSync("${RUN_LOG}", "B");\n`;
+const datedAhead = (folder, file, seconds) => utimesSync(join(folder, file), ...Array(2).fill(new Date(Date.now() + 1000 * seconds)));
+// The .rc files of a browser run `prefix`: 0 for each spec but those of `failing`. Dated a second on, as files written in one go
+// can share a time, and a result has to be newer than what it tested.
+const browserRun = (folder, prefix, failing = []) => {
+	for (const spec of BROWSER_SPECS) {
+		const file = `build-18/${prefix}-shoot-${spec}.rc`;
+		write(folder, file, failing.includes(spec) ? "1\n" : "0\n");
+		datedAhead(folder, file, 1);
+	}
+};
 function withGate({ more = "", last = "" }, use) {
 	withFolder(GATE, (folder) => {
 		write(folder, PAGE, gatePage(more));
@@ -117,7 +130,7 @@ function withGate({ more = "", last = "" }, use) {
 		write(folder, "b-check.mjs", B + last);
 		write(folder, "gpu-lost-check.mjs", note("g"));
 		mkdirSync(join(folder, "build-18"));
-		for (const spec of BROWSER_SPECS) write(folder, `build-18/p-shoot-${spec}.rc`, "0\n");
+		browserRun(folder, "p");
 		use(folder);
 	});
 }
@@ -125,7 +138,7 @@ withGate({}, (folder) => {
 	const { status, stdout, stderr } = runIn(folder, "test-all.mjs", "--from", "p");
 	const names = ["a-check.mjs", "b-check.mjs", "coverage.mjs", ...BROWSER_SPECS.map(specName)].join();
 	const printed = [...stdout.matchAll(/^PASS (.+) rc 0$/gm)].map(([, name]) => name).join();
-	const runs = read(folder, RUN_LOG), record = existsSync(join(folder, RECORD)) ? JSON.parse(read(folder, RECORD)).tests.join() : "none";
+	const runs = read(folder, RUN_LOG), record = existsSync(join(folder, RECORD)) ? passedTests(read(folder, RECORD)) : "none";
 	say(status === 0 && printed === names && record === names && [...runs].sort().join("") === "Bab", "the gate, each check run once and side by side",
 		`rc ${status}, runs ${runs}, ${RECORD}: ${record} ${stderr}`);
 });
@@ -149,5 +162,113 @@ for (const [name, spoil, checks, rc] of [
 	const { status, stdout, stderr } = runIn(folder, "coverage.mjs", ...checks);
 	say(status === rc && /functions run/.test(stdout), name, `rc ${status}, ${stdout.trim().split("\n").slice(0, 2).join(" / ")} ${stderr}`);
 });
+// Test only what changed. A small folder with the files of SOURCES and a first run that passes; `change` edits it, then the gate
+// runs again on the .rc files of the second run. The specs each case names are typed here, not read from the table.
+const DERBY = "page/derby/derby.js", STAMPED = "page/main/version.js", LOOSE = "page/main/no-row-yet.js";
+const SOURCES = [MARKUP, DERBY, "page/main/trees.js", "page/main/menu.js", "game-spec.mjs", "shoot.mjs", "cards/a.jpg"];
+const versionLine = (n) => `// The stamp.\nconst VERSION = ${n};\nconst EVERY_MS = 1;\n`;
+const put = (folder, file, text) => { mkdirSync(dirname(join(folder, file)), { recursive: true }); write(folder, file, text); };
+const gate = (folder, ...args) => runIn(folder, "test-all.mjs", ...args).stdout;
+const recordIn = (folder) => read(folder, RECORD);
+// Which specs the run printed it would run, and which it printed a result for: the two have to agree.
+function called(stdout) {
+	const planned = stdout.match(/^Browser specs to run: \d+ of \d+[^:\n]*(?:: (.*))?$/m)?.[1] ?? "";
+	const results = [...stdout.matchAll(/^(?:PASS|FAIL) shoot\.mjs (\S+) rc/gm)].map(([, spec]) => spec).join(", ");
+	return planned === results ? planned : `planned ${planned} but ran ${results}`;
+}
+function withPassed(use) {
+	withGate({}, (folder) => {
+		for (const file of SOURCES) put(folder, file, "one\n");
+		put(folder, STAMPED, versionLine(54));
+		write(folder, "page-check.mjs", "");
+		write(folder, "version.json", '{"version":54}\n');
+		browserRun(folder, "p");
+		const first = gate(folder, "--from", "p");
+		if (called(first) !== BROWSER_SPECS.join(", ") || !existsSync(join(folder, RECORD))) return say(false, "the first run of a folder runs all", first);
+		write(folder, "version.json", '{"version":55}\n');
+		use(folder);
+	});
+}
+const ALL = BROWSER_SPECS.join(", "), N = BROWSER_SPECS.length;
+// Name, the change, the specs it calls for, and words the run must print.
+for (const [name, change, specs, words] of [
+	["a derby file changed", (f) => write(f, DERBY, "two\n"), "derby, game", `${DERBY} changed: derby, game`],
+	["nothing changed", () => {}, "", `0 of ${N} browser specs ran and passed; ${N} carried, last passed at v54: derby`],
+	["line ends changed only", (f) => write(f, DERBY, "one\r\n"), "", `${N} carried`],
+	["a file with no row", (f) => write(f, LOOSE, "two\n"), ALL, `${LOOSE} new, and it has no row in spec-table.mjs: every spec`],
+	["a new file", (f) => put(f, "leaderboard/rounds.js", "two\n"), "leaderboard", "leaderboard/rounds.js new: leaderboard"],
+	["a removed file", (f) => rmSync(join(f, "page/main/trees.js")), "look", "page/main/trees.js removed: look"],
+	["a spec's own file changed", (f) => write(f, "game-spec.mjs", "two\n"), "game", "game-spec.mjs changed: game"],
+	["shoot.mjs changed", (f) => write(f, "shoot.mjs", "two\n"), ALL, "shoot.mjs changed: derby"],
+	["the version stamp alone", (f) => write(f, STAMPED, versionLine(55)), "", `${N} carried`],
+	["more than the stamp in its file", (f) => write(f, STAMPED, versionLine(55).replace("= 1;", "= 2;")), "check", `${STAMPED} changed: check`],
+	["notes, a picture and a build folder", (f) => ["page/README.md", "a.png", "build-60/a.js", "NOTES.md"].forEach((file) => put(f, file, "two\n")), "", `${N} carried`],
+]) withPassed((folder) => {
+	change(folder);
+	browserRun(folder, "q");
+	const before = recordIn(folder), stdout = gate(folder, "--from", "q"), seen = called(stdout), after = JSON.parse(recordIn(folder));
+	const version = (spec) => after.passes[after.specs[spec]].version;
+	const carried = BROWSER_SPECS.every((spec) => version(spec) === (specs.split(", ").includes(spec) ? 55 : 54));
+	const counts = gate(folder, "--counts").trim(), count = specs ? specs.split(", ").length : 0;
+	const counted = counts.includes(` ${count} of ${N} browser specs ran`) && counts.includes(`; ${N - count} carried`) && stdout.includes(counts);
+	say(seen === specs && stdout.includes(words) && before !== recordIn(folder) && carried && counted, `what changed: ${name}`, `ran: ${seen || "none"}; ${counts}`);
+});
+withPassed((folder) => {
+	write(folder, DERBY, "two\n");
+	browserRun(folder, "q", ["game"]);
+	const before = recordIn(folder), failed = runIn(folder, "test-all.mjs", "--from", "q"), kept = recordIn(folder) === before;
+	browserRun(folder, "r");
+	const again = called(gate(folder, "--from", "r"));
+	say(failed.status === 1 && failed.stdout.includes("FAILED shoot.mjs game rc 1") && kept && again === "derby, game", "a failing spec writes no record, and is asked for again",
+		`rc ${failed.status}, record ${kept ? "as it was" : "WRITTEN"}, next run: ${again}`);
+});
+withPassed((folder) => {
+	browserRun(folder, "q");
+	write(folder, DERBY, "two\n");
+	datedAhead(folder, DERBY, 60);
+	const { status, stdout } = runIn(folder, "test-all.mjs", "--from", "q");
+	say(status === 1 && stdout.includes(`q-shoot-derby.rc is not newer than ${DERBY}`), "a browser run older than the change is not its result", `rc ${status}`);
+});
+// Two more versions, each with its own change: what is carried keeps the version it last passed at.
+withPassed((folder) => {
+	for (const [version, file, prefix] of [[55, DERBY, "q"], [56, "page/main/trees.js", "r"]]) {
+		write(folder, "version.json", `{"version":${version}}\n`);
+		write(folder, file, "two\n");
+		browserRun(folder, prefix);
+		gate(folder, "--from", prefix);
+	}
+	const counts = gate(folder, "--counts"), versions = Object.values(JSON.parse(recordIn(folder)).passes).map(({ version }) => version).join();
+	say(counts.includes(`1 of ${N} browser specs ran and passed (look); ${N - 1} carried, last passed at v55: derby, game; v54: leaderboard, cards,`) && versions === "54,55,56",
+		"specs carried from two versions", counts.trim());
+});
+// The specs run one after another through runs.sh: a stand-in that only writes each .rc file, and its argument list.
+for (const [name, args, specs] of [["--all runs every spec", ["--all", "q"], ALL], ["a plain run runs only what the change calls for", ["q"], "derby, game"]]) withPassed((folder) => {
+	write(folder, DERBY, "two\n");
+	write(folder, "build-18/runs.sh", 'p=$1; shift\nfor a in "$@"; do echo "${a#shoot.mjs }" >> build-18/asked.txt; echo 0 > "build-18/$p-shoot-${a#shoot.mjs }.rc"; done\n');
+	const { status, stdout } = runIn(folder, "test-all.mjs", ...args), asked = read(folder, "build-18/asked.txt").trim().split("\n").join(", ");
+	say(status === 0 && asked === specs && called(stdout) === specs, name, `rc ${status}, runs.sh was asked for ${asked}`);
+});
+withPassed((folder) => {
+	write(folder, DERBY, "two\n");
+	write(folder, "build-18/runs.sh", `p=$1; shift\nfor a in "$@"; do echo 0 > "build-18/$p-shoot-\${a#shoot.mjs }.rc"; done\necho two > page/main/trees.js\n`);
+	const before = recordIn(folder), { status, stdout } = runIn(folder, "test-all.mjs", "q");
+	say(status === 1 && stdout.includes("page/main/trees.js changed during the run") && recordIn(folder) === before, "a file changed during the run", `rc ${status}`);
+});
+// Publishing: the same folder, untouched and then with a source changed after the pass (page-check.mjs stands in as a check that passes).
+for (const [name, change, rc, words] of [
+	["--passed on an untouched folder", () => {}, 0, "matches index.html and covers every test"],
+	["--passed after a source changed", (f) => write(f, DERBY, "two\n"), 1, `${DERBY} changed: derby, game`],
+	["--passed after a test file changed", (f) => write(f, "game-spec.mjs", "two\n"), 1, "game-spec.mjs changed: game"],
+	["--passed after the page changed", (f) => write(f, PAGE, `${read(f, PAGE)}\n`), 1, `${PAGE} changed since the tests passed`],
+	["--passed with a new node check", (f) => write(f, "c-check.mjs", ""), 1, "does not cover c-check.mjs"],
+]) withPassed((folder) => {
+	change(folder);
+	const { status, stdout } = runIn(folder, "test-all.mjs", "--passed");
+	say(status === rc && stdout.includes(words), name, `rc ${status}, ${stdout.trim().split("\n").slice(0, 2).join(" / ")}`);
+});
+// The table on the real tree: every row names a file or a folder that exists, and every spec has a row that calls for it.
+const gone = TABLE_PATHS.filter((path) => !existsSync(join(J, path))), narrow = TABLE_PATHS.filter((path) => specsOf(path).length < BROWSER_SPECS.length);
+const unused = BROWSER_SPECS.filter((spec) => !narrow.some((path) => specsOf(path).includes(spec)));
+say(!gone.length && !unused.length, "the table names real files, and every spec", `${TABLE_PATHS.length} rows; no such file: ${gone.join(", ") || "none"}; no file calls for: ${unused.join(", ") || "none"}`);
 console.log(`${PAGE} sha256 ${sha}`);
 process.exitCode = wrong ? 1 : 0;

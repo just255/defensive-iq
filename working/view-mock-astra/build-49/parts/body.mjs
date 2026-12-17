@@ -7,15 +7,15 @@ export const BODY = {
   // Sizes of the parts past the last joint.
   headHeight: .235, headWidth: .165, headDepth: .205, hand: .185, foot: .285,
   // How thick, 1 being an athlete's (player 24's): each scales its part across, not along.
-  neckGirth: 1, chestWidth: 1, chestDepth: 1, waistWidth: 1, waistDepth: 1, hipsWidth: 1, hipsDepth: 1,
+  jawGirth: 1, neckGirth: 1, chestWidth: 1, chestDepth: 1, waistWidth: 1, waistDepth: 1, hipsWidth: 1, hipsDepth: 1,
   armGirth: 1, forearmGirth: 1, handGirth: 1, thighGirth: 1, calfGirth: 1, footWidth: 1
 };
 // Bodies every part must fit, with no gaps, as well as it fits the first.
 export const BODIES = {
   athlete: BODY,
-  slim: { ...BODY, shoulderWidth: .375, chestWidth: .9, chestDepth: .88, waistWidth: .86, waistDepth: .85, hipsWidth: .9, hipsDepth: .9, neckGirth: .88, armGirth: .82, forearmGirth: .86, thighGirth: .84, calfGirth: .86 },
-  stocky: { ...BODY, shin: .385, thigh: .425, torso: .5, shoulderWidth: .435, hipWidth: .232, chestWidth: 1.14, chestDepth: 1.22, waistWidth: 1.3, waistDepth: 1.42, hipsWidth: 1.15, hipsDepth: 1.2, neckGirth: 1.2, armGirth: 1.22, forearmGirth: 1.16, thighGirth: 1.2, calfGirth: 1.16, headWidth: .175 },
-  muscular: { ...BODY, shoulderWidth: .445, chestWidth: 1.16, chestDepth: 1.2, neckGirth: 1.28, armGirth: 1.32, forearmGirth: 1.22, thighGirth: 1.22, calfGirth: 1.18 },
+  slim: { ...BODY, shoulderWidth: .375, chestWidth: .9, chestDepth: .88, waistWidth: .86, waistDepth: .85, hipsWidth: .9, hipsDepth: .9, jawGirth: .88, neckGirth: .88, armGirth: .82, forearmGirth: .86, thighGirth: .84, calfGirth: .86 },
+  stocky: { ...BODY, shin: .385, thigh: .425, torso: .5, shoulderWidth: .435, hipWidth: .232, chestWidth: 1.14, chestDepth: 1.22, waistWidth: 1.3, waistDepth: 1.42, hipsWidth: 1.15, hipsDepth: 1.2, jawGirth: 1.12, neckGirth: 1.2, armGirth: 1.22, forearmGirth: 1.16, thighGirth: 1.2, calfGirth: 1.16, headWidth: .175 },
+  muscular: { ...BODY, shoulderWidth: .445, chestWidth: 1.16, chestDepth: 1.2, jawGirth: 1.14, neckGirth: 1.28, armGirth: 1.32, forearmGirth: 1.22, thighGirth: 1.22, calfGirth: 1.18 },
   short: { ...BODY, shin: .35, thigh: .385, torso: .46, upperArm: .22, forearm: .255, hand: .17, foot: .26 },
   tall: { ...BODY, shin: .46, thigh: .5, torso: .545, upperArm: .28, forearm: .318, hand: .2, foot: .305 }
 };

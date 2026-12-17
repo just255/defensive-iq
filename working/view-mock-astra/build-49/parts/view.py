@@ -12,7 +12,8 @@ from PIL import Image
 
 PALETTE = {'cloth': 0xfff2d5, 'ivory': 0xfffbeb, 'trim': 0x0c4547, 'green': 0x25867c, 'navy': 0x132439, 'oxblood': 0x772c36, 'red': 0xb3413c,
            'gold': 0xf1b75b, 'shoe': 0x172630, 'hair': 0x322529, 'skin': 0xe59a65, 'shadow': 0x9c5134, 'leather': 0xa05428, 'rawhide': 0xd48643,
-           'web': 0x542b20, 'lid': 0x192c43, 'wood': 0xc98d4b, 'steel': 0x6b7278}
+           'web': 0x542b20, 'lid': 0x192c43, 'wood': 0xc98d4b, 'steel': 0x6b7278, 'eye': 0xf6ece0, 'iris': 0x5a3420, 'pupil': 0x1c1412}
+SWAPPED = ('head', 'eyes')  # a player wears one piece of each of these slots: the one named after `with`, else the first
 SIZE, LIGHT = 460, np.array([.45, .7, .55]) / np.linalg.norm([.45, .7, .55])
 REFS = {'hair': 'head', 'neck': 'head', 'belt': 'pelvis', 'shoe': 'foot', 'sock': 'shin', 'glove': 'hand', 'cap': 'cap', 'helmet': 'helmet'}
 
@@ -118,7 +119,10 @@ THROW = {'pelvis': [('x', 20)], 'spine': [('x', 15), ('z', 12)], 'chest': [('x',
 RUN = {'spine': [('x', 12)], 'shoulder.L': [('x', 50)], 'elbow.L': [('x', -95)], 'shoulder.R': [('x', -55)], 'elbow.R': [('x', -95)], 'hip.L': [('x', -95)], 'knee.L': [('x', 110)], 'hip.R': [('x', 25)], 'knee.R': [('x', 25)], 'ankle.R': [('x', 25)]}
 
 if __name__ == '__main__':
-    what, rest = sys.argv[1], sys.argv[2:]
+    what, rest = sys.argv[1], [a for a in sys.argv[2:] if a != 'with']
+    chosen = rest  # the names after `with`
+    if 'with' in sys.argv:
+        rest = sys.argv[2:sys.argv.index('with')]
     data = json.load(open('out/parts.json'))
     if what == 'piece':
         player = data['athlete']
@@ -135,6 +139,10 @@ if __name__ == '__main__':
     else:
         player = data[rest[1] if len(rest) > 1 else 'athlete']
         names = [n for n, p in player['pieces'].items() if p['group'] in ('both', rest[0])]
+        for slot in SWAPPED:
+            same = [n for n in names if player['pieces'][n]['slot'] == slot]
+            worn = [n for n in same if n in chosen] or same[:1]
+            names = [n for n in names if n not in same or n in worn]
         if what == 'player':
             sheet([row(player, names, {}, 2.0)], 'out/player.png')
         else:
