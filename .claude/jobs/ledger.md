@@ -77,3 +77,7 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-17 | v56 finish: pitch speed as seen, tests, pictures (bb-1664 to bb-1666) | builder accfe0fc 254,635 | claude-opus-5-5 | 254,635 | 68 | 30 | DONE; live 12:27 |
 | 2026-12-17 | v57 part 1: his own gold row hidden on his phone (bb-1667) | builder aba79e4c 108,489 | claude-opus-5-5 | 108,489 | 27 | 8 | DONE, node checks pass; browser rows run with the rest of v57 |
 | 2026-12-17 | friends server, fix round 1 | builder a05a8e6e 217,528 | claude-opus-5-5 | 217,528 | 34 | 12 | DONE; 168 rows, 92 earlier mutants re-run 0 survived; work review 2 running |
+| 2026-12-17 | power meter mock, three looks (bb-1680) | builder a00f5524 96,133 | claude-opus-5-5 | 96,133 | 25 | 3 | DONE; meters.png sent to the owner, pick open |
+| 2026-12-17 | friends server, work review 2 | reviewer aa44f82e 158,837 | claude-opus-5-5 | 158,837 | 22 | 5 | PASS; 6 small items, 5 being fixed now |
+| 2026-12-17 | friends server, small fixes after review 2 | builder af0fcbec 112,774 | claude-opus-5-5 | 112,774 | 33 | 5 | DONE; 175 rows, 10 mutants caught; committed, database made, publishing waits for his email check |
+| 2026-12-17 | smoke, seam and close fire looks (bb-1674 to bb-1679) | builder a690ac41 300,459 | claude-opus-5-5 | 300,459 | 71 | 23 | DONE; pictures and clips sent 12:49, pick open; looks.patch |

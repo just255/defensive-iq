@@ -265,3 +265,16 @@
 - `lines[0].includes(...)` crashes instead of failing when nothing was logged: `lines[0]?.includes` (builder a05a8e6e).
 - A new rule on how long data is kept: look again at every test player, an old row can be erased by it (builder a05a8e6e).
 - `server-check.mjs`'s 8 s are the homer search: give mutant copies its saved result (153 mutants in under 100 s) (builder a05a8e6e).
+- Presses in Swing Away count only in the zone and a small margin (`page/main/taps.js` `inTouchArea`), so anything drawn round the thumb covers the zone: never ask a mock for a ring round the press that also keeps the zone clear (builder a00f5524).
+- Mutants without copying the tree: Node 24's `module.registerHooks` changes a file's text as it loads; 47 mutants of live files ran in 33 s (reviewer aa44f82e).
+- A storage limit can be attacked at one tenth scale by changing its settings as they load: 60 days in 1.5 s (reviewer aa44f82e).
+- A database fault test fails each query in turn, not only the first (39 faults over 14 calls) (reviewer aa44f82e).
+- Node's SQLite returns text only up to a zero character though all bytes are stored: not data loss (reviewer aa44f82e).
+- `wrangler deploy` with no one to answer registers a workers.dev name by itself, from the folder's name (`derby-server`, 2026-12-17): run it from a folder whose name may be public. The account's email must be verified first (error 10034).
+- PowerShell 5.1's `Invoke-RestMethod` hides a server's JSON error sentence and shows only the status: a README names the code (builder af0fcbec).
+- A range in a test's pattern can let in what it should refuse (`B-HJ` took E, through two reviews): compare the set of characters seen with a typed list (builder af0fcbec).
+- A patch made from a scratch copy: diff the copy's base against the real folder again before applying it; J changed under the smoke builder at 12:31 (builder a690ac41).
+- From the plate camera the pitcher is about 35 CSS px tall and the ball 1.4 px in radius halfway: an effect needs about .2 m to show on a phone (builder a690ac41).
+- A GIF with one median-cut palette turns fire beige and white smoke green: give the fire and the whites palette entries of their own (builder a690ac41).
+- `pitch.flightMs` is empty until the release: a picture script that reads it in the windup stays at the release with no error (builder a690ac41).
+- `git diff --no-index a b` doubles the paths (`a/a/page`): rewrite them before `patch -p1` (builder a690ac41).
