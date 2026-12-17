@@ -1,0 +1,15 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). Someone else puts the parts on the skeleton and animates them.
+
+The owner's requirement: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that." Player 24 is that reference: ../astra/target.png, ref/*.png (thigh, shin), ref/24.json for his sizes.
+
+The owner has approved head.mjs, neck.mjs, hair_short.mjs and cap.mjs; chest, abdomen and pelvis were built in the job before this one. Do not change any of them. LOOK at them first (python -B view.py player pitcher) and match them: FEW, BIG, CLEAN planes. No thin triangles, no wrinkles, no fine detail.
+
+This job builds one leg in two separate pieces, each in its own module, then stops for the owner's look. Put them in PIECES in place of the test boxes "thigh" and "shin", names kept (thigh.L, shin.L and their mirrors):
+1. thigh: joint 'hip', slot 'pants', color 'ivory'. Baseball trousers over a strong thigh: fuller at the top and in front (the quadriceps), narrowing to the knee, starting inside the pelvis so that swinging the leg forward 90 degrees opens no hole. At most 100 triangles.
+2. shin: joint 'knee', slot 'pants'. The trousers come just below the knee and end in a clean cuff, color 'ivory'; below it a sock in 'green' over a real calf, fullest high at the back, narrowing to the ankle. The knee must stay closed when it bends 110 degrees: round the top of this piece and let the thigh's lower end overlap it. At most 120 triangles.
+No shoe (a later job), no piping or stripe.
+
+How it works here: body.mjs (do not change it) has BODY, BODIES and joints(body); build every piece from those numbers so all six bodies come out right and plainly differ. pieces.mjs exports PIECES, each { name, joint, group, slot, build(body, joints), joints?(body, joints) }, and build returns surfaces [{ color, points, faces }] in the standing pose: meters, feet on y = 0, facing +z, his left is +x; faces are triangles or flat quads, counterclockwise from outside. Colors are names from view.py's PALETTE. shapes.mjs has the shared helpers; no copied code. Model the LEFT side only; the right one is the same function mirrored, never a second copy.
+node export.mjs checks everything. python -B view.py piece <names> draws pieces alone; player pitcher [body] a whole standing player; pose pitcher [body] the bends. Pictures go to out/. Magenta means you are seeing the inside of a surface. Look from the front, the side, three-quarters and the back, large and at phone size; fix what looks wrong and look again. Check the six bodies and the poses.
+
+Change nothing but pieces.mjs, shapes.mjs and your new modules. Do not start Chrome, Blender or a server. No Python from standard input. No git command that writes. No real team, league or brand marks. US spelling. Spend your effort on the modeling, not on reports. Keep pieces.mjs working after every save: the owner is sent a picture as it stands. Return DONE or STOPPED on line 1, then under 120 words: the triangle counts and what you are least happy with.
