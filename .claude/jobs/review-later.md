@@ -112,3 +112,12 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 5. Fixed: the sweeper (Brannigan's) had no physics row since v50: every one thrown stopped the game, and no swing against him in Work the Count went off. `staff-check.mjs` now flies every kind; `shoot.mjs fuzz` plays Work the Count at random against all five.
 6. A derby homer is first seen from the dirt behind the plate, then the camera races to the follow (`LOW_SHOT`); `?shot=up` only looks up from where it is, for the owner to compare.
 7. Every mode: dark ground now reaches the painted city behind the park, where a high camera saw a gap.
+
+## v52: four derby fixes (2026-12-17)
+
+1. Every derby pitch is a four-seam within 1 in of the middle of the zone (`DERBY_ARM`, `GROOVE_IN` in `build-51/mode.js`); `shoot.mjs derby` throws 200 and measures each.
+2. The low, climbing camera is for a derby homer only (`follow.homer`); every other ball gets the plain follow, looking at the grass under it. In v51 every derby ball got the climb.
+3. An out ends at its first touch: caught, or on the ground (`Derby.firstTouch` in `build-51/derby.js`; `derby-check.mjs` runs it on about 900 balls and two off the wall). "Out, fly ball, N feet" now says where it came down.
+4. The round's card covers a bare field (`derbyMode.finished`): no bat, dotted lines, ball, zone, aim or legend of the last swing, broken since v51. The button says "Play again". Rows for 1 to 4 are in `derby-rows.mjs`; five page copies with one fix undone each fail theirs.
+5. `zone.visible` has one writer now, in `updateUI`.
+6. New node check `tables-check.mjs`: every table the page looks up by name has a row for each name. `coverage.mjs` names the page functions no check runs; it is not part of `test-all.mjs` yet. `physics-check.mjs` and `play-check.mjs` got rows for functions nothing ran.

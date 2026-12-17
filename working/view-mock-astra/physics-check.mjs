@@ -1363,6 +1363,40 @@ function groupChosen() {
 	return out;
 }
 
+// The small ports the groups above do not reach: unit conversions, a bat's taper, a left-hander's pitch, a ball's carry
+// and fence, the report's foul line. Expected values are hand-made (1 kg = 35.274 oz, polar -> chart) or orderings.
+function groupHelpers() {
+	const out = [["H1 one kilogram is 35.274 ounces", Math.abs(U.oz(1.0) - 35.274) < 1e-3, `${U.oz(1.0)}`]];
+	const bat = Bat.make(0.86, 0.9), taper = [0.0, 0.43, 0.86].map((z) => bat.radius_at(z));
+	out.push(["H2 a bat is thinnest at the knob and thickest at the barrel end, which is the barrel radius",
+		taper[0] < taper[1] && taper[1] < taper[2] && Math.abs(taper[2] - Bat.BAT_R) < 1e-9, taper.map((r) => r.toFixed(4)).join(", ")]);
+	const target = new Vec2(0.1, 0.8), right = PitchPath.make(RIGHT, PitchPath.kind_row("four-seam"), FOUR_SEAM_MPH, 1.0, target);
+	const left = PitchPath.make(LEFT, PitchPath.kind_row("four-seam"), FOUR_SEAM_MPH, 1.0, new Vec2(-target.x, target.y));
+	let off = right.samples.length === left.samples.length ? 0.0 : Infinity;
+	right.samples.forEach(([p], i) => { off = Math.max(off, Math.abs(p.x + left.samples[i][0].x), Math.abs(p.y - left.samples[i][0].y), Math.abs(p.z - left.samples[i][0].z)); });
+	const cross = left.position_at(left.time_at_z(Field.FRONT_Z));
+	out.push(["H3 a left-hander's pitch is the right-hander's in a mirror, and arrives where it was aimed",
+		off < 1e-9 && Math.abs(cross.x + target.x) < 1e-3 && Math.abs(cross.y - target.y) < 1e-3, `mirror off by ${off}, crosses at ${cross.x.toFixed(4)}, ${cross.y.toFixed(4)}`]);
+	const row = PitchPath.kind_row("four-seam"), standard = PitchPath.standard(RIGHT, "four-seam", new Vec2(0.0, 0.8));
+	out.push(["H4 a standard pitch leaves at its kind's own speed and reaches the plate in about 0.4 s",
+		standard.release_mph === row.mph && standard.time_at_z(Field.FRONT_Z) > 0.38 && standard.time_at_z(Field.FRONT_Z) < 0.45, `${standard.release_mph} mph, ${standard.time_at_z(Field.FRONT_Z).toFixed(3)} s`]);
+	const outcome = { pitch_ms: 38.0, attack_deg: 9.0, descent_deg: -6.0, spin_in: 0.0 };
+	const fly = (mph) => Launch.launch_state(mph, 28.0, 0.0, outcome, new Vec2(0.0, 0.0));
+	const [soft, hard] = [60.0, 110.0].map(fly);
+	out.push(["H5 a 60 mph ball flies about 52 m and stays in, a 110 mph one about 124 m and clears the fence",
+		Math.abs(Launch.carry_of_state(soft) - 52.0) < 3.0 && Math.abs(Launch.carry_of_state(hard) - 124.5) < 4.0
+		&& !Launch.clears_fence(soft) && Launch.clears_fence(hard), `${Launch.carry_of_state(soft).toFixed(1)} m, ${Launch.carry_of_state(hard).toFixed(1)} m`]);
+	const struck = new Vec3(0.2, 0.9, 0.5), origin = Launch.outcome_origin({ ...hard, contact_at: struck });
+	out.push(["H6 a struck ball starts where it was hit, and from the plate at a meter high when nobody says",
+		origin.x === 0.2 && origin.y === 0.9 && origin.z === 0.5 && Launch.outcome_origin({}).y === 1.0 && Launch.outcome_origin({}).x === 0.0,
+		`${origin.x}, ${origin.y}, ${origin.z}`]);
+	const spot = Launch.to_xy({ angle: 30.0, distance: 100.0 });
+	out.push(["H7 100 m at 30 degrees is 50 m right and 86.6 m out on the chart", Math.abs(spot.x - 50.0) < 1e-9 && Math.abs(spot.y - 86.60254) < 1e-5, `${spot.x}, ${spot.y}`]);
+	out.push(["H8 the report calls a spray past 45 degrees foul and one inside it fair",
+		Contact.spray_foul_for_reports(45.5) && Contact.spray_foul_for_reports(-45.5) && !Contact.spray_foul_for_reports(44.5), "45.5, -45.5 and 44.5"]);
+	return out;
+}
+
 // Ported: every group of contact_cases.gd `all()` (:66-79) but `edge` (its "exactly R" is the nearest FLOAT32 aim,
 // tests/f32.gd - a float32 property this double port does not have), `tilt_mirror` (flies with `Ball.fly`, the
 // ground game, not ported), and `plane`, `timing` and power's disc rows (the hit oval replaced the meeting point and
@@ -1372,7 +1406,7 @@ const CONTACT_GROUPS = [
 	["perfect", groupPerfect], ["barrel", groupBarrel], ["spray", groupSpray], ["offset_y", groupOffsetY],
 	["power", groupPower], ["foul_bands", groupFoulBands], ["inverse", groupInverse], ["oval", groupOval],
 	["bat_angle", groupBatAngle], ["forgive", groupForgive],
-	["chosen", groupChosen],
+	["chosen", groupChosen], ["helpers", groupHelpers],
 ];
 const CONTACT_SKIPPED = ["edge (float32 aims)", "tilt_mirror (needs Ball.fly)"];
 

@@ -1,15 +1,19 @@
 // ---- Home Run Derby (bb-1629, bb-1637) ----
 // Batting practice from a soft-tossing arm: the same park and contact physics, the round's rules in the `derby` block.
 // Its flames, embers and shake are drawn over the field and change nothing; only a lit ball's extra speed does.
+// A coach tossing to be hit, not a rated pitcher's throw: every pitch a fastball down the middle (bb-1652), within GROOVE_IN
+// of the zone's center. The root spreads them evenly over that circle.
+const GROOVE_IN = 1;
 const DERBY_ARM = { man: null, fastball: 68, types: [PITCH_TYPES[0]], card: PITCHER_CARD,
-  choose: () => ({ kind: PITCH_TYPES[0].kind, band: TL.AttackZones.HEART, aim: new TL.Vec2(0, .5) }),
-  // A coach tossing to be hit, not a rated pitcher's throw: grooved, about 4 in off the middle each way.
-  throw: (card, kind, tired, li, strikes, bases, mph, dials, uniform) => ({ mph: mph + TL.MeterLaw.gauss(uniform), effort: 1,
-    shift: [0, 1].map(() => 4 * IN * TL.MeterLaw.gauss(uniform)) }) };
+  choose: () => ({ kind: PITCH_TYPES[0].kind, band: TL.AttackZones.HEART, aim: new TL.Vec2(0, .5) }),   // zone_point's y: 0 the bottom, 1 the top
+  throw: (card, kind, tired, li, strikes, bases, mph, dials, uniform) => {
+    const off = GROOVE_IN * IN * Math.sqrt(uniform()), way = 2 * PI * uniform();
+    return { mph: mph + TL.MeterLaw.gauss(uniform), effort: 1, shift: [off * cos(way), off * sin(way)] };
+  } };
 const derbyMode = (() => {
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
-  const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, AFTER_OUT_S = .35, PAST_WALL_S = 1.5, SEATS_Y = 4;
+  const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, PAST_WALL_S = 1.5, SEATS_Y = 4;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.
   const given = Math.max(0, Math.floor(Number(query.get('streak')) || 0));
   let round = Derby.start(), broke = [], slot = strongest, timer = 0, shook = null, burst = null, trail = [], crossed = Infinity;
@@ -28,14 +32,14 @@ const derbyMode = (() => {
     }, NEXT_MS);
   }
   function paint() {
-    const hot = Derby.lit(round), over = Derby.over(round);
+    const hot = Derby.lit(round);
     $('derby-feet').textContent = round.feet.toLocaleString('en-US');
     $('derby-streak').textContent = round.streak;
     $('derby-streak-label').textContent = hot ? 'On fire' : 'In a row';
     board.classList.toggle('hot', hot);
     [...outs.children].forEach((light, i) => light.classList.toggle('on', i < round.outs));
     board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} home runs, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
-    end.hidden = !over || game.phase !== 'review';
+    end.hidden = !derbyMode.finished;
     if (end.hidden) return;
     const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
     end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
@@ -44,6 +48,9 @@ const derbyMode = (() => {
   return {
     get round() { return round; },
     get over() { return Derby.over(round); },
+    // The one reading of "the round's card is up": the last out has been shown, and the card covers the field. `over` stays
+    // for a round that ended and then lost its card to a level change (the phase is `ready`), which still starts a new one.
+    get finished() { return mode === 'derby' && game.phase === 'review' && Derby.over(round); },
     get lit() { return Derby.lit(round); },
     cancel,
     start() {
@@ -53,7 +60,7 @@ const derbyMode = (() => {
     },
     // Another man takes the round, from its start.
     send(next) { slot = next; newGame(); nextAtBat(true); },
-    // A ball in play: a lit one leaves faster, and a round shows no more of an out than its landing.
+    // A ball in play: a lit one leaves faster, and a round shows no more of an out than its first touch (caught, or down).
     struck(swing, number) {
       const { contact } = swing;
       if (Derby.lit(round)) {
@@ -65,8 +72,8 @@ const derbyMode = (() => {
       if (play.scoring === 'home_run') {
         crossed = play.t_end;
         flyOn(play, contact.state.spin);
-      } else if (play.t_ball > 0) {
-        play.t_end = Math.min(play.t_end, play.t_ball + AFTER_OUT_S);
+      } else {
+        play.t_end = Derby.firstTouch(play);
         play.frames = play.frames.filter(f => f.t <= play.t_end + 1e-9);
       }
       return play;
@@ -94,6 +101,7 @@ const derbyMode = (() => {
       game.result = { text, quality: label, terminal: Derby.over(round) };
       if (Derby.over(round) && !given) broke = book.add(round);
       game.phase = 'review';
+      if (Derby.over(round)) baseball.visible = false;   // nothing of the last swing shows behind the card; nextAtBat brings it back
       placeRunners();
       updateUI();
       if (!Derby.over(round)) queue();
@@ -143,7 +151,8 @@ const derbyMode = (() => {
   }
   function playOut(play) {
     if (play.ruling === 'foul') return 'foul ball';
-    const landed = Math.round(TL.Field.ground_distance(play.sample(play.t_ball).ball) * Derby.FEET_PER_M);
+    // Where the ball came down or was caught: what the player just saw (struck cut the play there).
+    const landed = Math.round(TL.Field.ground_distance(play.sample(play.t_end).ball) * Derby.FEET_PER_M);
     return `${BALL_TYPE_NAMES[play.ball_type]?.toLowerCase() ?? 'in the park'}${play.ball_type === 'ground_ball' ? '' : `, ${landed} feet`}`;
   }
   // One soft lick of fire.

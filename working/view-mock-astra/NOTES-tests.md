@@ -11,7 +11,7 @@
 | The five pitchers | `staff-check.mjs` (who they are, their plans); `pitch-check.mjs`, `pitcher-check.mjs` (the throw and the call zone) | `strategy` (their odds over 840,000 pitches); `fuzz` (all five, random play); `game` |
 | Nine hitters and the cards | `lineup-check.mjs` (the numbers, the saved book) | `cards` (the card, its sliders, Back, the pitcher's card) |
 | Work the Count | `rules-check.mjs` (the points a pitch earns) | `slow` (every level, the pick and the slowdown); `fuzz` |
-| Home Run Derby: rules, fire, record | `derby-check.mjs` (ten outs, the fifth homer lights the ball, records) | `derby` (a round, the fire, the final); `game` (a lit ball burns, a round, the record after a refresh) |
+| Home Run Derby: rules, fire, record | `derby-check.mjs` (ten outs, the fifth homer lights the ball, records; `firstTouch` on a grid of about 900 balls and two that meet the wall) | `derby` (a round, the fire, the final; `derby-rows.mjs` D1-D4: the groove, the homer-only camera, the first touch, the card over a bare field); `game` (a lit ball burns, a round, the record after a refresh) |
 | Home Run Derby: camera | NONE | `derby` (a homer stays in view past the wall); `game` (the camera drops low as a homer leaves; `?shot=up`) |
 | Cameras and Look around | NONE | `test` (`testCameras`, file and HTTP page); `look`; `look-test` (drag, pinch, wheel, views restored); `game` (the camera pill) |
 | Levels and Slow x4 | NONE | `slow` (the four levels); `game` (Slow x4 turns on, a new level mid-pitch); `test` |
@@ -135,6 +135,10 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   fielders with the `reactions` seam (`build-24/late-sweep.mjs`).
 - **Node evidence:** `build-24/sweep.mjs` compares outcomes, throws, random draws and fielder distances against
   `base.html`. `build-24/job-mutants.mjs` runs the play check against each wrong page and prints its failing row.
+
+## 2026-12-17 (the derby's four fixes, v52)
+- **An arm's `choose` aims in zone cells, y 0 the bottom and 1 the top** (`TL.Pitch.zone_point(x, y, zone)`), not in the half-zone units of a pitch's `x`, `y` (`DERBY_ARM`, `mode.js`; `makePitch` converts both).
+- **`derby-rows.mjs` plays pitch number 10 of a fresh `?seed=shots` page** (`proof.game.pitchNumber=9` first), so its fixed taps give the same ball every run; a round's nine misses come first. Its probe of taps: dy -3 (fly 382 ft, caught), -2 (homer), 1 with ms -40 (foul), 2 (grounder).
 
 ## 2026-12-16 (Work the Count in index.html)
 - **`node shoot.mjs slow`** plays Work the Count at every level on a stepped clock. Drawing is switched off (`renderer.render` replaced): with it, one level took over a minute in software.

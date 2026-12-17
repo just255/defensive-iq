@@ -17,3 +17,14 @@
   the next pitch comes by itself after 1.5 s; a lit ball leaves 6% faster; `?streak=9` starts near the fire and sets no record.
 - 2026-12-17: the camera watches the ball in the derby (it used to look at the grass under it, so a high homer left the frame), a homer flies on past
   the wall to the seats, the fire is bigger in flight, and sparks scatter as it clears the wall.
+
+## Changed in v52 (2026-12-17, bb-1652)
+- D1: every pitch is a four-seam fastball down the middle, spread evenly over a 1 in circle around the zone's center (`GROOVE_IN`), 60-75 mph.
+  It used to be about 4 in off each way. How common streaks are now, 150 swings each, same tap misses as above (`shoot.mjs derby` prints these):
+  a perfect tap (0 in, 0 ms) homers on 100% and ran 150 in a row; a sharp one (0.8 in, 8 ms) 81%, longest 50, the ball lit 5 times; a good one
+  (1.6 in, 16 ms) 49%, longest 11, lit 2 times; a loose one (2.6 in, 26 ms) 25%, longest 3, never lit.
+- D2: the climbing camera is for a homer only. A ball that is not a homer gets the plain follow, looking at the grass under the ball.
+- D3: a round shows an out only to its first touch: the first 1/60 s where a fielder holds the ball or it stops falling (`Derby.firstTouch`). A ball off
+  the wall goes on to the ground. "Out, fly ball, N feet" now says where it came down or was caught, which is what the player just saw.
+- D4: when the round's card is up (`derbyMode.finished`) nothing of the last swing shows over or around it: no overlay, no strike zone, no ball,
+  no legend or aim readout. The camera pill, the result panel and the record strip stay. The button says "Play again" (was "Swing again").

@@ -6493,6 +6493,18 @@ globalThis.Derby = (() => {
 		return { ...round, outs: round.outs + 1, streak: 0, streaks: round.streak > 0 ? [...round.streaks, round.streak] : round.streaks };
 	}
 
+	// When a ball in play is first caught or on the ground, s on the pitch clock: the first 1/60 s where a fielder holds it
+	// or it stops falling. A ball off the wall goes on to the ground. With neither, the play's own end.
+	function firstTouch(play) {
+		let falling = play.sample(play.t_contact).vel.y < 0;
+		for (let t = play.t_contact + 1 / 60; t < play.t_end; t += 1 / 60) {
+			const { vel, holder } = play.sample(t);
+			if (holder || (falling && vel.y >= 0)) return t;
+			falling = vel.y < 0;
+		}
+		return play.t_end;
+	}
+
 	// The best of each, over every finished round on this phone, and how often each length of streak has come up.
 	const BEST = ["feet", "homers", "longest", "best"];
 	function book(store, key = "count-derby") {
@@ -6518,7 +6530,7 @@ globalThis.Derby = (() => {
 		};
 	}
 
-	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, book };
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, firstTouch, book };
 })();
 </script>
 <script id="lineup">
@@ -6734,7 +6746,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 51;
+const VERSION = 52;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8776,7 +8788,8 @@ const FOLLOW_ANGLE_DEG = 22.5;   // at_bat_camera.gd:210, the look-down angle
 const FOLLOW_RANGE = 21.0;       // at_bat_camera.gd:215, m from the ground point
 const FOLLOW_EASE = 6.0;         // at_bat_camera.gd:219, per second
 const FOLLOW_PAST_WALL = 8.0;    // at_bat_camera.gd:252, m past the outfield wall
-// The derby is about the ball, not where it can be caught: there the camera climbs with it and looks near it.
+// A derby homer is about the ball, not where it can be caught: there the camera climbs with it and looks near it. Every other
+// ball in the derby gets the plain follow.
 const DERBY_RISE = .55, DERBY_LOOK = .85;   // share of the ball's height
 // A derby homer's first shot: down by the dirt behind the plate, looking up at the ball, then a race to the follow.
 // ?shot=up keeps it where it is and only looks up, for the owner to compare.
@@ -8793,22 +8806,21 @@ const landingRing = mesh(scene, new THREE.RingGeometry(RING_INNER, 1, RING_SEGME
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: RING_OPACITY, side: THREE.DoubleSide,
     depthWrite: false }));
 landingRing.visible = false;
-const follow = { on: false, dir: null, t: 0, low: null };
+const follow = { on: false, dir: null, t: 0, low: null, homer: false };
 
 // Hand the camera to the ball at contact. `velocity`: the ball's launch velocity (TL frame).
 function beginFollow(play, velocity) {
   const flat = new TL.Vec3(velocity.x, 0, velocity.z);
   if (flat.length() <= FOLLOW_MIN_SPEED) return;
-  const low = mode === 'derby' && play.scoring === 'home_run' && !menuMotion.matches ? { at: play.t_contact, from: camera.position.clone() } : null;
-  Object.assign(follow, { on: true, dir: flat.normalized(), t: play.t_contact, low });
-  if (low) zone.visible = false;
+  const homer = mode === 'derby' && play.scoring === 'home_run';
+  const low = homer && !menuMotion.matches ? { at: play.t_contact, from: camera.position.clone() } : null;
+  Object.assign(follow, { on: true, dir: flat.normalized(), t: play.t_contact, low, homer });
   syncOrbit();
 }
 // Give the camera back to the chosen view.
 function endFollow() {
   if (!follow.on) return;
   follow.on = false;
-  zone.visible = true;
   landingRing.visible = false;
   selectCamera(preset);
 }
@@ -8832,7 +8844,7 @@ function tickFollow(s, t) {
   const dt = t - follow.t;
   follow.t = t;
   placeLandingRing(s);
-  const ground = new TL.Vec3(s.ball.x, 0, s.ball.z), up = mode === 'derby' ? s.ball.y : 0;
+  const ground = new TL.Vec3(s.ball.x, 0, s.ball.z), up = follow.homer ? s.ball.y : 0;
   const want = fromTL(followWant(ground, follow.dir).add(TL.Vec3.UP.mul(DERBY_RISE * up)));
   const raced = follow.low ? lowShot(want, t - follow.low.at) : 1;
   if (raced === 1) camera.position.lerp(want, TL.Builtins.clampf(FOLLOW_EASE * dt, 0, 1));
@@ -8993,7 +9005,7 @@ function watchVersion() {
 
 function updateUI() {
   const { phase, pitch, swing, result, balls, strikes, outs, bases, tally } = game;
-  const review = phase === "review";
+  const review = phase === "review", { finished } = derbyMode;
   // During a play the camera can change, Look around included, so the play can be watched from anywhere.
   const pitching = phase === "windup" || phase === "flight", underway = pitching || phase === "play";
   ui.park.dataset.phase = phase;
@@ -9010,7 +9022,7 @@ function updateUI() {
   ui.slow.disabled = underway;
   ui.lookButton.disabled = pitching;
   ui.action.disabled = underway || look;
-  ui.actionLabel.textContent = review ? (mode === "derby" ? (derbyMode.over ? "Swing again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
+  ui.actionLabel.textContent = review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
   ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : "Tap to aim and swing";
   ui.guide.hidden = review;
@@ -9025,8 +9037,9 @@ function updateUI() {
   ui.timing.hidden = !review;
   if (mode === 'slow') slowMode.paint();
   if (mode === 'derby') derbyMode.paint();
-  ui.legend.hidden = !review;
-  ui.aim.hidden = !review || !swing;
+  ui.legend.hidden = !review || finished;
+  ui.aim.hidden = !review || !swing || finished;
+  zone.visible = !finished && !(follow.on && follow.low);   // the one writer: the card covers the field, a low homer shot looks up past it
   if (!review) return;
   ui.swingKeys.forEach((key) => { key.hidden = !swing; });
   ui.park.style.setProperty("--pitch-color", pitch.type.color);
@@ -9398,6 +9411,7 @@ function drawReview(pitch,swing,play) {
 }
 function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);
+  if(derbyMode.finished) return;   // the round's card covers the field: nothing of the last swing over it
   const {phase,pitch,swing,play}=game;
   drawHitOval(game);
   if(mode==='slow') slowMode.draw();
@@ -10081,15 +10095,19 @@ const playerCards = (() => {
 // ---- Home Run Derby (bb-1629, bb-1637) ----
 // Batting practice from a soft-tossing arm: the same park and contact physics, the round's rules in the `derby` block.
 // Its flames, embers and shake are drawn over the field and change nothing; only a lit ball's extra speed does.
+// A coach tossing to be hit, not a rated pitcher's throw: every pitch a fastball down the middle (bb-1652), within GROOVE_IN
+// of the zone's center. The root spreads them evenly over that circle.
+const GROOVE_IN = 1;
 const DERBY_ARM = { man: null, fastball: 68, types: [PITCH_TYPES[0]], card: PITCHER_CARD,
-  choose: () => ({ kind: PITCH_TYPES[0].kind, band: TL.AttackZones.HEART, aim: new TL.Vec2(0, .5) }),
-  // A coach tossing to be hit, not a rated pitcher's throw: grooved, about 4 in off the middle each way.
-  throw: (card, kind, tired, li, strikes, bases, mph, dials, uniform) => ({ mph: mph + TL.MeterLaw.gauss(uniform), effort: 1,
-    shift: [0, 1].map(() => 4 * IN * TL.MeterLaw.gauss(uniform)) }) };
+  choose: () => ({ kind: PITCH_TYPES[0].kind, band: TL.AttackZones.HEART, aim: new TL.Vec2(0, .5) }),   // zone_point's y: 0 the bottom, 1 the top
+  throw: (card, kind, tired, li, strikes, bases, mph, dials, uniform) => {
+    const off = GROOVE_IN * IN * Math.sqrt(uniform()), way = 2 * PI * uniform();
+    return { mph: mph + TL.MeterLaw.gauss(uniform), effort: 1, shift: [off * cos(way), off * sin(way)] };
+  } };
 const derbyMode = (() => {
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
-  const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, AFTER_OUT_S = .35, PAST_WALL_S = 1.5, SEATS_Y = 4;
+  const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, PAST_WALL_S = 1.5, SEATS_Y = 4;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.
   const given = Math.max(0, Math.floor(Number(query.get('streak')) || 0));
   let round = Derby.start(), broke = [], slot = strongest, timer = 0, shook = null, burst = null, trail = [], crossed = Infinity;
@@ -10108,14 +10126,14 @@ const derbyMode = (() => {
     }, NEXT_MS);
   }
   function paint() {
-    const hot = Derby.lit(round), over = Derby.over(round);
+    const hot = Derby.lit(round);
     $('derby-feet').textContent = round.feet.toLocaleString('en-US');
     $('derby-streak').textContent = round.streak;
     $('derby-streak-label').textContent = hot ? 'On fire' : 'In a row';
     board.classList.toggle('hot', hot);
     [...outs.children].forEach((light, i) => light.classList.toggle('on', i < round.outs));
     board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} home runs, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
-    end.hidden = !over || game.phase !== 'review';
+    end.hidden = !derbyMode.finished;
     if (end.hidden) return;
     const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
     end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
@@ -10124,6 +10142,9 @@ const derbyMode = (() => {
   return {
     get round() { return round; },
     get over() { return Derby.over(round); },
+    // The one reading of "the round's card is up": the last out has been shown, and the card covers the field. `over` stays
+    // for a round that ended and then lost its card to a level change (the phase is `ready`), which still starts a new one.
+    get finished() { return mode === 'derby' && game.phase === 'review' && Derby.over(round); },
     get lit() { return Derby.lit(round); },
     cancel,
     start() {
@@ -10133,7 +10154,7 @@ const derbyMode = (() => {
     },
     // Another man takes the round, from its start.
     send(next) { slot = next; newGame(); nextAtBat(true); },
-    // A ball in play: a lit one leaves faster, and a round shows no more of an out than its landing.
+    // A ball in play: a lit one leaves faster, and a round shows no more of an out than its first touch (caught, or down).
     struck(swing, number) {
       const { contact } = swing;
       if (Derby.lit(round)) {
@@ -10145,8 +10166,8 @@ const derbyMode = (() => {
       if (play.scoring === 'home_run') {
         crossed = play.t_end;
         flyOn(play, contact.state.spin);
-      } else if (play.t_ball > 0) {
-        play.t_end = Math.min(play.t_end, play.t_ball + AFTER_OUT_S);
+      } else {
+        play.t_end = Derby.firstTouch(play);
         play.frames = play.frames.filter(f => f.t <= play.t_end + 1e-9);
       }
       return play;
@@ -10174,6 +10195,7 @@ const derbyMode = (() => {
       game.result = { text, quality: label, terminal: Derby.over(round) };
       if (Derby.over(round) && !given) broke = book.add(round);
       game.phase = 'review';
+      if (Derby.over(round)) baseball.visible = false;   // nothing of the last swing shows behind the card; nextAtBat brings it back
       placeRunners();
       updateUI();
       if (!Derby.over(round)) queue();
@@ -10223,7 +10245,8 @@ const derbyMode = (() => {
   }
   function playOut(play) {
     if (play.ruling === 'foul') return 'foul ball';
-    const landed = Math.round(TL.Field.ground_distance(play.sample(play.t_ball).ball) * Derby.FEET_PER_M);
+    // Where the ball came down or was caught: what the player just saw (struck cut the play there).
+    const landed = Math.round(TL.Field.ground_distance(play.sample(play.t_end).ball) * Derby.FEET_PER_M);
     return `${BALL_TYPE_NAMES[play.ball_type]?.toLowerCase() ?? 'in the park'}${play.ball_type === 'ground_ball' ? '' : `, ${landed} feet`}`;
   }
   // One soft lick of fire.

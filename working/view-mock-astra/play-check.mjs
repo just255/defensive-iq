@@ -528,6 +528,14 @@ function wallChecks() {
 			&& surface(ft - 16) === "grass" && surface(ft - 14) === "warning track",
 			`track edge ${(PARK.solve(bearing) * M_TO_FT - 15).toFixed(3)} ft, ${surface(ft - 16)} / ${surface(ft - 14)}`);
 	}
+	// TL's park has dugouts: a ball rolling low into one (foul-wall edge 2, kind "dugout", park.json) is
+	// dead under its lip; the same ball cannot be dead at the open field. Aimed at the edge's middle, off the plate.
+	const dugout = PlayCount.TL_PARK, edgeIn = [[33.406553, -10.129729], [18.750775, 4.526049]].map(([x, z]) => new Vec3(x, 0, z));
+	const mid = edgeIn[0].add(edgeIn[1]).mul(0.5), aim = mid.normalized();
+	const lowBall = Ball.fly(Ball.start(new Vec3(0, 2.0, 0), new Vec3(20 * aim.x, 3, 20 * aim.z), Vec3.ZERO), Air.still());
+	const dead = lowBall.at(-1);
+	check("W5 a ball rolling into the dugout is dead under its lip", dugout.FOUL_WALL_KIND[dead.out] === "dugout" && dead.out_mode === Ball.OUT_LIP
+		&& dead.events.some((event) => event.kind === Ball.OUT_OF_PLAY) && dead.pos.x > mid.x, `edge ${dead.out}, ${dead.out_mode}, x ${dead.pos.x.toFixed(2)}`);
 }
 
 function rpmOfSpin(spin) {
@@ -1277,10 +1285,16 @@ function everyBaseState() {
 	for (const [text, n] of [...words].sort((a, b) => b[1] - a[1])) console.log(String(n).padStart(6), text);
 }
 
+// Godot's randi is a uint32 drawn from the injected uniform: a quarter of the way is 2^30, and it never reaches 2^32.
+function rngDraws() {
+	const quarter = PlayCount.Rng(() => 0.25).randi(), last = PlayCount.Rng(() => 1 - 2 ** -32).randi();
+	check("RNG randi is the uniform's floor times 2^32", quarter === 1073741824 && last === 4294967295, `${quarter}, ${last}`);
+}
+
 function main() {
 	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, runnerCases, airReads, everyBaseState, wallChecks, levelChecks, cutoffSelector,
 		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights,
-		outWording, fielderJobs]) {
+		outWording, fielderJobs, rngDraws]) {
 		try {
 			part();
 		} catch (e) {

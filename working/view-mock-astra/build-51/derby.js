@@ -22,6 +22,18 @@ globalThis.Derby = (() => {
 		return { ...round, outs: round.outs + 1, streak: 0, streaks: round.streak > 0 ? [...round.streaks, round.streak] : round.streaks };
 	}
 
+	// When a ball in play is first caught or on the ground, s on the pitch clock: the first 1/60 s where a fielder holds it
+	// or it stops falling. A ball off the wall goes on to the ground. With neither, the play's own end.
+	function firstTouch(play) {
+		let falling = play.sample(play.t_contact).vel.y < 0;
+		for (let t = play.t_contact + 1 / 60; t < play.t_end; t += 1 / 60) {
+			const { vel, holder } = play.sample(t);
+			if (holder || (falling && vel.y >= 0)) return t;
+			falling = vel.y < 0;
+		}
+		return play.t_end;
+	}
+
 	// The best of each, over every finished round on this phone, and how often each length of streak has come up.
 	const BEST = ["feet", "homers", "longest", "best"];
 	function book(store, key = "count-derby") {
@@ -47,5 +59,5 @@ globalThis.Derby = (() => {
 		};
 	}
 
-	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, book };
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, firstTouch, book };
 })();

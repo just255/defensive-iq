@@ -57,3 +57,4 @@ Earlier rows, SHEET-17's first ones included, are in `E:/dev/baseball-game-colli
 | 2026-12-16 | the Count v49: nine-man lineup, per-player stats, baseball cards, score in the score bug (bb-1619 to bb-1627) | orchestrator | claude-opus-5-5 | - | - | - | live; 8 node checks and 13 browser specs pass; no separate review |
 | 2026-12-16 | the Count v50: five pitchers who learn the batter (bb-1609, bb-1628) | orchestrator | claude-opus-5-5 | - | - | - | live; 9 node checks and 13 browser specs pass; no separate review |
 | 2026-12-17 | the Count v51: Home Run Derby, Swing Away sub-menu (bb-1629, bb-1637) | orchestrator | claude-opus-5-5 | - | - | - | live; 12 node checks and 17 browser specs pass; no separate review |
+| 2026-12-17 | the Count v52: four derby fixes (bb-1652) | lead and builder | claude-opus-5-5 | - | - | - | live; 12 node checks and 17 browser specs pass; plan reviewed, no separate work review |

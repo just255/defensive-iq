@@ -15,6 +15,7 @@ import { BACKSTOP_SHEET_FT } from './backstop-sheet.mjs';
 import { testTapTiming } from './tap-timing-proof.mjs';
 import { COLLISION, MIDDLE_LEAN, curvePoints, forgiveSpec, overlayPaint } from './forgive-proof.mjs';
 import { gameSpec } from './game-spec.mjs';
+import { derbyRows } from './derby-rows.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 // Every output file goes through here, so its folder exists on a fresh checkout.
@@ -479,9 +480,6 @@ async function derbySpec(page,testPage) {
   row('a homer scores its feet',!!gone&&/^Gone! \d{3} feet/.test(gone.text),good.map(g=>[g.text,Math.round(g.exit)]));
   row('he throws it softly',take.mph>60&&take.mph<75,take.mph);
   await open();
-  const spots=await evaluate('(()=>{let out=0,n=400,far=0;for(let i=0;i<n;i++){const p=proof.makePitch(0,0,"spot"+i);if(!p.inZone)out++;far+=Math.hypot(p.x,p.y);}return [out/n,far/n]})()');
-  row('nearly all of his pitches can be hit',spots[0]<.12,spots);
-  await open();
   let flown=null;
   for(let i=0;i<8 && !flown;i++) {
     await pitch({dx:0,dy:-1.5,ms:0},0);
@@ -496,6 +494,8 @@ async function derbySpec(page,testPage) {
   }
   const ms=await evaluate('(()=>{proof.newGame();const a=proof.mound.fastballMs;proof.delivery.move({x:3,z:16},1);proof.newGame();return [a,proof.mound.fastballMs]})()');
   row('a new game after a play that moved the pitcher measures him from the rubber',Math.abs(ms[0]-ms[1])<1e-6,ms);
+  // The four fixes of bb-1652: the groove, the camera, the first touch, the card over a bare field.
+  await derbyRows({evaluate,open,pitch,row,shot,changeSize,click});
   // The fire, the final, and every size.
   for(const [w,h] of [[412,807],[412,694],[360,640]]) {
     await changeSize(w,h,2,true);
@@ -510,7 +510,7 @@ async function derbySpec(page,testPage) {
     cut=await fits(); row(w+'x'+h+' the final shows and fits',!cut.some(Boolean)&&!await evaluate('document.getElementById("derby-end").hidden'),cut);
     await shot('derby-'+w+'x'+h+'-final');
     await evaluate('action.click()');
-    row(w+'x'+h+' Swing again starts over',await evaluate('proof.derbyMode.round.outs===0&&document.getElementById("derby-end").hidden'));
+    row(w+'x'+h+' Play again starts over',await evaluate('proof.derbyMode.round.outs===0&&document.getElementById("derby-end").hidden'));
   }
 }
 // The card photos: [name, who, his clip time, how far the camera sits to his side and toward the pitcher, its height,
@@ -2658,7 +2658,7 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;

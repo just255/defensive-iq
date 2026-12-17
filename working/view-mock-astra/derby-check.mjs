@@ -1,7 +1,7 @@
-// node derby-check.mjs [page]: Home Run Derby's rules and records (v51).
-import { argPage, loadPage } from "./tl-blocks.mjs";
+// node derby-check.mjs [page]: Home Run Derby's rules, records and first-touch rule (v52).
+import { argPage, loadPage, mulberry32 } from "./tl-blocks.mjs";
 
-const { Derby } = loadPage(["derby"], argPage());
+const { Derby, TL } = loadPage(["tl-physics", "tl-play", "derby"], argPage());
 let failed = 0;
 function row(name, ok, seen = "") {
 	failed += ok ? 0 : 1;
@@ -29,5 +29,44 @@ const broken = Derby.book({ getItem: () => "{nonsense", setItem() { throw Error(
 broken.add(play([400, ...homers(10, 0)]));
 console.warn = warn;
 row("a spoiled or full store says so and the round still counts", warned === 2 && broken.records.feet === 400, [warned, broken.records]);
+
+// firstTouch (bb-1652): when a ball in play is first caught or down, on a grid of balls of every kind. The sim's own AIR phase,
+// not our rule, says when the air ends, so the rule is tested against another reading.
+const { Launch, Contact, Field, Vec2, Vec3, Spin, PlayCount } = TL, AIR = PlayCount.PHASES.AIR, STEP = 1 / 30, NEAR_GROUND_M = 0.12;
+function hit(mph, deg, spray) {
+	const state = Launch.launch_state(mph, deg, spray, { pitch_ms: 30, attack_deg: 16, descent_deg: -8, spin_in: 2000 * Spin.RPM_TO_RAD }, new Vec2(0, Contact.off_y_for_launch(deg, 16)));
+	state.contact_at = new Vec3(0, .8, Field.FRONT_Z);
+	const play = PlayCount.simulate({ launch: state, t_contact: .5, bases: TL.Regulation.EMPTY_BASES, outs: 0, batter: 0, men: undefined, rng: mulberry32(3) });
+	play.t_contact = .5;
+	return play;
+}
+// The first 1/120 s step where the sim says the ball is no longer in the air (the play's end if it never says so).
+function airEnd(play) {
+	for (let t = play.t_contact; t < play.t_end; t += 1 / 120) if (play.sample(t).phase !== AIR) return t;
+	return play.t_end;
+}
+// A ball the AIR phase ended high up, with nobody holding it, met the wall.
+const metWall = (play) => { const end = airEnd(play); return end < play.t_end && play.sample(end).ball.y > 1 && !play.sample(end).holder; };
+const grid = [];
+for (let mph = 50; mph <= 116; mph += 9) for (let deg = -40; deg <= 80; deg += 10) for (let spray = -80; spray <= 80; spray += 20) grid.push([mph, deg, spray]);
+const early = [], unheld = [], late = [], seen = {};
+for (const [mph, deg, spray] of grid) {
+	const play = hit(mph, deg, spray);
+	if (play.scoring === "home_run") continue;
+	const t = Derby.firstTouch(play), at = play.sample(t), air = airEnd(play);
+	seen[play.ruling + (at.holder ? " held" : " down")] = 1;
+	if (t < air - STEP) early.push([mph, deg, spray, t, air]);
+	if (!(at.holder || at.ball.y < NEAR_GROUND_M || t === play.t_end)) unheld.push([mph, deg, spray, at.ball.y]);
+	if (t > air + STEP && !metWall(play)) late.push([mph, deg, spray, t, air]);
+}
+row("a ball is never touched earlier than the sim's AIR phase ends", early.length === 0, early.slice(0, 3));
+row("at the touch the ball is held, or on the ground, or the play is over", unheld.length === 0, unheld.slice(0, 3));
+row("only a ball that met the wall goes on past the end of its AIR phase", late.length === 0, late.slice(0, 3));
+row("the grid has grounders, fouls and caught balls", ["fielded down", "foul down", "caught held"].every((k) => seen[k]), seen);
+// Few grid balls meet the wall, so two named ones: 101 mph / 24 deg lands after the wall, 98 mph / 28 deg is held off it.
+const [lands, held] = [hit(101, 24, 30), hit(98, 28, 30)], [landsAt, heldAt] = [lands, held].map((p) => p.sample(Derby.firstTouch(p)));
+row("these two balls meet the wall", metWall(lands) && metWall(held), [airEnd(lands), airEnd(held)]);
+row("a ball off the wall goes on to the ground", Derby.firstTouch(lands) > airEnd(lands) + STEP && landsAt.ball.y < NEAR_GROUND_M, [Derby.firstTouch(lands), airEnd(lands), landsAt.ball.y]);
+row("a ball off the wall is touched when a fielder holds it", Derby.firstTouch(held) > airEnd(held) + STEP && !!heldAt.holder, [Derby.firstTouch(held), airEnd(held), heldAt.holder]);
 console.log(failed ? `${failed} FAILED` : "all passed");
 process.exitCode = failed ? 1 : 0;
