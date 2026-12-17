@@ -299,6 +299,37 @@ async function deliverySheet(detail=false) {
   }
   return draw.toDataURL().split(',')[1];
 }
+// The card photos: [name, who, his clip time, how far the camera sits to his side and toward the pitcher, its height,
+// the height it looks at, lens].
+const CARD_PHOTOS=[
+  ['bat-stance','bat',0,4.2,-1.5,1.1,1.25,30],['bat-load','bat',-1,4,-.6,1,1.2,32],
+  ['bat-contact','bat',-2,4.2,-.9,1,1.15,34],['bat-finish','bat',99,4.2,-.9,1,1.25,34],
+  ['bat-follow','bat',-3,4.2,-.5,1,1.2,36],['bat-portrait','bat',0,2.8,-.8,1.5,1.5,22],
+  ['pit-set','pit',0,-1.6,2.6,1.6,1.5,22],['pit-lift','pit',37/60,-3.2,1.8,1.1,1.15,30],
+  ['pit-drive','pit',89/60,-2.6,3.4,1.2,1.15,32],['pit-release','pit',95/60,-2.2,4,1.2,1.1,32],
+  ['pit-finish','pit',108/60,-2.4,3.6,1.1,1,32]];
+function cardPhoto([name,who,clip,side,ahead,height,look,lens]) {
+  const {THREE,renderer,scene,delivery,hitter,baseball,RELEASE,rubber,SWING_LOAD,SWING_CONTACT,game}=window.proof;
+  const W=600,H=840,cam=new THREE.PerspectiveCamera(lens,W/H,.05,400);
+  const bones=who==='bat'?hitter.bones:null;
+  let at;
+  if(who==='bat'){
+    hitter.pose(clip===-1?SWING_LOAD:clip===-2?SWING_CONTACT:clip===-3?SWING_CONTACT+.12:Math.min(clip,hitter.duration));
+    hitter.body.updateMatrixWorld(true);at=bones.Hips?bones.Hips.getWorldPosition(new THREE.Vector3()):hitter.body.position.clone();
+    cam.position.set(at.x+side,height,at.z-ahead);
+  } else {
+    delivery.pose(clip);baseball.visible=clip<=RELEASE;if(baseball.visible)baseball.position.copy(delivery.inHand(clip));
+    at=new THREE.Vector3(0,0,-rubber+(clip>.9?.9:0));
+    cam.position.set(at.x+side,height+.25,at.z+ahead);
+  }
+  cam.lookAt(at.x,look+(who==='pit'?.25:0),at.z);
+  // Lines (the zone, its corners) and see-through planes over the plate are the batter's aids, not part of a photo.
+  const hidden=[];
+  scene.traverse(o=>{if(o.visible&&(o.isLine||(o.isMesh&&o.material.transparent&&Math.abs(o.getWorldPosition(new THREE.Vector3()).z)<.6&&Math.abs(o.getWorldPosition(new THREE.Vector3()).x)<.6&&o.getWorldPosition(new THREE.Vector3()).y>.3))){o.visible=false;hidden.push(o);}});
+  renderer.setDrawingBufferSize(W,H,2);renderer.render(scene,cam);
+  hidden.forEach(o=>{o.visible=true;});
+  return renderer.domElement.toDataURL('image/jpeg',.9).split(',')[1];
+}
 function gloveCloseup() {
   const {renderer,scene,camera,delivery}=window.proof;
   delivery.pose(0);
@@ -2427,6 +2458,12 @@ try {
       const file=(detail?'.proof-3/':'shots/')+spec+'.png';
       writeOut(file,Buffer.from(data,'base64'));
       console.log(file);
+      continue;
+    }
+    if(spec==='card-photos') {
+      await go(baseUrl+'/proof/?level=mlb');
+      for(const p of CARD_PHOTOS) writeOut('build-49/photo-'+p[0]+'.jpg',Buffer.from(await evaluate('('+cardPhoto.toString()+')('+JSON.stringify(p)+')'),'base64'));
+      console.log('build-49/photo-*.jpg');
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
