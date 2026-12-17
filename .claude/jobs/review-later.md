@@ -55,3 +55,10 @@ Written before the build's checks run, five parts, short:
 3. Tin League's recorded plays with the read off (`play-check.mjs`), the physics and results (`physics-check.mjs`, `real-check.mjs`).
 4. A man on second on a ball in the gap; men on second and third on the same ball.
 5. Runner traits do not exist yet, so every runner takes the same risk.
+
+### v45
+
+1. The phone's Back button goes from a game to the main menu; from the menu it leaves the game (`shoot.mjs check`, the MODES rows; `build-47/back.mjs`).
+2. Back never shows the old Work the Count page: its saved copy in the tab is replaced (`build-47/back.mjs`, the old page first in the tab; v44 fails it).
+3. A refresh in a game now stays in that game (before, it went to the menu); Update goes to the menu.
+4. Back on a real phone, in the browser and in the installed app.

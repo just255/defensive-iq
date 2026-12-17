@@ -76,6 +76,8 @@ async function go(url) {
 async function menuModes(baseUrl) {
   const at=()=>evaluate('({file:location.pathname.split("/").pop(),menu:document.body?.hasAttribute("data-menu"),loaded:document.body?.dataset.loaded==="true",game:document.body?.dataset.game})');
   for(const menu of ['index.html','menu-6.html','menu-7.html']) for(const [mode,lands] of [['live',menu],['slow','index.html']]) {
+    // The same address twice is a refresh, which keeps a game going.
+    await call('Page.navigate',{url:'about:blank'});
     await go(baseUrl+'/site/'+menu);
     if(!(await at()).menu) throw Error(menu+' did not open its menu');
     await evaluate('document.querySelector("[data-mode='+mode+']").click()');
@@ -89,6 +91,13 @@ async function menuModes(baseUrl) {
     if(a.menu || a.game!==mode) throw Error('The menu did not start '+mode);
     await evaluate('document.getElementById("to-menu").click()');
     if(!(await at()).menu) throw Error('The logo did not go back to the menu from '+mode);
+  }
+  // The phone's Back button goes from a game to the menu.
+  for(const mode of ['slow','live']) {
+    await evaluate('document.querySelector(".menu [data-mode='+mode+']").click()');
+    await evaluate('history.back()');
+    await until(async()=>(await at()).menu,'Back did not open the menu from '+mode);
+    console.log('MODES PASS Back from '+mode+' opens the menu');
   }
   // A strikeout in Work the Count stays out of Swing Away's tally.
   await go(baseUrl+'/proof/?mode=slow&level=mlb');
