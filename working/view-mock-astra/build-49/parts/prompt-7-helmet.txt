@@ -1,6 +1,6 @@
 You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). Someone else puts the parts on the skeleton and animates them.
 
-The owner's requirement: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that." ref/helmet-*.png is player 24's, which has TWO ear guards; ours has ONE. ref/helmet/ holds photos of real ones, for their shape only: 02 and 05 the guarded side, 07 the bare side, 09 from the front.
+The owner's requirement: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that." ref/chatgpt/helmet.png is the target: front, his LEFT side and back of the same helmet, in this game's faceted style; match its outline and its planes. ref/helmet-*.png is player 24's, which has TWO ear guards; ours has ONE. ref/helmet/ holds photos of real ones, for their shape only: 02 and 05 the guarded side, 07 the bare side, 09 from the front.
 
 Every other piece in PIECES was built in earlier jobs. Do not change any of them. LOOK at them first (python -B view.py player pitcher) and match them: FEW, BIG, CLEAN planes. No thin triangles, no wrinkles, no fine detail.
 

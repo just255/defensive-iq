@@ -1,0 +1,27 @@
+  /* Home Run Derby: its own scoreboard, and the final over the field. */
+  body:not([data-game="derby"]) .derby-only { display: none !important; }
+  [data-game="derby"] :is(.deck, .slow-only, #scoreboard) { display: none !important; }
+  .derby-board { grid-template-columns: auto 1fr auto; align-items: center; }
+  .derby-board .score { display: flex; align-items: center; gap: 6px; margin: 0; }
+  .derby-board strong { color: #ffd694; font-size: 1.4rem; font-weight: 800; line-height: 1; }
+  .derby-outs { display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .derby-outs i { width: 8px; height: 8px; border: 1px solid #0a1618; border-radius: 50%; background: #0d1d20; box-shadow: 0 1px 0 #ffffff24; }
+  .derby-outs i.on { background: #e2572b; border-color: #e2572b; box-shadow: 0 0 6px #e2572b88; }
+  .derby-board.hot { border-color: #ff8b3d; background: linear-gradient(#6b2a1c, #2e1416); }
+  .derby-board.hot #derby-streak { color: #ffb14d; text-shadow: 0 0 9px #ff7a2c; }
+  .derby-end {
+    position: absolute; inset: 0; margin: auto; width: min(300px, 86%); height: fit-content;
+    display: grid; justify-items: center; gap: 8px; padding: 18px 14px 16px;
+    border: 1px solid var(--trim); border-radius: 9px; background: linear-gradient(#1a2d38f2, #0c1a24f2); box-shadow: var(--panel-line), 0 12px 30px #000a;
+  }
+  .derby-end > .micro { color: var(--amber); }
+  .derby-end .total { color: var(--ink); font-size: 2.7rem; font-weight: 850; line-height: 1; }
+  .derby-end .total small { margin-left: 6px; color: var(--muted); font-size: .9rem; font-weight: 700; }
+  .derby-end .cells { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; text-align: center; }
+  .derby-end .cells div + div { border-left: 1px solid #c99a5866; }
+  .derby-end .cells strong { display: block; font-size: 1.25rem; }
+  .derby-end .cells span { color: var(--muted); font-size: .56rem; }
+  .derby-end .record strong { color: var(--amber); }
+  /* A sign that opens two more (Swing Away) and the pair it opens. */
+  .menu .modes[hidden] { display: none; }
+  .menu .back { position: relative; min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; background: none; color: var(--ink); font-size: .92rem; font-weight: 700; cursor: pointer; }

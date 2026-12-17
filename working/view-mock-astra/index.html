@@ -527,6 +527,35 @@
   }
   .menu .mode:focus-visible { outline: 3px solid #fff6d8; outline-offset: 4px; z-index: 2; }
   /* The version and the level select, in the top corners over the title. */
+/* derby: build-51/derby.css */
+  /* Home Run Derby: its own scoreboard, and the final over the field. */
+  body:not([data-game="derby"]) .derby-only { display: none !important; }
+  [data-game="derby"] :is(.deck, .slow-only, #scoreboard) { display: none !important; }
+  .derby-board { grid-template-columns: auto 1fr auto; align-items: center; }
+  .derby-board .score { display: flex; align-items: center; gap: 6px; margin: 0; }
+  .derby-board strong { color: #ffd694; font-size: 1.4rem; font-weight: 800; line-height: 1; }
+  .derby-outs { display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .derby-outs i { width: 8px; height: 8px; border: 1px solid #0a1618; border-radius: 50%; background: #0d1d20; box-shadow: 0 1px 0 #ffffff24; }
+  .derby-outs i.on { background: #e2572b; border-color: #e2572b; box-shadow: 0 0 6px #e2572b88; }
+  .derby-board.hot { border-color: #ff8b3d; background: linear-gradient(#6b2a1c, #2e1416); }
+  .derby-board.hot #derby-streak { color: #ffb14d; text-shadow: 0 0 9px #ff7a2c; }
+  .derby-end {
+    position: absolute; inset: 0; margin: auto; width: min(300px, 86%); height: fit-content;
+    display: grid; justify-items: center; gap: 8px; padding: 18px 14px 16px;
+    border: 1px solid var(--trim); border-radius: 9px; background: linear-gradient(#1a2d38f2, #0c1a24f2); box-shadow: var(--panel-line), 0 12px 30px #000a;
+  }
+  .derby-end > .micro { color: var(--amber); }
+  .derby-end .total { color: var(--ink); font-size: 2.7rem; font-weight: 850; line-height: 1; }
+  .derby-end .total small { margin-left: 6px; color: var(--muted); font-size: .9rem; font-weight: 700; }
+  .derby-end .cells { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; text-align: center; }
+  .derby-end .cells div + div { border-left: 1px solid #c99a5866; }
+  .derby-end .cells strong { display: block; font-size: 1.25rem; }
+  .derby-end .cells span { color: var(--muted); font-size: .56rem; }
+  .derby-end .record strong { color: var(--amber); }
+  /* A sign that opens two more (Swing Away) and the pair it opens. */
+  .menu .modes[hidden] { display: none; }
+  .menu .back { position: relative; min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; background: none; color: var(--ink); font-size: .92rem; font-weight: 700; cursor: pointer; }
+/* end derby */
   .menu { --top: max(10px, env(safe-area-inset-top)); }
   .menu-top {
     position: absolute; top: var(--top);
@@ -602,8 +631,8 @@
   <h1 class="title" aria-label="THE COUNT">
     <svg viewBox="0 0 500 222" aria-hidden="true"><use href="#logo"/></svg>
   </h1>
-  <div class="modes">
-    <button class="mode" data-mode="live" aria-label="Swing Away">
+  <div class="modes" id="main-modes">
+    <button class="mode" data-group="swing" aria-label="Swing Away" aria-controls="swing-modes">
       <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="swing-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#75512f"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
 <linearGradient id="swing-face" x2="0.35" y2="1"><stop offset="0" stop-color="#ffdfa1"/><stop offset="0.52" stop-color="#f5cf88"/><stop offset="1" stop-color="#dfa95f"/></linearGradient>
 <linearGradient id="swing-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
@@ -645,6 +674,31 @@
 <path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#142c2d" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#193b38" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#count-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#193b38" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#count-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#c4d2b2" stroke-width="0.85" /><path d="M14 39L194 30 251 24 270 17 270 3 305 3 306 15Q315 16 318 24L339 34 348 43 316 45 272 44 237 40Z" fill="#193b38" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L194 30 251 24 270 17 270 3 305 3 306 15Q315 16 318 24L339 34 348 43 316 45 272 44 237 40Z" fill="url(#count-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(273 5) scale(1.02)"><path d="M-3 36H30L27 39.5 13.5 44 -.2 39.5Z" fill="url(#count-leather)" stroke="#263e39" stroke-width="1.35"/><path d="M0 0H27V33H0Z" fill="#274a44" stroke="#152f31" stroke-width="4"/><path d="M1.2 1.2H9v10H1.2Z" fill="#40685b" /><path d="M9 1V32M18 1V32M1 11H26M1 22H26" fill="none" stroke="#abc4a6" stroke-width="1.28" /><path d="M0 0H27V33H0Z" fill="none" stroke="#fff1c8" stroke-width="2.2" /></g><g transform="translate(304 26) rotate(-18) scale(1.0000)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#count-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#c4d2b2" stroke-width="1" /><use xlink:href="#count-letters-0" fill="#082c2c" transform="translate(26.8 53.2) scale(0.93)"/><use xlink:href="#count-letters-0" fill="#fff1cd" transform="translate(26.8 52) scale(0.93)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
     </button>
   </div>
+  <div class="modes" id="swing-modes" hidden>
+    <button class="mode" data-mode="live" aria-label="Exhibition">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="exhibition-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#75512f"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
+<linearGradient id="exhibition-face" x2="0.35" y2="1"><stop offset="0" stop-color="#ffdfa1"/><stop offset="0.52" stop-color="#f5cf88"/><stop offset="1" stop-color="#dfa95f"/></linearGradient>
+<linearGradient id="exhibition-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="exhibition-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="exhibition-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="exhibition-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
+<linearGradient id="exhibition-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="exhibition-letters-0" fill-rule="evenodd"><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M0 0H8L12 9.5L16 0H24L16 16L24 32H16L12 22.5L8 32H0L8 16Z" fill="inherit" transform="translate(22 0)"/><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(49 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(74 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(89 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(113 0)"/><path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(128 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(153 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(168 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(193 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#362a23" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#75512f" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#exhibition-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#75512f" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#exhibition-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#75512f" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#exhibition-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#exhibition-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#exhibition-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#exhibition-letters-0" fill="#fff1c8" transform="translate(63.0 51.5) scale(1.0600)"/><use xlink:href="#exhibition-letters-0" fill="#1c2a2e" transform="translate(63.0 50.3) scale(1.0600)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#exhibition-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#exhibition-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
+    <button class="mode" data-mode="derby" aria-label="Home Run Derby">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="derby-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#4a1a21"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
+<linearGradient id="derby-face" x2="0.35" y2="1"><stop offset="0" stop-color="#8f3a3c"/><stop offset="0.52" stop-color="#7a2b32"/><stop offset="1" stop-color="#571c26"/></linearGradient>
+<linearGradient id="derby-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="derby-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="derby-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="derby-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
+<linearGradient id="derby-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="derby-letters-0" fill-rule="evenodd"><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(25 0)"/><path d="M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z" fill="inherit" transform="translate(50 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(81 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(112 0)"/><path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" fill="inherit" transform="translate(138 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(163 0)"/><path d="M0 0H15L22 7V25L15 32H0ZM7 7V25H12.5L15 22.5V9.5L12.5 7Z" fill="inherit" transform="translate(197 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(222 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(244 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(270 0)"/><path d="M0 0H7.5L11.5 11.5L15.5 0H23L15 20V32H8V20Z" fill="inherit" transform="translate(294 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#2b1216" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#4a1a21" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#derby-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#4a1a21" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#derby-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#4a1a21" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#derby-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#derby-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(24)"><path d="M-9 7Q-17 -3 -9 -13Q-9 -7 -5 -8Q-8 -19 3 -24Q0 -17 6 -13Q8 -16 7 -19Q16 -10 11 3Q8 12 0 12Q-6 12 -9 7Z" fill="#e2572b" stroke="#6d1f1c" stroke-width="1.2"/><path d="M-7 5Q-12 -2 -6 -8Q-5 -4 -2 -5Q-4 -12 3 -16Q2 -10 6 -7Q11 0 7 6Q0 12 -7 5Z" fill="#ffc04d"/></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#derby-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#derby-letters-0" fill="#2b0d12" transform="translate(29.0 53.5) scale(0.9338)"/><use xlink:href="#derby-letters-0" fill="#fff1cd" transform="translate(29.0 52.3) scale(0.9338)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
+    <button class="back" data-back>‹ Back</button>
+  </div>
 </section>
 <main>
   <header>
@@ -668,10 +722,17 @@
     <div class="situation"><svg class="bases" viewBox="0 0 44 30" aria-hidden="true"><path d="M34 12.5l7.5 7.5-7.5 7.5-7.5-7.5z"/><path d="M22 1.5l7.5 7.5-7.5 7.5-7.5-7.5z"/><path d="M10 12.5l7.5 7.5-7.5 7.5-7.5-7.5z"/></svg><strong class="micro" id="outs">0 outs</strong></div>
   </section>
 
+  <section class="scoreboard derby-board derby-only digits" id="derby-board">
+    <div class="score"><strong id="derby-feet">0</strong><span class="micro">Feet</span></div>
+    <div class="derby-outs" id="derby-outs" aria-hidden="true"></div>
+    <div class="score"><strong id="derby-streak">0</strong><span class="micro" id="derby-streak-label">In a row</span></div>
+  </section>
+
   <section class="park" id="park" data-phase="ready" aria-label="Catcher's view">
 
     <canvas id="field" role="img" aria-label=""></canvas>
     <canvas id="overlay" aria-hidden="true"></canvas>
+    <div class="derby-end derby-only digits" id="derby-end" role="status" hidden></div>
     <div class="field-header micro">
       <div class="camera">
         <button id="camera-pill" aria-expanded="false" aria-controls="camera-menu"><svg viewBox="0 0 22 15" aria-hidden="true"><path d="M1 3h3l1.4-2h4.2L11 3h2v10H1zM15 6.5l6-3.5v9l-6-3.5z" fill="currentColor"/><circle cx="7" cy="7.8" r="2.6" fill="#0b1823"/></svg><span id="field-label"></span></button>
@@ -965,6 +1026,8 @@
 			{ name: "splitter", mph: 86.0, rpm: 1400.0, tilt: 95.0, efficiency: 0.40 },
 			{ name: "changeup", mph: 84.0, rpm: 1800.0, tilt: 68.0, efficiency: 0.90 },
 			{ name: "curveball", mph: 79.0, rpm: 2550.0, tilt: 204.0, efficiency: 0.78 },
+			// COUNT EXTENSION (v51): Tin League's newer sweeper, its real rate (pitch.gd:104) and solved tilt (movement_cases.gd:47).
+			{ name: "sweeper", mph: 83.2, rpm: 2650.0, tilt: 273.0, efficiency: 0.65 },
 		],
 		// Seconds from release to the plate at `mph` (arsenal.gd:67-69).
 		travel_seconds(mph) {
@@ -6405,6 +6468,59 @@ globalThis.Staff = (() => {
 	return { PITCHERS, KINDS, SWING_PCT, SWING_RUNS, FAST_PCT, COUNT_RUNS, HIT_RUNS, arm, next, memory, stageOf, regionOf, worthOf, edge, kindOdds };
 })();
 </script>
+<script id="derby">
+// Home Run Derby's rules and records (bb-1629, bb-1637). Pure: the page hands in the storage, and nothing here reads the
+// game or the page.
+globalThis.Derby = (() => {
+	"use strict";
+
+	// The owner's: ten outs; a ball that stays lit from five homers in a row (bb-1645; ten at first) until the streak ends.
+	const OUTS = 10, FIRE_AT = 5;
+	// How much faster a lit ball leaves the bat. The derby's alone: everywhere else the physics stands.
+	const FIRE_EXIT = 1.06;
+	const FEET_PER_M = 1 / 0.3048;
+
+	const start = (streak = 0) => ({ outs: 0, feet: 0, homers: 0, longest: 0, streak, best: streak, streaks: [] });
+	const over = (round) => round.outs >= OUTS;
+	const lit = (round) => !over(round) && round.streak >= FIRE_AT;
+	// The round after a swing: a homer of `feet`, or, with none, an out. A pitch taken changes nothing, so it never comes here.
+	function swing(round, feet) {
+		if (over(round)) return round;
+		if (feet > 0) {
+			const streak = round.streak + 1;
+			return { ...round, feet: round.feet + feet, homers: round.homers + 1, longest: Math.max(round.longest, feet), streak, best: Math.max(round.best, streak) };
+		}
+		return { ...round, outs: round.outs + 1, streak: 0, streaks: round.streak > 0 ? [...round.streaks, round.streak] : round.streaks };
+	}
+
+	// The best of each, over every finished round on this phone, and how often each length of streak has come up.
+	const BEST = ["feet", "homers", "longest", "best"];
+	function book(store, key = "count-derby") {
+		const fresh = () => ({ rounds: 0, feet: 0, homers: 0, longest: 0, best: 0, streaks: {} });
+		let saved = fresh();
+		try {
+			const read = JSON.parse(store.getItem(key) ?? "null");
+			if (read && ["rounds", ...BEST].every((name) => Number.isFinite(read[name])) && read.streaks) saved = read;
+		} catch (error) {
+			console.warn(`The derby's records could not be read (${error.message})`);
+		}
+		return {
+			get records() { return saved; },
+			// Returns the names of the records this round broke.
+			add(round) {
+				const broke = BEST.filter((name) => round[name] > saved[name]), streaks = { ...saved.streaks };
+				for (const n of round.streaks) streaks[n] = (streaks[n] ?? 0) + 1;
+				saved = { ...saved, rounds: saved.rounds + 1, streaks };
+				for (const name of broke) saved[name] = round[name];
+				try { store.setItem(key, JSON.stringify(saved)); } catch (error) { console.warn(`The derby's records were not saved (${error.message})`); }
+				return broke;
+			}
+		};
+	}
+
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, book };
+})();
+</script>
 <script id="lineup">
 // The nine hitters, the pitcher they face, and each hitter's numbers (bb-1619 to bb-1621, bb-1627). Pure: the page hands
 // in the storage, and nothing here reads the game or the page. Ratings are 0-99, 50 average.
@@ -6618,7 +6734,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 50;
+const VERSION = 51;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -6633,7 +6749,9 @@ if (query.has('miss')) {
   if (ms >= MISS_MS.min && ms <= MISS_MS.max) TL.HitOval.ARC_MISS = ms / 1000;
   else console.warn(`?miss=${query.get('miss')} is not a number from ${MISS_MS.min} to ${MISS_MS.max}; using the page's own`);
 }
-// The mode being played: "live" is Swing Away, "slow" is Work the Count. The menu picks it, or the address (?mode=).
+// The mode being played: "live" is Swing Away's Exhibition, "derby" its Home Run Derby, "slow" Work the Count. The menu
+// picks it, or the address (?mode=).
+const MODES = ['live', 'derby', 'slow'];
 let mode;
 function setMode(name) {
   mode = name;
@@ -6642,7 +6760,7 @@ function setMode(name) {
   canvas.setAttribute('aria-label', `Night game from behind the plate. ${name === 'slow' ? 'Tap or drag the strike zone to mark where the pitch is going.'
     : 'Tap near the strike zone after release to aim and swing.'}`);
 }
-setMode((history.state?.mode ?? query.get('mode')) === 'slow' ? 'slow' : 'live');
+setMode(MODES.find(name => name === (history.state?.mode ?? query.get('mode'))) ?? 'live');
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -7604,6 +7722,8 @@ const turf = new THREE.ShaderMaterial({
     }`
 });
 const ground = mesh(diamond,new THREE.PlaneGeometry(350,215),turf,0,0,-85);
+// Past the turf's far edge, dark ground out to the city: from high over the field there was a gap.
+mesh(sky,new THREE.CircleGeometry(230,64).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x2c5148}),0,-.12,0);
 ground.rotation.x=-PI/2;
 const moundShape = [[.001,1],[.98,1],[1.28,.94],[1.83,.66],[2.44,.16],[2.7432,0]].map(([r,y])=>new THREE.Vector2(r,y));
 const hill = mesh(diamond,new THREE.LatheGeometry(moundShape,64),turf);
@@ -8428,7 +8548,7 @@ function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regu
   const plan = arm.choose({ count: { balls, strikes }, kinds, zone, bases, outs, bats_right: BATTER.bats === TL.Field.RIGHT,
     power: BATTER.power, known: habits }, rng);
   const type = arm.types.find(t => t.kind === plan.kind);
-  const thrown = TL.ComputerPitch.throw(arm.card, plan.kind, PITCHER_TIREDNESS, li, strikes, bases,
+  const thrown = (arm.throw ?? TL.ComputerPitch.throw)(arm.card, plan.kind, PITCHER_TIREDNESS, li, strikes, bases,
     arm.fastball * type.speedRatio, METER_DIALS, rng.randf);
   const miss = thrown.shift;
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
@@ -8493,6 +8613,10 @@ function contactLabel(c) {
 
 function advance() {
   if (mode === 'slow') return slowMode.step();
+  if (mode === 'derby' && derbyMode.over) {
+    newGame();
+    return nextAtBat(true);
+  }
   if (preset === "L") return;
   if (game.phase === "ready") startPitch();
   else if (game.phase === "review") {
@@ -8631,7 +8755,8 @@ function showPlay(play, t) {
     standAt(fielders[i], fromTL(s.fielders.find(f => f.position === name).pos), baseball.position);
   }
   showPitcher(play, s, dt);
-  showRunners(s);
+  // In the derby he stays in the box to watch it go.
+  if (mode !== 'derby') showRunners(s);
   return s;
 }
 
@@ -8651,6 +8776,12 @@ const FOLLOW_ANGLE_DEG = 22.5;   // at_bat_camera.gd:210, the look-down angle
 const FOLLOW_RANGE = 21.0;       // at_bat_camera.gd:215, m from the ground point
 const FOLLOW_EASE = 6.0;         // at_bat_camera.gd:219, per second
 const FOLLOW_PAST_WALL = 8.0;    // at_bat_camera.gd:252, m past the outfield wall
+// The derby is about the ball, not where it can be caught: there the camera climbs with it and looks near it.
+const DERBY_RISE = .55, DERBY_LOOK = .85;   // share of the ball's height
+// A derby homer's first shot: down by the dirt behind the plate, looking up at the ball, then a race to the follow.
+// ?shot=up keeps it where it is and only looks up, for the owner to compare.
+const LOW_SHOT = { back: 3.1, height: .3, drop: .28, hold: 1.15, chase: 1.05 };   // m, m; s after contact, s after contact, s
+const LOOK_UP_ONLY = new URLSearchParams(location.search).get('shot') === 'up';
 // A ball this slow across the ground has no heading to latch, and is not followed (at_bat_ball.gd:542, m/s).
 const FOLLOW_MIN_SPEED = 4.0;
 // The landing ring: flat on the grass where the ball would come down if it stopped curving now (flown on WITHOUT
@@ -8662,19 +8793,22 @@ const landingRing = mesh(scene, new THREE.RingGeometry(RING_INNER, 1, RING_SEGME
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: RING_OPACITY, side: THREE.DoubleSide,
     depthWrite: false }));
 landingRing.visible = false;
-const follow = { on: false, dir: null, t: 0 };
+const follow = { on: false, dir: null, t: 0, low: null };
 
 // Hand the camera to the ball at contact. `velocity`: the ball's launch velocity (TL frame).
 function beginFollow(play, velocity) {
   const flat = new TL.Vec3(velocity.x, 0, velocity.z);
   if (flat.length() <= FOLLOW_MIN_SPEED) return;
-  Object.assign(follow, { on: true, dir: flat.normalized(), t: play.t_contact });
+  const low = mode === 'derby' && play.scoring === 'home_run' && !menuMotion.matches ? { at: play.t_contact, from: camera.position.clone() } : null;
+  Object.assign(follow, { on: true, dir: flat.normalized(), t: play.t_contact, low });
+  if (low) zone.visible = false;
   syncOrbit();
 }
 // Give the camera back to the chosen view.
 function endFollow() {
   if (!follow.on) return;
   follow.on = false;
+  zone.visible = true;
   landingRing.visible = false;
   selectCamera(preset);
 }
@@ -8698,9 +8832,18 @@ function tickFollow(s, t) {
   const dt = t - follow.t;
   follow.t = t;
   placeLandingRing(s);
-  const look = new TL.Vec3(s.ball.x, 0, s.ball.z);
-  camera.position.lerp(fromTL(followWant(look, follow.dir)), TL.Builtins.clampf(FOLLOW_EASE * dt, 0, 1));
-  camera.lookAt(fromTL(look));
+  const ground = new TL.Vec3(s.ball.x, 0, s.ball.z), up = mode === 'derby' ? s.ball.y : 0;
+  const want = fromTL(followWant(ground, follow.dir).add(TL.Vec3.UP.mul(DERBY_RISE * up)));
+  const raced = follow.low ? lowShot(want, t - follow.low.at) : 1;
+  if (raced === 1) camera.position.lerp(want, TL.Builtins.clampf(FOLLOW_EASE * dt, 0, 1));
+  camera.lookAt(fromTL(ground.add(TL.Vec3.UP.mul(mix(1, DERBY_LOOK, raced) * up))));
+}
+// The low shot `s` seconds after contact: how far the race to `want` has come, 1 once the follow has the camera.
+function lowShot(want, s) {
+  const { back, height, drop, hold, chase } = LOW_SHOT, ease = k => k * k * (3 - 2 * k);
+  const spot = LOOK_UP_ONLY ? follow.low.from : fromTL(follow.dir.mul(-back)).setY(height), raced = ease(clamp((s - hold) / chase));
+  if (raced < 1) camera.position.lerpVectors(follow.low.from, spot, ease(clamp(s / drop))).lerp(want, raced);
+  return raced;
 }
 // The ring while the ball is in the air before its first landing; hidden otherwise.
 function placeLandingRing(s) {
@@ -8773,6 +8916,7 @@ function foulBall(label = "") {
 }
 
 function finishPitch() {
+  if (mode === 'derby') return derbyMode.finish();
   const { pitch, swing, play, balls, strikes } = game, before = { balls, strikes };
   game.scored = [];
   if (!swing) game.result = takeResult(pitch);
@@ -8866,7 +9010,7 @@ function updateUI() {
   ui.slow.disabled = underway;
   ui.lookButton.disabled = pitching;
   ui.action.disabled = underway || look;
-  ui.actionLabel.textContent = review ? (inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
+  ui.actionLabel.textContent = review ? (mode === "derby" ? (derbyMode.over ? "Swing again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
   ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : "Tap to aim and swing";
   ui.guide.hidden = review;
@@ -8880,6 +9024,7 @@ function updateUI() {
   ui.pitchDetails.hidden = !review;
   ui.timing.hidden = !review;
   if (mode === 'slow') slowMode.paint();
+  if (mode === 'derby') derbyMode.paint();
   ui.legend.hidden = !review;
   ui.aim.hidden = !review || !swing;
   if (!review) return;
@@ -9256,6 +9401,7 @@ function drawOverlay() {
   const {phase,pitch,swing,play}=game;
   drawHitOval(game);
   if(mode==='slow') slowMode.draw();
+  if(mode==='derby') derbyMode.draw();
   if(phase==='review') drawReview(pitch,swing,play);
   if(phase==='flight') {
     if(baseball.visible && ahead(baseball.position)) {
@@ -9304,7 +9450,7 @@ function platePoint(event) {
 // tap plus CONTACT_POSE_MS).
 function startSwing(pitch,swing) {
   game.swing=swing;
-  game.play=swing.contact.kind==='in_play' ? simulatePlay(swing.contact,pitch.number) : null;
+  game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
 }
 function handlePointer(event) {
   if(mode==='slow') return slowMode.press(event);
@@ -9314,7 +9460,9 @@ function handlePointer(event) {
   if(time<pitch.releaseAt || time>=pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch) return;
   const point=platePoint(event);
   if (!inTouchArea(point)) return;
-  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,swingScales));
+  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,swingScales,
+    // Everybody swings for the fences in the derby.
+    mode==='derby' ? { type: TL.Swing.POWER } : undefined));
   drawOverlay();
 }
 let slow=false, viewWidth=0, viewHeight=0;
@@ -9330,6 +9478,8 @@ function sinceRelease(pitch, now) {
 }
 // A four-seamer down the middle from `arm`, from his hand at release: what the guide names, and how long it takes.
 function middleFastball(arm) {
+  // From the rubber, wherever the last play left the pitcher.
+  delivery.move({x:0,z:0},pitcherTurn=0);
   delivery.pose(RELEASE);
   return throwPitch({type:{kind:'four-seam'},x:0,y:0,speed:arm.fastball},delivery.inHand(RELEASE));
 }
@@ -9339,6 +9489,10 @@ function putOnMound(arm) {
 // A new game: a pitcher other than the last one (or the address's, ?pitcher=), nothing on the board, the top of the order.
 const LAST_PITCHER_KEY='count-last-pitcher';
 function newGame() {
+  if(mode==='derby') {
+    putOnMound(DERBY_ARM);
+    return derbyMode.start();
+  }
   const asked=Staff.PITCHERS.find(man=>man.id===query.get('pitcher'));
   const man=asked ?? Staff.next(deviceStore.getItem(LAST_PITCHER_KEY),query.has('seed') ? seededRandom(seed+'|pitcher')() : Math.random());
   try { deviceStore.setItem(LAST_PITCHER_KEY,man.id); } catch (error) { console.warn(`The last pitcher was not saved (${error.message})`); }
@@ -9348,9 +9502,10 @@ function newGame() {
 }
 function startPitch() {
   cancelAnimationFrame(game.frame);
+  derbyMode.cancel();
   const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
   game.kinds.push(pitch.type.kind);
-  pitch.stretch=pitchStretch(L,slow && mode==='live');
+  pitch.stretch=pitchStretch(L,slow && mode!=='slow');
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
   placeFielders();
@@ -9391,6 +9546,7 @@ function animatePitch(now) {
     if(game.phase==='flight' && atContact) {
       game.phase='play';
       beginFollow(play,game.swing.contact.state.velocity);
+      if(mode==='derby') derbyMode.hit(game.swing.contact);
       updateUI();
     }
     if(game.phase==='flight') {
@@ -9425,6 +9581,7 @@ function animatePitch(now) {
 // Work the Count's at-bats each start one: every one of them is its own situation.
 function nextAtBat(newInning=false) {
   cancelAnimationFrame(game.frame);
+  derbyMode.cancel();
   if(newInning || inningOver() || mode==='slow') Object.assign(game,{outs:0,bases:TL.Regulation.EMPTY_BASES});
   // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
   endFollow();
@@ -9762,8 +9919,8 @@ const deviceStore = (() => {
 })();
 const savedStats = Lineup.book(deviceStore);
 // The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away.
-const manIn = slot => order.pinned ?? (mode === 'live' ? Lineup.PLAYERS[slot] : SLUGGER);
-const batterSlot = () => mode === 'live' ? order.up : TL.PlayCount.RUNNER;
+const manIn = slot => order.pinned ?? (mode === 'slow' ? SLUGGER : Lineup.PLAYERS[slot]);
+const batterSlot = () => mode === 'slow' ? TL.PlayCount.RUNNER : order.up;
 function seatBatter() {
   const { contact, timing, power, speed, aggressive } = manIn(batterSlot());
   Object.assign(BATTER, { contact, timing, power, speed, aggressive });
@@ -9825,7 +9982,7 @@ const playerCards = (() => {
         table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], ['Today', ...line(today)]) +
         `<div><h3>Ratings</h3>${set('Contact', 'contact')}${set('Timing', 'timing')}${bar('Power', 'power')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` }) +
       `<div class="order">${PLAYERS.map((p, n) => `<button data-n="${n}" aria-pressed="${n === i}" aria-label="${p.name}">${n + 1}<small>${p.pos}</small></button>`).join('')}</div>
-      <div class="foot"><button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button><button data-do="close">Back to the game</button></div>`;
+      <div class="foot">${mode === 'derby' ? i === order.up ? '' : '<button data-do="send">Send him up</button>' : `<button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button>`}<button data-do="close">Back to the game</button></div>`;
   }
 
   // Where a pitch that misses usually goes: "His curveball misses low 8 times in 10".
@@ -9869,6 +10026,7 @@ const playerCards = (() => {
   const leave = () => history.back();
   const DO = {
     close: leave,
+    send() { derbyMode.send(shown); leave(); },
     reset() {
       if (sure) savedStats.reset(PLAYERS[shown].id);
       sure = !sure;
@@ -9908,11 +10066,205 @@ const playerCards = (() => {
         button.disabled = busy;
         [top, name, small].forEach((text, i) => { button.children[i].textContent = text; });
       };
+      if (mode === 'derby') {
+        put(strip.bat, 'At the plate', man.name, `Power ${man.power}`);
+        put(...derbyMode.strip(strip.pit));
+        strip.pit.disabled = true;
+        return;
+      }
       put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
       const { man: foe, fastball } = mound.arm;
       put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} SO`);
     }
   };
+})();
+// ---- Home Run Derby (bb-1629, bb-1637) ----
+// Batting practice from a soft-tossing arm: the same park and contact physics, the round's rules in the `derby` block.
+// Its flames, embers and shake are drawn over the field and change nothing; only a lit ball's extra speed does.
+const DERBY_ARM = { man: null, fastball: 68, types: [PITCH_TYPES[0]], card: PITCHER_CARD,
+  choose: () => ({ kind: PITCH_TYPES[0].kind, band: TL.AttackZones.HEART, aim: new TL.Vec2(0, .5) }),
+  // A coach tossing to be hit, not a rated pitcher's throw: grooved, about 4 in off the middle each way.
+  throw: (card, kind, tired, li, strikes, bases, mph, dials, uniform) => ({ mph: mph + TL.MeterLaw.gauss(uniform), effort: 1,
+    shift: [0, 1].map(() => 4 * IN * TL.MeterLaw.gauss(uniform)) }) };
+const derbyMode = (() => {
+  const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
+  const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
+  const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, AFTER_OUT_S = .35, PAST_WALL_S = 1.5, SEATS_Y = 4;
+  // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.
+  const given = Math.max(0, Math.floor(Number(query.get('streak')) || 0));
+  let round = Derby.start(), broke = [], slot = strongest, timer = 0, shook = null, burst = null, trail = [], crossed = Infinity;
+  outs.innerHTML = '<i></i>'.repeat(Derby.OUTS);
+
+  // Where a homer would have come down with no stands in the way: the distance broadcasts give.
+  const feetOf = ({ state }) => Math.round(TL.Flight.predict(state.contact_at, state.velocity, 12, state.spin).distance * Derby.FEET_PER_M);
+  function cancel() { clearTimeout(timer); timer = 0; }
+  // The next pitch comes by itself, unless something is open over the field.
+  function queue() {
+    cancel();
+    timer = setTimeout(() => {
+      if (mode !== 'derby' || menu.open || game.phase !== 'review' || Derby.over(round)) return;
+      if (playerCards.open || document.hidden) return queue();
+      startPitch();
+    }, NEXT_MS);
+  }
+  function paint() {
+    const hot = Derby.lit(round), over = Derby.over(round);
+    $('derby-feet').textContent = round.feet.toLocaleString('en-US');
+    $('derby-streak').textContent = round.streak;
+    $('derby-streak-label').textContent = hot ? 'On fire' : 'In a row';
+    board.classList.toggle('hot', hot);
+    [...outs.children].forEach((light, i) => light.classList.toggle('on', i < round.outs));
+    board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} home runs, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
+    end.hidden = !over || game.phase !== 'review';
+    if (end.hidden) return;
+    const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
+    end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
+      <div class="cells">${cell('homers', round.homers, 'Homers')}${cell('longest', round.longest, 'Longest')}${cell('best', round.best, 'Best streak')}</div>`;
+  }
+  return {
+    get round() { return round; },
+    get over() { return Derby.over(round); },
+    get lit() { return Derby.lit(round); },
+    cancel,
+    start() {
+      cancel();
+      round = Derby.start(given); broke = []; burst = shook = null; trail = [];
+      order.up = slot;
+    },
+    // Another man takes the round, from its start.
+    send(next) { slot = next; newGame(); nextAtBat(true); },
+    // A ball in play: a lit one leaves faster, and a round shows no more of an out than its landing.
+    struck(swing, number) {
+      const { contact } = swing;
+      if (Derby.lit(round)) {
+        contact.state.velocity = contact.state.velocity.mul(Derby.FIRE_EXIT);
+        contact.exit_mph *= Derby.FIRE_EXIT;
+      }
+      const play = simulatePlay(contact, number);
+      crossed = Infinity;
+      if (play.scoring === 'home_run') {
+        crossed = play.t_end;
+        flyOn(play, contact.state.spin);
+      } else if (play.t_ball > 0) {
+        play.t_end = Math.min(play.t_end, play.t_ball + AFTER_OUT_S);
+        play.frames = play.frames.filter(f => f.t <= play.t_end + 1e-9);
+      }
+      return play;
+    },
+    // The bat meets the ball: the harder it leaves and the longer the streak, the more the camera shakes.
+    hit(contact) {
+      if (menuMotion.matches || contact.exit_mph < HARD_HIT_MPH) return;
+      shook = { at: performance.now(), size: Math.min(1, .35 + round.streak / 20 + (Derby.lit(round) ? .35 : 0)) };
+    },
+    shake(now) {
+      const t = shook ? (now - shook.at) / SHAKE_MS : 1;
+      if (t >= 1) return null;
+      const size = .055 * shook.size * (1 - t) ** 2;
+      return [size * sin(t * 47), size * cos(t * 61)];
+    },
+    finish() {
+      const { swing, play, pitch } = game;
+      const feet = play?.scoring === 'home_run' ? feetOf(swing.contact) : 0;
+      const wasLit = Derby.lit(round), ended = round.streak;
+      if (swing) round = Derby.swing(round, feet);
+      const label = swing?.contact.contact ? contactLabel(swing.contact) : '';
+      const text = !swing ? (pitch.inZone ? 'Let it go' : 'Good take, outside the zone')
+        : feet ? `Gone! ${feet} feet${!wasLit && Derby.lit(round) ? '. The ball is on fire!' : ''}`
+        : (swing.contact.contact ? play ? `Out, ${playOut(play)}` : 'Out, fouled off' : 'Out, swung through it') + (ended > 1 ? `. ${ended} in a row ends` : '');
+      game.result = { text, quality: label, terminal: Derby.over(round) };
+      if (Derby.over(round) && !given) broke = book.add(round);
+      game.phase = 'review';
+      placeRunners();
+      updateUI();
+      if (!Derby.over(round)) queue();
+    },
+    strip(button) {
+      const { feet, homers, best } = book.records;
+      return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
+    },
+    paint,
+    // Over the field: the fire on a lit ball, and the embers and the flash where a homer leaves.
+    draw(now = performance.now()) {
+      const flying = game.phase === 'flight' || game.phase === 'play' || game.phase === 'windup';
+      if (flying && baseball.visible && Derby.lit(round)) {
+        if (game.phase === 'play') {
+          const { play } = game, t = play.now ?? play.t_contact;
+          trail = Array.from({ length: TRAIL }, (_, i) => t - (TRAIL - 1 - i) * .022).filter(s => s >= play.t_contact).map(s => fromTL(play.sample(s).ball));
+        } else {
+          trail.push(baseball.position.clone());
+          if (trail.length > TRAIL) trail.shift();
+        }
+        drawFire(trail, now);
+      } else trail = [];
+      if (game.phase === 'play' && !burst && (game.play.now ?? 0) >= crossed) {
+        crossed = Infinity;
+        const random = seededRandom('embers|' + game.pitch.number);
+        const strong = Math.min(1, .5 + round.streak / 20);
+        burst = { at: now, from: baseball.position.clone(), strong, embers: Array.from({ length: 26 }, () => {
+          const a = random() * 2 * PI, speed = 12 + 78 * random();
+          return { x: cos(a) * speed, y: sin(a) * speed, r: 12 + 30 * random() ** 2, life: .45 + .55 * random() };
+        }) };
+      }
+      if (burst) drawBurst(now);
+    }
+  };
+
+  // A play ends as a homer clears the wall; here it flies on, down to the seats.
+  function flyOn(play, spin) {
+    const inside = play.sample, wall = play.t_end, at = inside(wall), step = TL.Flight.STEP, air = TL.Air.still(), path = [[at.ball, at.vel]];
+    while (path.length * step < PAST_WALL_S && path.at(-1)[0].y > SEATS_Y) path.push(TL.Flight.step(...path.at(-1), step, spin, air.density, air.wind));
+    play.sample = t => {
+      if (t <= wall) return inside(t);
+      const [ball, vel] = path[Math.min(path.length - 1, Math.round((t - wall) / step))];
+      return { ...at, ball, vel };
+    };
+    play.t_end = wall + (path.length - 1) * step;
+    path.slice(1).forEach(([ball], i) => play.frames.push({ t: wall + (i + 1) * step, ball: fromTL(ball), holder: '' }));
+  }
+  function playOut(play) {
+    if (play.ruling === 'foul') return 'foul ball';
+    const landed = Math.round(TL.Field.ground_distance(play.sample(play.t_ball).ball) * Derby.FEET_PER_M);
+    return `${BALL_TYPE_NAMES[play.ball_type]?.toLowerCase() ?? 'in the park'}${play.ball_type === 'ground_ball' ? '' : `, ${landed} feet`}`;
+  }
+  // One soft lick of fire.
+  function glowAt(x, y, r, a) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, `rgba(255,226,140,${a})`);
+    glow.addColorStop(.4, `rgba(255,132,40,${a * .8})`);
+    glow.addColorStop(1, 'rgba(190,30,10,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill();
+  }
+  function drawFire(points, now) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    points.forEach((at, i) => {
+      if (!ahead(at)) return;
+      const age = (points.length - 1 - i) / TRAIL, p = screen(at), flicker = 1 + .22 * sin(now / 31 + i * 2.1);
+      const r = Math.min(60, Math.max(game.phase === 'play' ? 17 : 7, screenRadius(at, BALL_R) * 2.9)) * (1 - .78 * age) * flicker;
+      const lift = age * r * .9, x = p.x + age * 3 * sin(now / 47 + i), y = p.y - lift;
+      glowAt(x, y, r, (1 - age) * .62);
+    });
+    ctx.restore();
+  }
+  function drawBurst(now) {
+    const t = now - burst.at;
+    if (t > EMBER_MS || !ahead(burst.from)) { if (t > EMBER_MS) burst = null; return; }
+    const at = screen(burst.from), s = t / 1000, fade = 1 - t / EMBER_MS;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (t < FLASH_MS && !menuMotion.matches) {
+      ctx.fillStyle = `rgba(255,214,140,${.34 * burst.strong * (1 - t / FLASH_MS)})`;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+    }
+    for (const ember of burst.embers) {
+      const life = t / (EMBER_MS * ember.life);
+      if (life >= 1) continue;
+      const reach = 1 - Math.exp(-3.2 * s), r = ember.r * burst.strong * (.55 + 1.1 * reach) * (1 - life * .6);
+      glowAt(at.x + ember.x * reach * burst.strong, at.y + ember.y * reach * burst.strong - 46 * s * s, r, (1 - life) ** 1.5 * .7);
+    }
+    ctx.restore();
+  }
 })();
 // ---- The main menu (bb-1583, bb-1586) ----
 // A plain link opens it; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
@@ -9957,6 +10309,12 @@ function showMenu(open) {
   if (!open) selectCamera(preset);
   else if (!menuMotion.matches) menu.frame = requestAnimationFrame(driftMenu);
 }
+// Swing Away's sign opens a pair of its own, and the phone's Back closes it.
+function showGroup(name) {
+  $('main-modes').hidden = name === 'swing';
+  $('swing-modes').hidden = name !== 'swing';
+}
+showGroup(history.state?.group);
 // The logo takes the same step back as the Back button; the browser finishes it a moment later.
 let returning = false;
 $('to-menu').onclick = () => {
@@ -9972,16 +10330,23 @@ addEventListener('popstate', ({ state }) => {
   if (state?.mode === mode && !menu.open && !returning) return;
   if (returning) {
     returning = false;
-    if (!menu.open) history.pushState({ mode }, '');
+    if (menu.open) showGroup(state?.group);
+    else history.pushState({ mode }, '');
     return;
   }
   if (state?.mode) {
     setMode(state.mode);
     newGame();
   }
+  showGroup(state?.group);
   showMenu(!state?.mode);
 });
-for (const sign of document.querySelectorAll('.menu .mode')) sign.onclick = () => {
+document.querySelector('.menu [data-group]').onclick = () => {
+  if (!returning) history.pushState({ group: 'swing' }, '');
+  showGroup('swing');
+};
+document.querySelector('.menu [data-back]').onclick = () => history.state?.group ? history.back() : showGroup(null);
+for (const sign of document.querySelectorAll('.menu .mode[data-mode]')) sign.onclick = () => {
   setMode(sign.dataset.mode);
   newGame();
   if (!returning) history.pushState({ mode }, '');
@@ -10031,8 +10396,17 @@ function cameraSettings() {
 }
 function render() {
   if(menu.open) return;
+  const shake=mode==='derby' && preset!=='L' ? derbyMode.shake(performance.now()) : null;
+  if(shake) {
+    camera.position.x+=shake[0]; camera.position.y+=shake[1];
+    camera.updateMatrixWorld();
+  }
   renderer.render(scene,camera);
   drawOverlay();
+  if(shake) {
+    camera.position.x-=shake[0]; camera.position.y-=shake[1];
+    camera.updateMatrixWorld();
+  }
 }
 // The graphics memory came back after a phone dropped it: three has rebuilt its side, and a still picture needs drawing.
 canvas.addEventListener('webglcontextrestored', () => menu.open ? menuCamera(performance.now()) : render());

@@ -1,5 +1,29 @@
 # Test notes - the Count (view-mock-astra)
 
+## What tests each feature
+
+`node test-all.mjs <prefix>` runs every unit check and browser spec below. A new feature ships with a happy-path row in one of these, and `node test-all.mjs <prefix>` passes before publishing (owner, bb-1646).
+
+| Feature | Unit check (node, no browser) | Browser spec (`node shoot.mjs <spec>`) |
+|---|---|---|
+| Main menu and Back | NONE | `check` (`menuModes`: each sign, the logo, the phone's Back); `derby` (the two groups, Back closes the pair) |
+| Exhibition | `rules-check.mjs` (balls, strikes, outs, runners, tally) | `game` (170 pitches against each pitcher at each level, a refresh); `derby` (Exhibition starts the game) |
+| The five pitchers | `staff-check.mjs` (who they are, their plans); `pitch-check.mjs`, `pitcher-check.mjs` (the throw and the call zone) | `strategy` (their odds over 840,000 pitches); `fuzz` (all five, random play); `game` |
+| Nine hitters and the cards | `lineup-check.mjs` (the numbers, the saved book) | `cards` (the card, its sliders, Back, the pitcher's card) |
+| Work the Count | `rules-check.mjs` (the points a pitch earns) | `slow` (every level, the pick and the slowdown); `fuzz` |
+| Home Run Derby: rules, fire, record | `derby-check.mjs` (ten outs, the fifth homer lights the ball, records) | `derby` (a round, the fire, the final); `game` (a lit ball burns, a round, the record after a refresh) |
+| Home Run Derby: camera | NONE | `derby` (a homer stays in view past the wall); `game` (the camera drops low as a homer leaves; `?shot=up`) |
+| Cameras and Look around | NONE | `test` (`testCameras`, file and HTTP page); `look`; `look-test` (drag, pinch, wheel, views restored); `game` (the camera pill) |
+| Levels and Slow x4 | NONE | `slow` (the four levels); `game` (Slow x4 turns on, a new level mid-pitch); `test` |
+| Update button | NONE | `check` (`updateButton`) |
+| Installing | NONE | `check` (`installable`) |
+| Saved stats and slider reset | `stats-check.mjs` (the record, the store, the filter); `lineup-check.mjs` (a reset clears one player) | `cards` (the second tap clears him and nobody else); `game` (a refresh keeps the stats and resets the sliders) |
+| Throws, fielding and base running | `play-check.mjs` (Tin League's cases, the Count's park, cutoff plays) | `hit` (a grounder to the third baseman, thrown to first); `game` (men on base) |
+| Batted-ball physics | `physics-check.mjs` (Tin League's baselines); `real-check.mjs` (MLB 2025 carry and spray) | `hit`; `follow` (the camera on the ball); `swing`; `forgive`; `oval`; `batter` |
+| The park and wall | `backstop-check.mjs` (the net and stand behind home); `play-check.mjs` (the park data) | `wall` (pad and sign matrices against the rounded wall); `follow` |
+
+Not in the list the player sees but run by it: `swing`, `forgive`, `oval` and `batter` cover tapping and the batter's pose. `swing-rig`, `owner`, `home`, `sweep` and `physics` are `shoot.mjs` specs that `test-all.mjs` does not run. `gpu-lost-check.mjs` needs a real graphics card and is run by hand.
+
 Facts about this page's test harness and data that a sheet or a check needs. Each names where it was read or
 measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 2026-12-14.
 

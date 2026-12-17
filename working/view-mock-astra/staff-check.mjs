@@ -36,6 +36,20 @@ row("the next game's man is never the last one, and every other one comes up", P
 	return seen.size === 4 && !seen.has(last.id);
 }) && new Set(Array.from({ length: 100 }, (_, i) => Staff.next(null, i / 100).id)).size === 5, "4 of 4 after each, 5 of 5 with nobody before");
 
+// Every pitch he can throw must fly: v50 shipped a sweeper with no physics, and each one stopped the game.
+for (const kind of Object.keys(KINDS)) {
+	let seen;
+	try {
+		const row = TL.PitchPath.kind_row(kind), mph = 95 * KINDS[kind].ratio;
+		const path = TL.PitchPath.make("R", row, mph, 1, new TL.Vec2(0, 0.75));
+		const plain = TL.PitchTrajectory.crossing(path.samples[0][0], path.samples[0][1], TL.Vec3.ZERO, TL.Field.FRONT_Z).position;
+		seen = { ms: Math.round(1000 * path.time_at_z(TL.Field.FRONT_Z)), ride_in: +((0.75 - plain.y) * 39.37).toFixed(1), run_in: +((0 - plain.x) * 39.37).toFixed(1) };
+	} catch (e) {
+		seen = { error: String(e.message) };
+	}
+	row(`a ${kind} flies`, seen.ms > 350 && seen.ms < 650, JSON.stringify(seen));
+}
+
 // ---- Their plans ----
 const high = (p) => p.aim.y > 0.5, low = (p) => p.aim.y < 0.5;
 const heat = plans("holloway", "0-1").filter(is("four-seam"));
@@ -89,6 +103,8 @@ row("he stops giving in once the batter changes", (() => {
 	}
 	return before > 0.7 && known.swings("first", "in") < 0.35;
 })(), "60 taken first pitches undo 36 swings");
+const long = batter(200, "first", () => true);
+row("he remembers the last 160 pitches he saw, the newest at the end, the 200th being a down one", nobody.seen.length === 0 && long.seen.length === 160 && long.seen.at(-1).region === "down", `${nobody.seen.length}, ${long.seen.length}, ${long.seen.at(-1).region}`);
 row("what stands out is said in words", free.tell() !== "" && taker.tell() !== "", `"${free.tell()}", "${taker.tell()}"`);
 const loaded = [0, 1, 2], balls = (bases) => 1 - share(plans("mercer", "3-1", { bases }), isIn);
 row("the bases full cost him more to miss", balls(loaded) < balls([EMPTY, EMPTY, EMPTY]), `${pct(balls(loaded))} off the plate, ${pct(balls([EMPTY, EMPTY, EMPTY]))} with nobody on`);

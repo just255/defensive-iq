@@ -1,0 +1,109 @@
+// node rules-check.mjs [page]: the at-bat's rules and Work the Count's scoring, as they stand in the page's own code.
+// Balls, strikes, outs, runners and the tally after every kind of pitch; then the points a pitch earns.
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { argPage, checker, loadPage, pageDecl } from "./tl-blocks.mjs";
+
+const PAGE = argPage(), { TL, Staff } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff"], PAGE);
+const { check, passed, failures } = checker();
+const row = (name, ok, seen) => check(name, ok, ok ? "" : JSON.stringify(seen));
+const decl = (name, scope) => pageDecl(PAGE, name, scope);
+
+// ---- One at-bat, through the page's finishPitch ----
+// `mode` picks whose tally it is. Each step is a pitch: {zone} taken, or {kind, contact, ruling, ...play} swung at.
+const E = TL.Regulation.EMPTY_BASES;
+function atBat(steps, { mode = "live", bases = E, outs = 0, slot = 4 } = {}) {
+	const game = { balls: 0, strikes: 0, outs, bases, scored: [], result: null, phase: "flight",
+		tally: { atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0, outs: 0 } };
+	const scope = { TL, Staff, game, mode, batterSlot: () => slot, BALLS_FOR_WALK: TL.Count.BALLS_FOR_WALK,
+		STRIKES_FOR_STRIKEOUT: TL.Count.STRIKES_FOR_OUT, contactLabel: () => "label", timingPhrase: () => "late",
+		playText: (play) => play.scoring, plateTarget: () => new TL.Vec2(0, 2.5 * .3048), ZONE: {}, derbyMode: null,
+		habits: { add() {} }, creditAtBat() {}, placeRunners() {}, updateUI() {}, slowMode: { finish() {} } };
+	scope.Staff = { ...Staff, regionOf: () => "in" };
+	for (const name of ["count", "inningOver", "runsText", "addOuts", "strikeResult", "takeResult", "ballInPlay", "foulBall"]) {
+		scope[name] = decl(name, scope);
+	}
+	const finishPitch = decl("finishPitch", scope);
+	for (const step of steps) {
+		game.phase = "flight";
+		game.pitch = { type: { kind: "four-seam" }, inZone: !!step.zone };
+		game.swing = step.kind ? { timingMs: 0, contact: { kind: step.kind, contact: !!step.contact } } : null;
+		game.play = step.ruling ? { hit: false, bases: 0, runs: 0, scored: [], outs: 0, bases_after: E, ...step } : null;
+		finishPitch();
+	}
+	return game;
+}
+const ball = {}, strike = { zone: true }, whiff = { kind: "swinging_strike" }, tip = { kind: "swinging_strike", contact: true };
+const back = { kind: "foul", contact: true }, foul = { kind: "in_play", contact: true, ruling: "foul" };
+const put = (play) => ({ kind: "in_play", contact: true, ruling: "fair", ...play });
+const count = (g) => `${g.balls}-${g.strikes}`;
+
+let g = atBat([ball, strike, ball, whiff]);
+row("balls and strikes count", count(g) === "2-2" && !g.result.terminal && g.result.text.startsWith("Swinging strike"), g);
+g = atBat([strike, strike, strike]);
+row("three strikes is a strikeout, an out and an at-bat", g.result.text === "Strikeout looking" && g.result.terminal && g.outs === 1 && g.tally.strikeouts === 1 && g.tally.atBats === 1, g);
+g = atBat([whiff, strike, whiff]);
+row("a swing through strike three says so", g.result.text.startsWith("Strikeout swinging") && g.result.terminal, g.result);
+g = atBat([strike, strike, back, foul, foul]);
+row("fouls never make strike three", count(g) === "0-2" && !g.result.terminal && g.outs === 0, g);
+g = atBat([foul]);
+row("a foul is a strike before two", count(g) === "0-1", g);
+g = atBat([strike, strike, tip]);
+row("a foul tip with two strikes is a strikeout", g.result.strikeout && g.outs === 1, g);
+g = atBat([ball, ball, ball, ball]);
+row("four balls is a walk: first base, no at-bat", g.result.walk && g.bases.join() === [4, ...E.slice(1)].join() && g.tally.walks === 1 && g.tally.atBats === 0, g);
+g = atBat([ball, ball, ball, ball], { bases: [0, 1, 2] });
+row("a walk with the bases full scores the man from third", g.tally.runs === 1 && g.scored.join() === "2", g);
+row("and leaves them full, the batter on first", g.bases[0] === 4 && g.bases.every((slot) => slot >= 0), g.bases);
+g = atBat([put({ hit: true, bases: 2, scoring: "double", bases_after: [E[0], 4, E[2]], runs: 1, scored: [1] })], { bases: [E[0], 1, E[2]] });
+row("a double: an at-bat, a hit, the run, and him on second", g.tally.atBats === 1 && g.tally.hits === 1 && g.tally.runs === 1 && g.bases[1] === 4 && g.result.terminal, g);
+g = atBat([put({ hit: true, bases: 4, scoring: "home_run", runs: 4, scored: [0, 1, 2, 4] })], { bases: [0, 1, 2] });
+row("a grand slam: one homer, four runs, nobody left on", g.tally.homers === 1 && g.tally.runs === 4 && g.bases.join() === E.join(), g);
+g = atBat([put({ scoring: "sacrifice_fly", outs: 1, runs: 1, scored: [2] })], { bases: [E[0], E[1], 2] });
+row("a sacrifice fly is an out and a run, not an at-bat", g.tally.atBats === 0 && g.tally.runs === 1 && g.outs === 1, g);
+g = atBat([put({ scoring: "out", outs: 2, bases_after: [E[0], E[1], 2] })], { bases: [0, E[1], 2], outs: 1 });
+row("a double play with one out ends the inning and clears the bases", g.outs === 3 && g.bases.join() === E.join(), g);
+g = atBat([strike, strike, strike], { bases: [0, 1, 2], outs: 2 });
+row("so does a strikeout with two out", g.outs === 3 && g.bases.join() === E.join(), g);
+g = atBat([strike, strike, strike], { mode: "slow" });
+row("Work the Count leaves Exhibition's tally alone", Object.values(g.tally).every((n) => n === 0) && g.outs === 1, g.tally);
+
+// ---- What a pitch is worth in Work the Count ----
+// `grade` and what it calls stand inside slowMode, two spaces in.
+const text = readFileSync(PAGE, "utf8");
+function inner(name) {
+	const at = text.indexOf(`\n  function ${name}(`), end = text.indexOf("\n  }\n", at);
+	if (at < 0 || end < 0) {
+		throw new Error(`${name} is not in slowMode`);
+	}
+	return text.slice(at, end + 4);
+}
+const IN = decl("IN"), CELL_W = .14, CELL_H = .2;
+const fast = { name: "Four-seam", kind: "four-seam" }, curve = { name: "Curveball", kind: "curveball" };
+function graded({ named = null, cell = null, swing = null, play = null, zone = true, result = { text: "x" }, at = [0, 1], situation = 0 }) {
+	const game = { pitch: { type: fast, inZone: zone, crossing: { x: at[0], y: at[1] } }, swing, play, result };
+	const aim = { x: cell?.[0] ?? 0, y: cell?.[1] ?? 1, distanceTo: (p) => Math.hypot(aim.x - p.x, aim.y - p.y) };
+	const context = vm.createContext({ Math, game, aimPoint: () => aim, CELL_W, CELL_H, IN, SCORE: decl("SCORE"), PARTIAL: .4,
+		HARD_HIT_MPH: decl("HARD_HIT_MPH"), clamp: decl("clamp"), situation: () => decl("SITUATIONS")[situation],
+		picks: { type: named, cells: new Set(cell ? [1] : []) } });
+	const { rows, total } = vm.runInContext(`${inner("resultWorth")}\n${inner("grade")}\ngrade(game)`, context);
+	return { total, points: rows.map(([, , points]) => points), words: rows.map(([, words]) => words) };
+}
+const hit = { error: 0, contact: { kind: "in_play", exit_mph: 100 } };
+let s = graded({ named: fast, cell: [0, 1], swing: hit, play: { hit: true, bases: 1 } });
+row("the right pitch, spot, swing and a hit is 100", s.total === 100, s);
+s = graded({ swing: { error: 30, contact: { kind: "swinging_strike", exit_mph: 0 } }, zone: false });
+row("no guesses and a miss at a ball is 0", s.total === 0, s);
+s = graded({ named: curve, swing: { error: 40, contact: { kind: "swinging_strike", exit_mph: 0 } } });
+row("the wrong pitch earns nothing and says how far off", s.points[0] === 0 && s.words[0].includes("curveball") && s.words[0].includes("40 ms late"), s);
+s = graded({ zone: false });
+row("taking a ball earns the decision and the result", s.points[2] === 30 && s.points[3] === 20, s);
+s = graded({});
+row("taking a strike earns neither", s.points[2] === 0 && s.points[3] === 0, s);
+s = graded({ cell: [0, 1.4] });
+row("a spot two cells off earns nothing", s.points[1] === 0, s);
+const single = graded({ swing: hit, play: { hit: true, bases: 1 }, situation: 1 }).points[3], homer = graded({ swing: hit, play: { hit: true, bases: 4 }, situation: 1 }).points[3];
+row("in a tie in the ninth a homer is worth more than a single", homer === 20 && single < homer, [single, homer]);
+
+console.log(`RULES: ${failures.length ? `FAIL ${failures.length} of ${passed() + failures.length}: ${failures.join("; ")}` : `PASS ${passed()}`}`);
+process.exitCode = failures.length ? 1 : 0;

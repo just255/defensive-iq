@@ -102,3 +102,13 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 4. The season on his card is simulated against average hitters by resampling real 2025 pitches (`build-50/season.mjs`); nothing is typed by hand. Simulated before `SPOT.full` went from 1.8 to 1.3 and not rerun: rerun `season.mjs --write` with the next pitcher change.
 5. The old one-pitcher set-up stays as the practice arm: it measures the park and is what the proofs throw.
 6. Not reviewed: PLACEHOLDERS in MEMORY and SPOT; the memory is the page's (a refresh forgets); a game has no end, so a new pitcher comes only from the menu or a refresh.
+
+## v51: Home Run Derby and Swing Away's two modes (2026-12-17)
+
+1. New block `derby` (pure rules and records; `derby-check.mjs`) and `derbyMode` on the page. Source files: `build-51/derby.js`, `mode.js`, `derby.css`; `edit.mjs` puts them into the page.
+2. A homer plays on past the wall in the derby only (`flyOn` wraps the play's `sample`), and the follow camera watches the ball there, not the grass under it (`DERBY_RISE`, `DERBY_LOOK`). Other modes keep Tin League's follow.
+3. A lit ball leaves 6% faster: the one place a result is pushed, by the owner's ruling (bb-1637).
+4. Fixed: a new game after a play that moved the pitcher measured his fastball from where he stood and could throw an error (live in v50).
+5. Fixed: the sweeper (Brannigan's) had no physics row since v50: every one thrown stopped the game, and no swing against him in Work the Count went off. `staff-check.mjs` now flies every kind; `shoot.mjs fuzz` plays Work the Count at random against all five.
+6. A derby homer is first seen from the dirt behind the plate, then the camera races to the follow (`LOW_SHOT`); `?shot=up` only looks up from where it is, for the owner to compare.
+7. Every mode: dark ground now reaches the painted city behind the park, where a high camera saw a gap.

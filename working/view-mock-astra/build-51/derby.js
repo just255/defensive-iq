@@ -1,0 +1,51 @@
+// Home Run Derby's rules and records (bb-1629, bb-1637). Pure: the page hands in the storage, and nothing here reads the
+// game or the page.
+globalThis.Derby = (() => {
+	"use strict";
+
+	// The owner's: ten outs; a ball that stays lit from five homers in a row (bb-1645; ten at first) until the streak ends.
+	const OUTS = 10, FIRE_AT = 5;
+	// How much faster a lit ball leaves the bat. The derby's alone: everywhere else the physics stands.
+	const FIRE_EXIT = 1.06;
+	const FEET_PER_M = 1 / 0.3048;
+
+	const start = (streak = 0) => ({ outs: 0, feet: 0, homers: 0, longest: 0, streak, best: streak, streaks: [] });
+	const over = (round) => round.outs >= OUTS;
+	const lit = (round) => !over(round) && round.streak >= FIRE_AT;
+	// The round after a swing: a homer of `feet`, or, with none, an out. A pitch taken changes nothing, so it never comes here.
+	function swing(round, feet) {
+		if (over(round)) return round;
+		if (feet > 0) {
+			const streak = round.streak + 1;
+			return { ...round, feet: round.feet + feet, homers: round.homers + 1, longest: Math.max(round.longest, feet), streak, best: Math.max(round.best, streak) };
+		}
+		return { ...round, outs: round.outs + 1, streak: 0, streaks: round.streak > 0 ? [...round.streaks, round.streak] : round.streaks };
+	}
+
+	// The best of each, over every finished round on this phone, and how often each length of streak has come up.
+	const BEST = ["feet", "homers", "longest", "best"];
+	function book(store, key = "count-derby") {
+		const fresh = () => ({ rounds: 0, feet: 0, homers: 0, longest: 0, best: 0, streaks: {} });
+		let saved = fresh();
+		try {
+			const read = JSON.parse(store.getItem(key) ?? "null");
+			if (read && ["rounds", ...BEST].every((name) => Number.isFinite(read[name])) && read.streaks) saved = read;
+		} catch (error) {
+			console.warn(`The derby's records could not be read (${error.message})`);
+		}
+		return {
+			get records() { return saved; },
+			// Returns the names of the records this round broke.
+			add(round) {
+				const broke = BEST.filter((name) => round[name] > saved[name]), streaks = { ...saved.streaks };
+				for (const n of round.streaks) streaks[n] = (streaks[n] ?? 0) + 1;
+				saved = { ...saved, rounds: saved.rounds + 1, streaks };
+				for (const name of broke) saved[name] = round[name];
+				try { store.setItem(key, JSON.stringify(saved)); } catch (error) { console.warn(`The derby's records were not saved (${error.message})`); }
+				return broke;
+			}
+		};
+	}
+
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, book };
+})();
