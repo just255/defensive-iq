@@ -34,8 +34,12 @@
     color: var(--ink);
     font: 15px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
+  /* The game fills the screen, never more: the field takes what the panels leave (bb-q1316). */
   main {
+    display: flex;
+    flex-direction: column;
     width: min(100% - 24px, 706px);
+    min-height: 100svh;
     margin-inline: auto;
     padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
   }
@@ -127,14 +131,15 @@
   .situation strong { color: var(--ink); font-size: .74rem; letter-spacing: .05em; white-space: nowrap; }
   .park {
     position: relative;
-    height: clamp(340px, 57svh + 40px, 560px);
+    flex: 1 1 0;
+    min-height: 220px;
     overflow: hidden;
     border: 1px solid var(--trim);
     border-radius: 7px;
     background: #17332e;
     isolation: isolate;
   }
-  canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; }
   .field-header {
     display: flex;
     justify-content: space-between;
@@ -204,12 +209,13 @@
   .timing-labels span:last-child { text-align: right; }
   #overlay { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
   .legend, .field-header { z-index: 2; }
+  /* Tall enough for a result, so the field keeps its size when one comes in. */
   .feedback {
-    min-height: 68px;
+    min-height: 99px;
     display: grid;
     align-items: center;
     margin-top: 8px;
-    padding: 8px 12px;
+    padding: 5px 12px;
     border: 1px solid var(--trim);
     border-radius: 7px;
     background: linear-gradient(#1a2d38, #101f2a);
@@ -283,8 +289,7 @@
   .park[data-look="true"] #field { cursor: grab; }
   #adjustments input:disabled { cursor: default; opacity: .45; }
   .feedback { grid-template-columns: 1fr auto; gap: 6px; }
-  .park[data-phase="review"] ~ .feedback { padding-block: 5px; row-gap: 1px; }
-  .park[data-phase="review"] ~ :is(.action,.tally) { margin-top: 6px; }
+  .park[data-phase="review"] ~ .feedback { row-gap: 1px; }
   .guide { font-size: .75rem; }
   .guide span { padding-inline: 4px; color: #769091; }
   #slow {
@@ -328,11 +333,10 @@
     #slow { font-size: .7rem; }
     #readout dd, .guide { font-size: .69rem; }
   }
-  @media (max-height: 770px) { .park { height: clamp(305px, 100svh - 279px, 480px); } }
   /* Work the Count: its own panel in place of the feedback, the Swing button and the tally. */
   [data-game="live"] .deck, [data-game="slow"] :is(.feedback, #action, .tally, .live-only) { display: none !important; }
-  [data-game="slow"] .park { height: clamp(236px, 100svh - 404px, 520px); }
-  .deck { margin-top: 8px; }
+  /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
+  .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
   .deck .row { display: flex; gap: 6px; }
   .deck .row > button { flex: 1; min-width: 0; }
   .deck .row > [data-do="swing"] { flex: 2; }
@@ -391,6 +395,45 @@
   .score span { color: var(--muted); }
   .score em { font-style: normal; }
   .score b { text-align: right; }
+  /* A screen wider than it is tall: the field fills the left, the panels stack on the right. */
+  @media (min-aspect-ratio: 5/4) {
+    body:not([data-menu]) main {
+      display: grid;
+      grid-template: repeat(6, auto) 1fr / minmax(0, 1fr) clamp(300px, 36vw, 420px);
+      column-gap: 12px;
+      width: min(100% - 24px, 1900px);
+      height: 100svh;
+      min-height: 0;
+      padding-block: 10px;
+    }
+    body:not([data-menu]) main > * { grid-column: 2; }
+    body:not([data-menu]) .park { grid-area: 1 / 1 / -1 / 2; max-height: calc(100svh - 20px); }
+    .scoreboard > * { padding-inline: 8px; }
+    .lights { gap: 8px; }
+    .situation { gap: 5px; }
+    .picks .mid { grid-template-columns: 88px 1fr; gap: 8px; }
+    .picks .stack .chip { padding-inline: 1px; }
+  }
+  /* A phone held sideways: the same panels, closer together. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    body:not([data-menu]) main { padding-block: 6px; }
+    body:not([data-menu]) .park { max-height: calc(100svh - 12px); }
+    .brand svg { height: 36px; }
+    h1 button, header select { min-height: 38px; }
+    header { margin-bottom: 4px; }
+    .scoreboard { min-height: 36px; margin-bottom: 4px; }
+    .feedback, .deck, .action, .tally { margin-top: 5px; }
+    .action { min-height: 42px; }
+    .chip { min-height: 34px; padding-block: 2px; }
+    .picks .mid { margin: 3px 0; }
+    .picks .stack { gap: 3px; }
+    .deck .label { margin-bottom: 1px; }
+    .big-ball { width: 72px; height: 72px; }
+    .tip, .clock { margin-bottom: 3px; }
+    .deck { min-height: 0; }
+    .card { margin-bottom: 4px; padding-block: 5px; }
+    .arsenal { margin-top: 3px; }
+  }
   /* The main menu: a title screen over the live park, which fills the window while `data-menu` is set on the body. */
   h1 button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
   .menu { display: none; }
@@ -6026,7 +6069,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 42;
+const VERSION = 43;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);

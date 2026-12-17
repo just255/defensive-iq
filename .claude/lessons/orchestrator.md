@@ -129,3 +129,12 @@
   reachable angles (`build-41/spray-range.mjs`) with any timing option.
 - **A curve with the same end point is kinder everywhere between** (v42): the arc keeps the 52 ms miss, and contact 20 to 40 ms off
   gained up to 24 mph. Compare homers before and after any change of path, not only the window.
+- **A panel added below the field broke a hand-typed height** (v41 to v43): `.park` was `100svh - 279px`, so the Runs row pushed the totals off a
+  412 x 807 phone, a size no spec opens. The field now flexes. Check new panels at 412 x 807 too (`build-43/shots.mjs` measures 12 sizes).
+- **Why runners stop after one base** (bb-q1315, measured on the 1,200 real balls, `build-43/advance.mjs`, none or one out): second to home 11% on a
+  single (MLB about 50 to 60%) and 25% on a double; with a man on first 6 doubles where two outs gives 63, since a held runner caps the batter. Two wrong
+  reads: with fewer than two outs they freeze or tag until the ball LANDS, however sure the hit; and `_defense_dt` times a direct throw, though
+  our outfielders always throw to the cutoff. Timing the relay alone (`build-43/proto.mjs`) only moved 11% to 13%: the late start is the bigger part.
+- **DPB has no better runners to copy**: its playable version takes one base and stops (`baseball-game-tin/scripts/game/play.gd`, `_step_runners`), and its sim's
+  margins are untuned starting values (tin-league `docs/backlog.md:226`). The owner's rule (bb-1613): do not tune to a rate; give runners traits.
+  DPB does have pitcher speeds: 80 to 102 mph by rating, `pitcher.gd:102-149`.
