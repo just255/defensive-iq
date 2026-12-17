@@ -10,6 +10,7 @@ import { thigh } from './thigh.mjs';
 import { shin } from './shin.mjs';
 import { upperArm, forearm } from './arm.mjs';
 import { hand } from './hand.mjs';
+import { glove } from './glove.mjs';
 
 import { cleat } from './shoe.mjs';
 
@@ -19,6 +20,7 @@ export const PIECES = [
   hair_short,
   cap,
   helmet,
+  glove,
   chest,
   abdomen,
   pelvis,
