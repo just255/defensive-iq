@@ -12,7 +12,7 @@ from PIL import Image
 
 PALETTE = {'cloth': 0xfff2d5, 'ivory': 0xfffbeb, 'trim': 0x0c4547, 'green': 0x25867c, 'navy': 0x132439, 'oxblood': 0x772c36, 'red': 0xb3413c,
            'gold': 0xf1b75b, 'shoe': 0x172630, 'hair': 0x322529, 'skin': 0xe59a65, 'shadow': 0x9c5134, 'leather': 0xa05428, 'rawhide': 0xd48643,
-           'web': 0x542b20, 'lid': 0x192c43, 'wood': 0xc98d4b}
+           'web': 0x542b20, 'lid': 0x192c43, 'wood': 0xc98d4b, 'steel': 0x6b7278}
 SIZE, LIGHT = 460, np.array([.45, .7, .55]) / np.linalg.norm([.45, .7, .55])
 REFS = {'hair': 'head', 'neck': 'head', 'belt': 'pelvis', 'shoe': 'foot', 'sock': 'shin', 'glove': 'hand', 'cap': 'cap', 'helmet': 'helmet'}
 
