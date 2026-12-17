@@ -1095,6 +1095,84 @@ function fielderJobs() {
 		&& Covers.to_outfield(new Vec3(0, 0, -150.01 / M_TO_FT)));
 }
 
+// The Count's own reads: a runner leaves before a ball he is sure will drop, waits on one that may be caught, and gets back
+// when he was wrong. TL's rows run with the read off (tinLeagueSettings).
+function airReads() {
+	Runners.READS_AIR = true;
+	try {
+		const run = (row, bases, runnerError = 0) => {
+			const play = tlPlay(row, { runnerError, bases, outs: 0 });
+			const left = {};
+			while (!play.play_over && play.i < Play.LIMIT_STEPS) {
+				play.step();
+				for (const r of play.runners) if (r.air_sure && !(r.who in left)) left[r.who] = { touched: play._touched, t: play.t - T_CONTACT, r: r.react_end - T_CONTACT };
+			}
+			return { left, play, ends: (play.run().play?.events ?? []).map((e) => [e.who, e.kind, e.base]), spare: play._in_air.spare[0] };
+		};
+		const say = (name, ok, c) => check(`AIR ${name}`, ok, `spare ${c.spare.toFixed(2)}; left ${JSON.stringify(c.left)}; ${JSON.stringify(c.ends)}`);
+		const base = (c, who) => c.ends.find(([w, kind]) => w === who && kind === "safe")?.[2];
+		const gap = run([95, 14, 40], on(1));
+		say("man on first leaves as his reaction ends on a ball nobody can reach", gap.left.r1 && !gap.left.r1.touched
+			&& gap.left.r1.t - gap.left.r1.r < 2 * Flight.STEP && base(gap, "r1") >= 3 && base(gap, "batter") === 2, gap);
+		// The batter reaches first while the man ahead is still short of second, and goes on once that man heads for third.
+		let looked = 0, went = 0;
+		const decide = Runners.decide;
+		Runners.decide = function (r, ...rest) { const again = r.who === "batter" && r.held_up, go = decide.call(Runners, r, ...rest); looked += again ? 1 : 0; went += again && go ? 1 : 0; return go; };
+		try {
+			for (let deg = 14; deg <= 40; deg += 2) for (let spray = -40; spray <= 40; spray += 4) run([99.5, deg, spray], on(1));
+		} finally {
+			Runners.decide = decide;
+		}
+		check("AIR a batter held at first looks again, and sometimes goes on", looked > 0 && went > 0, `looked ${looked}, went ${went}`);
+		const second = run(DOUBLE_TO_RIGHT, on(2));
+		say("man on second scores on it", second.left.r2 && !second.left.r2.touched && base(second, "r2") === 4, second);
+		const third = run(DOUBLE_TO_RIGHT, on(3));
+		const lands = third.play._in_air.land_t, home = third.play._events.find((ev) => ev.who === "r3").t - T_CONTACT;
+		say("man on third leaves early too, but is home only after it lands", third.left.r3 && !third.left.r3.touched && base(third, "r3") === 4 && home > lands, third);
+		const both = run([95, 14, 40], on(2, 3));
+		say("two men run home one behind the other", base(both, "r3") === 4 && base(both, "r2") === 4, both);
+		// Mixed speeds and bad judgment: nobody passes a man or takes the base he is standing on.
+		let passed_by = 0, shared = 0, plays = 0;
+		const rnd = mulberry32(44);
+		for (let i = 0; i < 1500; i++) {
+			const p = tlPlay([60 + rnd() * 50, 5 + rnd() * 50, -44 + rnd() * 88], { bases: on(...[1, 2, 3].filter(() => rnd() < 0.6)), outs: Math.floor(rnd() * 3),
+				runnerError: rnd() * 4 - 2, speeds: { batter: rnd() * 99, r1: rnd() * 99, r2: rnd() * 99, r3: rnd() * 99 } });
+			while (!p.play_over && p.i < Play.LIMIT_STEPS) {
+				p.step();
+				const live = p.runners.filter((q) => !Runners.done(q));
+				for (let k = 1; k < live.length; k++) {
+					passed_by += live[k].path_m > live[k - 1].path_m + 0.01 ? 1 : 0;
+					shared += live[k].who !== "batter" && live[k].on_base > 0 && live[k].on_base === live[k - 1].on_base ? 1 : 0;
+				}
+			}
+			plays += p.play_over ? 1 : 0;
+		}
+		check("AIR nobody passes a man or shares his base, 1,500 plays", plays === 1500 && passed_by === 0 && shared === 0, `${plays} ended, ${passed_by} passed, ${shared} shared`);
+		const easy = run(PR1.SF360, on(1, 2));
+		say("nobody leaves on an easy fly", easy.spare > 0 && Object.keys(easy.left).length === 0, easy);
+		const wrong = run(PR1.LFL, on(2), 5);
+		say("a man who misread it is gone, and is put out or goes back", wrong.left.r2 && !wrong.left.r2.touched
+			&& wrong.ends.some(([w, kind, b]) => w === "r2" && b === 2) && !wrong.ends.some(([w, , b]) => w === "r2" && b > 2), wrong);
+		const r = { air_e: 0 }, sure = (spare, left) => Runners.sure_it_drops(r, spare, left);
+		check("AIR his doubt shrinks to nothing as it comes down", !sure(-0.2, 1) && sure(-0.2, 0.5) && !sure(0, 0) && sure(-0.001, 0)
+			&& !sure(0.01, 0), [sure(-0.2, 1), sure(-0.2, 0.5), sure(0, 0), sure(-0.001, 0), sure(0.01, 0)].join(" "));
+		let differ = 0, caught = 0, n = 0;
+		for (let mph = 60; mph <= 110; mph += 5) for (let deg = 8; deg <= 60; deg += 4) for (let spray = -40; spray <= 40; spray += 10) {
+			const p = tlPlay([mph, deg, spray], { bases: on(1), outs: 0, runnerError: 0 });
+			if (p._primary === null) continue;
+			const will = p._primary.kind !== Read.PICKUP;
+			n += 1; caught += will ? 1 : 0; differ += will === (p._in_air.spare[0] >= 0) ? 0 : 1;
+		}
+		check("AIR what the runner watches agrees with the fielder on every ball", differ === 0 && caught > 100 && n - caught > 100, `${n} balls, ${caught} caught, ${differ} differ`);
+		// He is timed against the cutoff's throw home, not one the outfielder never makes.
+		const p = tlPlay(DOUBLE_TO_RIGHT, { bases: on(2), outs: 0, runnerError: 0 });
+		const direct = Throw.delivery(p._next_hold(), 4, p._cover_time(4), p.t, null).t - p.t, relay = p._defense_dt(4);
+		check("AIR the runner times the relay", p._cutoff !== null && Math.abs(relay - direct) > 0.05, `relay ${relay.toFixed(2)} s, direct ${direct.toFixed(2)} s`);
+	} finally {
+		Runners.READS_AIR = false;
+	}
+}
+
 // Runners on base. TL's own cases (bases_play_cases.gd:607-1010), with the balls PR1 chose (:89-111), then every state of the
 // bases and the outs over a spread of balls in the Count's park.
 const HOME_RUN = [110, 28, 0], BOUNCES_OVER = [100, 28, -12]; // ruling_cases.gd:36-38
@@ -1200,7 +1278,7 @@ function everyBaseState() {
 }
 
 function main() {
-	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, runnerCases, everyBaseState, wallChecks, levelChecks, cutoffSelector,
+	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, runnerCases, airReads, everyBaseState, wallChecks, levelChecks, cutoffSelector,
 		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights,
 		outWording, fielderJobs]) {
 		try {

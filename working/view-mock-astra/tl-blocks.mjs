@@ -149,6 +149,9 @@ export function tinLeagueSettings(TL) {
 	TL.BattedBall.PULL_ON_TIME = 0.0;
 	TL.Swing.TYPES.normal.attack_deg = 9.0;
 	TL.Swing.TYPES.power.attack_deg = 13.0;
+	if (TL.Runners) {
+		TL.Runners.READS_AIR = false;
+	}
 	if (TL.Body) {
 		TL.Body.REACT_OF_MEAN = 0.6464;
 		TL.Body.REACT_IF_MEAN = 0.35; // the Count's own when its plays were recorded

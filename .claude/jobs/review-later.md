@@ -17,6 +17,7 @@ review's date when it has had one.
 | v41 | 6ccda93 | Batted balls tuned to MLB 2025; Runs box; Work the Count timing picks re-aimed | real-check.mjs, six node checks, browser specs, one quick review | Results with runners on; left-handed batters (an inside pitch counts as outside for them, index.html:1798); the landing ring starts up to 64 ft short (zero spin by ruling); the timing picks' feel; very slow and very fast contact | open |
 | v42 | 119b2b1 | The barrel's arc: late and early both leave it toward the batter (bb-1612); `?miss=` in the address | real-check's arc rows, the node checks, browser specs, pictures; no review | Homers rose from 14% to 20% of fair balls in simulated swings; Work the Count with the wrong pitch named | open |
 | v43 | 3c1d345 | The game fits any screen: the field takes what the panels leave; panels beside it when the screen is wider than tall | Sizes measured at 12 screens in both modes (`build-43/shots.mjs`), 11 browser specs, pictures; no review | A real phone held sideways (and its notch); turning it mid pitch; the Adjust panel open on a short screen; small tap targets sideways (34 px chips); a near-square window scrolls | open |
+| v44 | COMMIT | Runners leave early on a ball they are sure will drop; they time the throw through the cutoff; a held man looks again; two men can run home together | One Codex review (FAIL: 1 P1, 1 P2, both fixed and now check rows), `play-check.mjs` AIR rows, 8,000 random plays with mixed speeds, browser specs; the fixes had no second review | Wrong reads and who gets doubled off; a man held at first restarts from a standstill instead of rounding the bag; no throw home ever gets a runner, because caution is one fixed number until traits (bb-q1315); a tag takes no time; the man between bases at the last out | open |
 
 ## Test plan per build
 
@@ -46,3 +47,11 @@ Written before the build's checks run, five parts, short:
 3. The fair angles at every pitch location (`build-42/compare.mjs`); Tin League's straight slide with the arc off (`physics-check.mjs`).
 4. The bat after a late swing and an on-time one, side by side.
 5. How it feels; power far from on time (107 mph at 40 ms off, 83 before).
+
+### v44
+
+1. With fewer than two outs a runner goes on a sure hit instead of waiting for it to land, so doubles score him from second and the batter is not stuck at first.
+2. Nobody leaves on an easy fly; a wrong read is put out or goes back; nobody scores before a catch, passes a man or shares his base (`play-check.mjs`, the AIR rows; `build-44/fuzz.mjs`).
+3. Tin League's recorded plays with the read off (`play-check.mjs`), the physics and results (`physics-check.mjs`, `real-check.mjs`).
+4. A man on second on a ball in the gap; men on second and third on the same ball.
+5. Runner traits do not exist yet, so every runner takes the same risk.

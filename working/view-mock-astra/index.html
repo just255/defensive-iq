@@ -3173,9 +3173,13 @@
 			const up = clampf((y - Body.SHOULDER_M) / (Body.REACH_HIGH_M - Body.SHOULDER_M), 0.0, 1.0);
 			return Body.REACH_M * Math.sqrt(1.0 - up * up);
 		},
-		_reachable(over, gap, run, y) {
+		// How far (m) he must run to a ball `y` m up, standing or diving; Infinity when he cannot get it there.
+		_stand_need(over, gap, y) {
 			const reach = Read.side_reach(y);
-			return over <= reach && gap - (reach - over) <= run;
+			return over <= reach ? gap - (reach - over) : Infinity;
+		},
+		_dive_need(over, gap, y) {
+			return y <= Body.LOW_M && over === 0.0 ? gap - Body.REACH_M - Body.DIVE_M : Infinity;
 		},
 		// One fielder's earliest standing, dive and pickup samples, or -1 (read.gd:69-95).
 		options(path, spot, vmax, reaction, last_i, park = TL_PARK) {
@@ -3195,18 +3199,43 @@
 				const gap = Field.ground_distance(b.add(off).sub(spot));
 				const run = Body.run_distance(tau - reaction, vmax);
 				if (i < touch) {
-					if (out.standing < 0 && b.y <= Body.REACH_HIGH_M && Read._reachable(over, gap, run, b.y)) {
+					if (out.standing < 0 && b.y <= Body.REACH_HIGH_M && Read._stand_need(over, gap, b.y) <= run) {
 						out.standing = i;
 					}
-					if (out.dive < 0 && b.y <= Body.LOW_M && over === 0.0 && gap - Body.REACH_M - Body.DIVE_M <= run) {
+					if (out.dive < 0 && Read._dive_need(over, gap, b.y) <= run) {
 						out.dive = i;
 					}
-				} else if (b.y <= Body.LOW_M && Read._reachable(over, gap, run, b.y)) {
+				} else if (b.y <= Body.LOW_M && Read._stand_need(over, gap, b.y) <= run) {
 					out.pickup = i;
 					break;
 				}
 			}
 			return out;
+		},
+		// What a runner watches on a ball in the air: {spare, land_t}. `spare[i]` is the time (s) the best-placed fielder has
+		// left over at the best chance still to come at sample i, negative by as much as he is late, -Infinity with none to
+		// come; `land_t` is when it comes down, from contact.
+		in_air(path, fielders, last_i, park = TL_PARK) {
+			const end = Math.min(last_i, Read.first_with(path, Read.TOUCHES), Read.first_with(path, Read.EXITS));
+			const spare = new Array(end).fill(-Infinity);
+			for (let i = end - 1; i >= 0; i--) {
+				spare[i] = spare[i + 1] ?? -Infinity;
+				const st = Read.ball_at(path, i);
+				const b = st.pos;
+				if (b.y > Body.REACH_HIGH_M) {
+					continue;
+				}
+				const off = FieldClamp.pull(st, park);
+				const over = off.length();
+				for (const f of fielders) {
+					const gap = Field.ground_distance(b.add(off).sub(f.spot));
+					const need = Math.min(Read._stand_need(over, gap, b.y), Read._dive_need(over, gap, b.y));
+					if (need < Infinity) {
+						spare[i] = Math.max(spare[i], i * Flight.STEP - f.reaction - Body.time_to(Math.max(0.0, need), f.vmax));
+					}
+				}
+			}
+			return { spare: spare, land_t: end * Flight.STEP };
 		},
 		// The primary: any standing catch, then any dive, then the earliest pickup; a tie goes to the lower priority
 		// (read.gd:98-117). {fielder, kind, i} or null.
@@ -3588,6 +3617,10 @@
 		// orchestrator's starting values (runners.gd:33-37).
 		RUN_MARGIN_S: 0.3,
 		RUN_EST_SD_S: 0.25,
+		// He reads a ball in the air and leaves as soon as he is sure it drops (the Count's own; off, he waits for it to land).
+		READS_AIR: true,
+		// Two men running home stay at least this far apart, s.
+		BEHIND_S: 0.3,
 		TWO_OUT: "two_out",
 		LINE_DRIVE: "line_drive",
 		FLY: "fly",
@@ -3634,7 +3667,7 @@
 			return { who: who, start: start, speed: speed, vmax: Body.top_speed(speed), reaction: react,
 				react_end: t_contact + react, path_m: path_m, pos: Runners.pos_of(path_m), last_base: start, prev_base: start,
 				target: start, on_base: -1, state: Runners.STANDING, mode: "", motion: null, reached: new Map(),
-				v_through: 0.0, owes: -1, owes_kind: "", last_e: 0.0 };
+				v_through: 0.0, owes: -1, owes_kind: "", last_e: 0.0, air_e: null, air_sure: false, held_up: false };
 		},
 		mode_at_contact(ball_type, outs) {
 			if (outs === Regulation.OUTS_PER_HALF - 1) {
@@ -3747,6 +3780,9 @@
 					}
 				} else {
 					r.path_m = Runners.path_m_at(r, t);
+					if (m.dir > 0.0) {
+						r.v_through = Body.speed_at(Math.max(0.0, t - m.t0), r.vmax, m.v0);
+					}
 				}
 			}
 			r.pos = Runners.pos_of(r.path_m);
@@ -3776,6 +3812,21 @@
 		draw_error(rng) {
 			return rng.randfn(0.0, Runners.RUN_EST_SD_S);
 		},
+		_waits_on_air(r) {
+			return [Runners.FROZEN, Runners.HALFWAY, Runners.TAGGING].includes(r.mode);
+		},
+		// He watches a ball in the air from his reaction's end, once the man ahead has made up his mind. A man on third need not
+		// hurry: he leaves in time to be home just after it comes down at `land_t`.
+		watches_air(r, t, ahead, land_t) {
+			return Runners.READS_AIR && Runners._waits_on_air(r) && !r.air_sure && t >= r.react_end
+				&& (ahead === undefined || Runners.done(ahead) || !Runners._waits_on_air(ahead))
+				&& (r.start < Regulation.LAST_BASE || t + Runners.time_to_next(r, t) > land_t);
+		},
+		// Is he sure it drops? The fielder is late by more than his caution and his own misjudgment, and both shrink to nothing
+		// as it comes down: `left` is the share of the flight still to come.
+		sure_it_drops(r, spare, left) {
+			return Runners.RUN_MARGIN_S * left < -spare + r.air_e * left;
+		},
 		advance(r, t) {
 			r.mode = "";
 			const b = Runners.next_base(r);
@@ -3804,6 +3855,7 @@
 		},
 		decide(r, t, defense_dt, e) {
 			r.last_e = e;
+			r.held_up = false;
 			if (Runners.advances(Runners.time_to_next(r, t), defense_dt, e)) {
 				Runners.advance(r, t);
 				return true;
@@ -3839,21 +3891,42 @@
 		},
 		// His target for the one-base cap of the man behind (runners.gd:362-368).
 		cap_target(r) {
-			if ([Runners.FROZEN, Runners.HALFWAY, Runners.TAGGING, Runners.UNDECIDED].includes(r.mode)) {
+			if (Runners._waits_on_air(r) || r.mode === Runners.UNDECIDED) {
 				return r.start + 1;
 			}
 			return r.target;
+		},
+		_home_t(r, t) {
+			const m = r.motion;
+			return Runners._under_way(m) && m.goal_base === Regulation.HOME_PLATE ? Runners.arrival_t(r, Regulation.HOME_PLATE)
+				: t + Runners.time_to_next(r, t);
+		},
+		// The farthest base the man behind `ahead` may have: one short of his, but both may run home, the man behind second
+		// (the Count's own).
+		cap_behind(ahead, r, t) {
+			const m = ahead.motion;
+			if (Runners.next_base(r) === Regulation.HOME_PLATE && Runners._under_way(m) && m.goal_base === Regulation.HOME_PLATE
+				&& Runners._home_t(r, t) > Runners.arrival_t(ahead, Regulation.HOME_PLATE) + Runners.BEHIND_S) {
+				return Regulation.HOME_PLATE;
+			}
+			return Runners.cap_target(ahead) - 1;
+		},
+		// The man ahead held him at his base and has now gone on: he looks again (the Count's own).
+		base_opens(r, ahead, t) {
+			return r.held_up && r.on_base >= 0 && ahead !== undefined
+				&& (Runners.done(ahead) || Runners.cap_behind(ahead, r, t) >= Runners.next_base(r));
 		},
 		// One base, one runner: lead runner first, each man's target stays below the man's ahead (runners.gd:371-399).
 		apply_caps(runners, t) {
 			const live = Runners.lead_first(runners).filter((r) => !Runners.done(r));
 			for (let i = 1; i < live.length; i++) {
 				const r = live[i];
-				const cap = Runners.cap_target(live[i - 1]) - 1;
+				const cap = Runners.cap_behind(live[i - 1], r, t);
 				if (r.target <= cap) {
 					continue;
 				}
 				r.target = cap;
+				r.held_up = true;
 				const cap_m = Runners._base_m(cap);
 				if (r.path_m > cap_m) {
 					Runners.start_run(r, cap_m, cap, t);
@@ -3906,7 +3979,7 @@
 			return r.on_base === r.start ? Runners.DECIDE : Runners.RETURN;
 		},
 		on_touch(r, forced) {
-			if ([Runners.FROZEN, Runners.HALFWAY, Runners.TAGGING].includes(r.mode)) {
+			if (Runners._waits_on_air(r)) {
 				return Runners._run_if_forced(Runners.DECIDE, forced);
 			}
 			return "";
@@ -3944,6 +4017,9 @@
 			if (got === "" && ev.release) {
 				got = Runners.on_release(r);
 			}
+			if (got === "" && ev.opens) {
+				got = Runners.DECIDE;
+			}
 			return Runners._run_if_forced(got, forced);
 		},
 	};
@@ -3976,6 +4052,7 @@
 			this._outs_before = 0;
 			this._rng = null;
 			this._runner_error = null;
+			this._in_air = null;
 			this._covers = new Map();
 			this._cover_t = new Map();
 			this._cutoff = null;
@@ -4027,6 +4104,7 @@
 				readers.push({ priority: Defense.priority(position), spot: spots[position], vmax: vmax, reaction: reaction });
 			}
 			p._primary = Read.primary(p.path, readers, Play.LIMIT_STEPS, park);
+			p._in_air = Read.in_air(p.path, readers, Play.LIMIT_STEPS, park);
 			if (p._primary !== null) {
 				p.fielders[p._primary.fielder].role = Play.PRIMARY;
 			}
@@ -4439,11 +4517,22 @@
 		}
 
 		_defense_dt(b) {
-			const rec = this._next_hold();
+			const rec = this._relayed(this._next_hold());
 			if (rec === null) {
 				return Infinity;
 			}
 			return Throw.delivery(rec, b, this._cover_time(b), this.t, this._carry).t - this.t;
+		}
+
+		// The outfielder who has the ball, or is about to, throws to the cutoff: the cutoff's hold is the one a runner is timed against.
+		_relayed(rec) {
+			if (rec === null || this._cutoff === null || rec.position !== this.fielders[this._primary.fielder].position) {
+				return rec;
+			}
+			const k = this._cutoff.fielder;
+			const got = Throw.to_moving(rec, this.t, (t) => this._spot_pos_at(k, t), (n) => this._time_at(n), this.i + 1,
+				Play.LIMIT_STEPS);
+			return got === null ? rec : this._fielding_record(k, got.to, got.t, true);
 		}
 
 		_live_runners() {
@@ -4513,16 +4602,46 @@
 			}
 		}
 
+		_man_ahead(r) {
+			return this._live_runners().filter((o) => o.start > r.start).at(-1);
+		}
+
+		_runner_e() {
+			return this._runner_error !== null ? this._runner_error : Runners.draw_error(this._rng);
+		}
+
+		// He leaves early when he is sure the ball drops and the next base is there for him; else he waits for it to land.
+		_read_air(r) {
+			if (this._touched || this._result !== null || !Runners.watches_air(r, this.t, this._man_ahead(r), this.t_contact + this._in_air.land_t)) {
+				return false;
+			}
+			r.air_e ??= this._runner_e();
+			const left = clampf(1.0 - (this.t - this.t_contact) / this._in_air.land_t, 0.0, 1.0);
+			if (!Runners.sure_it_drops(r, this._in_air.spare[this.i] ?? -Infinity, left)) {
+				return false;
+			}
+			r.air_sure = true;
+			if (!Runners.is_forced(r, this._bases_before, this._outs)
+				&& !Runners.advances(Runners.time_to_next(r, this.t), this._defense_dt(Runners.next_base(r)), this._runner_e())) {
+				return false;
+			}
+			Runners.advance(r, this.t);
+			return true;
+		}
+
 		// Step (2), the runners, lead first, then the one-base cap (play.gd:657-675).
 		_runners_phase(happened, first_touch) {
 			let commits = 0;
 			for (const r of this._live_runners()) {
+				if (this._read_air(r)) {
+					continue;
+				}
 				const ev = { catch: happened.caught, touch: first_touch, arrived: this._reached(r),
-					reaction_end: this._in_this_step(r.react_end), release: happened.released };
+					reaction_end: this._in_this_step(r.react_end), release: happened.released,
+					opens: Runners.base_opens(r, this._man_ahead(r), this.t) };
 				switch (Runners.action(r, ev, Runners.is_forced(r, this._bases_before, this._outs))) {
 					case Runners.DECIDE: {
-						const e = this._runner_error !== null ? this._runner_error : Runners.draw_error(this._rng);
-						if (Runners.decide(r, this.t, this._defense_dt(Runners.next_base(r)), e)) {
+						if (Runners.decide(r, this.t, this._defense_dt(Runners.next_base(r)), this._runner_e())) {
 							commits += 1;
 						}
 						break;
@@ -6069,7 +6188,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 43;
+const VERSION = 44;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
