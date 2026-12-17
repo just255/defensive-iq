@@ -119,3 +119,8 @@
 - **Keep recorded baselines, switch the new settings off for them** (`tinLeagueSettings` in tl-blocks.mjs), and hold the Count's own
   values to outside data in their own check (`real-check.mjs`, which v40 fails). No row was re-based.
 - A batch of play simulations that keeps its result objects runs out of memory at about 5,000 plays: keep the words, not the play.
+- **"The old build fails this check" does not show that each row can fail** (v41 review, a963f671): v40 failed 6 of real-check's 14
+  rows, yet five of v41's new settings could be put back with all 14 passing. Put each new value back, one at a time
+  (`build-41/mutants.mjs`), before calling a check its holder.
+- **A helper that resets settings can make an old row compare a value with itself** (same review): `tinLeagueSettings` sets
+  REACT_IF_MEAN to the 0.35 that play-check.mjs:274 compares it with. Grep the checks for each value such a helper sets.
