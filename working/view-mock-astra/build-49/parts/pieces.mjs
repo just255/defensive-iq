@@ -7,10 +7,9 @@ import { abdomen } from './abdomen.mjs';
 import { pelvis } from './pelvis.mjs';
 import { thigh } from './thigh.mjs';
 import { shin } from './shin.mjs';
+import { upperArm, forearm } from './arm.mjs';
+import { hand } from './hand.mjs';
 
-// The pieces in the order they are built. (Test boxes; the modeler replaces these.)
-const box = (c, w, h, d) => { const [x, y, z] = c, p = []; for (const sy of [0, 1]) for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) p.push([x + sx * w / 2, y - sy * h, z + sz * d / 2]); return { points: p, faces: [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]] }; };
-const limb = (name, joint, len, w, color) => ({ name, joint, build: (b, j) => [{ color, ...box(j.at[joint], w, len(b), w) }] });
 export const PIECES = [
   head,
   neck,
@@ -19,5 +18,5 @@ export const PIECES = [
   chest,
   abdomen,
   pelvis,
-  ...['L', 'R'].flatMap(s => [limb('upper_arm.' + s, 'shoulder.' + s, b => b.upperArm, .09, 'cloth'), limb('forearm.' + s, 'elbow.' + s, b => b.forearm, .07, 'skin'), thigh(s), shin(s)]),
+  ...['L', 'R'].flatMap(s => [upperArm(s), forearm(s), ...hand(s), thigh(s), shin(s)]),
 ];

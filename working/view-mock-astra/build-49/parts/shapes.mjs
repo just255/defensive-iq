@@ -74,15 +74,37 @@ export function legCap(ring) {
   return [[0,1,6,7],[1,2,5,6],[2,3,4,5]].map(face => face.map(i => ring[i]));
 }
 
+export function wristRing(body) {
+  const g = .55*body.forearmGirth + .45*body.handGirth;
+  return legRing(.005*g, 0, .021*g, .030*g, .028*g);
+}
+
 export function legPiece(name, joint, side, model) {
+  return sidedPiece(name, joint, side, 'pants', model);
+}
+
+export function sidedPiece(name, joint, side, slot, model) {
   return {
-    name: name+'.'+side, joint: joint+'.'+side, group: 'both', slot: 'pants',
+    name: name+'.'+side, joint: joint+'.'+side, group: 'both', slot,
     build(body, joints) {
       const origin = joints.at[joint+'.'+side];
       return model(body).map(([color, polygons]) =>
         surface(color, side === 'L' ? polygons : mirrored(polygons), [1,1,1], origin));
     },
   };
+}
+
+// Close a convex cross-section with strips across its width.
+export function sectionLid(ring) {
+  const faces = [];
+  let a = 0, b = ring.length - 2;
+  while (b - a >= 3) {
+    faces.push(...panel(ring[a], ring[a+1], ring[b-1], ring[b]));
+    a++;
+    b--;
+  }
+  if (b - a === 2) faces.push([ring[a], ring[a+1], ring[b]]);
+  return faces;
 }
 
 // Weld shared landmarks, including vertices on a mirrored centerline.
