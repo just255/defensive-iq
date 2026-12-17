@@ -21,6 +21,8 @@
 | Throws, fielding and base running | `play-check.mjs` (Tin League's cases, the Count's park, cutoff plays) | `hit` (a grounder to the third baseman, thrown to first); `game` (men on base) |
 | Batted-ball physics | `physics-check.mjs` (Tin League's baselines); `real-check.mjs` (MLB 2025 carry and spray) | `hit`; `follow` (the camera on the ball); `swing`; `forgive`; `oval`; `batter` |
 | The park and wall | `backstop-check.mjs` (the net and stand behind home); `play-check.mjs` (the park data) | `wall` (pad and sign matrices against the rounded wall); `follow` |
+| Tables looked up by name | `tables-check.mjs` (every table the page looks up by name has a row for each name: pitch kinds, counts, levels, the cards, the play's words) | NONE |
+| Every function of the page's logic blocks | `coverage.mjs` (names each page function no unit check runs; fails on a new one; `test-all.mjs` runs it after the checks) | NONE |
 
 Not in the list the player sees but run by it: `swing`, `forgive`, `oval` and `batter` cover tapping and the batter's pose. `swing-rig`, `owner`, `home`, `sweep` and `physics` are `shoot.mjs` specs that `test-all.mjs` does not run. `gpu-lost-check.mjs` needs a real graphics card and is run by hand.
 
@@ -145,3 +147,14 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
 - **`game.pitch.releaseAt` is the real clock even in a stepped run**, so a stepped time is measured from the test's own `now`.
 - **The server's `/site/` serves the folder as Pages does**, with real 404s. `page` (the address most specs use) is on it.
 - **`node gpu-lost-check.mjs <folder> "index.html?mode=slow"`** needs a real GPU and runs outside `shoot.mjs`.
+
+## 2026-12-17 night filing (session 6729b300)
+- Two pitch frames: an arm's `choose` aims in zone cells, y 0 the bottom and 1 the top; a thrown pitch's x and y are half-zone units, 0 the middle and
+  negative high. A plan mixed them and put 200 of 200 pitches 12 in low. A flown pitch crosses up to 0.0034 in off its target: give a position row 0.01 in.
+- `TL.HitOval.aim_share` takes a batter object. A bare number reads as an average rating (0.333 for 38, 50 and 88 alike), with no error.
+- A play's `t_ball` is when the play is decided, not the first touch, and its AIR phase ends at the wall. Use `Derby.firstTouch`.
+- A mutant copy of the page in a subfolder fails with "Scene did not load": its assets resolve from its own folder. Put
+  `if(location.pathname.startsWith("/site/"))document.write('<base href="../">')` in the copy. Each takes 4 to 6 minutes; one that ends in seconds never launched.
+- `row(name, ok || text)` can never fail: the text is always true. In `evaluate`, elements with ids are globals; other things come through `proof`.
+- A new `*-check.mjs` in this folder blocks a publish that is already tested (`--passed` counts every one): keep the next version's out until it is live.
+- `coverage.mjs` takes 4 to 7 minutes.

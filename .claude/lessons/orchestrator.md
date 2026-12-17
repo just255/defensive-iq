@@ -202,3 +202,10 @@
 - **Answers to his questions go in the last message of the turn.** Written between tool calls they do not reach him ("i didn't see any answers").
 - **A photo search by name brings back junk** (1888 cards, gloves on grass): look at every picture, keep the few clear modern ones, and tell him which.
   Wikimedia answers "too many requests" after a few quick calls: 4 s between pictures, 20 s between searches.
+
+- **A mock drawn over a capture of the live page also shows that page's faults** (v52, lead ad2e56f6): the leaderboard mock kept the aim pill, the legend and
+  SWING AGAIN, and the lead stopped because they read as approved. The sheet says which parts of a mock are only backdrop.
+- **One publishable step per builder, packaged when its full run passes** (v52, lead a732932f): two steps in one builder reached its context limit with the
+  first tested but not packaged. Publishing the owner's fixes alone, ahead of the leaderboard, kept them safe.
+- **A plan's dictated code is run before its review, a random seed is named, and one mutant page is run before the plan says how to make them** (v52).
+- **The session cannot write a publish script itself** (hand-off guard, 2026-12-17): ask the builder for `build-<N>/publish.sh`, then read and run it.
