@@ -138,3 +138,5 @@
 - **DPB has no better runners to copy**: its playable version takes one base and stops (`baseball-game-tin/scripts/game/play.gd`, `_step_runners`), and its sim's
   margins are untuned starting values (tin-league `docs/backlog.md:226`). The owner's rule (bb-1613): do not tune to a rate; give runners traits.
   DPB does have pitcher speeds: 80 to 102 mph by rating, `pitcher.gd:102-149`.
+- **A reviewer that "is waiting on its own background work" is still grading** (v41, a963f671): I fixed and committed while it ran, and its late
+  run printed "FAIL 3 of 21" for a check that had 14 rows when it began. Start the fixes, but expect a second report, and take the last one.
