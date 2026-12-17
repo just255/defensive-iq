@@ -227,3 +227,5 @@
 - **`~/.claude/usage/latest.json` belongs to whichever session wrote last** (ab0229fc, 2026-12-17: 90 for 6729b300, then 49 for f208e3bd nine minutes later): a sheet with a usage stop names the session id to read.
 - **Testing the publish gate** (ab2dd489): `test-all.mjs --passed` stops at the page's hash first, so write the changed page's hash into the copy's `passed.json` to reach the page check behind it. Include good copies that must pass: one missing file made every broken copy fail for the wrong reason. Run any folder argument with `.` too.
 - **`review_save.py --review` knows only sheet-review and plan-review**: a work review is saved with `--to <artifacts>/<job>/work-review-<n>/review.md`, before the fix builder that reads it starts.
+- **A sheet that runs a browser spec may not fence off `shots/`** (v54, builder a4fe3753, 2026-12-17): `shoot.mjs leaderboard` rewrites the tracked `shots/leaderboard-*.png`. Say "restore them after".
+  A one-off picture needs no edit to `shoot.mjs`: `node --import <hook>` with `registerHooks` swaps in a scratch spec.
