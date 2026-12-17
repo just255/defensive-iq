@@ -1,0 +1,18 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). Someone else puts the parts on the skeleton and animates them.
+
+The owner's requirement: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that." ref/glove/faceted.png is Double Play's fielding glove from four sides: take its outline, its size and its big planes, not its ragged edges, stray triangles or odd holes. ref/glove/*.jpg are photos of real ones, for their shape only.
+
+Every other piece in PIECES was built in earlier jobs. Do not change any of them. LOOK at them first (python -B view.py player pitcher) and match them: FEW, BIG, CLEAN planes. No thin triangles, no wrinkles, no fine detail.
+
+This job builds one fielding glove, then stops for the owner's look. Put it in PIECES in its own module glove.mjs: name 'glove', joint: the wrist joint the hand's palm piece hangs on (see hand.mjs), slot 'glove'. It is worn over the hand in place of the palm and finger pieces, so nothing of the hand shows outside it.
+- A right-handed thrower wears it on his LEFT hand. build(body, joints, side = 'L') takes the side; 'R' is the same function mirrored, never a second copy.
+- Half open, as a fielder carries it: four finger stalls side by side in one broad fan, curling a little forward, and a separate thumb stall. They stand apart from each other by a clear groove, not a gap.
+- A deep pocket: from the front you look INTO a hollow palm between thumb and fingers. This is what makes it read as a glove at phone size.
+- A plain web joining thumb and index finger: one flat panel with a crossbar, in 'web'. No lattice, no laces.
+- A heel and a short wrist strap that closes around the wrist with no gap when the wrist bends 40 degrees each way.
+Outside 'leather', pocket 'shadow' or 'web' (whichever reads better), edge and strap 'rawhide'. Length about 1.55 times body.hand from the heel to the top of the web. At most 320 triangles.
+
+How it works here: body.mjs (do not change it) has BODY, BODIES and joints(body); build every piece from those numbers so all six bodies come out right and plainly differ. pieces.mjs exports PIECES, each { name, joint, group, slot, build(body, joints), joints?(body, joints) }, and build returns surfaces [{ color, points, faces }] in the standing pose: meters, feet on y = 0, facing +z, his left is +x; faces are triangles or flat quads, counterclockwise from outside. Colors are names from view.py's PALETTE. shapes.mjs has the shared helpers; no copied code. Model the LEFT side only; the right one is the same function mirrored, never a second copy.
+node export.mjs checks everything. python -B view.py piece <names> draws pieces alone; player pitcher [body] a whole standing player; pose pitcher [body] the bends. Pictures go to out/. Magenta means you are seeing the inside of a surface. Look from the front, the side, three-quarters and the back, large and at phone size; fix what looks wrong and look again. Check the six bodies and the poses.
+
+Change nothing but pieces.mjs, shapes.mjs and your new modules. Do not start Chrome, Blender or a server. No Python from standard input. No git command that writes. No real team, league or brand marks. US spelling. Spend your effort on the modeling, not on reports. Keep pieces.mjs working after every save: the owner is sent a picture as it stands. Return DONE or STOPPED on line 1, then under 120 words: the triangle counts and what you are least happy with.

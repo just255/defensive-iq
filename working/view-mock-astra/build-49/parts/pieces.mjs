@@ -10,6 +10,8 @@ import { shin } from './shin.mjs';
 import { upperArm, forearm } from './arm.mjs';
 import { hand } from './hand.mjs';
 
+import { cleat } from './shoe.mjs';
+
 export const PIECES = [
   head,
   neck,
@@ -18,5 +20,5 @@ export const PIECES = [
   chest,
   abdomen,
   pelvis,
-  ...['L', 'R'].flatMap(s => [upperArm(s), forearm(s), ...hand(s), thigh(s), shin(s)]),
+  ...['L', 'R'].flatMap(s => [upperArm(s), forearm(s), ...hand(s), thigh(s), shin(s), ...cleat(s)]),
 ];
