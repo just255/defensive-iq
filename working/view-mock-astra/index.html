@@ -582,7 +582,10 @@
   .standings .top b { color: var(--amber); }
   .standings strong { color: #ffd694; text-align: right; }
   .standings .you { background: var(--enamel); box-shadow: inset 0 0 0 1px var(--trim); }
-  .standings .you .who { font-weight: 800; }
+  /* A real person: gold, with a star before the name. */
+  .standings .friend { background: linear-gradient(90deg, color-mix(in srgb, var(--trim) 55%, transparent), color-mix(in srgb, var(--trim) 25%, transparent)); box-shadow: inset 0 0 0 1px var(--amber); }
+  .standings .friend .who::before { content: "★ "; color: var(--amber); font-size: .75em; }
+  .standings :is(.you, .friend) .who { font-weight: 800; }
   /* On the card that ends a round. */
   .place { display: flex; justify-content: center; align-items: baseline; gap: 8px; padding: 9px 0 7px; border-top: 1px solid #c99a5866; }
   .place strong { color: var(--amber); font-size: 1.375rem; }
@@ -590,7 +593,7 @@
   /* The full board. Only its list scrolls. */
   #leaderboard { background: #050d14d9; color: var(--ink); }
   #leaderboard[open] { display: grid; place-content: center; }
-  #leaderboard .board-box { display: flex; flex-direction: column; width: min(100vw - 24px, 440px); height: min(100dvh - 24px, 695px); padding: 16px 10px 12px; }
+  #leaderboard .board-box { display: flex; flex-direction: column; width: min(100vw - 24px, 440px); height: min(100dvh - 24px, 720px); padding: 16px 10px 12px; }
   #leaderboard h2 { margin: 0; font-size: 1.3125rem; font-weight: 850; text-align: center; }
   #leaderboard p { margin: 3px 0 12px; color: var(--muted); font-size: .75rem; text-align: center; }
   #leaderboard :is(.heads, li) { display: grid; grid-template-columns: 24px 1fr 62px 34px 44px; }
@@ -598,8 +601,9 @@
   #leaderboard .heads .who { text-align: left; }
   #leaderboard .standings { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   #leaderboard li { height: 42px; border-bottom: 1px solid var(--line); font-size: .9375rem; }
-  #leaderboard .you { border-color: transparent; }
+  #leaderboard :is(.you, .friend) { border-color: transparent; }
   #leaderboard small { display: block; overflow: hidden; color: #8fa4ac; font-size: .65625rem; text-overflow: ellipsis; }
+  #leaderboard .friend small { color: var(--ink); }
   #leaderboard i { color: #cfdadd; font-size: .8125rem; font-style: normal; text-align: right; }
 /* end leaderboard */
   .menu { --top: max(10px, env(safe-area-inset-top)); }
@@ -6705,6 +6709,15 @@ globalThis.Rivals = { ROUNDS: 10, rows: [
 	{"id":"farrow","no":14,"name":"Skip Farrow","from":"Tanner Hill, Vermont","power":41,"contact":62,"timing":56,"kind":"computer","feet":792,"homers":2,"longest":398,"best":1}
 ] };
 </script>
+<script id="leaderboard-friends">
+// Real people's scores on the derby's leaderboard, typed here by hand and seen by everyone who plays. A row has the shape that
+// board.js documents: `kind` is always "friend", `by` is the hitter he used, the small line under his name, and `homers`,
+// `longest` and `best` (the longest streak) may be null. Build the page after a change. One row, with invented numbers:
+//	{ id: "example", name: "Example Cousin", kind: "friend", feet: 6300, homers: 15, longest: 440, best: 5, date: "2026-12-17", by: "Dante Rivers" },
+globalThis.Friends = { rows: [
+	{ id: "justin", name: "Justin Simmons", kind: "friend", feet: 6232, homers: 15, longest: 425, best: null, date: "2026-12-17", by: "Dante Rivers" },
+] };
+</script>
 <script id="leaderboard-screen">
 // The leaderboard on the screen: the full board in a dialog, and a finished round's place among the others for the card that
 // ends it. It knows no mode: the caller hands in the sources and the words. Loaded after the leaderboard's rules (board.js).
@@ -6712,12 +6725,14 @@ globalThis.LeaderboardScreen = (() => {
 	"use strict";
 
 	const NOT_KNOWN = "–", PODIUM = 3;
+	// The kinds of row with a look of their own: each is its class in board.css.
+	const MARKED = ["you", "friend"];
 	// Names come from outside: no text of a row goes into the page as HTML.
 	const safe = (text) => String(text).replace(/[&<>"']/g, (mark) => `&#${mark.charCodeAt(0)};`);
 	const number = (n) => Number.isFinite(n) ? n.toLocaleString("en-US") : NOT_KNOWN;
 	const under = ({ kind, by }) => kind === "computer" ? "Computer" : by ?? (kind === "you" ? "Earlier round" : "");
 	// One man's line: his place, his name, his feet, and what the full board adds under the name and after the feet.
-	const line = (row, small = "", more = "") => `<li class="${row.kind === "you" ? "you" : ""} ${row.place <= PODIUM ? "top" : ""}">
+	const line = (row, small = "", more = "") => `<li class="${MARKED.includes(row.kind) ? row.kind : ""} ${row.place <= PODIUM ? "top" : ""}">
 		<b>${row.place}</b><span class="who">${safe(row.name)}${small}</span><strong>${number(row.feet)}</strong>${more}</li>`;
 
 	// `dialog` is an empty dialog of the page. `title`, `note` and `done` (its button) are plain text, `sources` are the
@@ -6964,7 +6979,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 53;
+const VERSION = 54;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -10324,10 +10339,11 @@ const DERBY_ARM = { man: null, fastball: 68, types: [PITCH_TYPES[0]], card: PITC
 const derbyMode = (() => {
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
-  // The leaderboard: the computer players' rounds and his own best, kept on this phone.
+  // The leaderboard: the computer players' rounds, the real people's scores typed into the page, and his own best, kept on this phone.
   const rounds = DerbyRounds.book(deviceStore);
   const standings = LeaderboardScreen.make({ dialog: $('leaderboard'), title: 'Home Run Derby', note: `Best round, ${Derby.OUTS} outs`, done: 'Back to the derby',
-    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
+    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'the real people', rows: () => Friends.rows },
+      { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
     leave: () => history.back() });
   const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, PAST_WALL_S = 1.5, SEATS_Y = 4;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.

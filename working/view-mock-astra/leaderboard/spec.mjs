@@ -4,7 +4,6 @@ const HOMER = { dx: 0, dy: -1.5, ms: 0 }, MISS = { dx: 0, dy: 14, ms: 0 };
 const OLD_KEY = 'count-derby', KEY = 'count-derby-rounds';
 // What version 51 kept: the best of each number, over several rounds.
 const V51 = { rounds: 6, feet: 19231, homers: 44, longest: 480, best: 22, streaks: { 22: 1 } };
-const MEN = 12;   // eleven computer players and him
 const SIZES = [[412, 807, 2], [412, 694, 2], [360, 640, 2], [1280, 900, 1]];
 const PITCH_WAIT_MS = 3000;   // the derby's next pitch comes by itself after 1.5 s
 const TAP_PX = 44;
@@ -58,6 +57,23 @@ function fit(find) {
 		offPill: p.top >= pill.bottom || p.left >= pill.right, gap: +(p.top - pill.bottom).toFixed(1), height: Math.round(p.height), park: Math.round(park.height), scrolls, moved, mineShown, lastShown, buttonStays, over: list.scrollWidth - list.clientWidth };
 }
 
+// Page side: a board and a round's card with one real person, `friend`, in place of the page's own. Returns how he, "You" and a
+// computer player look on each, and whether his name is cut.
+function friendLooks(friend) {
+	Friends.rows = [friend];
+	const { board } = proof.derbyMode, card = document.body.appendChild(document.createElement('div'));
+	board.show();
+	card.innerHTML = board.place({ ...DerbyRounds.ME, feet: friend.feet - 1, homers: 1, longest: 400, best: 1 });
+	const look = li => {
+		const who = li.querySelector('.who'), { background, boxShadow } = getComputedStyle(li);
+		return { name: who.firstChild.textContent, small: who.querySelector('small')?.textContent, look: background + boxShadow, bold: Number(getComputedStyle(who).fontWeight) >= 700,
+			star: getComputedStyle(who, '::before').content.includes('★'), cut: who.scrollWidth > who.clientWidth };
+	};
+	const seen = [document.getElementById('leaderboard'), card].map(where => ['.friend', '.you', 'li:not(.friend, .you)'].map(find => [...where.querySelectorAll('.standings ' + find)].map(look)));
+	board.close(); card.remove();
+	return seen;
+}
+
 // The kit is shoot.mjs's: its page calls, and its page function `derbyPitch`.
 export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, changeSize, shot, sleep, call, phone }) {
 	const row = (name, ok, seen) => { if (!ok) throw Error('LEADERBOARD FAIL ' + name + ': ' + JSON.stringify(seen)); console.log('LEADERBOARD PASS ' + name); };
@@ -90,12 +106,15 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	await open('mode=derby', { [OLD_KEY]: V51 });
 	await pressOn('#pitcher-card');
 	let a = await settle(a => a.open), mine = a.rows.filter(r => r.you);
-	const old = r => r.length === 1 && r[0].feet === '19,231' && r[0].rest.join() === '–,–' && r[0].small === 'Earlier round' && r[0].place === 1;
-	row('the strip opens the board, and version 51\'s record is his row with dashes for what is not known', a.open && a.rows.length === MEN && old(mine), [a.open, mine]);
+	// Everyone on the board but him: the computer players, and the real people typed into the page.
+	const computers = await evaluate('Rivals.rows.length'), others = await evaluate('[...Rivals.rows,...Friends.rows].map(({name,feet})=>({name,feet}))'), men = others.length + 1;
+	const oldPlace = 1 + others.filter(r => r.feet > V51.feet).length;
+	const old = r => r.length === 1 && r[0].feet === '19,231' && r[0].rest.join() === '–,–' && r[0].small === 'Earlier round' && r[0].place === oldPlace;
+	row('the strip opens the board, and version 51\'s record is his row with dashes for what is not known', a.open && a.rows.length === men && old(mine), [a.open, mine]);
 	a = await back();
 	row('Back closes it before any round', !a.open && !a.menu && a.phase === 'ready', a);
 	a = await round(0);
-	row('a round with no homer is last of 12, with the two men ahead of it', a.card && a.place === '12th of 12' && a.near.map(r => r.place).join() === '10,11,12' && a.near[2].you && a.near.filter(r => r.you).length === 1, [a.place, a.near]);
+	row('a round with no homer is last of ' + men + ', with the two men ahead of it', a.card && a.place === men + 'th of ' + men && a.near.map(r => r.place).join() === [men - 2, men - 1, men].join() && a.near[2].you && a.near.filter(r => r.you).length === 1, [a.place, a.near]);
 	await pressOn('#derby-end [data-board]');
 	a = await settle(a => a.open); mine = a.rows.filter(r => r.you);
 	const kept = [await saved(OLD_KEY), await saved(KEY)];
@@ -104,15 +123,14 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	// ---- A finished round: the card, the board, and every way back ----
 	await open();
 	const played = a = await round(6);
-	const rivals = await evaluate('Rivals.rows.map(({name,feet})=>({name,feet}))');
-	const ahead = rivals.filter(r => r.feet > a.feet).sort((x, y) => x.feet - y.feet), after = rivals.filter(r => r.feet < a.feet).sort((x, y) => y.feet - x.feet);
-	row('the round has homers and no rival has its feet', a.over && a.homers >= 5 && ahead.length > 0 && after.length > 0 && ahead.length + after.length === MEN - 1, [a.feet, a.homers]);
+	const ahead = others.filter(r => r.feet > a.feet).sort((x, y) => x.feet - y.feet), after = others.filter(r => r.feet < a.feet).sort((x, y) => y.feet - x.feet);
+	row('the round has homers and no one else has its feet', a.over && a.homers >= 5 && ahead.length > 0 && after.length > 0 && ahead.length + after.length === men - 1, [a.feet, a.homers]);
 	const place = ahead.length + 1;
-	row('the card says where the round ranks', a.card && a.place.match(/^(\d+)(?:st|nd|rd|th) of 12$/)?.[1] === String(place), [a.place, place]);
+	row('the card says where the round ranks', a.card && a.place.match(/^(\d+)(?:st|nd|rd|th) of (\d+)$/)?.slice(1).join() === [place, men].join(), [a.place, place]);
 	row('three rows: the man ahead, him, the man behind', a.near.map(r => r.name).join() === [ahead[0].name, 'You', after[0].name].join() && a.near.map(r => r.you).join() === 'false,true,false' && a.near[1].feet === a.feet.toLocaleString('en-US'), a.near);
 	await pressOn('#derby-end [data-board]');
 	a = await settle(a => a.open); mine = a.rows.filter(r => r.you);
-	row('the card\'s button opens the board: 12 rows, 11 of them computers, best first', a.open && a.rows.length === MEN && a.rows.filter(r => r.small === 'Computer' && !r.you).length === MEN - 1 && a.rows.every((r, i) => r.place === i + 1), a.rows);
+	row('the card\'s button opens the board: ' + men + ' rows, ' + computers + ' of them computers, best first', a.open && a.rows.length === men && a.rows.filter(r => r.small === 'Computer' && !r.you).length === computers && a.rows.every((r, i) => r.place === i + 1), a.rows);
 	row('his row is marked, with his hitter and the round\'s numbers', mine.length === 1 && mine[0].name === 'You' && mine[0].small === 'Dante Rivers' && mine[0].place === place && mine[0].feet === played.feet.toLocaleString('en-US') && mine[0].rest.join() === [played.homers, played.longest].join(), mine);
 	const same = b => !b.open && b.card && b.over && b.button === 'Play again' && b.feet === played.feet && b.outs === 10 && b.pitch === played.pitch && b.phase === 'review' && !b.menu;
 	const shut = await run(behind); a = await read();
@@ -152,6 +170,15 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	row('a round given a streak by the address has its place and is not saved', a.over && a.card && !!a.place && none.every(n => n === null), [a.place, none]);
 	const names = await run(hostileNames);
 	row('a name that is HTML shows as its text', names.every(n => n.name === '<b>x</b>' && n.made === 0) && names[0].small === '<i>by</i>', names);
+
+	// ---- A real person's row, on the narrowest screen: the name has 14 characters ----
+	await changeSize(...SIZES[2]);
+	await open('mode=derby', { [KEY]: { version: 1, rounds: [{ feet: 6200, homers: 15, longest: 430, best: 4, by: 'Dante Rivers', date: '2026-12-17' }] } });
+	const looks = await run(friendLooks, { id: 'example', name: 'Example Hudson', kind: 'friend', feet: 6300, homers: 15, longest: 440, best: 5, by: 'Dante Rivers' });
+	row('a real person is bold with a star and a look of his own on the board and on the card, and his hitter is under his name on the board', looks.every(([real, you, rest]) => real.length === 1 && real[0].name === 'Example Hudson' && real[0].bold && real[0].star && you.length === 1 && rest.length > 0 && [...you, ...rest].every(r => !r.star && r.look !== real[0].look) && you[0].look !== rest[0].look) && looks[0][0][0].small === 'Dante Rivers', looks);
+	row('his star does not cut a name of 14 characters', looks.every(([real]) => !real[0].cut), looks.map(([real]) => real));
+	await changeSize(...phone);
+
 	await open('mode=live');
 	const game = await read();
 	await pressOn('#pitcher-card'); a = await settle(a => a.cards);

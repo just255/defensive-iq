@@ -1,8 +1,9 @@
-// node leaderboard-check.mjs [page]: the leaderboard's rules, the player's saved derby rounds, and the rivals' played scores.
+// node leaderboard-check.mjs [page]: the leaderboard's rules, the player's saved derby rounds, the rivals' played scores, and the real
+// people's typed ones.
 import { readFileSync } from "node:fs";
 import { argPage, loadPage } from "./tl-blocks.mjs";
 
-const { Leaderboard, DerbyRounds, Rivals, Lineup } = loadPage(["lineup", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals"], argPage());
+const { Leaderboard, DerbyRounds, Rivals, Friends, Lineup } = loadPage(["lineup", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals", "leaderboard-friends"], argPage());
 const people = JSON.parse(readFileSync(new URL("leaderboard/people.json", import.meta.url), "utf8"));
 let failed = 0;
 function row(name, ok, seen = "") {
@@ -101,5 +102,10 @@ row("their ratings are whole, 0 to 99", rivals.every((r) => [r.power, r.contact,
 row("their scores are whole", rivals.every((r) => Leaderboard.SCORES.every((score) => whole(r[score]))), rivals);
 row("a rival has homers exactly when he has a longest one", rivals.every((r) => r.homers > 0 === r.longest > 0), rivals);
 row("no rival has more feet than his homers could give", rivals.every((r) => r.feet <= r.homers * r.longest), rivals);
+
+// The real people's scores, typed by hand (leaderboard/friends.js). There may be none.
+const real = Friends.rows, taken = [...rivals, ...real].map((r) => r.id).concat(DerbyRounds.ME.id);
+row("every real person has an id, a name, the kind friend and finite feet", real.every((r) => r.id && r.name && r.kind === "friend" && Number.isFinite(r.feet)), real);
+row("no real person has the id of a rival, of another one or of the player", new Set(taken).size === taken.length, taken);
 console.log(failed ? `${failed} FAILED` : "all passed");
 process.exitCode = failed ? 1 : 0;

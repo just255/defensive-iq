@@ -131,3 +131,9 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 5. The board is a step in the tab's history, as the players' cards are: the phone's Back button closes it, and no pitch comes while it is open. Names are never put into the page as HTML; friends' scores can come in later as one more source.
 6. `coverage.mjs` is part of `test-all.mjs` now: a function in one of the eight rules blocks it lists fails the run when no node check runs it. The main page script is not counted yet. The screen's own code is not in that count; `shoot.mjs leaderboard` covers it. Five page copies, each with one line undone, fail that spec.
 7. Not reviewed or tested: the board on a real phone; a phone held sideways (the four tested sizes are 412x807, 412x694, 360x640 and 1280x900); the game open in two tabs (the last one to save wins); a screen reader. At 360x640 the card shows the place without the three men. There, the words "In a row" over the field wrap to two lines beside a score like 7,156 feet; this version did not touch that line.
+
+## v54: real scores on the derby board (2026-12-17)
+
+1. Real people's scores are typed by hand into the new `leaderboard/friends.js` and shown to everyone who plays: a third source of the derby's board (`page/derby/mode.js`). Nothing is sent anywhere. `leaderboard-check.mjs` checks every typed row.
+2. A real person's row is gold with a star before the name, on the full board and on the card that ends a round (`screen.js`, `board.css`); the small line under his name is the hitter he used. "You" keeps its look. The full board is up to 25 px taller (720), so its 13 rows fit a 412x807 phone. `shoot.mjs leaderboard` covers both, with a row of its own.
+3. Not reviewed (owner bb-1572, bb-1610).

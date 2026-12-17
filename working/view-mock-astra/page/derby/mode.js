@@ -13,10 +13,11 @@ const DERBY_ARM = { man: null, fastball: 68, types: [PITCH_TYPES[0]], card: PITC
 const derbyMode = (() => {
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
-  // The leaderboard: the computer players' rounds and his own best, kept on this phone.
+  // The leaderboard: the computer players' rounds, the real people's scores typed into the page, and his own best, kept on this phone.
   const rounds = DerbyRounds.book(deviceStore);
   const standings = LeaderboardScreen.make({ dialog: $('leaderboard'), title: 'Home Run Derby', note: `Best round, ${Derby.OUTS} outs`, done: 'Back to the derby',
-    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
+    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'the real people', rows: () => Friends.rows },
+      { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
     leave: () => history.back() });
   const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, PAST_WALL_S = 1.5, SEATS_Y = 4;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.

@@ -4,12 +4,14 @@ globalThis.LeaderboardScreen = (() => {
 	"use strict";
 
 	const NOT_KNOWN = "–", PODIUM = 3;
+	// The kinds of row with a look of their own: each is its class in board.css.
+	const MARKED = ["you", "friend"];
 	// Names come from outside: no text of a row goes into the page as HTML.
 	const safe = (text) => String(text).replace(/[&<>"']/g, (mark) => `&#${mark.charCodeAt(0)};`);
 	const number = (n) => Number.isFinite(n) ? n.toLocaleString("en-US") : NOT_KNOWN;
 	const under = ({ kind, by }) => kind === "computer" ? "Computer" : by ?? (kind === "you" ? "Earlier round" : "");
 	// One man's line: his place, his name, his feet, and what the full board adds under the name and after the feet.
-	const line = (row, small = "", more = "") => `<li class="${row.kind === "you" ? "you" : ""} ${row.place <= PODIUM ? "top" : ""}">
+	const line = (row, small = "", more = "") => `<li class="${MARKED.includes(row.kind) ? row.kind : ""} ${row.place <= PODIUM ? "top" : ""}">
 		<b>${row.place}</b><span class="who">${safe(row.name)}${small}</span><strong>${number(row.feet)}</strong>${more}</li>`;
 
 	// `dialog` is an empty dialog of the page. `title`, `note` and `done` (its button) are plain text, `sources` are the
