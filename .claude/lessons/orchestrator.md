@@ -182,3 +182,12 @@
   (`build-49/parts/half.py`, an edge-collapse cut) and settled the look in one message, with no Codex usage.
 - **A guard that refuses one line refuses the whole command** (third time): an empty `python -` tacked on as filler threw away the long file
   written above it. No filler commands; long files go in with the Write tool.
+
+- **Measure in the page before believing a mode is fun** (The Count v51, the derby, 2026-12-16). The first real pitches showed three faults no
+  reading had: perfect swings died at 392 ft (a 68 mph toss takes about 5 mph off the bat, so the derby needs the power swing), a third of the
+  pitches could not be hit (a zone's middle is ay = .5, not 0), and a new game threw an error when the last play had moved the pitcher (it
+  measured his fastball from where he stood; v50 has this too). `shoot.mjs derby` plays 600 swings; do that for every new mode first.
+- **A browser test that changes the layout waits for the redraw** (same day). The oval spec closed a panel and tapped in the same frame; on a busy
+  PC the oval was drawn 53 px off and the spec failed once in three runs. Two animation frames fixed it.
+- **`git add` with one path that is not there stages nothing** and says so on stderr, which a `2>/dev/null` hides: check
+  `git diff --cached --name-only` before the commit.
