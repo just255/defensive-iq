@@ -15,6 +15,7 @@ review's date when it has had one.
 | v39 | a06ce68 | Work the Count runs in the main page | One review, browser specs | Saved settings, leaving mid pitch, the two modes sharing state | open |
 | v40 | 2d6a728 | Runners on base | One review (0 P1, 0 P2), every state of bases and outs | Tag plays, rundowns, runner choices against real rates, long result texts | open |
 | v41 | 6ccda93 | Batted balls tuned to MLB 2025; Runs box; Work the Count timing picks re-aimed | real-check.mjs, six node checks, browser specs, one quick review | Results with runners on; left-handed batters (an inside pitch counts as outside for them, index.html:1798); the landing ring starts up to 64 ft short (zero spin by ruling); the timing picks' feel; very slow and very fast contact | open |
+| v42 | see git log | The barrel's arc: late and early both leave it toward the batter (bb-1612); `?miss=` in the address | real-check's arc rows, the node checks, browser specs, pictures; no review | Homers rose from 14% to 20% of fair balls in simulated swings; Work the Count with the wrong pitch named | open |
 
 ## Test plan per build
 
@@ -36,3 +37,11 @@ Written before the build's checks run, five parts, short:
 3. Tin League's recorded physics and plays with the new settings off (`physics-check.mjs`, `play-check.mjs`).
 4. Five boxes in the totals; a home run to left; a grounder pulled; Work the Count's timing labels.
 5. Runner advancement on the new mix of balls; foul balls (a real hitter fouls off about half his contact, ours fewer).
+
+### v42
+
+1. A late swing's barrel is still close to the batter, an early one's is on its way back in, and the ball meets either nearer the tip.
+2. Short by the same amount either way, hardly at all near on time, contact at 52 ms and a miss at 53 (`real-check.mjs`, the arc rows).
+3. The fair angles at every pitch location (`build-42/compare.mjs`); Tin League's straight slide with the arc off (`physics-check.mjs`).
+4. The bat after a late swing and an on-time one, side by side.
+5. How it feels; power far from on time (107 mph at 40 ms off, 83 before).

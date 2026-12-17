@@ -282,13 +282,13 @@ for (const spec of S1_INPUTS) {
 }
 
 // ---- T6 (SHEET-17): the owner's swing, 49 ms early, 0.75 in over and 1.55 in high of an 80.9 mph fastball that crosses
-// at the Count's (0.3706, -0.3084), through the page's swingAt. Expected since the bat's real lean (SHEET-19): a miss
-// at the true scales, the swing the owner felt at the forgiving ones. ----
+// at the Count's (0.3706, -0.3084), through the page's swingAt. Expected since the bat's real lean (SHEET-19): weak
+// contact off the tip at the true scales (a miss before the arc, bb-1612), the swing the owner felt at the forgiving ones. ----
 const OWNER_TAP = [-49, 0.75, 1.55];
 const OWNER_AIM_IN = Math.hypot(0.75, 1.55);
 const OWNER_AIM_TOL = 1e-6;
 const FORGIVING = { tap: 1 / 3, slide: 1 / 4 };
-for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 0, 0], ["mlb", FORGIVING, 106, -1]]) {
+for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 56, -24], ["mlb", FORGIVING, 108, -1]]) {
 	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph ? `${mph} mph, ${deg} deg` : "a miss"}`, () => {
 
 		const pitch = throwPitch({ type: PITCH_TYPES[0], speed: 80.9, x: 0.3706, y: -0.3084 },
@@ -303,7 +303,7 @@ for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 0, 0], ["mlb", FORGI
 }
 
 // ---- T7 (bb-q1289): the timing at the slider's 100% and at the 50% the page starts at, an MLB fastball down the middle tapped on the ball; mph and
-// deg are artifacts/timing-feel/options.txt's row B, the spray 13 deg to the pull side of it (bb-1607). 50% doubles every time. ----
+// deg are artifacts/timing-feel/options.txt's row B, the spray 13 deg to the pull side of it (bb-1607), the speeds the arc's (bb-1612). 50% doubles every time. ----
 const START = pageDecl(PAGE, "START_SCALES");
 const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
@@ -343,8 +343,8 @@ row("LEVEL Youth 20 ms late in real time is 13.6 ms late in the swing", () => {
 	const swing = swingAt(pitch, pitch.crossing, sinceRelease(pitch, stamp) / pitch.stretch, START);
 	return [Math.abs(swing.timingMs - 13.6) < 1e-9, `${swing.timingMs.toFixed(3)} ms`];
 });
-for (const [part, rows] of [[1, [[0, 112, -13], [-15, 108, -40], [-20, 84, -49], [20, null, 23], [-30, 0, 0], [30, 0, 0]]],
-	[START.slide, [[-30, 108, -40], [-40, 84, -49]]]]) {
+for (const [part, rows] of [[1, [[0, 112, -13], [-15, 111, -40], [-20, 107, -49], [20, null, 23], [-30, 0, 0], [30, 0, 0]]],
+	[START.slide, [[-30, 111, -40], [-40, 107, -49]]]]) {
 	for (const [ms, mph, spray] of rows) {
 		row(`T7 timing slider at ${part * 100}%, ${ms} ms: ${mph === 0 ? "a miss" : `${mph ?? "any"} mph, ${spray} deg`}`, () => {
 

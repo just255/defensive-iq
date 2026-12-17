@@ -195,10 +195,10 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
   report((await inPage(swingMarks,hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,MIDDLE_LEAN,
     'take','hs','A',null,null,BAT)).rows);
 
-  // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: 20 / 30 of the 30 ms slide at 50%, so twice that at 100%).
+  // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: at 50% the arc is (20 / 52.5) squared of 1.75 radii, toward the batter; bb-1612).
   await open('?level=hs&seed=forgive');
-  const s=await inPage(nextSwing,hitCase,moveScale), near=(a,b)=>Math.abs(a-b)<1e-3, full=2*COLLISION.slide30*20/30;
-  const uses=(j,tap,slide)=>near(j.aimIn[0],2*tap)&&near(j.aimIn[1],-1.5*tap)&&near(j.slideM,full*slide);
+  const s=await inPage(nextSwing,hitCase,moveScale), near=(a,b)=>Math.abs(a-b)<1e-3, arc=slide=>-1.75*COLLISION.slide30*(2*slide*20/52.5)**2;
+  const uses=(j,tap,slide)=>near(j.aimIn[0],2*tap)&&near(j.aimIn[1],-1.5*tap)&&near(j.slideM,arc(slide));
   report([
     {id:'T12 last',pass:s.same&&uses(s.first,1/3,1/2)&&JSON.stringify(s.first)===JSON.stringify(s.kept),
       text:'the judged swing '+JSON.stringify(s.first)+' after the move '+JSON.stringify(s.kept)},

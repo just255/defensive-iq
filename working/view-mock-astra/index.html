@@ -1720,9 +1720,20 @@
 			const taper = d > 1.0 ? clampf((td - neck) / (1.0 - neck), 0.0, 1.0) : 0.0;
 			return { hit: td <= 1.0, off: off, taper: taper, onBarrel: d <= 1.0, sweet: core <= 1.0 };
 		},
-		// The centre's shift along the bat (m) for a swing `delta_s` late, negative early: late slides toward the
-		// bat's end. Never clamped after (hit_oval.gd:209-231, oval_gate.gd:30-35).
+		// COUNT EXTENSION (the owner's arc, bb-1611): the barrel starts close to the batter, swings out to the aim when he
+		// is on time and comes back in as he follows through. So late and early both leave it short of the aim, toward the
+		// batter, and the ball meets it nearer the tip. It hardly moves near on time, where the barrel passes through the
+		// zone. A swing aimed at the ball misses it ARC_MISS s off, where the straight line missed it too (TAPER_X times
+		// TIMING_FULL), so the arc takes no spray angle away. False is Tin League's straight line.
+		ARC: true,
+		ARC_MISS: 0.0525,
+		// The centre's shift along the bat (m) for a swing `delta_s` late, negative early; + is toward the bat's end.
+		// Tin League's: late slides toward the end, early toward the batter. Never clamped after (hit_oval.gd:209-231,
+		// oval_gate.gd:30-35).
 		slide(delta_s) {
+			if (HitOval.ARC) {
+				return -Math.min((delta_s / HitOval.ARC_MISS) ** 2 * HitOval.TAPER_X, HitOval.SLIDE_CAP) * HitOval.TIMING_RADIUS;
+			}
 			return clampf(delta_s / HitOval.TIMING_FULL, -HitOval.SLIDE_CAP, HitOval.SLIDE_CAP) * HitOval.TIMING_RADIUS;
 		},
 		// `centre` moved `shift` m along the tilted bat, so timing has a vertical part too (hit_oval.gd:215-231).
@@ -1801,7 +1812,7 @@
 			const { meant_s = 0.0, bat_over = 0.0 } = swing;
 			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone)
 				.add(new Vec2(0.0, bat_over * oval.ry).rotated(oval.tilt));
-			const slide_m = HitOval.slide(dt - meant_s) * swing.slide_scale;
+			const slide_m = HitOval.slide((dt - meant_s) * swing.slide_scale);
 			const centre = HitOval.slid(oval, aimed, slide_m);
 			const read = HitOval.read(oval, centre, ball);
 			read.slide_m = slide_m;
@@ -6006,7 +6017,7 @@ const HARD_HIT_MPH = 95;
 // sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
 const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
 // How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball goes foul about
-// 18 ms early (on time is already pulled, bb-1607) and is missed by 30 either way (bb-q1289). 50% on the slider is Tin's own.
+// 18 ms early (on time is already pulled, bb-1607) and is missed by 27 either way (bb-1612). 50% on the slider is Tin's own.
 const TIMING_STRICTNESS = 2;
 const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
 // The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
@@ -6015,13 +6026,21 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 41;
+const VERSION = 42;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
 const canvas = $('field');
 const query = new URLSearchParams(location.search);
 $('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : START_LEVEL;
+// How far off a swing aimed at the ball is a complete miss, ms, for trying a looser or tighter arc from the address
+// (?miss=40, bb-1612); without it, TL.HitOval.ARC_MISS stands.
+const MISS_MS = { min: 25, max: 80 };
+if (query.has('miss')) {
+  const ms = Number(query.get('miss'));
+  if (ms >= MISS_MS.min && ms <= MISS_MS.max) TL.HitOval.ARC_MISS = ms / 1000;
+  else console.warn(`?miss=${query.get('miss')} is not a number from ${MISS_MS.min} to ${MISS_MS.max}; using the page's own`);
+}
 // The mode being played: "live" is Swing Away, "slow" is Work the Count. The menu picks it, or the address (?mode=).
 let mode;
 function setMode(name) {

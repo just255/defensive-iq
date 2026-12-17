@@ -144,6 +144,7 @@ export function tinLeagueSettings(TL) {
 	TL.Spin.PITCH_SHARE = 1.0;
 	TL.Contact.LAUNCH_PER_PHI = 1.1;
 	TL.Contact.TILT_SPRAY = false;
+	TL.HitOval.ARC = false;
 	TL.BattedBall.SPRAY_PER_PLATE_HALF = 22.0;
 	TL.BattedBall.PULL_ON_TIME = 0.0;
 	TL.Swing.TYPES.normal.attack_deg = 9.0;

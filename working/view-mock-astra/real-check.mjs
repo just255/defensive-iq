@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { argPage, checker, loadTL, mulberry32 } from "./tl-blocks.mjs";
 
 const TL = loadTL(["tl-physics", "tl-play"], argPage());
-const { BattedBall, Body, Contact, Field, Flight, Launch, PitchPath, PlayCount, Regulation, Spin, Swing, Units, Vec2, Vec3 } = TL;
+const { BattedBall, Body, Contact, Field, Flight, HitOval, Launch, PitchPath, PlayCount, Regulation, Spin, Swing, Units, Vec2, Vec3 } = TL;
 const { carries, sample } = JSON.parse(readFileSync(new URL("real-2025.json", import.meta.url), "utf8"));
 const { check, passed, failures } = checker();
 
@@ -67,6 +67,19 @@ for (const [name, deg] of Object.entries(LAUNCH)) check(`launch: a ${name} swing
 // The fielders' read of the ball, s: set with the results below, whose rows are too coarse to hold them.
 const REACT = { REACT_OF_MEAN: 0.80, REACT_IF_MEAN: 0.38 };
 for (const [name, s] of Object.entries(REACT)) check(`fielders: ${name}`, Body[name] === s, String(Body[name]));
+
+// ---- the barrel's arc (bb-1611): out at the aim on time, in toward the batter late and early ----
+const timed = (ms, scale = 1) => Contact.resolve(pitch, { type: Swing.NORMAL, click_t: at.t + ms / 1000 - Swing.swing_time(Swing.NORMAL),
+	aim: new Vec2(at.p.x, at.p.y), zone: ZONE, tap_scale: 1, slide_scale: scale }, BATTER);
+const ARC_M = { 0: 0, 10: -0.0107, 20: -0.0428, 30: -0.0963 }, MISS = { lands: 52, misses: 53 };
+for (const [ms, m] of Object.entries(ARC_M)) {
+	const both = [timed(-ms), timed(+ms)];
+	check(`arc: ${ms} ms late or early leaves the barrel ${(-100 * m).toFixed(1)} cm short, the ball toward the tip`,
+		both.every((c) => Math.abs(c.oval.slide_m - m) < 1e-4 && (ms === "0" ? c.u.x === 0 : c.u.x > 0)), both.map((c) => (100 * c.oval.slide_m).toFixed(1)).join(" / "));
+}
+check(`arc: aimed at the ball, contact ${MISS.lands} ms off and a miss ${MISS.misses} ms off`, [-1, 1].every((s) => timed(s * MISS.lands).contact && !timed(s * MISS.misses).contact));
+check("arc: at half the timing scale, twice as far off is the same swing", Math.abs(timed(40, 0.5).oval.slide_m - ARC_M[20]) < 1e-4
+	&& Math.abs(timed(40, 0.5).spray_deg - timed(20).spray_deg) < 1e-9, timed(40, 0.5).oval.slide_m.toFixed(4));
 
 // ---- results: real balls, our park and fielders, nobody on ----
 const ours = {}, real = {};

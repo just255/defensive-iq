@@ -124,3 +124,8 @@
   (`build-41/mutants.mjs`), before calling a check its holder.
 - **A helper that resets settings can make an old row compare a value with itself** (same review): `tinLeagueSettings` sets
   REACT_IF_MEAN to the 0.35 that play-check.mjs:274 compares it with. Grep the checks for each value such a helper sets.
+- **A timing window also sets which directions a swing can reach** (v42): spray turns 0.9 deg per ms, so tightening the complete miss from
+  52 to 40 ms would have cut the opposite field from 34 to 22 deg on a middle pitch. The owner saw it before I did. Show the
+  reachable angles (`build-41/spray-range.mjs`) with any timing option.
+- **A curve with the same end point is kinder everywhere between** (v42): the arc keeps the 52 ms miss, and contact 20 to 40 ms off
+  gained up to 24 mph. Compare homers before and after any change of path, not only the window.

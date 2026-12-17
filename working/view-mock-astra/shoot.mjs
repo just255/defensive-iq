@@ -161,7 +161,7 @@ function slowCase(level) {
   const meant=swung({right:true,timing:'early',swing:'normal'});
   row('the right pitch, early on purpose',meant.error===0 && Math.abs(meant.timingMs-SLOW.timingMs.early)<1e-6 && Math.abs(meant.contact.oval.slide_m)<1e-9,meant.timingMs+' ms, slid '+meant.contact.oval.slide_m);
   const fooled=swung({right:false,timing:'middle',swing:'normal'});
-  row('the wrong pitch is mistimed',Math.abs(fooled.error)>10 && Math.abs(fooled.timingMs-fooled.error)<1e-6 && fooled.contact.oval.slide_m*fooled.error>0,fooled.error);
+  row('the wrong pitch is mistimed',Math.abs(fooled.error)>10 && Math.abs(fooled.timingMs-fooled.error)<1e-6 && fooled.contact.oval.slide_m<0,fooled.error);
   const chop=swung({right:true,timing:'middle',swing:'power',up:4}), {shape,aimed}=chop.contact.oval;
   const center=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(chop.point.x,chop.point.y),proof.ZONE), at=game.pitch.crossing;
   const tap=START_SCALES.tap*SLOW.swings.power.share, plain2=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(at.x+(center.x-at.x)*tap,at.y+(center.y-at.y)*tap),proof.ZONE);
@@ -435,7 +435,7 @@ async function runTests(spec,page,baseUrl) {
     await evaluate(`(${hitCase})('hs','A',0,-.5,.5,${dx},${dy},${lateMs})`);
     await evaluate('proof.hitEnd()');
     // Half a zone low and half a plate inside, at the default tap and timing scales.
-    await verify({lean:-34.2,attack:14.8,dx:dx*.0254/3,dy:dy*.0254/3,slide:COLLISION.slide30*lateMs/30/2});
+    await verify({lean:-34.2,attack:14.8,dx:dx*.0254/3,dy:dy*.0254/3,slide:-1.75*COLLISION.slide30*(lateMs/52.5)**2});
     await shot('oval-review');
     // The level the page opens at: MLB, unless the address names one it has (bb-1555).
     for(const [address,want] of [['','mlb,MLB'],['?level=nope','mlb,MLB'],['?level=hs','hs,HS']]) {
@@ -890,7 +890,7 @@ function testRules(middleLean) {
   const side=at(7*Math.sin(lean),7*Math.cos(lean));
   check(side.contact&&side.oval.taper>0&&side.exit_mph<mid.exit_mph,'7 in along the bat: the taper connects, slower');
   const late61=at(0,0,61);
-  check(late61.kind==='swinging_strike'&&!late61.contact&&late61.timing_miss===true,'61 ms late misses (the slide)');
+  check(late61.kind==='swinging_strike'&&!late61.contact&&late61.timing_miss===true,'61 ms late misses (the arc)');
   check(at(0,0,52).contact,'52 ms late on the ball connects');
   const contactRows={low:[low.exit_mph,low.launch_deg].map(x=>+x.toFixed(1)),mid:[mid.exit_mph,mid.launch_deg].map(x=>+x.toFixed(1)),high:[high.exit_mph,high.launch_deg].map(x=>+x.toFixed(1))};
   kit.step(q.releaseAt+q.stretch*(q.flightMs+LATE_TAP_MS+1));
