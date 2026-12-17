@@ -71,3 +71,9 @@ Written before the build's checks run, five parts, short:
 **Homers in v46** (`build-47/homers.mjs`, rows in `build-47/homers.txt`; simulated taps, so a guide and not a target): homers per
 fair ball with the same taps are 18.5% at power 99 and 5.5% at 50 with the swing help on, 11.9% and 3.7% with it off. The help
 raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses from 34.0% to 7.6%.
+
+### v47
+
+1. The batter's contact rating (0 to 99) is the aim assist: 50 counts a third of a tap's miss as before, 0 all of it, 99 a ninth; it also sizes the sweet core and how well he fits his swing to a pitch's height, as in Tin League (`real-check.mjs`, the contact rows; `HitOval.hitter_of`, `aim_share`).
+2. The Contact slider replaces Tap miss and works in both modes; a refresh puts it back at 50; `?tap=` is for tests only.
+3. Simulated at power 99 with the same taps (`build-47/contact.txt`): a lower rating misses and fouls more and hits for a lower average, but homers per fair ball only fall from 18.8% at 50 to 15.4% at 20.

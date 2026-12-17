@@ -108,7 +108,7 @@ async function menuModes(baseUrl) {
 }
 // Work the Count, played on a stepped clock. Returns [row, passed, what it saw].
 function slowCase(level) {
-  const {game,SLOW,L,PITCH_TYPES,START_SCALES}=proof, rows=[], row=(name,ok,saw)=>rows.push([level+' '+name,!!ok,String(saw)]);
+  const {game,SLOW,L,PITCH_TYPES}=proof, rows=[], row=(name,ok,saw)=>rows.push([level+' '+name,!!ok,String(saw)]);
   const find=s=>deck.querySelector(s), seen=s=>document.querySelector(s).getClientRects().length>0;
   const clickOn=s=>find(s).click(), score=()=>deck.querySelectorAll('.score b')[2].textContent;
   // The frames are stepped, not looked at: without this each is drawn in software (NOTES-tests.md).
@@ -120,7 +120,7 @@ function slowCase(level) {
   const open=()=>find('[data-do=swing]')?.disabled===false, over=()=>game.phase==='review';
   const toSlow=()=>run(open);
 
-  row('scouting shows his pitches and not the live panels',find('.arsenal') && !['.feedback','#action','.tally','#tap-scale'].some(seen) && seen('.scoreboard') && seen('.bases'),deck.innerText.slice(0,40));
+  row('scouting shows his pitches and not the live panels',find('.arsenal') && !['.feedback','#action','.tally','#slide-scale'].some(seen) && seen('.scoreboard') && seen('.bases'),deck.innerText.slice(0,40));
   stepIn();
   run(()=>game.phase==='windup' && now-game.pitch.windupAt>300);
   clickOn('[data-pick=type]');
@@ -173,7 +173,7 @@ function slowCase(level) {
   row('the wrong pitch is mistimed',Math.abs(fooled.error)>10 && Math.abs(fooled.timingMs-fooled.error)<1e-6 && fooled.contact.oval.slide_m<0,fooled.error);
   const chop=swung({right:true,timing:'middle',swing:'power',up:4}), {shape,aimed}=chop.contact.oval;
   const center=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(chop.point.x,chop.point.y),proof.ZONE), at=game.pitch.crossing;
-  const tap=START_SCALES.tap*SLOW.swings.power.share, plain2=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(at.x+(center.x-at.x)*tap,at.y+(center.y-at.y)*tap),proof.ZONE);
+  const tap=proof.TL.HitOval.aim_share(proof.BATTER)*SLOW.swings.power.share, plain2=proof.TL.HitOval.clamp_to_reach(new proof.TL.Vec2(at.x+(center.x-at.x)*tap,at.y+(center.y-at.y)*tap),proof.ZONE);
   const lifted=aimed.sub(plain2).rotated(-shape.tilt);
   row('the top of the ball puts the bat over it, by the Power swing\'s share of the miss',Math.abs(lifted.y-SLOW.ballReach*shape.ry)<1e-6 && Math.abs(lifted.x)<1e-6,lifted.y+' m, want '+SLOW.ballReach*shape.ry);
   const attack=type=>proof.TL.Contact.resolve(game.pitch.path,{type,click_t:0,aim:new proof.TL.Vec2(at.x,at.y),zone:proof.ZONE,tap_scale:1,slide_scale:1},proof.BATTER).attack_deg;

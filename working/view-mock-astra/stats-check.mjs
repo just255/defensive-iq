@@ -304,7 +304,7 @@ for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 56, -24], ["mlb", FO
 
 // ---- T7 (bb-q1289): the timing at the slider's 100% and at the 50% the page starts at, an MLB fastball down the middle tapped on the ball; mph and
 // deg are artifacts/timing-feel/options.txt's row B, the spray 13 deg to the pull side of it (bb-1607), the speeds the arc's (bb-1612). 50% doubles every time. ----
-const START = pageDecl(PAGE, "START_SCALES");
+const START = { tap: TL.HitOval.aim_share(BATTER), ...pageDecl(PAGE, "START_SCALES") };
 const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
 const sinceRelease = pageDecl(PAGE, "sinceRelease", { mode: "live" });

@@ -632,7 +632,7 @@
       <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
       <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
       <label>Hit oval <input id="show-oval" type="checkbox"></label>
-      <label class="live-only">Tap miss <input id="tap-scale" type="range"><output for="tap-scale"></output></label>
+      <label>Contact <input id="contact" type="range" min="0" max="99" step="1"><output for="contact"></output></label>
       <label class="live-only">Timing slide <input id="slide-scale" type="range"><output for="slide-scale"></output></label>
       <dl id="readout">
         <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
@@ -1457,6 +1457,7 @@
 	// ---- sim/teams.gd: the 0-99 rating scale only ----
 	const Teams = {
 		RATING_MAX: 99.0,
+		RATING_AVERAGE: 50.0,
 		// A player's rating `key` as a fraction of the scale, 0..1 (teams.gd:24-26).
 		rating(player, key) {
 			return Number(player[key]) / Teams.RATING_MAX;
@@ -1724,8 +1725,24 @@
 		// timing window (swing_types.gd:18, 64; contact.gd:109-110). The Count swings NORMAL only (SHEET-10 call 2).
 		NORMAL_WINDOW: 1.00,
 		NORMAL_SPEED: 1.00,
-		// The Count's one batter, an average hitter on Tin's 0..1 scale (SHEET-10 calls 1 and 8).
+		// An average hitter on Tin's 0..1 scale (SHEET-10 calls 1 and 8).
 		AVERAGE: Object.freeze({ vision: 0.5, contact: 0.5 }),
+		// COUNT EXTENSION (the owner, 2026-12-16): the contact rating is the aim assist, as Tin's decides "whether the barrel
+		// arrives where he meant it to" (aim_modes.gd:152). This share of an aim's miss counts for the average hitter; a
+		// 0 gets no help, and each step up the scale takes the same part off.
+		AIM_SHARE_AVERAGE: 1 / 3,
+
+		// `batter`'s hitter: his contact rating (0 to 99) on Tin's scale, with an average 50 at its middle; average without one.
+		hitter_of(batter) {
+			const c = batter.contact, mid = Teams.RATING_AVERAGE;
+			if (c === undefined) {
+				return HitOval.AVERAGE;
+			}
+			return { vision: HitOval.AVERAGE.vision, contact: c <= mid ? 0.5 * c / mid : 0.5 + 0.5 * (c - mid) / (Teams.RATING_MAX - mid) };
+		},
+		aim_share(batter) {
+			return HitOval.AIM_SHARE_AVERAGE ** (2 * HitOval.hitter_of(batter).contact);
+		},
 
 		// hitter.gd:138-139.
 		contact_reach(hitter) {
@@ -1826,8 +1843,8 @@
 		REPORT_FOUL_SPRAY: 45.0,
 
 		// What `swing` {type, click_t, aim: Vec2, zone: {bottom, top}, tap_scale, slide_scale} does to `pitch` (a
-		// PitchPath) for `batter` {bats, power} (contact.gd:45-82). The hit test is Tin game's oval (SHEET-10): the aim,
-		// its miss scaled, then clamped to reach, is the average hitter's oval centre, the timing slides it, and a ball
+		// PitchPath) for `batter` {bats, power, contact} (contact.gd:45-82). The hit test is Tin game's oval (SHEET-10): the aim,
+		// its miss scaled, then clamped to reach, is his oval's centre, the timing slides it, and a ball
 		// outside it or a swing outside the FOUL window misses. COUNT EXTENSION (SHEET-17, bb-1544): `tap_scale` is the
 		// share of the aim's miss that counts and `slide_scale` the share of the timing's miss, for the slide and for the
 		// spray alike (bb-q1289); 1 and 1 are Tin's own. COUNT EXTENSION (Work the Count, bb-1578): `meant_s` is the part
@@ -1847,7 +1864,7 @@
 			const at = Contact.at_plate(pitch);
 			const t_contact = Number(swing.click_t) + Swing.swing_time(type);
 			const dt = t_contact - Number(at.t);
-			const hitter = HitOval.AVERAGE;
+			const hitter = HitOval.hitter_of(batter);
 			const ball = new Vec2(at.p.x, at.p.y);
 			const zone_y = HitOval.zone_y(ball.y, swing.zone);
 			const adapt = BattedBall.adapt_for(hitter.contact);
@@ -2990,7 +3007,7 @@
 		// Statcast sprint speed 2025: 25.0 ft/s at a 0, 30.0 at a 99 (body.gd:16-20).
 		TOP_SPEED_MIN_FTS: 25.0,
 		TOP_SPEED_SPAN_FTS: 5.0,
-		RATING_AVERAGE: 50.0,
+		RATING_AVERAGE: Teams.RATING_AVERAGE,
 		// Fitted to Statcast's running splits at speed 50 (body.gd:24-29).
 		TAU: 0.7887,
 		SOLVE_TOL_S: 1e-6,
@@ -6169,17 +6186,18 @@ const METER_DIALS = TL.MeterLaw.dials();
 // CONTACT_POSE_MS: every later swing misses anyway.
 const LATE_TAP_MS = TL.Contact.MS_PER_S * TL.Contact.WINDOW_FOUL;
 // The batter (SHEET-5): right-handed, a slugger (power 99, bb-1590), Tin League's NORMAL swing (swing.gd:19-22). His
-// contact test is the hit oval's average hitter (TL.HitOval.AVERAGE, SHEET-10).
-const BATTER = { bats: "R", power: 99 };
+// contact rating sizes his hit oval's sweet core and is the aim assist (TL.HitOval.aim_share); the panel's slider sets it.
+const BATTER = { bats: "R", power: 99, contact: 50 };
 // Statcast's Barrel (mlb.com/glossary/statcast/barrel, read 2026-12-14): at least 98 mph; launch angle 26-30 deg at
 // 98, 25-31 at 99, 24-33 at 100, then widening "two to three degrees" per mph to 8-50 at 116 and above. MLB gives
 // only these points; between 100 and 116 the edges are interpolated straight (about 2.1 deg per mph).
 const BARREL_EDGES = [[98, 26, 30], [99, 25, 31], [100, 24, 33], [116, 8, 50]];
 // Statcast's hard-hit ball: 95 mph or more (stated on mlb.com/glossary/statcast/sweet-spot, read 2026-12-14).
 const HARD_HIT_MPH = 95;
-// How much of a tap's miss and of the timing's miss count in a swing (SHEET-17, bb-1544), until the Camera panel's
-// sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
-const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
+// How much of the timing's miss counts in a swing (SHEET-17, bb-1544), until the Camera panel's slider or the address
+// (?slide=) says otherwise; and the range it can be set to. The batter's contact rating says it for a tap's miss, or,
+// for a test, the address (?tap=).
+const START_SCALES = { slide: 1 / 2 };
 // How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball goes foul about
 // 18 ms early (on time is already pulled, bb-1607) and is missed by 27 either way (bb-1612). 50% on the slider is Tin's own.
 const TIMING_STRICTNESS = 2;
@@ -6190,7 +6208,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 46;
+const VERSION = 47;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8770,7 +8788,7 @@ function drawHitOval({phase,swing}) {
   if(review && !read) return;
   const attack=swing?.contact.attack_deg ?? TL.Swing.attack_deg(TL.Swing.NORMAL);
   const lean=swing?.contact.lean_deg ?? TL.Launch.VBA_LEAGUE;
-  const size=read?.shape ?? TL.HitOval.tilted(TL.HitOval.of_hitter(TL.HitOval.AVERAGE),lean);
+  const size=read?.shape ?? TL.HitOval.tilted(TL.HitOval.of_hitter(TL.HitOval.hitter_of(BATTER)),lean);
   const at=read ? review ? read.centre : read.aimed : {x:0,y:(ZONE.bottom+ZONE.top)/2};
   const rings=[['ends','Weak, off the ends',size.rx*TL.HitOval.TAPER_X,size.ry],['barrel','Barrel',size.rx,size.ry],
     ['core','Sweet core',size.core_rx,size.core_ry]];
@@ -8999,8 +9017,20 @@ function scaleFrom(query, name, start) {
   console.warn(`?${name}=${text} is not a number from ${SCALE_RANGE.min} to ${SCALE_RANGE.max}; using ${start}`);
   return start;
 }
-// The two scales the next swing is judged at (swingAt). A slider writes its own only when moved: it cannot hold 1/3.
-const swingScales = {};
+// The two scales the next swing is judged at (swingAt).
+let testedTap = query.has('tap') ? scaleFrom(query,'tap',null) : null;
+const swingScales = { get tap() { return testedTap ?? TL.HitOval.aim_share(BATTER); } };
+{
+  const slider=$('contact');
+  const show=()=>{ slider.nextElementSibling.textContent=BATTER.contact; };
+  slider.value=BATTER.contact;
+  show();
+  slider.oninput=()=>{
+    BATTER.contact=slider.valueAsNumber;
+    testedTap=null;
+    show();
+  };
+}
 for(const [name,start] of Object.entries(START_SCALES)) {
   const slider=$(name+'-scale');
   const show=()=>{
@@ -9019,7 +9049,7 @@ for(const [name,start] of Object.entries(START_SCALES)) {
 // A refresh starts at START_SCALES (the owner, 2026-12-16): a scale given in the address counts for this load only.
 {
   const address=new URL(location.href);
-  for(const name of Object.keys(START_SCALES)) address.searchParams.delete(name);
+  for(const name of ['tap',...Object.keys(START_SCALES)]) address.searchParams.delete(name);
   if(address.href!==location.href) history.replaceState(history.state,'',address);
 }
 // ---- Work the Count, the slow mode (bb-1578 to bb-1582) ----
@@ -9105,7 +9135,7 @@ const slowMode = (() => {
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
     const meantMs = SLOW.timingMs[picks.timing], { type, share } = SLOW.swings[picks.swing];
     return { ...swingAt(pitch, aimPoint(), pitch.flightMs + error + meantMs - CONTACT_POSE_MS,
-      { tap: START_SCALES.tap * share, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver: SLOW.ballReach * picks.ball }), error };
+      { tap: TL.HitOval.aim_share(BATTER) * share, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver: SLOW.ballReach * picks.ball }), error };
   }
   // Swing with the picks, or take; the pitch speeds up again either way.
   function decide(swings) {

@@ -1,0 +1,5 @@
+contact 20 (64% of a miss counts): swings missed 11.8%, foul 18.4%, homers per swing 10.8%, per fair ball 15.4%, average on fair balls 0.418
+contact 35 (46% of a miss counts): swings missed 8.2%, foul 14.6%, homers per swing 13.7%, per fair ball 17.7%, average on fair balls 0.479
+contact 50 (33% of a miss counts): swings missed 7.2%, foul 11.3%, homers per swing 15.3%, per fair ball 18.8%, average on fair balls 0.525
+contact 75 (19% of a miss counts): swings missed 7.0%, foul 10.1%, homers per swing 15.1%, per fair ball 18.1%, average on fair balls 0.618
+contact 99 (11% of a miss counts): swings missed 6.8%, foul 10.2%, homers per swing 10.4%, per fair ball 12.6%, average on fair balls 0.662

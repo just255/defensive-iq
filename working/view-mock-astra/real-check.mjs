@@ -81,6 +81,16 @@ check(`arc: aimed at the ball, contact ${MISS.lands} ms off and a miss ${MISS.mi
 check("arc: at half the timing scale, twice as far off is the same swing", Math.abs(timed(40, 0.5).oval.slide_m - ARC_M[20]) < 1e-4
 	&& Math.abs(timed(40, 0.5).spray_deg - timed(20).spray_deg) < 1e-9, timed(40, 0.5).oval.slide_m.toFixed(4));
 
+// ---- the contact rating is the aim assist: the share of a tap's miss that counts, and the sweet core's size ----
+for (const [contact, share] of [[0, 1], [50, 1 / 3], [99, 1 / 9]]) check(`contact ${contact}: ${(100 * share).toFixed(0)}% of a tap's miss counts`,
+	Math.abs(HitOval.aim_share({ contact }) - share) < 1e-12, HitOval.aim_share({ contact }).toFixed(4));
+const tapped = (contact) => Contact.resolve(pitch, { type: Swing.NORMAL, click_t: at.t - Swing.swing_time(Swing.NORMAL), aim: new Vec2(at.p.x, at.p.y - 0.127),
+	zone: ZONE, tap_scale: HitOval.aim_share({ contact }), slide_scale: 1 }, { ...BATTER, contact });
+check("contact: a tap 5 in under the ball is hit by a 99, by a 50 not as square, and missed by a 0", !tapped(0).contact
+	&& tapped(99).contact && tapped(50).contact && tapped(99).off_y < tapped(50).off_y, [0, 50, 99].map((c) => tapped(c).off_y.toFixed(2)).join(" / "));
+check("contact: a better rating has a bigger sweet core", tapped(99).oval.shape.core_rx > tapped(50).oval.shape.core_rx && tapped(50).oval.shape.core_rx > tapped(0).oval.shape.core_rx,
+	[0, 50, 99].map((c) => tapped(c).oval.shape.core_rx.toFixed(3)).join(" / "));
+
 // ---- results: real balls, our park and fielders, nobody on ----
 const ours = {}, real = {};
 sample.forEach(([mph, deg, bearing, z_ft, event], i) => {

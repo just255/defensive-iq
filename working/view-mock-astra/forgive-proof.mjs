@@ -157,14 +157,14 @@ function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,n
 
 // On the page as loaded: the two labels, then the slider `id` moved to `value`; the label and the address after it.
 function moveScale(id,value) {
-  const labels=()=>['tap-scale','slide-scale'].map(key=>document.querySelector('output[for="'+key+'"]').textContent);
+  const labels=()=>['contact','slide-scale'].map(key=>document.querySelector('output[for="'+key+'"]').textContent);
   const before=labels(), slider=document.getElementById(id);
   slider.value=value;
   slider.dispatchEvent(new Event('input'));
   return {before,after:labels(),search:location.search};
 }
 
-// T12 on the swing in review: both sliders to 0.6 leave it as judged and drawn; the next swing at the same tap uses them.
+// T12 on the swing in review: contact 23 and a timing share of 0.6 leave it as judged and drawn; the next swing at the same tap uses them.
 function nextSwing(hitCase,moveScale) {
   const IN=.0254, {game}=proof, tap=['hs','A',0,0,0,2,-1.5,20];
   const judged=()=>{
@@ -174,7 +174,7 @@ function nextSwing(hitCase,moveScale) {
   hitCase(...tap);
   proof.hitEnd();
   const swing=game.swing, first=judged();
-  moveScale('tap-scale','0.6');
+  moveScale('contact','23');
   const moved=moveScale('slide-scale','0.6'), kept=judged(), same=game.swing===swing;
   hitCase(...tap);
   return {first,kept,same,next:judged(),moved};
@@ -202,12 +202,12 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
   report([
     {id:'T12 last',pass:s.same&&uses(s.first,1/3,1/2)&&JSON.stringify(s.first)===JSON.stringify(s.kept),
       text:'the judged swing '+JSON.stringify(s.first)+' after the move '+JSON.stringify(s.kept)},
-    {id:'T12 next',pass:uses(s.next,.6,.6),text:'the next swing '+JSON.stringify(s.next)},
-    {id:'T12 address',pass:s.moved.search==='?level=hs&seed=forgive'&&s.moved.after.join()==='60%,60%',
+    {id:'T12 next',pass:uses(s.next,9**-.23,.6),text:'the next swing '+JSON.stringify(s.next)},
+    {id:'T12 address',pass:s.moved.search==='?level=hs&seed=forgive'&&s.moved.after.join()==='23,60%',
       text:s.moved.search+' '+s.moved.after}
   ]);
   // The labels on load, and the address as the owner opens the page: from a file.
-  for(const [search,labels,after] of [['?cam=B','33%,50%','?cam=B'],['?tap=0.42&oval=1','42%,50%','?oval=1']]) {
+  for(const [search,labels,after] of [['?cam=B','50,50%','?cam=B'],['?tap=0.42&oval=1','50,50%','?oval=1']]) {
     await go(page+search);
     const r=await inPage(moveScale,'slide-scale','0.75');
     report([{id:'T12 load',pass:r.before.join()===labels&&r.search===after,text:'file '+search+': '+r.before+', then '+r.search}]);
