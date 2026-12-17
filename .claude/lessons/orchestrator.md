@@ -281,3 +281,17 @@
 - The first minutes after a Worker's first publish some calls answer 500 with "error code: 1104" (2 of 14 preflights, 2026-12-17), then none: repeat a failed call 10 times over 30 s before tracing it.
 - Opened pictures only: `shots/` mixes old and new looks under fresh dates, and there is no current 412 x 807 picture of the top main menu (builder a2835173).
 - A picture script that calls `main()` at import rewrites approved pictures when another script borrows from it: ask for a guarded `main()` (builder a2835173).
+
+## 2026-12-17 afternoon filing (session 6729b300)
+- Apply a patch to this LF tree with `git -c core.autocrlf=false apply` (add `-C1` when a neighbor line moved). Plain `git apply` wrote CRLF into all 24 files (builder a1d3e7d6).
+- A scratch copy of J needs `index-v8.html` and `run-checks.mjs`: `--exclude='./run-*'` drops the second, so exclude `run-v*`, `run-9-1` and `run-17-bat` by name (builders aa8682ae, a1d3e7d6).
+- `pitch.releaseAt` comes from `performance.now()`, not the stepped clock: after the release, step from `releaseAt`, not `windupAt + ms` (he showed about 1.5 s late; builder aa8682ae).
+- The Mixamo clips `Throw Object`, `Goalkeeper Overhand Throw` and `Baseball Pitching Alt` share one resting skeleton, so one dressed figure plays them all (builder aa8682ae).
+- The fastest-hand rule for a release fails on `cut/throw` and `throw_deep` (a hand height of 2.9 ft; builder aa8682ae).
+- Keep a Chrome run out of a background shell that starts with slow node checks: the order to free Chrome could not be met (builder aa8682ae). A background shell's exit 0 covers only its last command: read the logs.
+- A fake canvas in a node check needs working `save` and `restore` for `globalAlpha`. Run the unmutated page first and stop if it fails (builder a1d3e7d6).
+- Judge a pulse at the plate, not by its average: a .4 s period beside a 415 ms flight always lands one phase there (.805, pale seams; builder a4fa07d1).
+- `leaderboard/spec.mjs` throws at its first failed row, so a mutant proves only the first row it breaks; `game-spec.mjs` prints them all (builder a4fa07d1).
+- The glove hangs open side down and his raised leg hides it from about .5 to .9 s of the delivery: what comes out of it has to lean out in front of him (builder a4fa07d1).
+- `find / -maxdepth 6` in Git Bash walks every drive (36 minutes and still going); `git status --short` in J prints over 100 KB. Give both a path (builders a1d3e7d6, a4fa07d1).
+- A pick by letters and numbers in one line ("B.2.") can be read two ways: say back what each was taken as, and watch for his next message before the builder starts. He swapped smoke B for the old smoke three minutes later.
