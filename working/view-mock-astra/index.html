@@ -257,7 +257,7 @@
   .action:disabled kbd { visibility: hidden; }
   .tally {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     margin: 8px 0 0;
     padding: 5px 0;
     border: 1px solid var(--trim);
@@ -624,6 +624,7 @@
   <dl class="tally digits" aria-label="Session tally">
     <div><dt>At-bats</dt><dd id="at-bats">0</dd></div>
     <div><dt>Hits</dt><dd id="hits">0</dd></div>
+    <div><dt>Runs</dt><dd id="runs">0</dd></div>
     <div><dt>Walks</dt><dd id="walks">0</dd></div>
     <div><dt>Strikeouts</dt><dd id="strikeouts">0</dd></div>
   </dl>
@@ -982,6 +983,11 @@
 		SPIN_REF: 209.0,
 		// Spin factor where C_L reaches half its maximum (flight.gd:50-53).
 		SPIN_HALF: 0.17,
+		// COUNT EXTENSION (bb-1607): drag grows with the spin factor S = R*w/v above S_FREE, so a slowing, spinning fly
+		// ball loses carry (Lyu, Smith and Kensrud 2022 measured the rise). Both FITTED to MLB 2025 carries by exit speed
+		// and launch angle (build-41/fit2.mjs: rms 17 ft without it, 7 ft with). S_FREE sits above nearly every pitch.
+		DRAG_PER_S: 1.6,
+		S_FREE: 0.30,
 		STEP: 1.0 / 120.0,
 		GROUND_Y: 0.02,
 
@@ -998,7 +1004,7 @@
 				const rel = v.sub(wind);
 				const speed = rel.length();
 				if (speed > 0.01) {
-					a = a.sub(rel.normalized().mul(Flight.DRAG_K * density * speed * speed));
+					a = a.sub(rel.normalized().mul(Flight.DRAG_K * Flight._spin_drag(speed, spin) * density * speed * speed));
 					a = a.add(Flight._magnus(rel, speed, spin).mul(density));
 				}
 				v = v.add(a.mul(h));
@@ -1034,6 +1040,11 @@
 			return { landing: p, hang: t, apex: apex, distance: new Vec2(p.x, p.z).length() };
 		},
 
+		// What the ball's spin multiplies its drag by; 1 up to S_FREE.
+		_spin_drag(speed, spin) {
+			return 1.0 + Flight.DRAG_PER_S * Math.max(0.0, Flight.BALL_R * spin.length() / speed - Flight.S_FREE);
+		},
+
 		// Magnus from the ACTIVE spin (the part across the flight); zero spin means zero lift; a saturating C_L used
 		// only as a ratio against SPIN_REF, so LIFT_K keeps its fitted scale (flight.gd:129-173).
 		_magnus(v, speed, spin) {
@@ -1065,6 +1076,11 @@
 		// How much of the rolling impulse the collision actually delivers: 27 deg of launch at 2,513 rpm, the middle
 		// of Nathan's band (spin.gd:43-63).
 		GRIP: 0.40,
+		// COUNT EXTENSION (bb-1607): the share of the pitch's own spin that reaches the batted ball. Nathan: the outgoing
+		// spin is nearly independent of the incoming (baseball.physics.illinois.edu/oblique.html), and MLB 2025 balls off
+		// fastballs and breaking balls carry alike at one speed and angle (build-41/real-carry.mjs). Tin League keeps it
+		// all (1), which GRIP then leaves at ~71%: a fastball cancelled a drive's backspin.
+		PITCH_SHARE: 0.0,
 		MU: 0.55,
 		// Restitution, only to size the normal impulse the friction cap works from (spin.gd:66-67).
 		REST: 0.5,
@@ -1087,7 +1103,8 @@
 
 		// The spin leaving the bat, rad/s, fixed axis convention: NEGATIVE is backspin on the way out, because the ball
 		// reverses (spin.gd:99-115). `undercut` m, speeds m/s, angles positive nose-up.
-		of_contact(undercut, v_pitch, v_exit, attack_deg, descent_deg, spin_in) {
+		of_contact(undercut, v_pitch, v_exit, attack_deg, descent_deg, pitch_spin) {
+			const spin_in = pitch_spin * Spin.PITCH_SHARE;
 			const reach = Bat.BAT_R + Spin.R;
 			if (reach <= 0.0001) {
 				return spin_in;
@@ -1409,9 +1426,11 @@
 		// COUNT EXTENSION: a slower swing that Work the Count makes surer. Its bat speed is a PLACEHOLDER.
 		CONTACT: "contact",
 		// Click to contact plane (s), bat speed at the sweet spot (mph), attack angle (deg) (swing.gd:17-22).
+		// COUNT EXTENSION (bb-1607): normal and power swing 3 deg steeper than Tin League's 9 and 13, the slugger's swing
+		// that gives MLB 2025's grounder, liner and fly shares at his bat speed (build-41/swings.mjs).
 		TYPES: {
-			normal: { time_s: 0.200, bat_mph: 70.0, attack_deg: 9.0 },
-			power: { time_s: 0.230, bat_mph: 74.0, attack_deg: 13.0 },
+			normal: { time_s: 0.200, bat_mph: 70.0, attack_deg: 12.0 },
+			power: { time_s: 0.230, bat_mph: 74.0, attack_deg: 16.0 },
 			contact: { time_s: 0.200, bat_mph: 65.0, attack_deg: 9.0 },
 		},
 		// `power` adds -4 mph (0) to +4 mph (99) of bat speed (swing.gd:27-29).
@@ -1740,8 +1759,9 @@
 		EV_FLOOR_MPH: 55.0,
 		// u.x = +-1 moves the contact point 0.10 m along the barrel (contact.gd:27-29).
 		BARREL_REACH: 0.10,
-		// A rigid-body model gives 1.4-1.6; 1.1 is the softer start (contact.gd:30-32).
-		LAUNCH_PER_PHI: 1.1,
+		// A rigid-body model gives 1.4-1.6; Tin League starts softer, at 1.1 (contact.gd:30-32). COUNT EXTENSION (bb-1607):
+		// 1.5 turned by a bat leaning 32 deg is 1.3 up and down, the rest sideways (tilt_spray).
+		LAUNCH_PER_PHI: 1.3,
 		// |off_y| above which a struck ball is a foul tip (a strike), and above which it goes foul back
 		// (contact.gd:37-40).
 		FOUL_TIP: 0.95,
@@ -1808,7 +1828,7 @@
 			out.exit_mph = Contact.taper_exit(
 				Units.mph(Contact._head_on(type, batter, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
 			out.launch_deg = attack + Contact.LAUNCH_PER_PHI * rad_to_deg(phi);
-			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats);
+			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats, Contact.tilt_spray(phi, lean));
 			if (Math.abs(u.y) > Contact.FOUL_TIP) {
 				return out;
 			}
@@ -1859,9 +1879,20 @@
 		// The spray at launch, deg (negative = left field), of a swing `dt` s off (negative early) at a ball crossing at
 		// `x` m, by batter `bats`: Tin game's BattedBall.bat_angle (SHEET-15). COUNT EXTENSION: tin-look's batter is
 		// right-handed only, so a left-handed one is its mirror image (x and the spray negated); early still pulls.
-		_spray(dt, x, bats) {
+		// `tilted` deg more toward the opposite field comes from the bat's tilt (tilt_spray).
+		_spray(dt, x, bats, tilted = 0.0) {
 			const mirror = -Field.batter_side(bats);
-			return mirror * BattedBall.bat_angle(dt, mirror * x);
+			return mirror * clampf(BattedBall.bat_angle(dt, mirror * x) + tilted,
+				-BattedBall.MAX_SPRAY_DEG, BattedBall.MAX_SPRAY_DEG);
+		},
+
+		// COUNT EXTENSION (bb-1607): the bat leans `lean_deg` (negative: the barrel below the hands), so a ball struck
+		// `phi` rad off its line leaves at right angles to the LEANING bat, not straight up or down: under it goes up and
+		// to the opposite field, over it goes down and to the pull side. Deg, + = opposite field. The vertical part is
+		// LAUNCH_PER_PHI * phi, so the sideways part is that times the lean's tangent. Off, it is 0 (Tin League).
+		TILT_SPRAY: true,
+		tilt_spray(phi, lean_deg) {
+			return Contact.TILT_SPRAY ? Contact.LAUNCH_PER_PHI * rad_to_deg(phi) * -Math.tan(deg_to_rad(lean_deg)) : 0.0;
 		},
 
 		// The launch state of a ball in play plus `contact_at` (p + v*dt from the crossing). The bat's tilt is
@@ -1901,7 +1932,11 @@
 		// (batted_ball.gd:220-225).
 		SPRAY_TIMING_SHAPE: 1.0,
 		// Spray per plate half-width of location, deg (batted_ball.gd:245-253).
-		SPRAY_PER_PLATE_HALF: 22.0,
+		// COUNT EXTENSION (bb-1607): Tin League has 22; MLB 2025 gives 13.4 (18.9 deg a foot of plate), and a ball met on
+		// time over the middle goes 13 deg to the pull side, not to dead center (Tin League 0). Both are one least-squares
+		// fit of spray on bat direction, launch above the swing plane and location (build-41/wind-pull.mjs).
+		SPRAY_PER_PLATE_HALF: 13.4,
+		PULL_ON_TIME: 13.0,
 		// Degrees the swing plane steepens at the zone's bottom against its middle, and at the plate's inside edge
 		// against its middle (batted_ball.gd:1003-1021).
 		ATTACK_PER_ZONE: 4.0,
@@ -1941,7 +1976,7 @@
 		// The spray, deg, of a right-handed batter's swing `delta` s off at a ball met at `contact_x` m: timing and
 		// location ADD (a fade was tried and reverted), clamped to MAX_SPRAY_DEG (batted_ball.gd:255-280).
 		bat_angle(delta, contact_x) {
-			const sum = BattedBall.timing_spray(delta) + BattedBall.location_spray(contact_x);
+			const sum = BattedBall.timing_spray(delta) + BattedBall.location_spray(contact_x) - BattedBall.PULL_ON_TIME;
 			return clampf(sum, -BattedBall.MAX_SPRAY_DEG, BattedBall.MAX_SPRAY_DEG);
 		},
 	};
@@ -2904,11 +2939,14 @@
 		TAU: 0.7887,
 		SOLVE_TOL_S: 1e-6,
 		// Outfield: mean from Statcast's jump, SD a starting value (body.gd:33-46).
-		REACT_OF_MEAN: 0.6464,
+		// COUNT EXTENSION (bb-1607): 0.80, not Statcast's 0.6464: ours runs straight to the landing spot the moment he
+		// moves, where a real outfielder still reads the ball. At 0.80 MLB 2025's balls fall in as often as they really
+		// did (build-41/outcomes.mjs; liners caught 44% of the time at 0.6464, 36% for real).
+		REACT_OF_MEAN: 0.80,
 		REACT_OF_SD: 0.1527,
 		// Infield, P and C: the orchestrator's values (body.gd:47-50). COUNT EXTENSION: the mean was 0.25, with no source;
-		// at 0.35 ground balls get through about as often as real ones do (the owner's report, 2026-12-16).
-		REACT_IF_MEAN: 0.35,
+		// at 0.38 MLB 2025's ground balls get through as often as they really did (build-41/outcomes.mjs).
+		REACT_IF_MEAN: 0.38,
 		REACT_IF_SD: 0.08,
 		// COUNT EXTENSION: seconds added to the reaction of a fielder who is not set at contact: the pitcher has just
 		// finished his delivery and the catcher is in his crouch. Tin game's own rule and values
@@ -5967,8 +6005,8 @@ const HARD_HIT_MPH = 95;
 // How much of a tap's miss and of the timing's miss count in a swing (SHEET-17, bb-1544), until the Camera panel's
 // sliders or the address (?tap=, ?slide=) say otherwise; and the range both can be set to.
 const START_SCALES = { tap: 1 / 3, slide: 1 / 2 };
-// How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball reaches the foul
-// line 25 ms off and is missed by 30 (bb-q1289). 50% on the slider is Tin's own.
+// How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball goes foul about
+// 18 ms early (on time is already pulled, bb-1607) and is missed by 30 either way (bb-q1289). 50% on the slider is Tin's own.
 const TIMING_STRICTNESS = 2;
 const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
 // The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
@@ -5977,7 +6015,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 40;
+const VERSION = 41;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7711,7 +7749,7 @@ const ui = {
   timingMarker: $("timing-marker"), timingError: $("timing-error"),
   ballLights: document.querySelectorAll(".balls i"), strikeLights: document.querySelectorAll(".strikes i"),
   bases: document.querySelectorAll(".bases path"),
-  atBats: $("at-bats"), hits: $("hits"), walks: $("walks"), strikeouts: $("strikeouts")
+  atBats: $("at-bats"), hits: $("hits"), runs: $("runs"), walks: $("walks"), strikeouts: $("strikeouts")
 };
 // ?seed= replays the same pitches and plays (the proof runs use it).
 const seed = query.get('seed') ?? String(Math.random());
@@ -7719,7 +7757,7 @@ const game = {
   // `outs` and `bases` are the inning's: they last from one at-bat to the next.
   phase: "ready", balls: 0, strikes: 0, outs: 0, bases: TL.Regulation.EMPTY_BASES, pitchNumber: 0, kinds: [],
   pitch: null, swing: null, result: null, frame: 0,
-  tally: { atBats: 0, hits: 0, walks: 0, strikeouts: 0 }
+  tally: { atBats: 0, hits: 0, runs: 0, walks: 0, strikeouts: 0 }
 };
 
 function clamp(value, min = 0, max = 1) {
@@ -7863,8 +7901,8 @@ function timingPhrase(ms) {
 }
 
 // The session's tally is Swing Away's: Work the Count shows none and keeps its own score.
-function count(stat) {
-  if (mode === "live") game.tally[stat] += 1;
+function count(stat, n = 1) {
+  if (mode === "live") game.tally[stat] += n;
 }
 
 // Outs made on this pitch; the third clears the bases.
@@ -7897,6 +7935,7 @@ function takeResult(pitch) {
     count("walks");
     const { bases, scored } = TL.Bases.award_first(game.bases, TL.PlayCount.RUNNER);
     game.bases = bases;
+    count("runs", scored.length);
     return { text: "Walk" + runsText(scored.length), terminal: true };
   }
   return { text: `Ball ${game.balls}` };
@@ -8107,6 +8146,7 @@ function ballInPlay(play, label) {
   // A sacrifice fly is not an at-bat.
   if (play.scoring !== "sacrifice_fly") count("atBats");
   if (play.hit) count("hits");
+  count("runs", play.runs);
   game.bases = play.bases_after;
   addOuts(play.outs);
   return { text: playText(play), quality: label, terminal: true };
@@ -8799,9 +8839,10 @@ const SLOW = {
   creep: .002, easeMs: 90, speedUpMs: 160,
   // A frame longer than this (the page was in the background) does not use up the player's time, ms.
   longestFrameMs: 60,
-  // PLACEHOLDERS: the timing each pick means, ms (25 is about 22 degrees of spray), and how far the spot on the ball can
-  // move the bat, as a share of the oval's height.
-  timingMs: { early: -25, middle: 0, late: 25 },
+  // PLACEHOLDERS: the timing each pick means, ms, and how far the spot on the ball can move the bat, as a share of the
+  // oval's height. A middle pitch met square goes about 29 deg to left early, 13 to left-center on time and 18 to right
+  // late (TL.BattedBall.PULL_ON_TIME).
+  timingMs: { early: -18, middle: 0, late: 35 },
   ballReach: .5,
   // The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
   swings: { contact: { type: TL.Swing.CONTACT, share: .75 }, normal: { type: TL.Swing.NORMAL, share: 1 },
@@ -8945,7 +8986,7 @@ const slowMode = (() => {
         <circle r="46" fill="#fff6df" stroke="#0c172a" stroke-width="2"/><path d="M-33 -32Q-12 0 -33 32M33 -32Q12 0 33 32" fill="none" stroke="#b8442f" stroke-width="3" stroke-dasharray="4 3"/>
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
         <p class="ball-word"></p></div>
-      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'middle')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
+      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'left-center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
         <div><span class="label">Swing</span><div class="row">${chip('swing', 'contact', 'Contact')}${chip('swing', 'normal', 'Normal')}${chip('swing', 'power', 'Power')}</div></div></div></div>
       <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
   }

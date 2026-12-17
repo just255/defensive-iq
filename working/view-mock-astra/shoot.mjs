@@ -395,7 +395,7 @@ async function runTests(spec,page,baseUrl) {
     // The batted-ball shots, 13U, camera B (wide), a seeded at-bat. Each case is a tap on the Count's middle
     // fastball, `ms` off; the frame is the first one 40% into the play where the ball is on screen. The grounder goes
     // to the third baseman, who throws to first: one back up the middle gets past the pitcher.
-    const cases=[['hit-flight',FLY_TAP,0.45,-5],['hit-popup',POPUP_TAP,0.2,-5],['hit-grounder',[0,2],0.3,-24]];
+    const cases=[['hit-flight',FLY_TAP,0.45,-5],['hit-popup',POPUP_TAP,0.2,-5],['hit-grounder',[0,2],0.3,-5]];
     for(const [name,[dx,dy],share,ms] of cases) {
       await go(testPage+'?level=13u&seed=shots'+REAL_SCALES);
       const row=await evaluate(`(${hitCase.toString()})('13u','B',0,0,0,${dx},${dy},${ms})`);
@@ -426,7 +426,7 @@ async function runTests(spec,page,baseUrl) {
       console.log('L6 oval',JSON.stringify(row));
       if(!row.pass) throw Error('L6: the drawn oval axes or debug text differ from the typed lean and upswing');
     };
-    await verify({lean:MIDDLE_LEAN,attack:9,slide:0});
+    await verify({lean:MIDDLE_LEAN,attack:12,slide:0});
     await shot('oval-ready');
     await evaluate("document.querySelector('#camera-toggle').click()");
     await shot('oval-switch');
@@ -435,7 +435,7 @@ async function runTests(spec,page,baseUrl) {
     await evaluate(`(${hitCase})('hs','A',0,-.5,.5,${dx},${dy},${lateMs})`);
     await evaluate('proof.hitEnd()');
     // Half a zone low and half a plate inside, at the default tap and timing scales.
-    await verify({lean:-34.2,attack:11.8,dx:dx*.0254/3,dy:dy*.0254/3,slide:COLLISION.slide30*lateMs/30/2});
+    await verify({lean:-34.2,attack:14.8,dx:dx*.0254/3,dy:dy*.0254/3,slide:COLLISION.slide30*lateMs/30/2});
     await shot('oval-review');
     // The level the page opens at: MLB, unless the address names one it has (bb-1555).
     for(const [address,want] of [['','mlb,MLB'],['?level=nope','mlb,MLB'],['?level=hs','hs,HS']]) {
@@ -677,16 +677,15 @@ async function playPitch(number,ab,missEarlyMs) {
   tap(188,280);
   check(!game.swing && game.phase==='windup' && action.disabled,'Windup');
   const p=game.pitch;
-  // 1: a miss, missEarlyMs early. 2: a late swing, 40 ms after the plate (inside TL's window, LATE_TAP_MS). Later:
+  // 1: a miss, missEarlyMs early. 2: a late swing, lateMs after the plate (inside TL's window, LATE_TAP_MS). Later:
   // contact, 21 ms early, 2.35 in to the side. Each is the judged contact; the tap goes CONTACT_POSE_MS before it.
-  const miss=number===1, late=number===2, kind=number?miss?'miss':late?'late':'contact':null;
+  const lateMs=48, miss=number===1, late=number===2, kind=number?miss?'miss':late?'late':'contact':null;
   // Tin League's miss can carry a pitch out of the batter's reach (SHEET-8). A pitch to be tapped is held in the drawn
   // zone before its release, as hitCase forces its pitch (x and y clamped to the zone's edges, the call made again),
   // so every tap lands in the touch area: the zone and a margin around it.
   if(kind) {
-    // The late tap's pitch is held on the batter's outside edge (SHEET-15): there tin-look's spray takes every late
-    // swing the oval still connects past the foul line (build-15/plan.md, MUST-PLAN 4), so the late tap stays a foul
-    // and at-bat 1 keeps its 4 pitches whatever the real-time lateness.
+    // The late tap's pitch is held on the batter's outside edge (SHEET-15): there, from 44 ms late (bb-1607), the ball
+    // is foul until the bat misses it, and a timer only runs later. Both are a strike, so at-bat 1 keeps its 4 pitches.
     const x=late?-proof.TL.Field.batter_side(proof.BATTER.bats):proof.clamp(p.x,-1,1), y=proof.clamp(p.y,-1,1);
     Object.assign(p,{x,y,inZone:proof.inCallZone({x,y} )});
   }
@@ -709,7 +708,7 @@ async function playPitch(number,ab,missEarlyMs) {
     reach=proof.inTouchArea(aim);
     if(reach) {
       const pos=screen(aim);
-      const when=p.releaseAt+p.stretch*(p.flightMs+(miss?-missEarlyMs:late?40:-21)-CONTACT_POSE_MS);
+      const when=p.releaseAt+p.stretch*(p.flightMs+(miss?-missEarlyMs:late?lateMs:-21)-CONTACT_POSE_MS);
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,when-performance.now())));
       tapAt=tap(pos.x,pos.y);
       const swing=game.swing;

@@ -1,0 +1,2 @@
+// What the arc does to contact by timing, before building it: barrel reach R*cos(angle), the angle the spray already gives a miss.
+const R = .78, D = .9; for (const ms of [0, 5, 10, 15, 20, 25, 30, 40, 50]) { const a = ms * D * Math.PI / 180, arc = R * (1 / Math.cos(a) - 1); console.log(ms + ' ms', 'line', (ms / 30 * .1685 * .5 * 100).toFixed(1) + ' cm', 'arc', (arc * 100).toFixed(1) + ' cm toward the end'); }

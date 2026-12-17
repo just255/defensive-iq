@@ -1,0 +1,13 @@
+import { balls, med, mean } from './lib.mjs';
+const roof = new Set(['TOR','MIL','HOU','MIA','TEX','ARI','AZ']), out = new Set(['COL', ...roof]);
+console.log('parks', [...new Set(balls.map(b => b.home_team))].join(' '));
+const iqr = a => { a = [...a].sort((x, y) => x - y); return (a[Math.floor(a.length * .75)] - a[Math.floor(a.length * .25)]).toFixed(0); };
+console.log('EV LA | open air n, median, spread(IQR) | roofed parks n, median, spread');
+for (const ev of [90, 95, 100, 105]) for (const la of [22, 27, 32, 37, 42, 47]) { const c = balls.filter(b => Math.abs(b.launch_speed - ev) < 2 && Math.abs(b.launch_angle - la) < 2.5 && Math.abs(b.spray) < 25 && b.hit_distance_sc > 0), o = c.filter(b => !out.has(b.home_team)).map(b => b.hit_distance_sc), r = c.filter(b => roof.has(b.home_team)).map(b => b.hit_distance_sc); if (r.length > 25) console.log(ev, la, '|', o.length, med(o), iqr(o), '|', r.length, med(r), iqr(r)); }
+for (const st of ['R', 'L']) { const b = balls.filter(b => b.stand === st && Number.isFinite(b.attack_direction + b.pull)); console.log(st, 'attack_direction median', med(b.map(x => x.attack_direction)).toFixed(1)); }
+const c = balls.filter(b => Number.isFinite(b.attack_direction + b.pull + b.launch_angle + b.attack_angle + b.plate_x + b.swing_path_tilt) && b.launch_speed > 85 && b.launch_angle > -25 && b.launch_angle < 50).map(b => ({ y: b.pull, x: [1, b.attack_direction * (b.stand === 'R' ? 1 : -1), b.launch_angle - b.attack_angle, b.plate_x * (b.stand === 'R' ? 1 : -1)] }));
+const k = 4, A = [...Array(k)].map(() => Array(k + 1).fill(0)); for (const { y, x } of c) for (let i = 0; i < k; i++) { for (let j = 0; j < k; j++) A[i][j] += x[i] * x[j]; A[i][k] += x[i] * y; }
+for (let i = 0; i < k; i++) { const p = A[i][i]; for (let j = i; j <= k; j++) A[i][j] /= p; for (let m = 0; m < k; m++) if (m !== i) { const f = A[m][i]; for (let j = i; j <= k; j++) A[m][j] -= f * A[i][j]; } }
+console.log('pull deg =', A.map((r, i) => r[k].toFixed(2) + ' ' + ['', '* dir(R-signed)', '* (launch - attack)', '* plate_x ft (R-signed)'][i]).join(' + '));
+const sq = balls.filter(b => Math.abs(b.launch_angle - b.attack_angle) < 3 && b.launch_speed > 95 && Math.abs(b.plate_x) < .25); console.log('square, middle of plate: n', sq.length, 'median pull', med(sq.map(b => b.pull)).toFixed(1), 'path tilt', med(sq.map(b => b.swing_path_tilt)).toFixed(1));
+const xs = [-.7, -.35, 0, .35, .7]; console.log('square pull by plate_x ft (+ away):', xs.map(x => { const s = balls.filter(b => Math.abs(b.launch_angle - b.attack_angle) < 4 && b.launch_speed > 95 && Math.abs((b.stand === 'R' ? 1 : -1) * b.plate_x - x) < .175); return `${x}: ${med(s.map(b => b.pull)).toFixed(1)} (${s.length})`; }).join('  '));

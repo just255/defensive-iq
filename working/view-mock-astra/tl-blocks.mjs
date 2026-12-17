@@ -137,6 +137,24 @@ export function pageDecl(page, name, scope = {}) {
 	throw new Error(`pageDecl: ${name} at ${page} line ${starts[0] + 1}: no end of declaration`);
 }
 
+// Sets the Count's own batted-ball settings (bb-1607) back to Tin League's, for the checks that compare the port with
+// Tin League's recorded values. The Count's own values are held by real-check.mjs. Changes and returns `TL`.
+export function tinLeagueSettings(TL) {
+	TL.Flight.DRAG_PER_S = 0.0;
+	TL.Spin.PITCH_SHARE = 1.0;
+	TL.Contact.LAUNCH_PER_PHI = 1.1;
+	TL.Contact.TILT_SPRAY = false;
+	TL.BattedBall.SPRAY_PER_PLATE_HALF = 22.0;
+	TL.BattedBall.PULL_ON_TIME = 0.0;
+	TL.Swing.TYPES.normal.attack_deg = 9.0;
+	TL.Swing.TYPES.power.attack_deg = 13.0;
+	if (TL.Body) {
+		TL.Body.REACT_OF_MEAN = 0.6464;
+		TL.Body.REACT_IF_MEAN = 0.35; // the Count's own when its plays were recorded
+	}
+	return TL;
+}
+
 // A seeded uniform in [0, 1): mulberry32 (the page's own kind of generator; Godot's PCG is not reproduced).
 export function mulberry32(seed) {
 	let a = seed >>> 0;

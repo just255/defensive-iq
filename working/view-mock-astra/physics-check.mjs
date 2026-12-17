@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { BAT, COLLISION, MIDDLE_LEAN, sheetLean, curvePoints, outlineGap } from "./forgive-proof.mjs";
-import { argPage, loadTL, pageDecl } from "./tl-blocks.mjs";
+import { argPage, loadTL, pageDecl, tinLeagueSettings } from "./tl-blocks.mjs";
 
 const BASELINE_DIR = "E:/dev/tin-league/tests/physics/baseline/";
 const REL_TOL = 1e-3;
@@ -36,6 +36,8 @@ const TL = loadTL(["tl-physics"], PAGE);
 if (!TL) {
 	throw new Error("tl-physics.js did not set globalThis.TL");
 }
+// The recorded values are Tin League's, so the port runs with its settings; the Count's own are real-check.mjs's.
+tinLeagueSettings(TL);
 const { Vec2, Vec3, Units: U, Field, Arsenal, PitchPath, Spin, Bat, Swing, HitOval, Contact, BattedBall, Launch, Flight } = TL;
 
 // ---- tests/physics/sweeps.gd ----

@@ -11,7 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { argPage, checker, DEFAULT_PAGE, loadPage, loadTL, mulberry32, pageDecl } from "./tl-blocks.mjs";
+import { argPage, checker, DEFAULT_PAGE, loadPage, loadTL, mulberry32, pageDecl, tinLeagueSettings } from "./tl-blocks.mjs";
 
 const TL_ROOT = "E:/dev/tin-league/";
 
@@ -23,6 +23,8 @@ const TL = loadTL(["tl-physics", "tl-play"], PAGE);
 if (!TL || !TL.PlayCount) {
 	throw new Error("tl-play.js did not add TL.PlayCount");
 }
+// The recorded plays were made with Tin League's flight, spin and reactions; the Count's own are real-check.mjs's.
+tinLeagueSettings(TL);
 const { Vec2, Vec3, Field, Units, Launch, Flight, Air, Ball, Body, Defense, FieldClamp, Read, Choice, Throw, Covers,
 	Play, Bat, PlayCount, Regulation, BallType, Bases, Runners, PlayResolve } = TL;
 const M_TO_FT = Units.M_TO_FT;

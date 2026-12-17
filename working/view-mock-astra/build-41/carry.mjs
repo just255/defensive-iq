@@ -1,0 +1,9 @@
+// Our own flight, as the page has it, against the real table; tries GRIP values: node build-41/carry.mjs [grip...]
+import { balls, med, TL } from './lib.mjs';
+const { Flight, Spin, Launch, Contact, Vec3, Vec2, Field } = TL, g0 = Spin.GRIP ?? .4;
+const B = balls.filter(b => b.home_team !== 'COL' && Math.abs(b.spray) < 15 && b.hit_distance_sc > 0), cells = [];
+for (const ev of [75, 80, 85, 90, 95, 100, 105, 110]) for (const la of [12, 17, 22, 27, 32, 37, 42, 47]) { const c = B.filter(b => Math.abs(b.launch_speed - ev) < 1.5 && Math.abs(b.launch_angle - la) < 2.5); if (c.length >= 30) cells.push({ ev, la, n: c.length, ft: med(c.map(b => b.hit_distance_sc)) }); }
+const IN = +(process.env.IN || 0);
+const run = (grip, dps, sf, say) => { Spin.GRIP = grip; if (dps !== undefined) { Flight.DRAG_PER_S = dps; Flight.S_FREE = sf; } let e = 0, n = 0; for (const c of cells) { const s = Launch.launch_state(c.ev, c.la, 0, { pitch_ms: 37.5, attack_deg: 10, descent_deg: -6.5, spin_in: IN * Spin.RPM_TO_RAD }, new Vec2(0, Contact.off_y_for_launch(c.la, 10))); c.rpm = s.spin_rpm; c.d = Flight.predict(new Vec3(0, .8, Field.FRONT_Z), s.velocity, 12, s.spin).distance / .3048; e += Math.sqrt(c.n) * (c.d - c.ft) ** 2; n += Math.sqrt(c.n); } return Math.sqrt(e / n); };
+for (const g of (process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [g0])) console.log('grip', g, 'rms ft', run(g).toFixed(1), '27 deg at 100 mph:', cells.find(c => c.ev === 100 && c.la === 27).rpm.toFixed(0), 'rpm');
+const las = [12, 17, 22, 27, 32, 37, 42, 47]; console.log('ours minus real, ft\t' + las.join('\t')); for (const ev of [80, 90, 95, 100, 105, 110]) console.log(ev + ' mph\t\t\t' + las.map(la => { const c = cells.find(c => c.ev === ev && c.la === la); return c ? (c.d - c.ft).toFixed(0) : '-'; }).join('\t'));
