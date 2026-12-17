@@ -1,0 +1,51 @@
+  .pitch-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 7px;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: .72rem;
+  }
+  .pitch-details i { width: 7px; height: 7px; border-radius: 50%; background: var(--pitch-color); }
+  .pitch-details strong { color: var(--mint); font-weight: 700; margin-left: auto; }
+  .timing { grid-column: 1 / -1; }
+  .timing-line, .timing-labels { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+  .track {
+    position: relative;
+    flex: 1;
+    height: 6px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #aa7770, #4e6169 38%, #86c8a1 47% 53%, #4e6169 62%, #7a9aba);
+  }
+  #timing-marker {
+    position: absolute;
+    top: -3px;
+    width: 4px;
+    height: 12px;
+    transform: translateX(-50%);
+    border-radius: 3px;
+    background: #fff8e6;
+    box-shadow: 0 0 0 1px #111e29;
+  }
+  #timing-error { min-width: 78px; color: var(--ink); font-size: .71rem; text-align: right; }
+  .timing-labels { margin: 0 87px 0 0; color: var(--muted); font-size: .62rem; }
+  .timing-labels span { flex: 1; }
+  .timing-labels span:nth-child(2) { text-align: center; }
+  .timing-labels span:last-child { text-align: right; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .legend, .field-header { z-index: 2; }
+  /* Tall enough for a result, so the field keeps its size when one comes in. */
+  .feedback {
+    min-height: 99px;
+    display: grid;
+    align-items: center;
+    margin-top: 8px;
+    padding: 5px 12px;
+    border: 1px solid var(--trim);
+    border-radius: 7px;
+    background: linear-gradient(#1a2d38, #101f2a);
+    box-shadow: var(--panel-line);
+  }
+  .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
+  .guide { margin-top: 4px; color: var(--muted); font-size: .77rem; }

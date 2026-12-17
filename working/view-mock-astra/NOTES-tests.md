@@ -1,5 +1,7 @@
 # Test notes - the Count (view-mock-astra)
 
+The page's code lives in `page/`, one file per job, and `node build-page.mjs` builds `index.html` from it: `page/README.md` says where each job lives and how to add a feature.
+
 ## What tests each feature
 
 `node test-all.mjs <prefix>` runs every unit check and browser spec below. A new feature ships with a happy-path row in one of these, and `node test-all.mjs <prefix>` passes before publishing (owner, bb-1646).
@@ -23,6 +25,7 @@
 | Batted-ball physics | `physics-check.mjs` (Tin League's baselines); `real-check.mjs` (MLB 2025 carry and spray) | `hit`; `follow` (the camera on the ball); `swing`; `forgive`; `oval`; `batter` |
 | The park and wall | `backstop-check.mjs` (the net and stand behind home); `play-check.mjs` (the park data) | `wall` (pad and sign matrices against the rounded wall); `follow` |
 | Tables looked up by name | `tables-check.mjs` (every table the page looks up by name has a row for each name: pitch kinds, counts, levels, the cards, the play's words) | NONE |
+| The page is what its source files build | `page-check.mjs` (names the file and line that differ; no code in the markup file; no file left out); `test-all.mjs --passed` runs it again before publishing | NONE |
 | Every function of the page's logic blocks | `coverage.mjs` (names each page function no unit check runs; fails on a new one; `test-all.mjs` runs it after the checks) | NONE |
 
 Not in the list the player sees but run by it: `swing`, `forgive`, `oval` and `batter` cover tapping and the batter's pose. `swing-rig`, `owner`, `home`, `sweep` and `physics` are `shoot.mjs` specs that `test-all.mjs` does not run. `gpu-lost-check.mjs` needs a real graphics card and is run by hand.
@@ -85,7 +88,8 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   browser mutants on it are cheap.
 - **A scratch mirror of the checks needs the sibling modules:** copying only the edited files and `index.html`
   failed with `ERR_MODULE_NOT_FOUND ... input-tally.mjs`; copy `input-tally.mjs`, `strategy-cases.mjs` and
-  `physics-check.mjs` too (reviewer a38e9984).
+  `physics-check.mjs` too (reviewer a38e9984). Since `page/`, also `read-text.mjs`, `build-page.mjs`, `page/`, `leaderboard/`,
+  `park-home.js` and `cards/` (`tables-check.mjs` T11 and T12 look for the photos).
 - **`node shoot.mjs home` rewrites the delivered `shots/A-13u|B-13u|A-mlb|B-mlb|A-youth.png`** (through H-v8's
   `presetShot`); one run changed 4 of them. A "read-only" run snapshots `shots/` first and copies it back (reviewer
   a23e0197).

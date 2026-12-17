@@ -1,0 +1,11 @@
+  /* The players under the field: who is up and who is throwing. Either one opens his card. */
+  .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .strip button { min-width: 0; min-height: 50px; padding: 5px 10px; border: 1px solid var(--trim); border-radius: 7px; background: var(--enamel); box-shadow: var(--panel-line); color: #c9d8cf; text-align: left; cursor: pointer; }
+  .strip button:last-child { text-align: right; }
+  .strip button:disabled { cursor: default; }
+  .strip :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .strip b { color: var(--ink); font-size: .86rem; }
+  .strip small { color: #ffd694; font-size: .74rem; font-weight: 700; }
+  .strip .micro { color: var(--muted); font-size: .55rem; }
+  .score { display: flex; align-items: center; gap: 7px; }
+  .score .micro { color: #c9d8cf; }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Template for the next publish script: copy to build-<N>/publish.sh and fill in every <placeholder>. Run from anywhere.
-# It refuses a page that has not passed every test (node test-all.mjs <prefix>), and a missing path, before it writes anything.
+# It refuses a page that has not passed every test (node test-all.mjs <prefix>), a missing path, and a changed source of the
+# page that FILES leaves out, before it writes anything.
 set -e
 J=working/view-mock-astra
 cd /e/dev/defensive-iq
@@ -8,11 +9,16 @@ cd /e/dev/defensive-iq
 FILES=(
   $J/index.html $J/version.json .claude/jobs/review-later.md .claude/jobs/ledger.md
   "$J/build-<N>/publish.sh"
-  # one quoted path per file this build changed or added (unquoted, a brace list such as $J/build-<N>/{a.js,b.css} also works):
+  # one quoted path per file this build changed, added or removed (unquoted, a brace list such as $J/build-<N>/{a.js,b.css} also works):
   "<path of a file this build changed>"
 )
-# git add with one missing path stages nothing, so name the missing one before anything is written
-for f in "${FILES[@]}"; do [ -e "$f" ] || { echo "missing: $f"; exit 1; }; done
+# git add with one missing path stages nothing, so name the missing one before anything is written (a removed file git still has is fine)
+for f in "${FILES[@]}"; do [ -e "$f" ] || git ls-files --error-unmatch -- "$f" > /dev/null 2>&1 || { echo "missing: $f"; exit 1; }; done
+# The page never goes live without what builds it: the top folder or file of every part page/page.html names, and the tools that
+# build, stamp and check the page. One of them that is changed, new or removed has to be in FILES.
+SOURCES=$(cd $J && node --input-type=module -e 'import { pagePieces } from "./build-page.mjs"; for (const top of new Set(pagePieces(".").map(({ file }) => file.split("/")[0]))) console.log(process.argv[1] + "/" + top);' $J)
+UNLISTED=$(git status --porcelain --untracked-files=all -- $SOURCES $J/{build-page,read-text,version,page-check,tl-blocks,test-all}.mjs "${FILES[@]/#/:(exclude)}")
+[ -z "$UNLISTED" ] || { echo "changed, but not in FILES:"; echo "$UNLISTED"; exit 1; }
 cat >> .claude/jobs/review-later.md <<'EOF'
 
 ## v<N>: <title> (<date>)

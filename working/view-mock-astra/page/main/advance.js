@@ -1,0 +1,13 @@
+function advance() {
+  if (mode === 'slow') return slowMode.step();
+  if (mode === 'derby' && derbyMode.over) {
+    newGame();
+    return nextAtBat(true);
+  }
+  if (preset === "L") return;
+  if (game.phase === "ready") startPitch();
+  else if (game.phase === "review") {
+    if (game.result.terminal) nextAtBat();
+    else startPitch();
+  }
+}

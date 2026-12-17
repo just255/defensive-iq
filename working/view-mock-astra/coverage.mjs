@@ -9,6 +9,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readText } from "./read-text.mjs";
+import { pageBlock } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "lineup", "leaderboard-board", "leaderboard-rounds"];
 
@@ -20,13 +22,9 @@ export const ALLOWED = {
 
 const given = process.argv.slice(2);
 export const CHECKS = given.length ? given : readdirSync(".").filter((f) => f.endsWith("-check.mjs") && f !== "gpu-lost-check.mjs");
-const page = readFileSync("index.html", "utf8");
+const page = readText("index.html");
 // Block id -> the length of its source in the current page (the whole-script range of a vm script ends there).
-const lengths = new Map(BLOCKS.map((id) => {
-	const found = page.match(new RegExp(`<script id="${id}">\\n([\\s\\S]*?)\\n</script>`));
-	if (!found) throw new Error(`index.html has no <script id="${id}"> block`);
-	return [id, found[1].length];
-}));
+const lengths = new Map(BLOCKS.map((id) => [id, pageBlock(page, id, "index.html").length]));
 const dir = mkdtempSync(join(tmpdir(), "count-cov-"));
 const seen = new Map(BLOCKS.map((id) => [id, new Map()]));
 const copies = new Map(BLOCKS.map((id) => [id, 0]));

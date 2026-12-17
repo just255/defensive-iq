@@ -1,0 +1,3 @@
+  /* What opens over the whole game: a player's card, the leaderboard. */
+  dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 10px; border: 0; }
+  dialog::backdrop { background: none; }

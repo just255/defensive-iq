@@ -1,0 +1,99 @@
+function startPitch() {
+  cancelAnimationFrame(game.frame);
+  derbyMode.cancel();
+  const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
+  game.kinds.push(pitch.type.kind);
+  pitch.stretch=pitchStretch(L,slow && mode!=='slow');
+  pitch.windupAt=performance.now();
+  game.swing=game.result=game.play=null;
+  placeFielders();
+  // A pitch can start before he is back: the windup finishes the move.
+  easeBatterFrom(0);
+  game.phase='windup';
+  updateUI();
+  animatePitch(pitch.windupAt);
+}
+function animatePitch(now) {
+  const pitch=game.pitch;
+  const t=Math.max(0,now-pitch.windupAt)/1000;
+  if(game.phase==='windup' && t<RELEASE) {
+    delivery.pose(t);
+    poseBatter(t);
+    baseball.position.copy(delivery.inHand(t));
+    baseball.visible=true;
+  } else {
+    if(game.phase==='windup') {
+      // Always render sample 95 and start the flight clock on that
+      // displayed frame, even when rAF skips over the release instant.
+      delivery.pose(RELEASE);
+      throwPitch(pitch,delivery.inHand(RELEASE));
+      pitch.releaseAt=performance.now();
+      now=pitch.releaseAt;
+      game.phase='flight';
+      ui.park.dataset.phase='flight';
+    }
+    const realMs=sinceRelease(pitch,now), elapsed=realMs/pitch.stretch;
+    const clipTime=RELEASE+realMs/1000;
+    delivery.pose(Math.min(clipTime,delivery.duration));
+    const {play}=game, contactMs=play ? 1000*play.t_contact : Infinity;
+    // Use the flight clock through contact, then spend real time on the play.
+    const atContact=elapsed>=contactMs;
+    const t=(atContact ? contactMs+(realMs-contactMs*pitch.stretch) : elapsed)/1000;
+    const batterTime=RELEASE+t;
+    poseBatter(batterTime);
+    if(game.phase==='flight' && atContact) {
+      game.phase='play';
+      beginFollow(play,game.swing.contact.state.velocity);
+      if(mode==='derby') derbyMode.hit(game.swing.contact);
+      updateUI();
+    }
+    if(game.phase==='flight') {
+      // The ball flies on past the plate and is hidden once it reaches the
+      // mitt: that close to the camera it would fill the zone (owner, bb-1456).
+      pitch.progress=elapsed/pitch.flightMs;
+      baseball.position.copy(pitchAt(pitch,elapsed));
+      baseball.visible=elapsed<pitch.caughtMs;
+      if(pitch.progress<=1) baseball.rotation.set(elapsed*.145,1.13,.34);
+      if(elapsed>=pitch.flightMs+LATE_TAP_MS && !play) finishPitch();
+    }
+    if(game.phase==='play') {
+      tickFollow(showPlay(play,t),t);
+      if(t>=play.t_end) {
+        endFollow();
+        finishPitch();
+      }
+    }
+    // Complete the follow-through and the batter's return behind the feedback.
+    // A new pitch or level can interrupt them immediately.
+    const batterSet=batterTime>=stanceReturnAt(batterTime)+STANCE_EASE_S;
+    if(clipTime>=delivery.duration && batterSet && game.phase==='review') {
+      render();
+      game.frame=0;
+      return;
+    }
+  }
+  render();
+  game.frame=requestAnimationFrame(animatePitch);
+}
+// The next batter. The inning goes on, outs and runners as they are, until its third out; `newInning` starts another now.
+// Work the Count's at-bats each start one: every one of them is its own situation.
+function nextAtBat(newInning=false) {
+  cancelAnimationFrame(game.frame);
+  derbyMode.cancel();
+  if(newInning || inningOver() || mode==='slow') Object.assign(game,{outs:0,bases:TL.Regulation.EMPTY_BASES});
+  // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
+  endFollow();
+  if(mode==='slow') slowMode.reset();
+  if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
+  seatBatter();
+  Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
+  placeFielders();
+  delivery.pose(0);
+  batterEase=null;
+  poseBatter(0);
+  baseball.visible=true;
+  baseball.rotation.set(0,0,0);
+  baseball.position.copy(delivery.inHand(0));
+  updateUI();
+  render();
+}

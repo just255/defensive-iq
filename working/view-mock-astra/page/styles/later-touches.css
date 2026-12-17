@@ -1,0 +1,19 @@
+  @media (min-width: 620px) { main { padding-top: 19px; } }
+  @media (pointer: coarse) { .action kbd { display: none; } }
+
+  .park::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 46%, transparent 46%, #05132221 79%, #030e1d75 118%);
+  }
+
+  .park[data-phase="flight"] #field { cursor: crosshair; }
+  .park[data-look="true"] #field { cursor: grab; }
+  #adjustments input:disabled { cursor: default; opacity: .45; }
+  .feedback { grid-template-columns: 1fr auto; gap: 6px; }
+  .park[data-phase="review"] ~ .feedback { row-gap: 1px; }
+  .guide { font-size: .75rem; }
+  .guide span { padding-inline: 4px; color: #769091; }
+  #slow {
+    display: flex; align-items: center; min-height: 42px; border: 0;
+    color: var(--muted); background: none; font-size: .78rem; font-weight: 660; cursor: pointer;
+  }

@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141e">
+<title>Count | Catcher's view</title>
+<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
+
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<style>
+<!-- part: page/styles/base.css -->
+<!-- part: page/styles/header.css -->
+<!-- part: page/styles/scoreboard.css -->
+<!-- part: page/styles/field.css -->
+<!-- part: page/styles/feedback.css -->
+<!-- part: page/styles/action-button.css -->
+<!-- part: page/styles/players-strip.css -->
+<!-- part: page/styles/dialog.css -->
+<!-- part: page/styles/cards.css -->
+<!-- part: page/styles/later-touches.css -->
+<!-- part: page/styles/camera.css -->
+<!-- part: page/styles/slow-button.css -->
+<!-- part: page/styles/work-the-count.css -->
+<!-- part: page/styles/wide-screen.css -->
+<!-- part: page/styles/menu.css -->
+<!-- part: page/derby/derby.css -->
+<!-- part: leaderboard/board.css -->
+<!-- part: page/styles/menu-signs.css -->
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<!-- The logo, drawn once for the menu and the game's header: outside both, since a hidden gradient paints nothing. -->
+<svg class="art" width="0" height="0" aria-hidden="true">
+  <defs>
+      <!-- Five cut-block letters laid out on a shallow arch. -->
+      <g id="count-letters" fill-rule="evenodd">
+        <path d="M24 62H82L95 75V97H72V86H44V144H72V131H95V155L82 168H24L11 155V75Z"/>
+        <path d="M119 55H177L190 68V147L177 160H119L106 147V68ZM137 79L133 83V133L137 137H159L163 133V83L159 79Z"/>
+        <path d="M200 51H242V66H235V129L239 133H256L260 129V66H253V51H295V66H287V141L274 155H221L208 141V66H200Z"/>
+        <path d="M302 55H335L367 112V70H360V55H398V70H391V160H365L333 102V145H340V160H302V145H309V70H302Z"/>
+        <path d="M408 62H491V98H475V86H463V152H473V168H426V152H436V86H424V98H408Z"/>
+      </g>
+      <linearGradient id="count-enamel" x2="0" y2="1">
+        <stop stop-color="var(--ink)"/><stop offset=".62" stop-color="#fff2cf"/><stop offset="1" stop-color="#f5d49a"/>
+      </linearGradient>
+    <g id="logo">
+      <g fill="var(--amber)">
+        <path d="M47 41L180 25H194L188 29ZM453 41L320 25H306L312 29Z"/>
+        <path d="M98 41L180 32L178 35ZM402 41L320 32L322 35Z" opacity=".65"/>
+      </g>
+      <text x="253" y="32" fill="var(--ink)" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="25" letter-spacing="7">THE</text>
+      <g stroke-linejoin="round">
+        <use href="#count-letters" transform="translate(0 7)" fill="var(--night)" stroke="var(--night)" stroke-width="10"/>
+        <use href="#count-letters" transform="translate(0 5)" fill="#936d38" stroke="var(--amber)" stroke-width="5"/>
+        <use href="#count-letters" fill="url(#count-enamel)" stroke="var(--night)" stroke-width="3" paint-order="stroke"/>
+      </g>
+      <!-- The keystone beneath the arch is a ball set into home plate. -->
+      <path d="M34 187Q125 168 219 174L225 180Q137 173 34 187ZM466 187Q375 168 281 174L275 180Q363 173 466 187Z" fill="var(--amber)"/>
+      <path d="M82 185Q159 175 220 182M418 185Q341 175 280 182" fill="none" stroke="var(--mint)" stroke-width="1.5"/>
+      <path d="M230 169H270V192L250 208L230 192Z" fill="var(--night)" stroke="var(--amber)" stroke-width="2"/>
+      <g transform="rotate(-27 250 185)">
+        <circle cx="250" cy="185" r="12" fill="var(--ink)"/>
+        <path d="M243 175Q252 185 243 195M257 175Q248 185 257 195" fill="none" stroke="#775139" stroke-width="1.2"/>
+        <path d="M243 175Q252 185 243 195M257 175Q248 185 257 195" fill="none" stroke="#775139" stroke-width="4" stroke-dasharray="1 3.5"/>
+      </g>
+    </g>
+  </defs>
+</svg>
+<section class="menu" id="menu" aria-label="Main menu">
+  <div class="menu-top" id="menu-top"></div>
+  <h1 class="title" aria-label="THE COUNT">
+    <svg viewBox="0 0 500 222" aria-hidden="true"><use href="#logo"/></svg>
+  </h1>
+  <div class="modes" id="main-modes">
+    <button class="mode" data-group="swing" aria-label="Swing Away" aria-controls="swing-modes">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="swing-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#75512f"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
+<linearGradient id="swing-face" x2="0.35" y2="1"><stop offset="0" stop-color="#ffdfa1"/><stop offset="0.52" stop-color="#f5cf88"/><stop offset="1" stop-color="#dfa95f"/></linearGradient>
+<linearGradient id="swing-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="swing-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="swing-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="swing-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
+<linearGradient id="swing-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="swing-letters-0" fill-rule="evenodd"><path d="M5 0H16L21 5V10H14V7H7V12L17 15L21 19V27L16 32H5L0 27V22H7V25H14V20L4 17L0 13V5Z" fill="inherit" transform="translate(0 0)"/>
+<path d="M0 0H7L9 21L12 6H19L22 21L24 0H31L26 32H18.5L15.5 16.5L12.5 32H5Z" fill="inherit" transform="translate(24 0)"/>
+<path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(58 0)"/>
+<path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(73 0)"/>
+<path d="M5 0H17L22 5V10H15V7H7V25H15V20H11V14H22V27L17 32H5L0 27V5Z" fill="inherit" transform="translate(98 0)"/>
+<path d="M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z" fill="inherit" transform="translate(133 0)"/>
+<path d="M0 0H7L9 21L12 6H19L22 21L24 0H31L26 32H18.5L15.5 16.5L12.5 32H5Z" fill="inherit" transform="translate(160 0)"/>
+<path d="M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z" fill="inherit" transform="translate(194 0)"/>
+<path d="M0 0H7.5L11.5 11.5L15.5 0H23L15 20V32H8V20Z" fill="inherit" transform="translate(221 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#362a23" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#75512f" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#swing-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#75512f" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#swing-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#75512f" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#swing-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#swing-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#swing-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#swing-letters-0" fill="#fff1c8" transform="translate(47.7 51.5) scale(1.06)"/><use xlink:href="#swing-letters-0" fill="#1c2a2e" transform="translate(47.7 50.3) scale(1.06)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#swing-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#swing-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
+    <button class="mode" data-mode="slow" aria-label="Work the Count">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="count-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#c4d2b2"/><stop offset="0.48" stop-color="#719380"/><stop offset="0.8" stop-color="#193b38"/><stop offset="1" stop-color="#c4d2b2"/></linearGradient>
+<linearGradient id="count-face" x2="0.35" y2="1"><stop offset="0" stop-color="#386359"/><stop offset="0.6" stop-color="#254c44"/><stop offset="1" stop-color="#193c36"/></linearGradient>
+<linearGradient id="count-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="count-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="count-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="count-night" x2="0" y2="1"><stop offset="0" stop-color="#102b36"/><stop offset="1" stop-color="#37605a"/></linearGradient>
+<linearGradient id="count-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="count-letters-0" fill-rule="evenodd"><path d="M0 0H7L9 21L12 6H19L22 21L24 0H31L26 32H18.5L15.5 16.5L12.5 32H5Z" fill="inherit" transform="translate(0 0)"/>
+<path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(34 0)"/>
+<path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(59 0)"/>
+<path d="M0 0H7V14L15 0H23L14 15L23 32H15L10 21L7 25V32H0Z" fill="inherit" transform="translate(84 0)"/>
+<path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(120 0)"/>
+<path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(145 0)"/>
+<path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(170 0)"/>
+<path d="M5 0H16L21 5V11H14V7H7V25H14V21H21V27L16 32H5L0 27V5Z" fill="inherit" transform="translate(202 0)"/>
+<path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(226 0)"/>
+<path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" fill="inherit" transform="translate(251 0)"/>
+<path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(276 0)"/>
+<path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(301 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#142c2d" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#193b38" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#count-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#193b38" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#count-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#c4d2b2" stroke-width="0.85" /><path d="M14 39L194 30 251 24 270 17 270 3 305 3 306 15Q315 16 318 24L339 34 348 43 316 45 272 44 237 40Z" fill="#193b38" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L194 30 251 24 270 17 270 3 305 3 306 15Q315 16 318 24L339 34 348 43 316 45 272 44 237 40Z" fill="url(#count-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(273 5) scale(1.02)"><path d="M-3 36H30L27 39.5 13.5 44 -.2 39.5Z" fill="url(#count-leather)" stroke="#263e39" stroke-width="1.35"/><path d="M0 0H27V33H0Z" fill="#274a44" stroke="#152f31" stroke-width="4"/><path d="M1.2 1.2H9v10H1.2Z" fill="#40685b" /><path d="M9 1V32M18 1V32M1 11H26M1 22H26" fill="none" stroke="#abc4a6" stroke-width="1.28" /><path d="M0 0H27V33H0Z" fill="none" stroke="#fff1c8" stroke-width="2.2" /></g><g transform="translate(304 26) rotate(-18) scale(1.0000)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#count-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#c4d2b2" stroke-width="1" /><use xlink:href="#count-letters-0" fill="#082c2c" transform="translate(26.8 53.2) scale(0.93)"/><use xlink:href="#count-letters-0" fill="#fff1cd" transform="translate(26.8 52) scale(0.93)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
+  </div>
+  <div class="modes" id="swing-modes" hidden>
+    <button class="mode" data-mode="live" aria-label="Exhibition">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="exhibition-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#75512f"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
+<linearGradient id="exhibition-face" x2="0.35" y2="1"><stop offset="0" stop-color="#ffdfa1"/><stop offset="0.52" stop-color="#f5cf88"/><stop offset="1" stop-color="#dfa95f"/></linearGradient>
+<linearGradient id="exhibition-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="exhibition-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="exhibition-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="exhibition-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
+<linearGradient id="exhibition-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="exhibition-letters-0" fill-rule="evenodd"><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M0 0H8L12 9.5L16 0H24L16 16L24 32H16L12 22.5L8 32H0L8 16Z" fill="inherit" transform="translate(22 0)"/><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(49 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(74 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(89 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(113 0)"/><path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(128 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(153 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(168 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(193 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#362a23" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#75512f" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#exhibition-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#75512f" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#exhibition-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#75512f" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#exhibition-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#exhibition-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#exhibition-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#exhibition-letters-0" fill="#fff1c8" transform="translate(63.0 51.5) scale(1.0600)"/><use xlink:href="#exhibition-letters-0" fill="#1c2a2e" transform="translate(63.0 50.3) scale(1.0600)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#exhibition-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#exhibition-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
+    <button class="mode" data-mode="derby" aria-label="Home Run Derby">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="derby-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#4a1a21"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
+<linearGradient id="derby-face" x2="0.35" y2="1"><stop offset="0" stop-color="#8f3a3c"/><stop offset="0.52" stop-color="#7a2b32"/><stop offset="1" stop-color="#571c26"/></linearGradient>
+<linearGradient id="derby-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="derby-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="derby-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="derby-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
+<linearGradient id="derby-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="derby-letters-0" fill-rule="evenodd"><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(25 0)"/><path d="M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z" fill="inherit" transform="translate(50 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(81 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(112 0)"/><path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" fill="inherit" transform="translate(138 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(163 0)"/><path d="M0 0H15L22 7V25L15 32H0ZM7 7V25H12.5L15 22.5V9.5L12.5 7Z" fill="inherit" transform="translate(197 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(222 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(244 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(270 0)"/><path d="M0 0H7.5L11.5 11.5L15.5 0H23L15 20V32H8V20Z" fill="inherit" transform="translate(294 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#2b1216" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#4a1a21" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#derby-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#4a1a21" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#derby-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#4a1a21" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#derby-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#derby-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(24)"><path d="M-9 7Q-17 -3 -9 -13Q-9 -7 -5 -8Q-8 -19 3 -24Q0 -17 6 -13Q8 -16 7 -19Q16 -10 11 3Q8 12 0 12Q-6 12 -9 7Z" fill="#e2572b" stroke="#6d1f1c" stroke-width="1.2"/><path d="M-7 5Q-12 -2 -6 -8Q-5 -4 -2 -5Q-4 -12 3 -16Q2 -10 6 -7Q11 0 7 6Q0 12 -7 5Z" fill="#ffc04d"/></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#derby-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#derby-letters-0" fill="#2b0d12" transform="translate(29.0 53.5) scale(0.9338)"/><use xlink:href="#derby-letters-0" fill="#fff1cd" transform="translate(29.0 52.3) scale(0.9338)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
+    <button class="back" data-back>‹ Back</button>
+  </div>
+</section>
+<main>
+  <header>
+    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version"></span><button id="update" hidden>Update</button></span></div>
+    <label class="level"><span class="micro">Level</span>
+      <select id="level">
+        <option value="youth">Youth</option>
+        <option value="13u">13U</option>
+        <option value="hs">High school</option>
+        <option value="mlb">MLB</option>
+      </select>
+    </label>
+  </header>
+
+  <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
+    <div class="count"><strong class="slow-only" id="count">0–0</strong><span class="score live-only"><strong id="runs">0</strong><span class="micro">Runs</span></span></div>
+    <div class="lights" aria-hidden="true">
+      <div class="light-group balls"><span class="micro">B</span><i></i><i></i><i></i></div>
+      <div class="light-group strikes"><span class="micro">S</span><i></i><i></i></div>
+    </div>
+    <div class="situation"><svg class="bases" viewBox="0 0 44 30" aria-hidden="true"><path d="M34 12.5l7.5 7.5-7.5 7.5-7.5-7.5z"/><path d="M22 1.5l7.5 7.5-7.5 7.5-7.5-7.5z"/><path d="M10 12.5l7.5 7.5-7.5 7.5-7.5-7.5z"/></svg><strong class="micro" id="outs">0 outs</strong></div>
+  </section>
+
+  <section class="scoreboard derby-board derby-only digits" id="derby-board">
+    <div class="score"><strong id="derby-feet">0</strong><span class="micro">Feet</span></div>
+    <div class="derby-outs" id="derby-outs" aria-hidden="true"></div>
+    <div class="score"><strong id="derby-streak">0</strong><span class="micro" id="derby-streak-label">In a row</span></div>
+  </section>
+
+  <section class="park" id="park" data-phase="ready" aria-label="Catcher's view">
+
+    <canvas id="field" role="img" aria-label=""></canvas>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+    <div class="derby-end board-box derby-only digits" id="derby-end" role="status" hidden></div>
+    <div class="field-header micro">
+      <div class="camera">
+        <button id="camera-pill" aria-expanded="false" aria-controls="camera-menu"><svg viewBox="0 0 22 15" aria-hidden="true"><path d="M1 3h3l1.4-2h4.2L11 3h2v10H1zM15 6.5l6-3.5v9l-6-3.5z" fill="currentColor"/><circle cx="7" cy="7.8" r="2.6" fill="#0b1823"/></svg><span id="field-label"></span></button>
+        <div class="camera-menu" id="camera-menu" role="group" aria-label="Camera" hidden>
+          <button data-cam="A" aria-pressed="true">Strike-zone close</button>
+          <button data-cam="B" aria-pressed="false">Catcher wide</button>
+          <button data-cam="L" aria-pressed="false">Look around</button>
+          <button id="camera-toggle" aria-expanded="false" aria-controls="adjustments">Adjust</button>
+        </div>
+      </div>
+      <span id="aim-readout" hidden></span>
+    </div>
+    <div class="legend" id="legend" hidden>
+      <span><i class="plate-key"></i>Plate crossing</span>
+      <span class="swing-key"><i class="tap-key"></i><span id="tap-label"></span></span>
+    </div>
+  </section>
+
+  <section aria-label="Camera">
+    <div class="digits" id="adjustments" hidden>
+      <label>Height <input id="height" type="range" min="0.35" max="1.75" step=".005"><output for="height"></output></label>
+      <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
+      <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
+      <label>Hit oval <input id="show-oval" type="checkbox"></label>
+      <dl id="readout">
+        <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
+        <div><dt>Ratio W:H</dt><dd id="ratio"></dd></div>
+        <div><dt>Pitcher</dt><dd id="pitcher"></dd></div>
+        <div title="Grass meets the center-field wall"><dt>Horizon</dt><dd id="horizon"></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="deck digits" id="deck" aria-label="Your at-bat"></section>
+
+  <section class="feedback" aria-label="Pitch feedback">
+    <div>
+      <p class="result" id="result" aria-live="polite">Tap to aim and swing</p>
+      <p class="guide digits" id="guide"></p>
+      <div class="pitch-details digits" id="pitch-details" hidden>
+        <i aria-hidden="true"></i><span id="pitch-info"></span><strong id="quality"></strong>
+      </div>
+    </div>
+    <button id="slow" aria-pressed="false">Slow x4</button>
+    <div class="timing digits" id="timing" hidden>
+      <div class="timing-line">
+        <div class="track" aria-hidden="true"><span id="timing-marker"></span></div>
+        <strong id="timing-error"></strong>
+      </div>
+      <div class="timing-labels" aria-hidden="true"><span>Early</span><span>On time</span><span>Late</span></div>
+    </div>
+  </section>
+
+  <button class="action" id="action" type="button" disabled><span id="action-label">Ready</span><kbd aria-hidden="true">Space</kbd></button>
+
+  <section class="strip digits live-only" aria-label="Players">
+    <button id="batter-card"><span class="micro"></span><b></b><small></small></button>
+    <button id="pitcher-card"><span class="micro"></span><b></b><small></small></button>
+  </section>
+</main>
+<dialog class="digits" id="cards" aria-label="Player card"></dialog>
+<dialog class="digits" id="leaderboard" aria-label="Home Run Derby leaderboard"></dialog>
+<script id="tl-physics">
+<!-- part: page/blocks/tl-physics.js -->
+</script>
+<script id="tl-play">
+<!-- part: page/blocks/tl-play.js -->
+</script>
+<script id="tl-pitching">
+<!-- part: page/blocks/tl-pitching.js -->
+
+</script>
+<script id="staff">
+<!-- part: page/blocks/staff.js -->
+</script>
+<script id="derby">
+<!-- part: page/derby/derby.js -->
+</script>
+<script id="leaderboard-board">
+<!-- part: leaderboard/board.js -->
+</script>
+<script id="leaderboard-rounds">
+<!-- part: leaderboard/rounds.js -->
+</script>
+<script id="leaderboard-rivals">
+<!-- part: leaderboard/rivals.js -->
+</script>
+<script id="leaderboard-screen">
+<!-- part: leaderboard/screen.js -->
+</script>
+<script id="lineup">
+<!-- part: page/blocks/lineup.js -->
+</script>
+<script type="module">
+<!-- part: page/main/imports.js -->
+
+<!-- part: page/main/settings.js -->
+
+<!-- part: page/main/version.js -->
+
+<!-- part: page/main/opening-choices.js -->
+<!-- part: page/main/renderer.js -->
+<!-- part: page/main/mesh-kit.js -->
+
+<!-- part: page/main/field-frame.js -->
+
+<!-- part: page/main/skyline.js -->
+
+<!-- part: page/main/steelwork.js -->
+<!-- part: page/main/wall-padding.js -->
+
+<!-- part: page/main/stands.js -->
+
+<!-- part: page/main/trees.js -->
+
+<!-- part: page/main/light-towers.js -->
+<!-- part: park-home.js -->
+<!-- part: page/main/stand-behind-home.js -->
+
+<!-- part: page/main/ground.js -->
+
+<!-- part: page/main/strike-zone.js -->
+
+
+<!-- part: page/main/player-lights.js -->
+<!-- part: page/main/figure-kit.js -->
+<!-- part: page/main/gloves-and-shoes.js -->
+<!-- part: page/main/uniform.js -->
+
+<!-- part: page/main/rig.js -->
+<!-- part: page/main/pitcher.js -->
+
+<!-- part: page/main/swing-clip.js -->
+<!-- part: page/main/bat.js -->
+
+<!-- part: page/main/arm-reach.js -->
+
+<!-- part: page/main/batter.js -->
+
+<!-- part: page/main/fielders-and-runners.js -->
+<!-- part: page/main/ball.js -->
+<!-- part: page/main/elements.js -->
+<!-- part: page/main/game-state.js -->
+
+<!-- part: page/main/helpers.js -->
+
+<!-- part: page/main/pitch-maker.js -->
+
+<!-- part: page/main/physics-adapter.js -->
+<!-- part: page/main/contact-words.js -->
+
+<!-- part: page/main/advance.js -->
+
+<!-- part: page/main/tap-time.js -->
+
+<!-- part: page/main/timing-words.js -->
+
+<!-- part: page/main/scoring.js -->
+
+<!-- part: page/main/play.js -->
+<!-- part: page/main/play-figures.js -->
+
+<!-- part: page/main/follow-camera.js -->
+<!-- part: page/main/play-words.js -->
+<!-- part: page/main/finish-pitch.js -->
+
+<!-- part: page/main/update-button.js -->
+
+<!-- part: page/main/panels.js -->
+
+<!-- part: page/main/drawing.js -->
+
+<!-- part: page/main/review-bat.js -->
+
+<!-- part: page/main/swing-marks.js -->
+
+<!-- part: page/main/overlay-kit.js -->
+<!-- part: page/main/hit-oval.js -->
+<!-- part: page/main/overlay.js -->
+<!-- part: page/main/taps.js -->
+<!-- part: page/main/pitch-clock.js -->
+<!-- part: page/main/new-game.js -->
+<!-- part: page/main/pitch-loop.js -->
+
+<!-- part: page/main/camera-controls.js -->
+<!-- part: page/main/swing-scales.js -->
+<!-- part: page/main/work-the-count.js -->
+<!-- part: page/main/lineup-at-the-plate.js -->
+
+<!-- part: page/main/player-cards.js -->
+<!-- part: page/derby/mode.js -->
+<!-- part: page/main/menu.js -->
+<!-- part: page/main/camera-fit.js -->
+<!-- part: page/main/render.js -->
+<!-- part: page/main/look-around.js -->
+<!-- part: page/main/camera-views.js -->
+<!-- part: page/main/level.js -->
+<!-- part: page/main/controls.js -->
+<!-- part: page/main/open-page.js -->
+</script>
+<script id="pitching-alt" type="application/octet-stream"><!-- part: page/data/pitching-alt.glb.b64 --></script>
+<!-- The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (cmu_swing.fbx via Tin League, converted by anim/convert_clip.py; see CREDITS.md) -->
+<script id="cmu-swing" type="application/octet-stream"><!-- part: page/data/cmu-swing.glb.b64 --></script>
+</body>
+</html>

@@ -2,10 +2,10 @@
 // stats-check.mjs): the one place the ports' sources, the page's sibling scripts, its LEVELS table and its other
 // top-level declarations are read, the seeded uniform, and the [PASS]/[FAIL] tally.
 
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import vm from "node:vm";
+import { readText } from "./read-text.mjs";
 
 // The page the node checks read when none is given: the index.html beside this file.
 export const DEFAULT_PAGE = new URL("index.html", import.meta.url);
@@ -22,12 +22,22 @@ export function loadTL(ids, page = DEFAULT_PAGE) {
 	return loadPage(ids, page).TL;
 }
 
+// The source of the page's classic script block `<script id="<id>">`, from the page's `text`. Throws, naming `page`, if it
+// has none.
+export function pageBlock(text, id, page) {
+	const found = text.match(new RegExp(`<script id="${id}">\\n([\\s\\S]*?)\\n</script>`));
+	if (!found) {
+		throw new Error(`${page} has no <script id="${id}"> block`);
+	}
+	return found[1];
+}
+
 // Runs the page's classic script blocks `<script id="<id>">`, in `ids` order, then each sibling script of `files` (a
 // path relative to the page's folder, e.g. "stats-record.js"), in `files` order, all in ONE vm context, and returns
 // that context (its globals: `TL`, `CountStats`, ...). `page` is a URL or a path (a string is resolved from the
 // current directory). Throws naming the block id or the file it could not find, read or run.
 export function loadPage(ids, page = DEFAULT_PAGE, files = []) {
-	const text = readFileSync(page, "utf8");
+	const text = readText(page);
 	const context = vm.createContext({ console });
 	const run = (source, filename, what) => {
 		try {
@@ -37,17 +47,13 @@ export function loadPage(ids, page = DEFAULT_PAGE, files = []) {
 		}
 	};
 	for (const id of ids) {
-		const found = text.match(new RegExp(`<script id="${id}">\\n([\\s\\S]*?)\\n</script>`));
-		if (!found) {
-			throw new Error(`${page} has no <script id="${id}"> block`);
-		}
-		run(found[1], `${id}.js`, `block ${id} of ${page}`);
+		run(pageBlock(text, id, page), `${id}.js`, `block ${id} of ${page}`);
 	}
 	const folder = page instanceof URL ? page : pathToFileURL(resolve(page));
 	for (const file of files) {
 		let source;
 		try {
-			source = readFileSync(new URL(file, folder), "utf8");
+			source = readText(new URL(file, folder));
 		} catch (e) {
 			throw new Error(`loadPage: ${file} beside ${page} could not be read: ${e.message}`, { cause: e });
 		}
@@ -60,7 +66,7 @@ export function loadPage(ids, page = DEFAULT_PAGE, files = []) {
 // ...), {label, baseFt, wallFt, backstopFt, zone: [bottom, top]} read from the row's first line. Throws on a row that
 // lacks one of them, or on a table with fewer than four rows.
 export function pageLevels(page = DEFAULT_PAGE) {
-	const text = readFileSync(page, "utf8");
+	const text = readText(page);
 	const table = text.match(/^const LEVELS = \{\n([\s\S]*?)\n\};$/m);
 	if (!table) {
 		throw new Error(`pageLevels: ${page} has no "const LEVELS = {" table`);
@@ -110,7 +116,7 @@ export function pageNumber(page, name) {
 // brackets inside strings and comments, so a declaration with an unbalanced bracket in a string cannot be read - it
 // throws, it never misreads.
 export function pageDecl(page, name, scope = {}) {
-	const lines = readFileSync(page, "utf8").split("\n");
+	const lines = readText(page).split("\n");
 	const head = new RegExp(`^(?:const (?:.*[ ,])?${name} = |function ${name}\\()`);
 	const starts = lines.flatMap((line, i) => (head.test(line) ? [i] : []));
 	if (starts.length !== 1) {

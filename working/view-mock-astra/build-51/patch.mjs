@@ -1,5 +1,5 @@
 // v51, once: puts Home Run Derby and the Swing Away sub-menu into the page. node build-51/patch.mjs
-// Later changes to the rules or the mode: edit build-51/{derby.js,mode.js,derby.css} and run build-51/edit.mjs.
+// Later changes to the rules or the mode: edit page/derby/ and run build-page.mjs (page/README.md).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { sign } from './signs.mjs';
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8').trimEnd();

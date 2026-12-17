@@ -1,0 +1,40 @@
+  /* A screen wider than it is tall: the field fills the left, the panels stack on the right. */
+  @media (min-aspect-ratio: 5/4) {
+    body:not([data-menu]) main {
+      display: grid;
+      grid-template: repeat(6, auto) 1fr / minmax(0, 1fr) clamp(300px, 36vw, 420px);
+      column-gap: 12px;
+      width: min(100% - 24px, 1900px);
+      height: 100svh;
+      min-height: 0;
+      padding-block: 10px;
+    }
+    body:not([data-menu]) main > * { grid-column: 2; }
+    body:not([data-menu]) .park { grid-area: 1 / 1 / -1 / 2; max-height: calc(100svh - 20px); }
+    .scoreboard > * { padding-inline: 8px; }
+    .lights { gap: 8px; }
+    .situation { gap: 5px; }
+    .picks .mid { grid-template-columns: 88px 1fr; gap: 8px; }
+    .picks .stack .chip { padding-inline: 1px; }
+  }
+  /* A phone held sideways: the same panels, closer together. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    body:not([data-menu]) main { padding-block: 6px; }
+    body:not([data-menu]) .park { max-height: calc(100svh - 12px); }
+    .brand svg { height: 36px; }
+    h1 button, header select { min-height: 38px; }
+    header { margin-bottom: 4px; }
+    .scoreboard { min-height: 36px; margin-bottom: 4px; }
+    .feedback, .deck, .action, .strip { margin-top: 5px; }
+    .strip button { min-height: 44px; padding-block: 2px; }
+    .action { min-height: 42px; }
+    .chip { min-height: 34px; padding-block: 2px; }
+    .picks .mid { margin: 3px 0; }
+    .picks .stack { gap: 3px; }
+    .deck .label { margin-bottom: 1px; }
+    .big-ball { width: 72px; height: 72px; }
+    .tip, .clock { margin-bottom: 3px; }
+    .deck { min-height: 0; }
+    .card { margin-bottom: 4px; padding-block: 5px; }
+    .arsenal { margin-top: 3px; }
+  }

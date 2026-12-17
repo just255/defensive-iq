@@ -1,3 +1,4 @@
+/* derby: build-51/derby.css */
   /* Home Run Derby: its own scoreboard, and the final over the field. */
   body:not([data-game="derby"]) .derby-only { display: none !important; }
   [data-game="derby"] :is(.deck, .slow-only, #scoreboard) { display: none !important; }
@@ -37,3 +38,4 @@
   /* A sign that opens two more (Swing Away) and the pair it opens. */
   .menu .modes[hidden] { display: none; }
   .menu .back { position: relative; min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; background: none; color: var(--ink); font-size: .92rem; font-weight: 700; cursor: pointer; }
+/* end derby */

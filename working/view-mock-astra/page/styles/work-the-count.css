@@ -1,0 +1,66 @@
+  /* Work the Count: its own panel in place of the feedback, the Swing button and the players. */
+  [data-game="live"] .deck, [data-game="live"] .slow-only, [data-game="slow"] :is(.feedback, #action, .live-only) { display: none !important; }
+  /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
+  .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
+  .deck .row { display: flex; gap: 6px; }
+  .deck .row > button { flex: 1; min-width: 0; }
+  .deck .row > [data-do="swing"] { flex: 2; }
+  .deck .action { margin-top: 0; }
+  /* Take is the menu's green sign beside the gold one. */
+  .deck [data-do="take"]:enabled {
+    --face: linear-gradient(#2c5a4e, #1b3d38 55%, #14302e);
+    box-shadow: inset 0 2px 0 #b9d8bd, inset 0 -4px 0 #0d2322;
+    color: var(--ink);
+  }
+  .card {
+    margin-bottom: 8px;
+    padding: 9px 12px;
+    border: 1px solid var(--trim);
+    border-radius: 7px;
+    background: linear-gradient(#1a2d38, #101f2a);
+    box-shadow: var(--panel-line);
+  }
+  .card .micro, .deck .label { color: var(--muted); }
+  .card h2 { margin: 0; font-size: .98rem; line-height: 1.25; }
+  .chip {
+    min-height: 40px;
+    padding: 4px 6px;
+    border: 1px solid #c99a5866;
+    border-radius: 7px;
+    background: #10202b;
+    color: #c9d8cf;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.12;
+    cursor: pointer;
+  }
+  /* A pitcher's four or five pitches in one row. */
+  .picks .kinds { gap: 4px; }
+  .picks .kinds .chip { padding-inline: 0; font-size: clamp(.74rem, 3.4vw, .84rem); }
+  .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
+  .chip[aria-pressed="true"] { border-color: var(--amber); background: var(--enamel); box-shadow: var(--panel-line); color: #ffd694; }
+  .chip[aria-pressed="true"] small { color: #c9d8cf; }
+  .deck .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  .deck .label.aim { letter-spacing: 0; text-align: center; white-space: nowrap; }
+  .tip { min-height: 1.3em; margin-bottom: 5px; color: var(--muted); font-size: .78rem; text-align: center; }
+  .clock { height: 7px; margin-bottom: 7px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
+  .clock i { display: block; height: 100%; background: var(--mint); transform-origin: left; }
+  .clock i.low { background: #ff8f70; }
+  .picks[inert] { opacity: .45; }
+  .picks .mid { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; margin: 7px 0; }
+  .picks .stack { display: grid; gap: 6px; }
+  .big-ball { display: block; width: 88px; height: 88px; margin: 0 auto; touch-action: none; cursor: pointer; }
+  .big-ball:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; border-radius: 50%; }
+  .ball-word { margin-top: 2px; color: var(--mint); font-size: .72rem; font-weight: 700; text-align: center; white-space: nowrap; }
+  .arsenal { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 7px; text-align: center; }
+  .arsenal b { display: block; font-size: .8rem; }
+  .arsenal strong { color: #ffd694; font-size: 1.12rem; }
+  .arsenal :is(strong, span) { display: block; line-height: 1.15; white-space: nowrap; }
+  .arsenal span { color: var(--muted); font-size: .68rem; }
+  .arsenal svg { display: block; width: 100%; max-width: 84px; height: 54px; margin: 2px auto; }
+  .total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .total strong { color: var(--amber); font-size: 1.35rem; white-space: nowrap; }
+  .score { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; margin-top: 7px; font-size: .84rem; }
+  .score span { color: var(--muted); }
+  .score em { font-style: normal; }
+  .score b { text-align: right; }

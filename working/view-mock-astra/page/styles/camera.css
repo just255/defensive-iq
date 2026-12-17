@@ -1,0 +1,28 @@
+  /* The camera: a pill on the field that names the view and opens the list. Its tap area is 44 px tall. */
+  .camera { position: relative; pointer-events: auto; }
+  #camera-pill { position: relative; display: flex; align-items: center; gap: 7px; min-height: 30px; border-color: var(--trim); color: var(--ink); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+  #camera-pill::before { content: ""; position: absolute; inset: -8px; }
+  #camera-pill svg { width: 18px; color: var(--amber); }
+  #camera-pill::after {
+    content: ""; width: 6px; height: 6px; margin: -3px 1px 0 2px;
+    border: solid var(--amber); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  #camera-pill[aria-expanded=true]::after { margin-top: 3px; transform: rotate(225deg); }
+  .camera-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; width: 176px; padding: 4px;
+    border: 1px solid var(--trim); border-radius: 7px; background: #0f1f2af5; box-shadow: 0 8px 22px #020b12b0;
+  }
+  .camera-menu button {
+    display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-radius: 5px;
+    background: none; color: #c9d8cf; font-size: .86rem; font-weight: 680; letter-spacing: 0; text-align: left; text-transform: none; cursor: pointer;
+  }
+  .camera-menu button:disabled { cursor: default; opacity: .5; }
+  .camera-menu [aria-pressed="true"] { color: var(--ink); background: var(--enamel); border-color: var(--trim); }
+  #camera-toggle { margin-top: 4px; border-top-color: #c99a5866; border-radius: 0; }
+  #adjustments { padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-top: 6px; }
+  #adjustments label { display: grid; align-items: center; grid-template-columns: 66px 1fr 60px; gap: 5px; min-height: 36px; font-size: .8rem; }
+  input[type=range] { accent-color: var(--mint); margin: 0; width: 100%; cursor: pointer; height: 32px; }
+  output { text-align: right; color: var(--mint); font-weight: 700; }
+  #readout { display: flex; align-items: center; justify-content: space-between; margin: 5px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+  #readout dt { color: var(--muted); font-size: .68rem; }
+  #readout dd { margin: 2px 0 0; font-size: .81rem; font-weight: 720; }

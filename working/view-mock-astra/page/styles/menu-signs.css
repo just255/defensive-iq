@@ -1,0 +1,26 @@
+  .menu { --top: max(10px, env(safe-area-inset-top)); }
+  .menu-top {
+    position: absolute; top: var(--top);
+    left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right));
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .menu .version { color: var(--muted); font: .78rem/1.2 Consolas, monospace; }
+  .menu .level { gap: 10px; color: var(--ink); }
+  @media (hover: hover) { .menu .mode:hover { filter: brightness(1.09); } }
+  .menu .modes { width: min(100%, 500px); gap: 9px; }
+  .menu .mode {
+    display: block; width: 100%; aspect-ratio: 354 / 103; background: transparent;
+    filter: drop-shadow(0 3px 2px #020b12aa);
+  }
+  .menu .cast-sign { display: block; width: 100%; height: auto; pointer-events: none; }
+  .menu .mode:active .cast-sign { transform: translateY(3px); filter: brightness(.96); }
+  @media (min-width: 760px) {
+    .menu .modes { width: min(100%, 860px); grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu .title { animation: marquee-in .55s ease-out backwards; }
+    .menu .modes { animation: tickets-in .38s .08s ease-out backwards; }
+    .menu .mode { transition: transform 80ms ease-out; }
+    @keyframes marquee-in { from { opacity: 0; transform: translateY(-7px); } }
+    @keyframes tickets-in { from { opacity: 0; transform: translateY(8px); } }
+  }

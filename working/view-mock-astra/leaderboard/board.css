@@ -1,3 +1,4 @@
+/* leaderboard: leaderboard/board.css */
   /* The leaderboard: the full board over the game, and a round's place on the card that ends it. `.board-box` is the panel of both. */
   .board-box { border: 1px solid var(--trim); border-radius: 9px; background: linear-gradient(#1a2d38, #0c1a24); box-shadow: var(--panel-line), 0 12px 30px #000a; }
   .gold { width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 12px; border: 0; border-radius: 6px; background: var(--gold); color: #17242e; font-size: .875rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
@@ -27,3 +28,4 @@
   #leaderboard .you { border-color: transparent; }
   #leaderboard small { display: block; overflow: hidden; color: #8fa4ac; font-size: .65625rem; text-overflow: ellipsis; }
   #leaderboard i { color: #cfdadd; font-size: .8125rem; font-style: normal; text-align: right; }
+/* end leaderboard */
