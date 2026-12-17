@@ -71,7 +71,7 @@ async function go(url) {
   // The address the page was opened at: the page takes the sliders' scales out of its own.
   await until(()=>evaluate('performance.getEntriesByType("navigation")[0]?.name==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
   // The proofs were written for one slugger, so he bats every time; the `cards` spec lets the nine bat.
-  if(url.includes('/proof/')) await evaluate(KIT_INSTALL+';proof.order.pinned=proof.SLUGGER;proof.seatBatter()');
+  if(url.includes('/proof/')) await evaluate(KIT_INSTALL+';proof.order.pinned=proof.SLUGGER;proof.seatBatter();proof.putOnMound(proof.PRACTICE_ARM)');
 }
 // Every sign on every published menu opens its game, from the files as the site serves them.
 async function menuModes(baseUrl) {
@@ -309,7 +309,7 @@ async function cardsSpec(testPage) {
     'if(play){game.play={sample:()=>({ball:new proof.TL.Vec3(0,0,-60)}),t_ball:1,...play};game.swing={timingMs:0,aimIn:0,point:game.pitch.crossing,contact:{kind:"in_play",contact:true,exit_mph:100,launch_deg:25}};}else{game.balls=3;game.pitch.inZone=false;}proof.finishPitch();cancelAnimationFrame(game.frame);return game.result.text})()');
   await changeSize(...PHONE);
   await go(testPage+'?level=mlb&mode=live');
-  await evaluate('localStorage.removeItem("count-lineup");proof.order.pinned=null;proof.seatBatter();proof.nextAtBat(true)');
+  await evaluate('localStorage.removeItem("count-lineup");proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
   let now=await state();
   row('the leadoff man is up with his own ratings',now.name==='Marcus Bell'&&now.contact===68&&now.line==='.000 · 0 HR · 0 RBI',now);
   await finish(null);
@@ -342,6 +342,12 @@ async function cardsSpec(testPage) {
   await evaluate('proof.startPitch()');
   row('the cards stay shut during a pitch',await evaluate('document.getElementById("batter-card").disabled'),'');
   await evaluate('proof.nextAtBat(true)');
+  // A new game from the menu: somebody else on the mound, nothing on the board, the leadoff man up. What he saw stays known.
+  const before=await evaluate('({man:proof.mound.arm.man.id,seen:proof.habits.seen.length})');
+  row('each finished pitch is something he has seen',before.seen===2,before);
+  await tap('#to-menu'); await sleep(300); await tap('.menu .mode[data-mode=live]'); await sleep(100);
+  const after=await evaluate('({man:proof.mound.arm.man.id,seen:proof.habits.seen.length,runs:runs.textContent,up:proof.order.up,name:document.querySelector("#pitcher-card b").textContent,want:proof.mound.arm.man.name,guide:guide.textContent,mph:proof.mound.arm.fastball})');
+  row('a new game brings another pitcher and a clean board',after.man!==before.man&&after.seen===before.seen&&after.runs==='0'&&after.up===0&&after.name===after.want&&after.guide.includes(after.mph+' mph'),after);
   for(const [w,h] of [[412,807],[412,694],[360,640]]) {
     await changeSize(w,h,2,true);
     await go(testPage+'?level=mlb&mode=live');
@@ -349,12 +355,29 @@ async function cardsSpec(testPage) {
     await shot('cards-'+w+'x'+h+'-game');
     const cut=await evaluate('[document.documentElement.scrollWidth>innerWidth,document.documentElement.scrollHeight>innerHeight+1,[...document.querySelectorAll(".strip b,.strip small")].some(e=>e.scrollWidth>e.clientWidth+1),Math.round(park.getBoundingClientRect().height)]');
     row(w+'x'+h+' the game fits, field '+cut[3]+' px high',!cut.slice(0,3).some(Boolean),cut);
-    for(const who of ['batter','pitcher']) {
-      await tap('#'+who+'-card'); await sleep(250); await shot('cards-'+w+'x'+h+'-'+who+'-front');
+    // The batter, then every pitcher, with a batter he has something to say about.
+    const ids=await evaluate('for(let i=0;i<24;i++)proof.habits.add({kind:"slider",stage:"even",region:"side",swung:true,worth:-.03});proof.Staff.PITCHERS.map(man=>man.id)');
+    for(const who of ['batter',...ids]) {
+      const button=who==='batter'?who:'pitcher';
+      if(who!=='batter') {
+        await evaluate('proof.putOnMound(proof.Staff.arm(proof.Staff.PITCHERS.find(man=>man.id==="'+who+'")));proof.nextAtBat(true)');
+        row(w+'x'+h+' his name and type fit under the field',!await evaluate('[...document.querySelectorAll("#pitcher-card *")].some(e=>e.scrollWidth>e.clientWidth+1)'),who);
+      }
+      await tap('#'+button+'-card'); await sleep(250); await shot('cards-'+w+'x'+h+'-'+who+'-front');
       await tap('#cards .shot'); await sleep(650); await shot('cards-'+w+'x'+h+'-'+who+'-back');
-      const fit=await evaluate('(()=>{const r=document.querySelector("#cards .rear"),d=document.getElementById("cards");return [r.scrollHeight-r.clientHeight,r.scrollWidth-r.clientWidth,d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]})()');
+      const fit=await evaluate('(()=>{const r=document.querySelector("#cards .rear"),d=document.getElementById("cards");return [...[...r.querySelectorAll(".arsenal *,.notes *")].map(e=>e.scrollWidth-Math.max(e.clientWidth,e.getBoundingClientRect().width)),r.scrollHeight-r.clientHeight,r.scrollWidth-r.clientWidth,d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]})()');
       row(w+'x'+h+' the '+who+'\'s card fits',fit.every(n=>n<=1),fit);
       await tap('#cards [data-do=close]'); await sleep(250);
+    }
+    // Work the Count asks about his own four or five pitches.
+    for(const who of ids) {
+      await go(testPage+'?level=mlb&mode=slow');
+      await evaluate('proof.putOnMound(proof.Staff.arm(proof.Staff.PITCHERS.find(man=>man.id==="'+who+'")));proof.nextAtBat(true)');
+      const clipped='[document.documentElement.scrollWidth>innerWidth,document.documentElement.scrollHeight>innerHeight+1,[...deck.querySelectorAll(".chip,.arsenal *,.micro")].some(e=>e.scrollWidth>Math.ceil(e.getBoundingClientRect().width)+1)]';
+      const before=await evaluate(clipped); await shot('cards-'+w+'x'+h+'-'+who+'-scout');
+      await evaluate('cancelAnimationFrame(proof.game.frame);document.querySelector("#deck [data-do=step]").click();cancelAnimationFrame(proof.game.frame)');
+      const chips=await evaluate('[[...deck.querySelectorAll("[data-pick=type]")].map(b=>b.dataset.value).join(),proof.mound.arm.types.map(t=>t.kind).join(),...'+clipped+']'); await shot('cards-'+w+'x'+h+'-'+who+'-picks');
+      row(w+'x'+h+' Work the Count offers his pitches and fits: '+who,!before.some(Boolean)&&chips[0]===chips[1]&&!chips.slice(2).some(Boolean),[before,chips]);
     }
   }
 }
@@ -531,6 +554,8 @@ async function runTests(spec,page,baseUrl) {
     await evaluate("document.querySelector('#camera-toggle').click()");
     await shot('oval-switch');
     await evaluate("document.querySelector('#camera-toggle').click()");
+    // The field is redrawn at its new height on the next frame; a tap before that lands where the field used to be.
+    await evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(done,50))))');
     const dx=-.6, dy=-.4, lateMs=20;
     await evaluate(`(${hitCase})('hs','A',0,-.5,.5,${dx},${dy},${lateMs})`);
     await evaluate('proof.hitEnd()');
@@ -2498,7 +2523,7 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;

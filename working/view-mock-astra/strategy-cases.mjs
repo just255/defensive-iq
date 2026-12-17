@@ -47,8 +47,8 @@ export const BAND_SHARES = {
   "2-2": [24, 42, 24, 9], "3-0": [36, 47, 15, 3], "3-1": [36, 44, 16, 4], "3-2": [34, 44, 17, 5],
 };
 // Outside the heart, how often each kind goes to the side away from the batter and above the middle, %, from the same
-// pitches (the eight ways' shares, a way on the line counted half).
-export const SIDE_SHARES = { "four-seam": { away: 58.5, up: 66.5 }, changeup: { away: 65, up: 20 }, curveball: { away: 56.5, up: 21 } };
+// pitches, right-handers to right-handed batters (build-50/tables.mjs; the eight ways' shares, a way on the line counted half).
+export const SIDE_SHARES = { "four-seam": { away: 59.9, up: 64.9 }, changeup: { away: 45.5, up: 17.3 }, curveball: { away: 68.3, up: 19.3 } };
 // The sheet's tolerance (SHEET-8 Proof): role shares within 2 points.
 export const POINTS = 2;
 // Pitches per strategy cell (the sheet asks at least 2,000 per level; 21 cells x 10,000 = 210,000 per level).

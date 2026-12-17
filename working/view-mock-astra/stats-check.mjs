@@ -143,11 +143,11 @@ const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, BATTER, ZON
 // with what it reads, so S1's pitches are thrown at speeds the page throws (orchestrator ruling 2b,
 // build-11/orchestrator-rulings.md). `seed` is the page's `?seed=` value, fixed here.
 const makePitch = pageDecl(PAGE, "makePitch", {
-	TL, seed: "stats-s1", seededRandom: pageDecl(PAGE, "seededRandom"), ZONE, FASTBALL_MPH,
-	PITCHER_CARD: pageDecl(PAGE, "PITCHER_CARD",
-		{ TL, PITCH_TYPES, PITCHER_CONTROL: pageDecl(PAGE, "PITCHER_CONTROL") }),
+	TL, seed: "stats-s1", seededRandom: pageDecl(PAGE, "seededRandom"), ZONE, habits: null,
+	mound: { arm: pageDecl(PAGE, "PRACTICE_ARM", { TL, FASTBALL_MPH, PITCH_TYPES, PITCHER_CARD: pageDecl(PAGE, "PITCHER_CARD",
+		{ TL, PITCH_TYPES, PITCHER_CONTROL: pageDecl(PAGE, "PITCHER_CONTROL") }) }) },
 	PITCHER_TIREDNESS: pageDecl(PAGE, "PITCHER_TIREDNESS"), METER_DIALS: pageDecl(PAGE, "METER_DIALS", { TL }),
-	BATTER, PITCH_TYPES, pitchXY: pageDecl(PAGE, "pitchXY"), inCallZone,
+	BATTER, pitchXY: pageDecl(PAGE, "pitchXY"), inCallZone,
 	pitchLeverage: pageDecl(PAGE, "pitchLeverage", { TL }),
 });
 // The first pitch numbers searched for a page pitch of the wanted kind.
@@ -308,7 +308,7 @@ const START = { tap: TL.HitOval.aim_share(BATTER), ...pageDecl(PAGE, "START_SCAL
 const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
 const sinceRelease = pageDecl(PAGE, "sinceRelease", { mode: "live" });
-const fastballGuide = pageDecl(PAGE, "fastballGuide", { FASTBALL_MPH });
+const fastballGuide = pageDecl(PAGE, "fastballGuide");
 const release = fromTL(TL.Field.release_point(TL.Field.RIGHT));
 const shares = { youth: 0.68, "13u": 0.78, hs: 0.86, mlb: 1 };
 const sampleMs = [0, 100, 200, 300, 400];
@@ -327,12 +327,13 @@ const guidePitch = throwPitch({ type: PITCH_TYPES[0], speed: FASTBALL_MPH, x: 0,
 for (const [key, share] of Object.entries(shares)) {
 	row(`LEVEL ${key} pitch at five times, crossing, speed, swing and flight display`, () => {
 		const pitch = levelPitch(key);
-		const [shown] = fastballGuide(guidePitch.flightMs, pitch.stretch).match(/\d+ ms/);
+		const guide = fastballGuide({ arm: { fastball: FASTBALL_MPH }, fastballMs: guidePitch.flightMs }, pitch.stretch);
+		const [shown] = guide.match(/\d+ ms/);
 		const ms = parseInt(shown, 10);
 		return [Object.keys(LEVELS[key]).sort().join() === "label,speedShare" && same(mlbSnapshot, pitchAndSwing(pitch))
 			&& Math.abs(ms - guidePitch.flightMs / share) <= 1
 			&& pitch.stretch === 1 / share && pitchStretch(LEVELS[key], true) === 4 / share
-			&& fastballGuide(guidePitch.flightMs, pitch.stretch).includes("94.2 mph"),
+			&& guide.includes("94.2 mph"),
 			`${pitch.type.kind} ${pitch.speed.toFixed(3)} mph, five samples at ${sampleMs.join("/")} ms; `
 			+ `fastball guide ${FASTBALL_MPH} mph, ${guidePitch.flightMs.toFixed(3)} ms real, ${ms} ms displayed`];
 	});

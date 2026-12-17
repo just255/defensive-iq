@@ -317,7 +317,7 @@
   #cards .arsenal { margin: 0; }
   #cards .arsenal b { font-size: .74rem; }
   #cards .arsenal strong { color: #17242e; font-size: .95rem; }
-  #cards .arsenal span { margin-left: 4px; color: #3f4c54; }
+  #cards .arsenal span { color: #3f4c54; }
   #cards .arsenal svg { max-width: 92px; height: clamp(50px, 10.5vh, 84px); }
   #cards .notes { margin: 0; padding-left: 17px; font-size: .76rem; line-height: 1.4; }
   #cards .notes li::marker { color: var(--kit); }
@@ -429,6 +429,9 @@
     line-height: 1.12;
     cursor: pointer;
   }
+  /* A pitcher's four or five pitches in one row. */
+  .picks .kinds { gap: 4px; }
+  .picks .kinds .chip { padding-inline: 0; font-size: clamp(.74rem, 3.4vw, .84rem); }
   .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
   .chip[aria-pressed="true"] { border-color: var(--amber); background: var(--enamel); box-shadow: var(--panel-line); color: #ffd694; }
   .chip[aria-pressed="true"] small { color: #c9d8cf; }
@@ -447,6 +450,7 @@
   .arsenal { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 7px; text-align: center; }
   .arsenal b { display: block; font-size: .8rem; }
   .arsenal strong { color: #ffd694; font-size: 1.12rem; }
+  .arsenal :is(strong, span) { display: block; line-height: 1.15; white-space: nowrap; }
   .arsenal span { color: var(--muted); font-size: .68rem; }
   .arsenal svg { display: block; width: 100%; max-width: 84px; height: 54px; margin: 2px auto; }
   .total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -5554,11 +5558,17 @@
 			"3-0": [36, 47, 15, 3], "3-1": [36, 44, 16, 4], "3-2": [34, 44, 17, 5],
 		},
 		// Outside the heart, which way off the middle, %: away from the batter, up and away, up, up and in, in, low and
-		// in, low, low and away. In the heart every way is alike.
+		// in, low, low and away. In the heart every way is alike. Right-handers to right-handed batters, as the Count's all
+		// are (build-50/tables.mjs).
 		WAY_PCT: {
-			"four-seam": [17, 21, 19, 13, 10, 6, 6, 8],
-			"changeup": [18, 6, 1, 2, 4, 13, 29, 26],
-			"curveball": [13, 6, 4, 2, 5, 20, 27, 22],
+			"four-seam": [19, 16, 19, 17, 8, 3, 6, 13],
+			"sinker": [12, 3, 6, 15, 25, 12, 13, 14],
+			"cutter": [31, 10, 10, 6, 4, 2, 7, 30],
+			"slider": [18, 2, 3, 4, 4, 4, 15, 51],
+			"sweeper": [28, 3, 3, 4, 5, 2, 10, 45],
+			"changeup": [4, 1, 1, 6, 15, 18, 31, 25],
+			"splitter": [2, 1, 2, 6, 12, 17, 33, 28],
+			"curveball": [12, 1, 4, 5, 7, 6, 24, 42],
 		},
 		ANY_WAY: [1, 1, 1, 1, 1, 1, 1, 1],
 		// The bands' edges in rings, the waste band as deep as the chase band is.
@@ -5570,16 +5580,18 @@
 			return PitchingPlans.pick(weights, u * weights.reduce((a, w) => a + w, 0));
 		},
 		// EXACTLY four draws (randf): the band, the way, the angle within that way, the ring within the band. Returns the
-		// band and the aim, zone-normalized as `Pitch.zone_point` reads it; never lower than a ball on the ground.
-		aim(kind_name, count, zone, rng, bats_right) {
+		// band and the aim, zone-normalized as `Pitch.zone_point` reads it; never lower than a ball on the ground. `lean`,
+		// a pitcher's own {bands, ways}, multiplies the two tables' odds; its `edge` is his own shadow band, in rings.
+		aim(kind_name, count, zone, rng, bats_right, lean = {}) {
+			const leaning = (weights, by) => by ? weights.map((w, i) => w * by[i]) : weights;
 			const bands = PitchSpots.BAND_PCT[`${count.balls}-${count.strikes}`], ways = PitchSpots.WAY_PCT[kind_name];
 			if (!bands || !ways) {
 				throw new Error(`PitchSpots: no odds for a ${kind_name} at ${count.balls}-${count.strikes}`);
 			}
-			const band = PitchSpots._draw(bands, rng.randf());
-			const way = PitchSpots._draw(band === AttackZones.HEART ? PitchSpots.ANY_WAY : ways, rng.randf());
+			const band = PitchSpots._draw(leaning(bands, lean.bands), rng.randf());
+			const way = PitchSpots._draw(leaning(band === AttackZones.HEART ? PitchSpots.ANY_WAY : ways, lean.ways), rng.randf());
 			const angle = (way - 0.5 + rng.randf()) * Math.PI / 4;
-			const u = rng.randf(), lo = PitchSpots.EDGES[band], hi = PitchSpots.EDGES[band + 1];
+			const u = rng.randf(), [lo, hi] = band === AttackZones.SHADOW && lean.edge || [PitchSpots.EDGES[band], PitchSpots.EDGES[band + 1]];
 			const ring = band === AttackZones.HEART ? hi * Math.sqrt(u) : lo + (hi - lo) * u;
 			const x = Math.cos(angle), y = Math.sin(angle), far = ring / Math.max(Math.abs(x), Math.abs(y));
 			const at = AttackZones.from_rings((bats_right ? 1 : -1) * x * far, y * far, zone);
@@ -6128,6 +6140,271 @@
 })();
 
 </script>
+<script id="staff">
+// The five pitchers: what each throws, how well, how he thinks, and what he learns about the batter (bb-1609, bb-1628).
+// Pure. Their pitches, roles, control and velocity are Tin League's starters (E:/dev/baseball-game-tin,
+// data/pitcher_types.json and data/pitcher_ratings.json, read 2026-12-16); their plans are the Count's own.
+// Loads after tl-pitching.
+globalThis.Staff = (() => {
+	const { AttackZones, Pitch, PitchFeel, PitchMiss, PitchRoles, PitchSpots, PitchingPlans, Regulation } = TL;
+	const { POWER, BALANCED, CRAFTY, MAIN, OUT, PACE } = PitchRoles;
+
+	// Every kind he can have. `ratio`: its speed over the same man's four-seamer, MLB 2025 (build-50/tables.mjs);
+	// `color` on the night field, `ink` on a card.
+	const KINDS = {
+		"four-seam": { name: "Fastball", ratio: 1, color: "#ffc56e", ink: "#b3261e" },
+		"sinker": { name: "Sinker", ratio: 0.996, color: "#ff9d7a", ink: "#b55a12" },
+		"cutter": { name: "Cutter", ratio: 0.949, color: "#f3a6c8", ink: "#9c2f6c" },
+		"slider": { name: "Slider", ratio: 0.910, color: "#c9b2ff", ink: "#5b3fa8" },
+		"sweeper": { name: "Sweeper", ratio: 0.877, color: "#e3d46a", ink: "#7a6a00" },
+		"changeup": { name: "Changeup", ratio: 0.917, color: "#9edcb7", ink: "#1d7a4f" },
+		"splitter": { name: "Splitter", ratio: 0.914, color: "#7fdbe0", ink: "#0f6f78" },
+		"curveball": { name: "Curveball", ratio: 0.851, color: "#a7c8f8", ink: "#1f5fae" },
+	};
+
+	// ---- What MLB does, the start of every plan and every guess (build-50/tables.mjs, 2025) ----
+	const COUNT_RUNS = { "0-0": 0, "0-1": -0.034, "0-2": -0.085, "1-0": 0.03, "1-1": -0.012, "1-2": -0.07, "2-0": 0.088,
+		"2-1": 0.034, "2-2": -0.033, "3-0": 0.198, "3-1": 0.134, "3-2": 0.056 };
+	// A walk, a strikeout or any out, and a ball in play by its bases (0 an out), runs, beside COUNT_RUNS' 0 at 0-0.
+	const WALK_RUNS = 0.33, OUT_RUNS = -0.26, HIT_RUNS = [OUT_RUNS, 0.48, 0.79, 1.10, 1.41];
+	// How often a batter swings, %, by where the pitch is and what the count is; and what a swing there is worth, runs.
+	const SWING_PCT = {
+		first: { in: 45, up: 12, down: 19, side: 15 }, even: { in: 75, up: 22, down: 33, side: 28 },
+		behind: { in: 62, up: 18, down: 25, side: 22 }, two: { in: 88, up: 37, down: 38, side: 38 },
+	};
+	const SWING_RUNS = { in: -0.011, up: -0.055, down: -0.063, side: -0.035 };
+	// The fastball family's share of the pitches at each count, %.
+	const FAST_PCT = { "0-0": 60, "0-1": 49, "0-2": 41, "1-0": 60, "1-1": 52, "1-2": 42, "2-0": 69, "2-1": 59, "2-2": 48,
+		"3-0": 93, "3-1": 77, "3-2": 63 };
+
+	// "first" pitch, "two" strikes, "behind" (more balls than strikes) or "even".
+	const stageOf = ({ balls, strikes }) => balls + strikes === 0 ? "first" : strikes === 2 ? "two" : balls > strikes ? "behind" : "even";
+	// Where `at` (metres) is: "in" the called zone, or which way off it.
+	function regionOf(at, zone) {
+		if (Pitch.in_zone(at, zone)) {
+			return "in";
+		}
+		const [x, y] = AttackZones.to_rings(at, zone);
+		return Math.abs(x) > Math.abs(y) ? "side" : y > 0 ? "up" : "down";
+	}
+	const runsAt = ({ balls, strikes }) => balls > 3 ? WALK_RUNS : strikes > 2 ? OUT_RUNS : COUNT_RUNS[`${balls}-${strikes}`];
+	// What ended the pitch is worth to the batter, runs: the count after it, or the `bases` of a ball in play.
+	const worthOf = (before, after, bases = null) => (bases === null ? runsAt(after) : HIT_RUNS[bases]) - runsAt(before);
+
+	// ---- What he learns about the batter: the player's own habits, pitch by pitch ----
+	// PLACEHOLDERS: how many pitches of evidence an average batter's swing rate, and his results, stand against; how much
+	// a pitch counts for another count or a pitch of the same family; and how fast an old one fades.
+	const MEMORY = { swings: 8, results: 15, otherStage: 0.35, otherSide: 0.5, family: 0.5, fade: 0.985, most: 160 };
+	function memory() {
+		const seen = [];
+		// How far the batter is from the average one, over the pitches `like` gives a weight to.
+		function drift(like, off, prior) {
+			let sum = 0, weight = prior;
+			for (let i = seen.length - 1, fresh = 1; i >= 0; i--, fresh *= MEMORY.fade) {
+				const w = fresh * like(seen[i]);
+				sum += w * off(seen[i]);
+				weight += w;
+			}
+			return sum / weight;
+		}
+		return {
+			get seen() { return seen; },
+			// `pitch`: {kind, stage, region, swung, worth}.
+			add(pitch) {
+				seen.push(pitch);
+				if (seen.length > MEMORY.most) {
+					seen.shift();
+				}
+			},
+			// How often he swings there, 0 to 1.
+			swings(stage, region) {
+				const off = drift((p) => (p.region === region ? 1 : p.region === "in" || region === "in" ? 0 : MEMORY.otherSide)
+					* (p.stage === stage ? 1 : MEMORY.otherStage), (p) => p.swung - SWING_PCT[p.stage][p.region] / 100, MEMORY.swings);
+				return Math.min(0.98, Math.max(0.02, SWING_PCT[stage][region] / 100 + off));
+			},
+			// How much more his swings at `kind` have been worth than an average batter's, runs a swing.
+			damage(kind) {
+				const family = PitchingPlans.family(kind);
+				return drift((p) => !p.swung ? 0 : p.kind === kind ? 1 : PitchingPlans.family(p.kind) === family ? MEMORY.family : 0,
+					(p) => p.worth - SWING_RUNS[p.region], MEMORY.results);
+			},
+			// What stands out about him, in words; "" until something does.
+			tell() {
+				const stages = { first: "first pitches", two: "two-strike pitches" };
+				const sides = { up: "high", down: "low", side: "outside the zone" };
+				const found = [];
+				const note = (like, chase, take) => {
+					const same = seen.filter(like), n = same.length;
+					if (n < TELL.pitches) {
+						return;
+					}
+					const gap = same.reduce((sum, p) => sum + p.swung - SWING_PCT[p.stage][p.region] / 100, 0) / n;
+					if (Math.abs(gap) > TELL.gap) {
+						found.push([Math.abs(gap), gap > 0 ? chase : take]);
+					}
+				};
+				for (const [side, where] of Object.entries(sides)) {
+					note((p) => p.region === side, side === "side" ? `you chase ${where}` : `you chase ${where} pitches`, `you don’t chase ${side === "side" ? where : `${where} pitches`}`);
+				}
+				for (const [stage, when] of Object.entries(stages)) {
+					note((p) => p.stage === stage && p.region === "in", `you swing at ${when}`, `you take ${when}`);
+				}
+				note((p) => p.region === "in" && !stages[p.stage], "you swing at most strikes", "you take a lot of strikes");
+				return found.sort((a, b) => b[0] - a[0])[0]?.[1] ?? "";
+			},
+		};
+	}
+	const TELL = { pitches: 6, gap: 0.2 };
+
+	// ---- The five ----
+	// `pitches`: kind, its role in Tin League's plan, his control of it. `lean` multiplies MLB's own odds of where a
+	// pitch goes: `bands` by the stage of the count, heart / shadow / chase / waste, and `ways` by the kind, from away
+	// around through up, in and low; `edge` is how near the
+	// plate's edge he works, in rings (PitchSpots' shadow band without it). `kinds` does the same to what he throws. `reads`: how hard he plays what he knows
+	// of the batter. `same`: the odds of throwing the last kind again. The leans and `reads` are his personality, the
+	// Count's own.
+	const HIGH = [1, 2.2, 3, 2.2, 1, 0.4, 0.3, 0.4], LOW = [1, 0.35, 0.25, 0.35, 1, 2, 2.4, 2], EVEN = [1, 1, 1, 1];
+	const PITCHERS = [
+		{ id: "holloway", no: 48, name: "Wade Holloway", type: "Power", photo: "pit-lift", fastball: 99, composure: 61,
+			reach_back: 0.9, style: POWER, reads: 10, same: 1,
+			pitches: [["four-seam", MAIN, 66], ["curveball", OUT, 51], ["slider", OUT, 59], ["changeup", PACE, 59]],
+			lean: { bands: { first: [1.2, 1, 0.8, 0.8], even: [1.1, 1, 1, 1], behind: [1.2, 1, 0.7, 0.7], two: [1, 1, 1, 0.8] }, ways: { "four-seam": HIGH } },
+			plan: "High heat, and harder in trouble", beat: "Be ready for the fastball; let the high one go" },
+		{ id: "brannigan", no: 31, name: "Cole Brannigan", type: "Ground ball", photo: "pit-finish", fastball: 94.5, composure: 60,
+			reach_back: 0.42, style: BALANCED, reads: 16, same: 1,
+			pitches: [["sinker", MAIN, 56], ["sweeper", OUT, 48], ["changeup", PACE, 48], ["four-seam", OUT, 54], ["cutter", MAIN, 54]],
+			lean: { bands: { two: [0.9, 1.1, 1, 0.8] }, ways: { "sinker": LOW, "sweeper": LOW, "changeup": LOW, "cutter": LOW }, kinds: { sinker: 1.6, "four-seam": 0.5 }, runner: { sinker: 1.5 } },
+			plan: "Keeps it low for the ground ball", beat: "Make him bring it up" },
+		{ id: "mercer", no: 22, name: "Julian Mercer", type: "Painter", photo: "pit-set", fastball: 92.5, composure: 80,
+			reach_back: 0.24, style: BALANCED, reads: 20, same: 1,
+			pitches: [["four-seam", MAIN, 74], ["cutter", MAIN, 74], ["slider", OUT, 65], ["changeup", OUT, 66], ["curveball", PACE, 57]],
+			lean: { bands: { first: [0.5, 1.4, 0.8, 0.5], even: [0.5, 1.4, 0.8, 0.5], behind: [0.5, 1.4, 0.9, 0.5], two: [0.4, 1.4, 1, 0.5] }, edge: [0.8, 1.2] },
+			plan: "Lives on the edges and won’t give in", beat: "Be patient and get ahead" },
+		{ id: "serrano", no: 17, name: "Theo Serrano", type: "Chaser", photo: "pit-release", fastball: 91.5, composure: 69,
+			reach_back: 0.43, style: BALANCED, reads: 20, same: 1,
+			pitches: [["four-seam", MAIN, 55], ["sinker", MAIN, 58], ["slider", PACE, 49], ["splitter", OUT, 47]],
+			lean: { bands: { first: [1.3, 1.2, 0.5, 0.4], even: [1.1, 1.2, 0.8, 0.6], two: [0.4, 0.9, 1.9, 0.9] }, ways: { "splitter": LOW }, stage: { first: { splitter: 0.35 }, even: { splitter: 0.6 }, two: { splitter: 2.2 } } },
+			plan: "Early strikes, then the splitter in the dirt", beat: "Swing early; lay off low with two strikes" },
+		{ id: "dufresne", no: 56, name: "Hank Dufresne", type: "Crafty", photo: "pit-drive", fastball: 89.5, composure: 73,
+			reach_back: 0.33, style: CRAFTY, reads: 36, same: 0.4,
+			pitches: [["sinker", MAIN, 82], ["cutter", MAIN, 79], ["curveball", OUT, 61], ["changeup", PACE, 71], ["four-seam", MAIN, 79]],
+			lean: { bands: { first: [0.8, 1.2, 1, 0.6], even: [0.8, 1.2, 1, 0.6], behind: [0.8, 1.2, 1, 0.6], two: [0.7, 1.2, 1.1, 0.6] } }, flat: true,
+			plan: "The pitch you don’t expect; learns you fastest", beat: "Keep changing your approach" },
+	];
+	// Each man's season, 180 innings against average hitters: written by `node build-50/season.mjs --write`, never typed.
+	const SEASONS = {
+		holloway: { ip: 180, era: "2.63", h: 147, hr: 20, r: 53, bb: 33, so: 216, avg: ".216" },
+		brannigan: { ip: 180, era: "3.52", h: 177, hr: 18, r: 70, bb: 58, so: 147, avg: ".251" },
+		mercer: { ip: 180, era: "3.30", h: 160, hr: 23, r: 66, bb: 41, so: 184, avg: ".231" },
+		serrano: { ip: 180, era: "3.77", h: 175, hr: 28, r: 75, bb: 45, so: 173, avg: ".248" },
+		dufresne: { ip: 180, era: "3.28", h: 163, hr: 22, r: 66, bb: 43, so: 154, avg: ".235" },
+	};
+	for (const man of PITCHERS) {
+		man.season = SEASONS[man.id];
+	}
+
+	// ---- How he picks a pitch ----
+	// He thinks of IDEAS pitches from his own plan and leans toward the ones that would do best against this batter, here
+	// (`edge`). Against an average batter with nobody on they are all as good, and the plan alone decides.
+	const IDEAS = 12;
+	// PitchSpots' odds are where MLB's pitches landed, the misses included, so a man aims nearer the middle by what he
+	// will miss (`aimShare`). SPREAD is that table's spread, across and up, metres, and USUAL_MISS the spread of the miss
+	// of a pitcher of control 50 and composure 50 (build-50/spread.mjs). A man reckons on a miss halfway between that one
+	// and his own: good control buys him both the edges and a few more strikes.
+	const SPREAD = [0.244, 0.309], USUAL_MISS = [0.141, 0.196], SAMPLE = 600;
+	// How near the middle the man with `card` aims, across and up, as a share of the table's own distance.
+	function aimShare(card) {
+		const kinds = Object.keys(card.control), dials = TL.MeterLaw.dials(), sums = [0, 0];
+		let state = 1;
+		// A fixed run of uniforms (Lehmer's), so the same man always aims the same way.
+		const uniform = () => (state = state * 48271 % 2147483647) / 2147483647;
+		for (let i = 0; i < SAMPLE; i++) {
+			const { shift } = TL.ComputerPitch.throw(card, kinds[i % kinds.length], 0, 1, i % 3, Regulation.EMPTY_BASES, 90, dials, uniform);
+			shift.forEach((miss, axis) => { sums[axis] += miss * miss; });
+		}
+		return sums.map((sum, axis) => {
+			const miss = (Math.sqrt(sum / SAMPLE) + USUAL_MISS[axis]) / 2;
+			return Math.sqrt(1 - Math.min(0.9, (miss / SPREAD[axis]) ** 2));
+		});
+	}
+	const odds = (share) => share / (1 - share);
+
+	// A man of PITCHERS as Tin League's role rules read a pitcher.
+	function reader(man) {
+		const pitches = man.pitches.map(([kind, role, control]) => ({ kind, role, control }));
+		return {
+			pitches, style: man.style, feel_level: () => PitchFeel.NORMAL,
+			best_pitch: () => pitches.reduce((best, p) => p.control > best.control ? p : best).kind,
+		};
+	}
+	// The stage his leans go by: at three balls he needs a strike, whatever the strikes are.
+	const leaning = (count) => count.balls === 3 ? "behind" : stageOf(count);
+	// The odds of each of his kinds: Tin League's by role, its fastballs moved as far as MLB's move from count to count
+	// then his own leans. A `flat` man throws all of them alike at every count, so the count says nothing.
+	function kindOdds(man, count, kinds, bases, outs) {
+		const { situation } = PitchingPlans, usual = situation(count, []);
+		const weights = man.flat ? Object.fromEntries(man.pitches.map(([kind]) => [kind, 1]))
+			: PitchRoles.weights(reader(man), situation(count, kinds), bases, outs, 0);
+		const move = man.flat ? 1 : odds(FAST_PCT[`${count.balls}-${count.strikes}`] / 100) / odds(PitchRoles.ROLE_PCT[usual][0] / 100);
+		const last = kinds[kinds.length - 1], stage = man.lean.stage?.[leaning(count)], runner = bases[0] !== Regulation.EMPTY && man.lean.runner;
+		for (const kind of Object.keys(weights)) {
+			weights[kind] *= (PitchingPlans.family(kind) === PitchingPlans.FASTBALL ? move : 1) * (man.lean.kinds?.[kind] ?? 1)
+				* (stage?.[kind] ?? 1) * ((runner && runner[kind]) || 1) * (kind === last ? man.same : 1);
+		}
+		return weights;
+	}
+	// What an idea saves, runs, against this batter in this spot, beside an average batter with nobody on. A walk costs
+	// less with first base open behind a runner in scoring position and more with the bases full; a strike to a man with
+	// power (`power`, at 99) costs more, and what this batter does to his pitches costs more with each man on.
+	// PLACEHOLDERS, all four.
+	const SPOT = { open: 0.6, full: 1.3, runner: 0.2, power: 0.03 };
+	function edge(idea, { count, zone, bases, outs, power, known }) {
+		const stage = stageOf(count), [x, y] = Pitch.zone_point(idea.aim.x, idea.aim.y, zone), region = regionOf(new TL.Vec2(x, y), zone);
+		const { balls, strikes } = count, on = TL.Bases.occupied(bases), strike = region === "in";
+		const taken = worthOf(count, strike ? { balls, strikes: strikes + 1 } : { balls: balls + 1, strikes });
+		const walk = strike ? 1 : on.length === 3 ? SPOT.full : on.length && !on.includes(1) && outs > 0 ? SPOT.open : 1;
+		const usual = SWING_PCT[stage][region] / 100, swings = known.swings(stage, region);
+		const harm = known.damage(idea.kind) + (strike ? SPOT.power * (power - 50) / 49 : 0);
+		const worth = SWING_RUNS[region] + harm * (strike ? 1 + SPOT.runner * on.length : 1);
+		return usual * SWING_RUNS[region] + (1 - usual) * taken - swings * worth - (1 - swings) * taken * walk;
+	}
+	// The pitch he means to throw, as PitchingPlans.choose gives it. `share`: his aimShare. `spot`: {count, kinds (the at-bat's so far), zone,
+	// bases, outs, bats_right, power, known (a memory)}.
+	function choose(man, share, spot, rng) {
+		const { count, kinds, zone, bases, outs, bats_right } = spot, weights = kindOdds(man, count, kinds, bases, outs);
+		const names = Object.keys(weights), shares = Object.values(weights), bands = man.lean.bands[leaning(count)] ?? EVEN;
+		const ideas = Array.from({ length: IDEAS }, () => {
+			const kind = names[PitchSpots._draw(shares, rng.randf())];
+			const { band, aim } = PitchSpots.aim(kind, count, zone, rng, bats_right, { bands, ways: man.lean.ways?.[kind], edge: man.lean.edge });
+			return { kind, band, aim: new TL.Vec2(aim.x * share[0], 0.5 + (aim.y - 0.5) * share[1]) };
+		});
+		const { kind, band, aim } = ideas[PitchSpots._draw(ideas.map((idea) => Math.exp(man.reads * edge(idea, spot))), rng.randf())];
+		return { kind, band, aim, family: PitchingPlans.family(kind), role: man.pitches.find(([name]) => name === kind)[1],
+			situation: PitchingPlans.situation(count, kinds) };
+	}
+
+	// A man ready to pitch: his pitches as the page shows them, his card for the throw, and his head.
+	function arm(man) {
+		const card = { control: Object.fromEntries(man.pitches.map(([kind, , control]) => [kind, control])), composure: man.composure,
+			tilt_deg: PitchMiss.POOLED_TILT_DEG, reach_back: man.reach_back };
+		const share = aimShare(card);
+		return {
+			man, fastball: man.fastball, card, choose: (spot, rng) => choose(man, share, spot, rng),
+			types: man.pitches.map(([kind]) => {
+				const { name, color, ink, ratio } = KINDS[kind];
+				return { kind, name, color, ink, speedRatio: ratio };
+			}),
+		};
+	}
+	// The next game's pitcher: anyone but `last`, by `u` in 0 to 1.
+	const next = (last, u) => {
+		const rest = PITCHERS.filter((man) => man.id !== last);
+		return rest[Math.min(rest.length - 1, Math.floor(u * rest.length))];
+	};
+
+	return { PITCHERS, KINDS, SWING_PCT, SWING_RUNS, FAST_PCT, COUNT_RUNS, HIT_RUNS, arm, next, memory, stageOf, regionOf, worthOf, edge, kindOdds };
+})();
+</script>
 <script id="lineup">
 // The nine hitters, the pitcher they face, and each hitter's numbers (bb-1619 to bb-1621, bb-1627). Pure: the page hands
 // in the storage, and nothing here reads the game or the page. Ratings are 0-99, 50 average.
@@ -6146,7 +6423,6 @@ globalThis.Lineup = (() => {
 		{ id: "pruitt", no: 27, name: "Jonah Pruitt", pos: "C", photo: "bat-portrait", contact: 45, timing: 50, power: 52, speed: 31, aggressive: 30 },
 		{ id: "navarro", no: 2, name: "Eli Navarro", pos: "SS", photo: "bat-stance", contact: 62, timing: 54, power: 28, speed: 85, aggressive: 71 },
 	];
-	const PITCHER = { no: 48, name: "Wade Holloway", photo: "pit-lift" };
 	const POSITIONS = { CF: "Center field", "2B": "Second base", "1B": "First base", RF: "Right field", "3B": "Third base",
 		LF: "Left field", DH: "Designated hitter", C: "Catcher", SS: "Shortstop" };
 
@@ -6249,7 +6525,7 @@ globalThis.Lineup = (() => {
 		return made;
 	}
 
-	return { PLAYERS, PITCHER, POSITIONS, STATS, blank, credit, rates, three, book };
+	return { PLAYERS, POSITIONS, STATS, blank, credit, rates, three, book };
 })();
 </script>
 <script type="module">
@@ -6285,15 +6561,15 @@ const LEVELS = {
 const { COUNT_PARK, BACKSTOP, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
 const MOUND_H = 10 * IN;
 const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
-const FASTBALL_MPH = 94.2;
 
+// The practice arm: the pitches the park is measured with and the checks throw. The game's pitchers are Staff's.
+const FASTBALL_MPH = 94.2;
 // Off-speed ratios are placeholders. Tin League's arsenal supplies spin and the pitcher's choice of kind.
 const PITCH_TYPES = [
   { name: "Fastball", kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
   { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
   { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
 ];
-// The Count's single pitcher card (SHEET-12 R1).
 const PITCHER_CONTROL = 80;
 const PITCHER_CARD = {
   control: Object.fromEntries(PITCH_TYPES.map(t => [t.kind, PITCHER_CONTROL])),
@@ -6301,7 +6577,13 @@ const PITCHER_CARD = {
   tilt_deg: TL.PitchMiss.POOLED_TILT_DEG,
   reach_back: TL.PitcherRatings.REACH_BACK_UNRATED
 };
-// His tiredness f: a fresh arm on every pitch (SHEET-12 R2: the Count keeps no pitch count yet).
+const PRACTICE_ARM = { man: null, fastball: FASTBALL_MPH, types: PITCH_TYPES, card: PITCHER_CARD,
+  choose: ({ count, kinds, zone, bases, outs, bats_right }, rng) =>
+    TL.PitchingPlans.choose(count, kinds, 0, zone, rng, TL.Pitcher.practice(PITCH_TYPES.map(t => t.kind)), bases, outs, bats_right) };
+// The pitcher on the mound (putOnMound), as Staff.arm makes one, and what the game's pitchers have seen this player do.
+const mound = { arm: PRACTICE_ARM };
+const habits = Staff.memory();
+// A pitcher's tiredness f: a fresh arm on every pitch (SHEET-12 R2: the Count keeps no pitch count yet).
 const PITCHER_TIREDNESS = 0;
 // The meter's dials: Tin League's defaults, as a session's `dials`.
 const METER_DIALS = TL.MeterLaw.dials();
@@ -6336,7 +6618,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 49;
+const VERSION = 50;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8133,22 +8415,21 @@ function pitchLeverage(outs, bases, balls, strikes) {
   return TL.Leverage.li(S.inning, S.half, outs, TL.Leverage.bases_mask(bases), S.diff, balls, strikes);
 }
 
-// Pitch `number` of the at-bat at `balls`-`strikes` after `kinds` (the at-bat's pitches so far): Tin League's
-// pitcher picks the kind and his spot (tl-pitching's PitchingPlans.choose), then throws it as Tin League's rated
-// computer pitcher does (TL.ComputerPitch.throw, SHEET-12): PITCHER_CARD, fresh, at the Leverage Index `li`, with the
-// Count's rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
+// Pitch `number` of the at-bat at `balls`-`strikes` after `kinds` (the at-bat's pitches so far): the man on
+// the mound picks the kind and his spot (Staff's choose), then throws it as Tin League's rated
+// computer pitcher does (TL.ComputerPitch.throw, SHEET-12): his card, fresh, at the Leverage Index `li`, with his
+// rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
 // effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
 // changed. `li` defaults to the Count's own (pitchLeverage); no caller passes it but a proof at LI 1 (SHEET-12 S12).
 function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES,
   li = pitchLeverage(outs, bases, balls, strikes)) {
   const rng = TL.PlayCount.Rng(seededRandom(`${seed}|pitch|${number}`));
-  const zone = ZONE;
-  const plan = TL.PitchingPlans.choose({ balls, strikes }, kinds, 0, zone, rng,
-    TL.Pitcher.practice(PITCH_TYPES.map(t => t.kind)), bases, outs,
-    BATTER.bats === TL.Field.RIGHT);
-  const type = PITCH_TYPES.find(t => t.kind === plan.kind);
-  const thrown = TL.ComputerPitch.throw(PITCHER_CARD, plan.kind, PITCHER_TIREDNESS, li, strikes, bases,
-    FASTBALL_MPH * type.speedRatio, METER_DIALS, rng.randf);
+  const zone = ZONE, { arm } = mound;
+  const plan = arm.choose({ count: { balls, strikes }, kinds, zone, bases, outs, bats_right: BATTER.bats === TL.Field.RIGHT,
+    power: BATTER.power, known: habits }, rng);
+  const type = arm.types.find(t => t.kind === plan.kind);
+  const thrown = TL.ComputerPitch.throw(arm.card, plan.kind, PITCHER_TIREDNESS, li, strikes, bases,
+    arm.fastball * type.speedRatio, METER_DIALS, rng.randf);
   const miss = thrown.shift;
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
   const { x, y } = pitchXY(TL.Pitch.zone_cell(aimM[0] + miss[0], aimM[1] + miss[1], zone));
@@ -8492,7 +8773,7 @@ function foulBall(label = "") {
 }
 
 function finishPitch() {
-  const { pitch, swing, play } = game;
+  const { pitch, swing, play, balls, strikes } = game, before = { balls, strikes };
   game.scored = [];
   if (!swing) game.result = takeResult(pitch);
   else {
@@ -8512,6 +8793,9 @@ function finishPitch() {
     }
   }
   game.phase = "review";
+  const landed = play && play.ruling !== "foul" ? (play.hit ? play.bases : 0) : null;
+  habits.add({ kind: pitch.type.kind, stage: Staff.stageOf(before), region: Staff.regionOf(plateTarget(pitch), ZONE), swung: !!swing,
+    worth: Staff.worthOf(before, { balls: game.balls, strikes: game.strikes }, landed) });
   creditAtBat();
   placeRunners();
   if (mode === 'slow') slowMode.finish();
@@ -8591,7 +8875,7 @@ function updateUI() {
   if (look && phase === 'ready') {
     ui.guide.innerHTML = 'Drag to look around <span>·</span> pinch or wheel to zoom <span>·</span> A or B to bat';
   } else if (phase === 'ready') {
-    ui.guide.innerHTML=fastballGuide(fastballMs,pitchStretch(L,slow));
+    ui.guide.innerHTML=fastballGuide(mound,pitchStretch(L,slow));
   }
   ui.pitchDetails.hidden = !review;
   ui.timing.hidden = !review;
@@ -9034,8 +9318,8 @@ function handlePointer(event) {
   drawOverlay();
 }
 let slow=false, viewWidth=0, viewHeight=0;
-function fastballGuide(flightMs, stretch) {
-  return 'Fastball <span>·</span> '+FASTBALL_MPH+' mph <span>·</span> '+Math.round(flightMs*stretch)+' ms';
+function fastballGuide({ arm, fastballMs }, stretch) {
+  return 'Fastball <span>·</span> '+arm.fastball+' mph <span>·</span> '+Math.round(fastballMs*stretch)+' ms';
 }
 function pitchStretch(level, slow) {
   return (slow ? 4 : 1) / level.speedShare;
@@ -9043,6 +9327,24 @@ function pitchStretch(level, slow) {
 // Real time since the release, ms; Work the Count slows it. The ball flies on this over `pitch.stretch`.
 function sinceRelease(pitch, now) {
   return mode==='slow' ? slowMode.slowed(pitch,now) : Math.max(0,now-pitch.releaseAt);
+}
+// A four-seamer down the middle from `arm`, from his hand at release: what the guide names, and how long it takes.
+function middleFastball(arm) {
+  delivery.pose(RELEASE);
+  return throwPitch({type:{kind:'four-seam'},x:0,y:0,speed:arm.fastball},delivery.inHand(RELEASE));
+}
+function putOnMound(arm) {
+  Object.assign(mound,{arm,fastballMs:middleFastball(arm).flightMs});
+}
+// A new game: a pitcher other than the last one (or the address's, ?pitcher=), nothing on the board, the top of the order.
+const LAST_PITCHER_KEY='count-last-pitcher';
+function newGame() {
+  const asked=Staff.PITCHERS.find(man=>man.id===query.get('pitcher'));
+  const man=asked ?? Staff.next(deviceStore.getItem(LAST_PITCHER_KEY),query.has('seed') ? seededRandom(seed+'|pitcher')() : Math.random());
+  try { deviceStore.setItem(LAST_PITCHER_KEY,man.id); } catch (error) { console.warn(`The last pitcher was not saved (${error.message})`); }
+  putOnMound(Staff.arm(man));
+  for(const stat of Object.keys(game.tally)) game.tally[stat]=0;
+  Object.assign(order,{up:0,done:false});
 }
 function startPitch() {
   cancelAnimationFrame(game.frame);
@@ -9242,7 +9544,7 @@ const slowMode = (() => {
   // and slowest with none named. The timing pick turns the ball and the spot on the ball lifts or drops the bat; neither
   // is a mistake, so neither takes the barrel off the ball along the bat.
   function pickedSwing(pitch) {
-    const flights = PITCH_TYPES.map(type => flightOf(pitch, type));
+    const flights = mound.arm.types.map(type => flightOf(pitch, type));
     const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
     const meantMs = SLOW.timingMs[picks.timing], { type, share } = SLOW.swings[picks.swing];
@@ -9290,11 +9592,11 @@ const slowMode = (() => {
   // ---- The panel under the field ----
   const sign = (action, label, attributes = '') => `<button class="action" data-do="${action}" ${attributes}><span>${label}</span></button>`;
   const chip = (group, value, label, small = '') => `<button class="chip" data-pick="${group}" data-value="${value}" aria-pressed="${value === (group === 'type' ? picks.type?.kind : picks[group])}">${label}${small && `<small>${small}</small>`}</button>`;
-  const mph = type => `${Math.round(FASTBALL_MPH * type.speedRatio)} mph`;
+  const mph = type => `${Math.round(mound.arm.fastball * type.speedRatio)} mph`;
   const heat = ({ type, pitches }) => '<svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-1" y="-1" width="2" height="2" fill="none" stroke="#f5f5eb" stroke-width=".06"/>' +
     pitches.slice(0, SLOW.scoutedDots).map(p => `<circle cx="${clamp(p.x, -1.55, 1.55).toFixed(2)}" cy="${clamp(p.y, -1.45, 1.45).toFixed(2)}" r=".15" fill="${type.color}" opacity=".42"/>`).join('') + '</svg>';
   const scoutPanel = () => `<div class="card"><span class="micro">${situation().when}</span><h2>${situation().goal}</h2></div>
-    <div class="card"><span class="micro">What he throws at ${game.balls}–${game.strikes}</span><div class="arsenal">${tendencies().map(row =>
+    <div class="card"><span class="micro">${mound.arm.man ? `${mound.arm.man.name} · ${mound.arm.man.type} · ` : ''}at ${game.balls}–${game.strikes}</span><div class="arsenal">${tendencies().map(row =>
       `<div><b style="color:${row.type.color}">${row.type.name}</b>${heat(row)}<strong>${Math.round(100 * row.share)}%</strong> <span>${mph(row.type)}</span></div>`).join('')}</div></div>
     ${sign('step', 'Step into the box')}`;
   function scorePanel() {
@@ -9312,7 +9614,7 @@ const slowMode = (() => {
     const tip = waiting() ? PICK_TIP : choosing() ? 'Start picking. Watch it out of his hand'
       : game.phase === 'play' ? contactLabel(game.swing.contact) : game.swing ? 'Swinging' : 'Taking';
     return `<p class="tip">${tip}</p><div class="clock"><i></i></div><div class="picks" ${choosing() ? '' : 'inert'}>
-      <div class="row">${PITCH_TYPES.map(type => chip('type', type.kind, type.name, mph(type))).join('')}</div>
+      <div class="row kinds">${mound.arm.types.map(type => chip('type', type.kind, type.name, mph(type))).join('')}</div>
       <div class="mid"><div><span class="label aim">Aim on the ball</span><svg class="big-ball" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where to hit the ball" aria-valuemin="-100" aria-valuemax="100">
         <circle r="46" fill="#fff6df" stroke="#0c172a" stroke-width="2"/><path d="M-33 -32Q-12 0 -33 32M33 -32Q12 0 33 32" fill="none" stroke="#b8442f" stroke-width="3" stroke-dasharray="4 3"/>
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
@@ -9364,7 +9666,7 @@ const slowMode = (() => {
     }
   }
   function choose({ dataset: { pick, value } }) {
-    picks[pick] = pick !== 'type' ? value : picks.type?.kind === value ? null : PITCH_TYPES.find(type => type.kind === value);
+    picks[pick] = pick !== 'type' ? value : picks.type?.kind === value ? null : mound.arm.types.find(type => type.kind === value);
     picks.touched = true;
     const on = pick === 'type' ? picks.type?.kind : value;
     deck.querySelectorAll(`[data-pick=${pick}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.value === on));
@@ -9451,15 +9753,14 @@ const slowMode = (() => {
 // The nine bat in turn in Swing Away. Work the Count has one batter, the slugger. `pinned` is a proof's own batter.
 const SLUGGER = { ...BATTER };
 const order = { up: 0, done: false, pinned: null };
-const savedStats = (() => {
-  // Reading localStorage itself throws where a browser blocks it; then nothing is kept after the page closes.
-  let storage;
-  try { storage = localStorage; } catch (error) {
-    console.warn(`The lineup's stats: not saved on this device (${error.message})`);
-    storage = { getItem: () => null, setItem() {} };
+// What the phone keeps. Reading localStorage itself throws where a browser blocks it; then nothing outlives the page.
+const deviceStore = (() => {
+  try { return localStorage; } catch (error) {
+    console.warn(`Nothing is saved on this device (${error.message})`);
+    return { getItem: () => null, setItem() {} };
   }
-  return Lineup.book(storage);
 })();
+const savedStats = Lineup.book(deviceStore);
 // The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away.
 const manIn = slot => order.pinned ?? (mode === 'live' ? Lineup.PLAYERS[slot] : SLUGGER);
 const batterSlot = () => mode === 'live' ? order.up : TL.PlayCount.RUNNER;
@@ -9487,7 +9788,7 @@ function creditAtBat() {
 function scout(counts, n, key, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES) {
   const thrown = counts.flatMap(([balls, strikes]) => Array.from({ length: Math.round(n / counts.length) }, (_, i) =>
     makePitch(balls, strikes, `${key}${balls}${strikes}-${i}`, kinds, outs, bases)));
-  return PITCH_TYPES.map(type => {
+  return mound.arm.types.map(type => {
     const pitches = thrown.filter(pitch => pitch.type === type);
     return { type, pitches, share: pitches.length / thrown.length };
   });
@@ -9497,13 +9798,11 @@ const playerCards = (() => {
   const dialog = $('cards'), strip = { bat: $('batter-card'), pit: $('pitcher-card') };
   const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
   const TABS = { 'First pitch': [[0, 0]], 'He’s ahead': [[0, 1], [0, 2], [1, 2]], 'He’s behind': [[1, 0], [2, 0], [2, 1], [3, 0], [3, 1]], 'Full count': [[3, 2]] };
-  // The ink of each pitch on the card's paper, in PITCH_TYPES' order.
-  const INKS = ['#b3261e', '#1d7a4f', '#1f5fae'];
   const KITS = { bat: '#6f2030', pit: '#175443' };
   const SCOUTED = 360, DOTS = 34;
   // A miss is worth a note when it goes one way more often than this.
   const NOTED = .55;
-  const { three, rates, POSITIONS, PLAYERS, PITCHER } = Lineup;
+  const { three, rates, POSITIONS, PLAYERS } = Lineup;
   // Which card is open, which side is up, the pitcher's tab, and whether the reset has been tapped once.
   let shown = null, back = false, tab = Object.keys(TABS)[0], sure = false;
 
@@ -9537,15 +9836,19 @@ const playerCards = (() => {
     return missed.length && n / missed.length > NOTED ? `His ${type.name.toLowerCase()} misses ${way} ${Math.round(10 * n / missed.length)} times in 10` : '';
   }
   function pitcher() {
-    const rows = scout(TABS[tab], SCOUTED, 'card'), thrown = rows.flatMap(row => row.pitches), { tally } = game;
+    const { man } = mound.arm, { season } = man, rows = scout(TABS[tab], SCOUTED, 'card'), thrown = rows.flatMap(row => row.pitches), { tally } = game;
     const innings = `${Math.floor(tally.outs / 3)}.${tally.outs % 3}`, strikes = thrown.filter(p => p.inZone).length / thrown.length;
-    const spots = ({ type, pitches, share }, n) => `<div><b>${type.name}</b><svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-.82" y="-1" width="1.64" height="2" fill="#fff8" stroke="#17242e" stroke-width=".05"/>${pitches.slice(0, DOTS).map(p =>
-      `<circle cx="${(.82 * clamp(p.x, -1.9, 1.9)).toFixed(2)}" cy="${clamp(p.y, -1.48, 1.48).toFixed(2)}" r=".11" fill="${INKS[n]}" opacity=".72"/>`).join('')}</svg><strong>${Math.round(100 * share)}%</strong><span>${Math.round(FASTBALL_MPH * type.speedRatio)} mph</span></div>`;
-    return card({ kit: KITS.pit, photo: PITCHER.photo, no: PITCHER.no, role: 'Pitcher', name: PITCHER.name, vitals: 'Throws right',
-      key: [[Math.round(FASTBALL_MPH), 'MPH'], [innings, 'IP'], [tally.strikeouts, 'SO'], [tally.runs, 'Runs']],
-      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', 'SO'], ['Today', innings, tally.hits, tally.homers, tally.runs, tally.walks, tally.strikeouts]) +
+    const spots = ({ type, pitches, share }) => `<div><b>${type.name}</b><svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-.82" y="-1" width="1.64" height="2" fill="#fff8" stroke="#17242e" stroke-width=".05"/>${pitches.slice(0, DOTS).map(p =>
+      `<circle cx="${(.82 * clamp(p.x, -1.9, 1.9)).toFixed(2)}" cy="${clamp(p.y, -1.48, 1.48).toFixed(2)}" r=".11" fill="${type.ink}" opacity=".72"/>`).join('')}</svg><strong>${Math.round(100 * share)}%</strong><span>${Math.round(man.fastball * type.speedRatio)} mph</span></div>`;
+    const line = (what, s) => [what, s.ip, s.h, s.hr, s.r, s.bb, s.so], told = habits.tell();
+    const notes = [`<b>His plan:</b> ${man.plan}`, `<b>Beat him:</b> ${man.beat}`, `In the strike zone ${Math.round(100 * strikes)}% of the time`,
+      told && `<b>His book on you:</b> ${told}`, rows.map(missNote).find(Boolean)].filter(Boolean).slice(0, 4);
+    return card({ kit: KITS.pit, photo: man.photo, no: man.no, role: `Pitcher · ${man.type}`, name: man.name, vitals: `${man.type} pitcher · Throws right · ${Math.round(man.fastball)} mph`,
+      key: [[Math.round(man.fastball), 'MPH'], [season.era, 'ERA'], [season.so, 'SO'], [season.avg, 'AVG']],
+      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', 'SO'], line('Season', season),
+        line('Today', { ip: innings, h: tally.hits, hr: tally.homers, r: tally.runs, bb: tally.walks, so: tally.strikeouts })) +
         `<div><h3>Scouting report</h3><div class="tabs">${Object.keys(TABS).map(name => `<button data-tab="${name}" aria-pressed="${name === tab}">${name}</button>`).join('')}</div></div>
-        <div class="arsenal">${rows.map(spots).join('')}</div><ul class="notes">${[`In the strike zone ${Math.round(100 * strikes)}% of the time`, ...rows.map(missNote)].filter(Boolean).map(note => `<li>${note}</li>`).join('')}</ul>` }) +
+        <div class="arsenal">${rows.map(spots).join('')}</div><ul class="notes">${notes.map(note => `<li>${note}</li>`).join('')}</ul>` }) +
       '<div class="foot"><button data-do="close">Back to the game</button></div>';
   }
   function paint() {
@@ -9606,7 +9909,8 @@ const playerCards = (() => {
         [top, name, small].forEach((text, i) => { button.children[i].textContent = text; });
       };
       put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
-      put(strip.pit, 'Pitching', PITCHER.name, `${Math.round(FASTBALL_MPH)} mph · ${game.tally.strikeouts} SO`);
+      const { man: foe, fastball } = mound.arm;
+      put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} SO`);
     }
   };
 })();
@@ -9671,11 +9975,15 @@ addEventListener('popstate', ({ state }) => {
     if (!menu.open) history.pushState({ mode }, '');
     return;
   }
-  if (state?.mode) setMode(state.mode);
+  if (state?.mode) {
+    setMode(state.mode);
+    newGame();
+  }
   showMenu(!state?.mode);
 });
 for (const sign of document.querySelectorAll('.menu .mode')) sign.onclick = () => {
   setMode(sign.dataset.mode);
+  newGame();
   if (!returning) history.pushState({ mode }, '');
   // An address that names a mode names this one now, so a refresh or an update comes back to it.
   const address = new URL(location.href);
@@ -9799,9 +10107,8 @@ function placeField() {
   lights.scale.setScalar(parkScale);
   delivery.place();
   [...fielders,...runners].forEach(player=>player.scale.setScalar(FIELDER_SCALE));
-  // The guide's fastball down the middle from the hand at release.
-  delivery.pose(RELEASE);
-  const middle=throwPitch({type:PITCH_TYPES[0],x:0,y:0,speed:FASTBALL_MPH},delivery.inHand(RELEASE));
+  // The batter stands in to the practice arm's fastball down the middle.
+  const middle=middleFastball(PRACTICE_ARM);
   hitter.place(middle.crossing,delivery.scale());
   frame.scale.set(PLATE_W*1.12,(ZONE.top-ZONE.bottom)*1.12,1);
   frame.position.y=(ZONE.bottom+ZONE.top)*.5;
@@ -9836,6 +10143,9 @@ document.addEventListener('keydown',e=>{
   if(!e.repeat) advance();
 });
 const fastballMs=placeField();
+// Behind the menu nobody has the ball yet: picking a mode starts the game.
+if(menu.open) putOnMound(PRACTICE_ARM);
+else newGame();
 selectCamera(preset);
 selectLevel();
 if(query.has('ball')) {

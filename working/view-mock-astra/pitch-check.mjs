@@ -134,7 +134,7 @@ if (TL) {
 			// A left-handed batter's spot is the same one mirrored; a kind or count with no odds is an error.
 			const draw = (right) => TL.PitchSpots.aim("curveball", countOf("1-1"), ZONES.mlb, TL.PlayCount.Rng(mulberry32(9)), right).aim;
 			t.expect(draw(true).x !== 0 && draw(true).x === -draw(false).x && draw(true).y === draw(false).y, "the left-handed batter's spot is not the mirror");
-			for (const [kind, name] of [["slider", "0-0"], ["curveball", "4-0"]]) {
+			for (const [kind, name] of [["knuckleball", "0-0"], ["curveball", "4-0"]]) {
 				let threw = false;
 				try { TL.PitchSpots.aim(kind, countOf(name), ZONES.mlb, TL.PlayCount.Rng(mulberry32(1)), true); } catch { threw = true; }
 				t.expect(threw, `${kind} at ${name} has no odds and did not throw`);

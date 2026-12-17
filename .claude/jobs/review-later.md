@@ -93,3 +93,12 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 3. Contact and timing are ratings on his card. Timing: half a miss counts at 50, as the slider's 50% did; a quarter near 99.
 4. Work the Count keeps one batter, the slugger at 50 / 50, as it played before. The proofs pin that same batter.
 5. Not reviewed: a saved book open in two tabs (the last one to write wins); RBI on an error (the Count has no errors); caution only at decisions, not at tags.
+
+## v50: the five pitchers (2026-12-16)
+
+1. New block `staff` (pure): the five men, what each throws and how he leans, what he learns about the batter, and `choose`; `staff-check.mjs` covers it. Pitches, roles, control and velocity are Double Play's starters; composure, plans and leans are the Count's own.
+2. How he picks: twelve ideas from his own plan, then a lean (`reads`) toward those that save the most runs against this batter here. With nothing known and nobody on, the plan alone decides. He knows swings and results, never a tap's aim or a pick.
+3. A pitch's place: MLB's right-on-right odds (all eight kinds) drawn nearer the middle by the miss he expects, so the table's misses are not counted twice.
+4. The season on his card is simulated against average hitters by resampling real 2025 pitches (`build-50/season.mjs`); nothing is typed by hand. Simulated before `SPOT.full` went from 1.8 to 1.3 and not rerun: rerun `season.mjs --write` with the next pitcher change.
+5. The old one-pitcher set-up stays as the practice arm: it measures the park and is what the proofs throw.
+6. Not reviewed: PLACEHOLDERS in MEMORY and SPOT; the memory is the page's (a refresh forgets); a game has no end, so a new pitcher comes only from the menu or a refresh.
