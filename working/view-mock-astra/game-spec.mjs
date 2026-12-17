@@ -79,6 +79,24 @@ function fireSeen() {
   return n;
 }
 
+// The homer just tapped (derbyHomer(0)), played from contact to its end: the fire on the screen at contact, 2 s later (the
+// embers are out by then), and the most on any frame from contact on and from the wall on. `seen` is fireSeen.
+function fireThrough(seen) {
+  const { game, TL, COUNT_PARK } = proof, { pitch, play } = game, fire = { contact: 0, flight: 0, most: 0, pastWall: 0, wallFrames: 0 };
+  proof.renderer.render = () => proof.camera.updateMatrixWorld();
+  for (let i = 0; i / 30 < play.t_end - play.t_contact; i++) {
+    kit.step(kit.playStamp(pitch, play.t_contact, i / 30));
+    const n = seen(), { ball } = play.sample(play.now);
+    if (i === 0) fire.contact = n;
+    if (i === 60) fire.flight = n;
+    fire.most = Math.max(fire.most, n);
+    if (TL.Field.ground_distance(ball) < TL.Launch.wall_at(TL.Field.bearing_of(ball), COUNT_PARK)) continue;
+    fire.wallFrames++;
+    fire.pastWall = Math.max(fire.pastWall, n);
+  }
+  return fire;
+}
+
 // One derby pitch tapped square, stopped `stop` seconds after contact (past the end if it is not given).
 // Returns null when the ball stayed in the park.
 function derbyHomer(stop) {
@@ -162,9 +180,14 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   const hot = await homer(1); await evaluate('proof.render()');
   const burning = await run(fireSeen);
   row('a lit ball burns on the screen and a plain one does not', !!hot && burning > cold + 300, { burning, cold });
-  await derby('&shot=up');
-  const up = await homer(1);
-  row('?shot=up only looks up', !!up && up.low > regular - .2, { regular, ...up });
+  // The first pitch of the round has to be the homer: an out would end the streak the round starts with.
+  const firstHomer = async extra => { await derby(extra); return await run(derbyHomer, 0) ? evaluate('(' + fireThrough + ')(' + fireSeen + ')') : null; };
+  const fifth = await firstHomer('&streak=4');
+  row('the fifth homer in a row: fire at contact', !!fifth && fifth.contact > 300, fifth);
+  row('the fifth homer in a row: its own ball burns in flight', !!fifth && fifth.flight > 300, fifth);
+  const first = await firstHomer('');
+  row('a first homer: no fire at contact', !!first && first.contact === 0, first);
+  row('a first homer: no fire as it passes the wall', !!first && first.wallFrames > 5 && first.pastWall === 0 && first.most === 0, first);
   await derby();
   for (let i = 0; i < 80 && !await evaluate('proof.derbyMode.over'); i++) {
     // A homer, then an out: a round that ends with something in the book.

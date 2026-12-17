@@ -137,3 +137,10 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 1. Real people's scores are typed by hand into the new `leaderboard/friends.js` and shown to everyone who plays: a third source of the derby's board (`page/derby/mode.js`). Nothing is sent anywhere. `leaderboard-check.mjs` checks every typed row.
 2. A real person's row is gold with a star before the name, on the full board and on the card that ends a round (`screen.js`, `board.css`); the small line under his name is the hitter he used. "You" keeps its look. The full board is up to 25 px taller (720), so its 13 rows fit a 412x807 phone. `shoot.mjs leaderboard` covers both, with a row of its own.
 3. Not reviewed (owner bb-1572, bb-1610).
+
+## v55: the fire lights at the bat (2026-12-17)
+
+1. The flash and the embers play once, at contact, on the homer that lights the ball: the fifth in a row (`page/derby/mode.js`). No homer has them at the wall any more. That same ball burns through its whole flight, and its contact shake counts as a lit one. Distances are the same: the faster exit still starts with the next ball. `Derby.lights` (`page/derby/derby.js`) is the rule; `derby-check.mjs` covers it, and `shoot.mjs game` reads the fire off the screen.
+2. The embers spread about 1.7 times as wide as they did at the wall, and almost three times as fast, because the camera is a few meters from it. It runs on the play's clock.
+3. The comparison address `?shot=up` is gone: the low homer camera is the only one (`page/main/follow-camera.js`).
+4. Only the specs this change reaches were run: `derby`, `leaderboard`, `follow` and `game`, with `page-check.mjs` and `derby-check.mjs`. Not reviewed (owner bb-1572, bb-1610), and not seen on a real phone.

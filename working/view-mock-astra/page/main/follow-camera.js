@@ -18,9 +18,7 @@ const FOLLOW_PAST_WALL = 8.0;    // at_bat_camera.gd:252, m past the outfield wa
 // ball in the derby gets the plain follow.
 const DERBY_RISE = .55, DERBY_LOOK = .85;   // share of the ball's height
 // A derby homer's first shot: down by the dirt behind the plate, looking up at the ball, then a race to the follow.
-// ?shot=up keeps it where it is and only looks up, for the owner to compare.
 const LOW_SHOT = { back: 3.1, height: .3, drop: .28, hold: 1.15, chase: 1.05 };   // m, m; s after contact, s after contact, s
-const LOOK_UP_ONLY = new URLSearchParams(location.search).get('shot') === 'up';
 // A ball this slow across the ground has no heading to latch, and is not followed (at_bat_ball.gd:542, m/s).
 const FOLLOW_MIN_SPEED = 4.0;
 // The landing ring: flat on the grass where the ball would come down if it stopped curving now (flown on WITHOUT
@@ -79,7 +77,7 @@ function tickFollow(s, t) {
 // The low shot `s` seconds after contact: how far the race to `want` has come, 1 once the follow has the camera.
 function lowShot(want, s) {
   const { back, height, drop, hold, chase } = LOW_SHOT, ease = k => k * k * (3 - 2 * k);
-  const spot = LOOK_UP_ONLY ? follow.low.from : fromTL(follow.dir.mul(-back)).setY(height), raced = ease(clamp((s - hold) / chase));
+  const spot = fromTL(follow.dir.mul(-back)).setY(height), raced = ease(clamp((s - hold) / chase));
   if (raced < 1) camera.position.lerpVectors(follow.low.from, spot, ease(clamp(s / drop))).lerp(want, raced);
   return raced;
 }

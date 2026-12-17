@@ -174,8 +174,8 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	// ---- A real person's row, on the narrowest screen: the name has 14 characters ----
 	await changeSize(...SIZES[2]);
 	await open('mode=derby', { [KEY]: { version: 1, rounds: [{ feet: 6200, homers: 15, longest: 430, best: 4, by: 'Dante Rivers', date: '2026-12-17' }] } });
-	const looks = await run(friendLooks, { id: 'example', name: 'Example Hudson', kind: 'friend', feet: 6300, homers: 15, longest: 440, best: 5, by: 'Dante Rivers' });
-	row('a real person is bold with a star and a look of his own on the board and on the card, and his hitter is under his name on the board', looks.every(([real, you, rest]) => real.length === 1 && real[0].name === 'Example Hudson' && real[0].bold && real[0].star && you.length === 1 && rest.length > 0 && [...you, ...rest].every(r => !r.star && r.look !== real[0].look) && you[0].look !== rest[0].look) && looks[0][0][0].small === 'Dante Rivers', looks);
+	const looks = await run(friendLooks, { id: 'example', name: 'Example Player', kind: 'friend', feet: 6300, homers: 15, longest: 440, best: 5, by: 'Dante Rivers' });
+	row('a real person is bold with a star and a look of his own on the board and on the card, and his hitter is under his name on the board', looks.every(([real, you, rest]) => real.length === 1 && real[0].name === 'Example Player' && real[0].bold && real[0].star && you.length === 1 && rest.length > 0 && [...you, ...rest].every(r => !r.star && r.look !== real[0].look) && you[0].look !== rest[0].look) && looks[0][0][0].small === 'Dante Rivers', looks);
 	row('his star does not cut a name of 14 characters', looks.every(([real]) => !real[0].cut), looks.map(([real]) => real));
 	await changeSize(...phone);
 

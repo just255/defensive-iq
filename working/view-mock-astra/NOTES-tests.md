@@ -4,7 +4,7 @@ The page's code lives in `page/`, one file per job, and `node build-page.mjs` bu
 
 ## What tests each feature
 
-`node test-all.mjs <prefix>` runs every unit check and browser spec below. A new feature ships with a happy-path row in one of these, and `node test-all.mjs <prefix>` passes before publishing (owner, bb-1646).
+`node test-all.mjs <prefix>` runs every unit check below, and the browser specs that the changes since their last pass call for (owner, bb-1659). `spec-table.mjs` says which specs a file reaches: a new file gets its row there, and until it has one a change to it runs all 18. `build-18/passed.json` keeps each spec's last pass, with the version and the files' hashes; `--all <prefix>` runs every spec, and `--counts` prints what ran and what was carried. A new feature ships with a happy-path row in one of these, and `node test-all.mjs <prefix>` passes before publishing (owner, bb-1646).
 
 | Feature | Unit check (node, no browser) | Browser spec (`node shoot.mjs <spec>`) |
 |---|---|---|
@@ -13,8 +13,8 @@ The page's code lives in `page/`, one file per job, and `node build-page.mjs` bu
 | The five pitchers | `staff-check.mjs` (who they are, their plans); `pitch-check.mjs`, `pitcher-check.mjs` (the throw and the call zone) | `strategy` (their odds over 840,000 pitches); `fuzz` (all five, random play); `game` |
 | Nine hitters and the cards | `lineup-check.mjs` (the numbers, the saved book) | `cards` (the card, its sliders, Back, the pitcher's card) |
 | Work the Count | `rules-check.mjs` (the points a pitch earns) | `slow` (every level, the pick and the slowdown); `fuzz` |
-| Home Run Derby: rules, fire, record | `derby-check.mjs` (ten outs, the fifth homer lights the ball, records; `firstTouch` on a grid of about 900 balls and two that meet the wall) | `derby` (a round, the fire, the final; `derby-rows.mjs` D1-D4: the groove, the homer-only camera, the first touch, the card over a bare field); `game` (a lit ball burns, a round, the record after a refresh) |
-| Home Run Derby: camera | NONE | `derby` (a homer stays in view past the wall); `game` (the camera drops low as a homer leaves; `?shot=up`) |
+| Home Run Derby: rules, fire, record | `derby-check.mjs` (ten outs, the fifth homer lights the ball and the fourth, the sixth and an out do not, records; `firstTouch` on a grid of about 900 balls and two that meet the wall) | `derby` (a round, the fire, the final; `derby-rows.mjs` D1-D4: the groove, the homer-only camera, the first touch, the card over a bare field); `game` (a lit ball burns; the fifth homer has fire at contact and burns in flight; a first homer has none at contact or past the wall; a round, the record after a refresh) |
+| Home Run Derby: camera | NONE | `derby` (a homer stays in view past the wall); `game` (the camera drops low as a homer leaves) |
 | Leaderboard | `leaderboard-check.mjs` (rank, ties, neighbors, a second source, the ten saved rounds, version 51's record, the rivals' data, the real people's typed rows) | `leaderboard` (his place on the card that ends a round, the board's rows, every way in and out, no pitch while it is open, what is saved and what is not, a name that is HTML, a real person's gold row and star beside "You", both screens at four sizes) |
 | Cameras and Look around | NONE | `test` (`testCameras`, file and HTTP page); `look`; `look-test` (drag, pinch, wheel, views restored); `game` (the camera pill) |
 | Levels and Slow x4 | NONE | `slow` (the four levels); `game` (Slow x4 turns on, a new level mid-pitch); `test` |
@@ -163,8 +163,13 @@ measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 202
   `if(location.pathname.startsWith("/site/"))document.write('<base href="../">')` in the copy. Each takes 4 to 6 minutes; one that ends in seconds never launched.
 - `row(name, ok || text)` can never fail: the text is always true. In `evaluate`, elements with ids are globals; other things come through `proof`.
 - A new `*-check.mjs` in this folder blocks a publish that is already tested (`--passed` counts every one): keep the next version's out until it is live.
-- `coverage.mjs` is the whole node part of `test-all.mjs`: about 3 minutes, nearly all of it `play-check.mjs` (it was 9, with each check run twice, in series).
+- `coverage.mjs` is the whole node part of `test-all.mjs`, and runs every time: about 3 minutes, nearly all of it `play-check.mjs` (it was 9, with each check run twice, in series).
 - The node checks run at the same time in this folder (`run-checks.mjs`), so a check may not write a file here or read what another one writes.
 - A typed line number of a growing file in a proof goes stale at the next version: `build-54/proof.mjs` expected `page/page.html` line 388, and v54 made it 391.
   That one is counted now; its other typed ones (255, 12, 42) can go the same way (builder a1650bfc).
 - A scratch copy of the node checks also needs `build-11/stats-expected.json` and `build-11/stats-fixture.json` (`stats-check.mjs` reads both; builder a1650bfc).
+- A fixture for a "newer than" rule sets its file times itself (`datedAhead` in `build-54/proof.mjs`): files written in one go can share a time, and the first run failed at random (builder a02c91b0).
+- "His star does not cut a name of 14 characters" depends on the letters, not the count: on the narrowest screen "Example Hudson" is cut and "Example Player" is not. That name was changed after v54's last run, so it first failed at v55; the record now hashes the test files too.
+- `build-18/passed.json` is not in git, so overwriting it loses the only copy: copy it first.
+- The derby's effects run on the play's clock (`play.now - play.t_contact`), never `performance.now()`, or stepped tests and pictures show the wrong moment (builder a2f71bb1).
+- `fireSeen` at contact in `game-spec.mjs` counts mostly the flash (695,665 pixels, against about 2,300 for the burning ball): it would not notice missing embers.

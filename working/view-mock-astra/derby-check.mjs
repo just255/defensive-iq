@@ -17,6 +17,10 @@ row("the score is the feet of the homers", mixed.feet === 1240 && mixed.homers =
 row("an out ends the streak, the best one stays", mixed.streak === 0 && mixed.best === 2 && mixed.streaks.join() === "2,1", mixed);
 row("the ball lights at the fifth in a row, not the fourth", !Derby.lit(play(homers(4))) && Derby.lit(play(homers(5))));
 row("it stays lit until the streak ends", Derby.lit(play(homers(14))) && !Derby.lit(play([...homers(14), 0])));
+const lights = (before, feet = 400) => Derby.lights(play(homers(before)), feet);
+row("the fifth homer in a row lights the ball; the fourth and the sixth do not", lights(4) && !lights(3) && !lights(5), [3, 4, 5].map((n) => lights(n)));
+row("a fifth ball that is an out lights nothing", !lights(4, 0));
+row("a new streak lights it again", Derby.lights(play([...homers(5), 0, ...homers(4)]), 400));
 row("a lit ball leaves faster", Derby.FIRE_EXIT > 1);
 const kept = new Map(), store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 const first = Derby.book(store).add(play([410, 450, ...homers(10, 0)]));

@@ -40,7 +40,8 @@ In `main/`, by subject:
 4. `node build-page.mjs`, and look at it.
 5. Write a happy-path test, in a `*-check.mjs` or a browser spec, and give the feature its row in `../NOTES-tests.md`.
 6. Before publishing: `node version.mjs stamp`, which writes the number into `main/version.js` and builds. Then
-   `node test-all.mjs <prefix>`: a stamp changes the page, so tests run before it do not count.
+   `node test-all.mjs <prefix>`: it runs every node check, and the browser specs your changes call for. Give a new file its
+   row in `../spec-table.mjs`, or a change to it runs all 18.
 7. Publish with a copy of `../new-publish.sh`. List every file you changed, added or removed in its `FILES`: it commits them
    with `index.html` and `version.json`, and stops when a source of the page or a build tool is changed but not listed.
 

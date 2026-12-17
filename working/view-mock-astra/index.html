@@ -6543,6 +6543,8 @@ globalThis.Derby = (() => {
 		}
 		return { ...round, outs: round.outs + 1, streak: 0, streaks: round.streak > 0 ? [...round.streaks, round.streak] : round.streaks };
 	}
+	// Does a swing for `feet` light the ball? Only the homer that brings the streak to FIRE_AT: one hit while it is lit does not.
+	const lights = (round, feet) => !lit(round) && lit(swing(round, feet));
 
 	// When a ball in play is first caught or on the ground, s on the pitch clock: the first 1/60 s where a fielder holds it
 	// or it stops falling. A ball off the wall goes on to the ground. With neither, the play's own end.
@@ -6581,7 +6583,7 @@ globalThis.Derby = (() => {
 		};
 	}
 
-	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, firstTouch, book };
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, lights, firstTouch, book };
 })();
 </script>
 <script id="leaderboard-board">
@@ -6713,7 +6715,7 @@ globalThis.Rivals = { ROUNDS: 10, rows: [
 // Real people's scores on the derby's leaderboard, typed here by hand and seen by everyone who plays. A row has the shape that
 // board.js documents: `kind` is always "friend", `by` is the hitter he used, the small line under his name, and `homers`,
 // `longest` and `best` (the longest streak) may be null. Build the page after a change. One row, with invented numbers:
-//	{ id: "example", name: "Example Cousin", kind: "friend", feet: 6300, homers: 15, longest: 440, best: 5, date: "2026-12-17", by: "Dante Rivers" },
+//	{ id: "example", name: "Example Hudson", kind: "friend", feet: 6300, homers: 15, longest: 440, best: 5, date: "2026-12-17", by: "Dante Rivers" },
 globalThis.Friends = { rows: [
 	{ id: "justin", name: "Justin Simmons", kind: "friend", feet: 6232, homers: 15, longest: 425, best: null, date: "2026-12-17", by: "Dante Rivers" },
 ] };
@@ -6979,7 +6981,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 54;
+const VERSION = 55;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -9025,9 +9027,7 @@ const FOLLOW_PAST_WALL = 8.0;    // at_bat_camera.gd:252, m past the outfield wa
 // ball in the derby gets the plain follow.
 const DERBY_RISE = .55, DERBY_LOOK = .85;   // share of the ball's height
 // A derby homer's first shot: down by the dirt behind the plate, looking up at the ball, then a race to the follow.
-// ?shot=up keeps it where it is and only looks up, for the owner to compare.
 const LOW_SHOT = { back: 3.1, height: .3, drop: .28, hold: 1.15, chase: 1.05 };   // m, m; s after contact, s after contact, s
-const LOOK_UP_ONLY = new URLSearchParams(location.search).get('shot') === 'up';
 // A ball this slow across the ground has no heading to latch, and is not followed (at_bat_ball.gd:542, m/s).
 const FOLLOW_MIN_SPEED = 4.0;
 // The landing ring: flat on the grass where the ball would come down if it stopped curving now (flown on WITHOUT
@@ -9086,7 +9086,7 @@ function tickFollow(s, t) {
 // The low shot `s` seconds after contact: how far the race to `want` has come, 1 once the follow has the camera.
 function lowShot(want, s) {
   const { back, height, drop, hold, chase } = LOW_SHOT, ease = k => k * k * (3 - 2 * k);
-  const spot = LOOK_UP_ONLY ? follow.low.from : fromTL(follow.dir.mul(-back)).setY(height), raced = ease(clamp((s - hold) / chase));
+  const spot = fromTL(follow.dir.mul(-back)).setY(height), raced = ease(clamp((s - hold) / chase));
   if (raced < 1) camera.position.lerpVectors(follow.low.from, spot, ease(clamp(s / drop))).lerp(want, raced);
   return raced;
 }
@@ -10348,11 +10348,18 @@ const derbyMode = (() => {
   const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, PAST_WALL_S = 1.5, SEATS_Y = 4;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.
   const given = Math.max(0, Math.floor(Number(query.get('streak')) || 0));
-  let round = Derby.start(), broke = [], slot = strongest, timer = 0, shook = null, burst = null, trail = [], crossed = Infinity;
+  let round = Derby.start(), broke = [], slot = strongest, timer = 0, shook = null, trail = [];
   outs.innerHTML = '<i></i>'.repeat(Derby.OUTS);
 
   // Where a homer would have come down with no stands in the way: the distance broadcasts give.
-  const feetOf = ({ state }) => Math.round(TL.Flight.predict(state.contact_at, state.velocity, 12, state.spin).distance * Derby.FEET_PER_M);
+  // 0 for every other swing.
+  const feetOf = (play, contact) => {
+    if (play?.scoring !== 'home_run') return 0;
+    const { contact_at, velocity, spin } = contact.state;
+    return Math.round(TL.Flight.predict(contact_at, velocity, 12, spin).distance * Derby.FEET_PER_M);
+  };
+  // Is the ball in the air on fire: lit before this pitch, or by this homer, from contact on.
+  const burning = () => Derby.lit(round) || (game.phase === 'play' && !!game.play.embers);
   function cancel() { clearTimeout(timer); timer = 0; }
   // The next pitch comes by itself, unless something is open over the field.
   function queue() {
@@ -10396,7 +10403,7 @@ const derbyMode = (() => {
     cancel,
     start() {
       cancel();
-      round = Derby.start(given); broke = []; burst = shook = null; trail = [];
+      round = Derby.start(given); broke = []; shook = null; trail = [];
       order.up = slot;
     },
     // Another man takes the round, from its start.
@@ -10409,11 +10416,10 @@ const derbyMode = (() => {
         contact.exit_mph *= Derby.FIRE_EXIT;
       }
       const play = simulatePlay(contact, number);
-      crossed = Infinity;
-      if (play.scoring === 'home_run') {
-        crossed = play.t_end;
-        flyOn(play, contact.state.spin);
-      } else {
+      // The homer that lights the ball carries the embers it throws off the bat; no other play has any.
+      play.embers = Derby.lights(round, feetOf(play, contact)) ? makeEmbers(number) : null;
+      if (play.scoring === 'home_run') flyOn(play, contact.state.spin);
+      else {
         play.t_end = Derby.firstTouch(play);
         play.frames = play.frames.filter(f => f.t <= play.t_end + 1e-9);
       }
@@ -10422,7 +10428,7 @@ const derbyMode = (() => {
     // The bat meets the ball: the harder it leaves and the longer the streak, the more the camera shakes.
     hit(contact) {
       if (menuMotion.matches || contact.exit_mph < HARD_HIT_MPH) return;
-      shook = { at: performance.now(), size: Math.min(1, .35 + round.streak / 20 + (Derby.lit(round) ? .35 : 0)) };
+      shook = { at: performance.now(), size: Math.min(1, .35 + round.streak / 20 + (burning() ? .35 : 0)) };
     },
     shake(now) {
       const t = shook ? (now - shook.at) / SHAKE_MS : 1;
@@ -10432,12 +10438,11 @@ const derbyMode = (() => {
     },
     finish() {
       const { swing, play, pitch } = game;
-      const feet = play?.scoring === 'home_run' ? feetOf(swing.contact) : 0;
-      const wasLit = Derby.lit(round), ended = round.streak;
+      const feet = feetOf(play, swing?.contact), lights = Derby.lights(round, feet), ended = round.streak;
       if (swing) round = Derby.swing(round, feet);
       const label = swing?.contact.contact ? contactLabel(swing.contact) : '';
       const text = !swing ? (pitch.inZone ? 'Let it go' : 'Good take, outside the zone')
-        : feet ? `Gone! ${feet} feet${!wasLit && Derby.lit(round) ? '. The ball is on fire!' : ''}`
+        : feet ? `Gone! ${feet} feet${lights ? '. The ball is on fire!' : ''}`
         : (swing.contact.contact ? play ? `Out, ${playOut(play)}` : 'Out, fouled off' : 'Out, swung through it') + (ended > 1 ? `. ${ended} in a row ends` : '');
       game.result = { text, quality: label, terminal: Derby.over(round) };
       if (Derby.over(round) && !given) {
@@ -10455,10 +10460,10 @@ const derbyMode = (() => {
       return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
     },
     paint,
-    // Over the field: the fire on a lit ball, and the embers and the flash where a homer leaves.
+    // Over the field: the fire on a lit ball, and the flash and the embers at the bat as a homer lights it.
     draw(now = performance.now()) {
       const flying = game.phase === 'flight' || game.phase === 'play' || game.phase === 'windup';
-      if (flying && baseball.visible && Derby.lit(round)) {
+      if (flying && baseball.visible && burning()) {
         if (game.phase === 'play') {
           const { play } = game, t = play.now ?? play.t_contact;
           trail = Array.from({ length: TRAIL }, (_, i) => t - (TRAIL - 1 - i) * .022).filter(s => s >= play.t_contact).map(s => fromTL(play.sample(s).ball));
@@ -10468,16 +10473,7 @@ const derbyMode = (() => {
         }
         drawFire(trail, now);
       } else trail = [];
-      if (game.phase === 'play' && !burst && (game.play.now ?? 0) >= crossed) {
-        crossed = Infinity;
-        const random = seededRandom('embers|' + game.pitch.number);
-        const strong = Math.min(1, .5 + round.streak / 20);
-        burst = { at: now, from: baseball.position.clone(), strong, embers: Array.from({ length: 26 }, () => {
-          const a = random() * 2 * PI, speed = 12 + 78 * random();
-          return { x: cos(a) * speed, y: sin(a) * speed, r: 12 + 30 * random() ** 2, life: .45 + .55 * random() };
-        }) };
-      }
-      if (burst) drawBurst(now);
+      if (game.phase === 'play' && game.play.embers) drawBurst(game.play);
     }
   };
 
@@ -10520,21 +10516,31 @@ const derbyMode = (() => {
     });
     ctx.restore();
   }
-  function drawBurst(now) {
-    const t = now - burst.at;
-    if (t > EMBER_MS || !ahead(burst.from)) { if (t > EMBER_MS) burst = null; return; }
-    const at = screen(burst.from), s = t / 1000, fade = 1 - t / EMBER_MS;
+  function makeEmbers(number) {
+    const random = seededRandom('embers|' + number);
+    return Array.from({ length: 26 }, () => {
+      const a = random() * 2 * PI, speed = 14 + 92 * random();
+      return { x: cos(a) * speed, y: sin(a) * speed, r: 8 + 21 * random() ** 2, life: .45 + .55 * random() };
+    });
+  }
+  // The flash and the embers where the bat met the ball, on the play's own clock.
+  function drawBurst(play) {
+    const s = play.now - play.t_contact, t = s * 1000, from = fromTL(play.sample(play.t_contact).ball);
+    if (t > EMBER_MS) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     if (t < FLASH_MS && !menuMotion.matches) {
-      ctx.fillStyle = `rgba(255,214,140,${.34 * burst.strong * (1 - t / FLASH_MS)})`;
+      ctx.fillStyle = `rgba(255,214,140,${.24 * (1 - t / FLASH_MS)})`;
       ctx.fillRect(0, 0, viewWidth, viewHeight);
     }
-    for (const ember of burst.embers) {
-      const life = t / (EMBER_MS * ember.life);
-      if (life >= 1) continue;
-      const reach = 1 - Math.exp(-3.2 * s), r = ember.r * burst.strong * (.55 + 1.1 * reach) * (1 - life * .6);
-      glowAt(at.x + ember.x * reach * burst.strong, at.y + ember.y * reach * burst.strong - 46 * s * s, r, (1 - life) ** 1.5 * .7);
+    if (ahead(from)) {
+      const at = screen(from), reach = 1 - Math.exp(-9 * s);
+      for (const ember of play.embers) {
+        const life = t / (EMBER_MS * ember.life);
+        if (life >= 1) continue;
+        const r = ember.r * (.55 + 1.1 * reach) * (1 - life * .6);
+        glowAt(at.x + ember.x * reach, at.y + ember.y * reach - 46 * s * s, r, (1 - life) ** 1.5 * .7);
+      }
     }
     ctx.restore();
   }
