@@ -1,0 +1,13 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). You made head.mjs. The owner looked at it and called the face creepy; he then liked it far better with half the facets. LOOK at out/head-half.png: the top row is your head, the middle row is a rough automatic halving of it, and that middle row is what he picked.
+
+Rework head.mjs by hand to that look:
+- About 290 triangles of skin for the whole head, ears included. Bigger, cleaner planes; keep your head shape, jaw and proportions.
+- A plain wedge nose: bridge, two sides, an underside. No nostrils, no wings, no creases beside it.
+- No lips. The mouth is one short, flat, level line; not a smile, not a smirk.
+- Cheek, brow and chin are a few large planes each, the two halves mirrored, with no thin or wrinkled triangles.
+- Eyes calm and a little more open, eyebrows nearly level: a relaxed, confident ballplayer.
+- The eyes, eyebrows and mouth stay separate surfaces. No gaps: the magenta in the picture is a hole from the automatic cut.
+
+The rules that still hold: flat facets; built only from body.mjs's numbers, right for all six bodies; colors by name; one module for the head; keep pieces.mjs working after every save, because the owner gets a picture of the part as it stands. node export.mjs checks it; python -B view.py piece head draws it beside player 24's. Look from the front, the side, three-quarters and the back, large, and at 35 px tall, and fix what looks wrong.
+
+Change nothing but head.mjs, shapes.mjs and pieces.mjs. Do not start Chrome, Blender or a server. No Python from standard input. No git command that writes. US spelling. Spend your effort on the modeling, not on reports. Return DONE or STOPPED on line 1, then under 100 words: the triangle counts and what you are least happy with.

@@ -171,3 +171,14 @@
 - **Give the modeler eyes and a ruler** (same evening). Codex cannot open Chrome or Blender in its sandbox, so it modeled blind. `build-49/parts`
   has the fix: `view.py` draws its pieces beside the reference's, bent into real poses, and `measure24.py` reads exact sizes off the reference model
   instead of asking a picture generator for measurements. Unproven until the first part comes back.
+
+- **A table of where pitches LANDED already holds the misses** (The Count v50, 2026-12-16). v48 aimed by MLB's landing odds and then added the
+  pitcher's own miss. With a control-80 arm that hid; with real control ratings the misses counted twice (walks at 6-7 per nine innings).
+  Aim nearer the middle by the miss he expects (`build-50/spread.mjs`), and print the zone rate and BB/9 whenever a new rating goes in.
+- **"Realistic features" at a few hundred facets is a mannequin** (same day). My prompt asked Astra for eye sockets, cheekbones and lips on a
+  faceted head, and the owner called the face creepy. He picked the same head with half the facets, a plain nose and a flat mouth. For this
+  look, ask for few big planes and flat features from the start, and give a triangle budget near the final one, not the most allowed.
+- **A picture of his idea answers faster than options** (same day). "What would it look like with half the quads" took one script
+  (`build-49/parts/half.py`, an edge-collapse cut) and settled the look in one message, with no Codex usage.
+- **A guard that refuses one line refuses the whole command** (third time): an empty `python -` tacked on as filler threw away the long file
+  written above it. No filler commands; long files go in with the Write tool.
