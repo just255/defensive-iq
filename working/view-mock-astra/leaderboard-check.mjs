@@ -91,6 +91,31 @@ const full = warned(() => {
 });
 row("a full store warns and the round lasts until the page closes", full.warnings.length === 1 && full.warnings[0].includes("full") && full.made.mine(0)[0].feet === 800, full);
 
+// The typed rows that are his own: of a round saved on this phone.
+const OWN_KEY = "count-derby-own-rows", BY = "Dante Rivers";
+const typedRow = { id: "example", name: "Example Player", kind: "friend", feet: 500, homers: 5, longest: 430, best: null, by: BY };
+const friend = { ...typedRow, id: "pal", name: "Example Friend", feet: 900 };
+// A phone with one saved round of `total` feet, opened on the typed rows as the derby does it.
+const player = (total, by = BY, store = shelf()) => {
+	const book = DerbyRounds.book(store);
+	book.add(round(total), by, "2026-12-17");
+	book.claim([typedRow, friend]);
+	return { book, store };
+};
+const his = player(500), shows = (book, rows = [typedRow, friend]) => ids(book.others(rows));
+row("the typed row of a round saved here is left out, and a friend's stays", shows(his.book) === "pal", his.book.others([typedRow, friend]));
+const closed = Leaderboard.rank(Leaderboard.collect([computers, { name: "typed", rows: () => his.book.others([typedRow, friend]) }, { name: "his", rows: () => his.book.mine(0) }]));
+row("he is on the board once, and the places close up", ids(closed) === "a,c,pal,you" && places(closed) === "1,2,3,4", closed);
+for (let i = 1; i <= DerbyRounds.KEEP; i++) his.book.add(round(500 + i), BY, "2026-12-18");
+const later = DerbyRounds.book(his.store);
+row("it stays his after better rounds push the round out, a refresh and a new typed score", !later.rounds.some((r) => r.feet === 500) && shows(later, [{ ...typedRow, feet: 7000 }, friend]) === "pal", [later.rounds, [...his.store.kept]]);
+row("another phone's rounds leave both typed rows", shows(player(501).book) === "example,pal");
+row("the same feet with another hitter leave it too", shows(player(500, "Ray Okafor").book) === "example,pal");
+const spoiledOwn = warned(() => DerbyRounds.book(shelf({ [OWN_KEY]: "{nonsense" })));
+row("a spoiled list of his rows warns and the typed rows stay", spoiledOwn.warnings.length === 1 && shows(spoiledOwn.made) === "example,pal", spoiledOwn);
+const fullOwn = warned(() => player(500, BY, { getItem: () => null, setItem() { throw Error("full"); } }).book);
+row("a full store warns, and his row is left out until the page closes", fullOwn.warnings.length === 2 && /ownRows.*full/.test(fullOwn.warnings[1]) && shows(fullOwn.made) === "pal", fullOwn);
+
 // The rivals' scores, as played (leaderboard/rivals.mjs).
 const rivals = Rivals?.rows ?? [], whole = (n) => Number.isInteger(n) && n >= 0;
 row("11 rivals, each the best of 10 rounds", rivals.length === 11 && Rivals.ROUNDS === 10, Rivals);

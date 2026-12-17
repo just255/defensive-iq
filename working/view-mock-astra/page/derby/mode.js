@@ -17,7 +17,7 @@ const derbyMode = (() => {
   // The leaderboard: the computer players' rounds, the real people's scores typed into the page, and his own best, kept on this phone.
   const rounds = DerbyRounds.book(deviceStore);
   const standings = LeaderboardScreen.make({ dialog: $('leaderboard'), title: 'Home Run Derby', note: `Best round, ${Derby.OUTS} outs`, done: 'Back to the derby',
-    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'the real people', rows: () => Friends.rows },
+    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'the real people', rows: () => rounds.others(Friends.rows) },
       { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
     leave: () => history.back() });
   const NEXT_MS = 1500, SHAKE_MS = 420, PAST_WALL_S = 1.5, SEATS_Y = 4;
@@ -34,7 +34,8 @@ const derbyMode = (() => {
     return Math.round(TL.Flight.predict(contact_at, velocity, 12, spin).distance * Derby.FEET_PER_M);
   };
   // Is the ball in the air on fire: lit before this pitch, or by this homer, from contact on.
-  const burning = () => Derby.lit(round) || (game.phase === 'play' && !!game.play.embers);
+  const burning = () => Derby.lit(round) || (game.phase === 'play' && !!game.play.sparks);
+  const ablaze = () => mode === 'derby' && ['windup', 'flight', 'play'].includes(game.phase) && baseball.visible && burning();
   function cancel() { clearTimeout(timer); timer = 0; }
   // The next pitch comes by itself, unless something is open over the field.
   function queue() {
@@ -79,6 +80,7 @@ const derbyMode = (() => {
     start() {
       cancel();
       round = Derby.start(given); broke = []; shook = null;
+      rounds.claim(Friends.rows);
       order.up = slot;
     },
     // Another man takes the round, from its start.
@@ -91,8 +93,8 @@ const derbyMode = (() => {
         contact.exit_mph *= Derby.FIRE_EXIT;
       }
       const play = simulatePlay(contact, number);
-      // The homer that lights the ball carries the embers it throws off the bat; no other play has any.
-      play.embers = Derby.lights(round, feetOf(play, contact)) ? derbyFire.embers(number) : null;
+      // The homer that lights the ball carries the sparks it throws off the bat; no other play has any.
+      play.sparks = Derby.lights(round, feetOf(play, contact)) ? derbyFire.sparks(number) : null;
       if (play.scoring === 'home_run') flyOn(play, contact.state.spin);
       else {
         play.t_end = Derby.firstTouch(play);
@@ -135,17 +137,16 @@ const derbyMode = (() => {
       return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
     },
     paint,
-    // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it.
+    // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it, and a lit ball burns.
     warm() {
       const { phase, pitch, swing } = game, coming = mode === 'derby' && (phase === 'windup' || phase === 'flight') && baseball.visible;
       const met = !!swing?.contact.contact && pitch.clock >= RELEASE + (swing.tapMs + CONTACT_POSE_MS) / 1000;
       derbyFire.smolder(coming && !met && Derby.smokes(round) ? pitch : null);
+      derbyFire.burn(ablaze(), Derby.lit(round));
     },
-    // Over the field: the fire on a lit ball, and the flash and the embers at the bat as a homer lights it.
-    draw(now = performance.now()) {
-      const flying = game.phase === 'flight' || game.phase === 'play' || game.phase === 'windup';
-      derbyFire.burn(flying && baseball.visible && burning(), now);
-      if (game.phase === 'play' && game.play.embers) derbyFire.burst(game.play);
+    // Over the field: the flash and the sparks at the bat as a homer lights the ball.
+    draw() {
+      if (game.phase === 'play' && game.play.sparks) derbyFire.burst(game.play);
     }
   };
 

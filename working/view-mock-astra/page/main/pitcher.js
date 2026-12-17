@@ -24,6 +24,7 @@ async function loadDelivery(player) {
     }
   }
   const grip=group(bones.RightHand);
+  const pocket=group(limbs[1].hand,30,60,-60);   // where the throwing hand holds the ball in the mitt, mm as the mitt is sewn
   // Center the pivot cleat across the front edge of the rubber. +Z
   // already points home, and the right arm comes through on screen left.
   const pivot=bones.RightFoot.getWorldPosition(v());
@@ -65,6 +66,11 @@ async function loadDelivery(player) {
     grip.position.set(.7,9.3+6.6*open,4.4+1.5*open);
     return grip.getWorldPosition(v());
   }
-  return {pose,place,move,hips,inHand,scale,duration};
+  // The mitt round a ball at `ball`: where its pocket is, and how far in it the ball is, from 1 to 0 as the hand takes it out.
+  function gloved(ball) {
+    const at=pocket.getWorldPosition(v());
+    return {at,share:1-THREE.MathUtils.smoothstep(at.distanceTo(ball),.16,.45)};
+  }
+  return {pose,place,move,hips,inHand,gloved,scale,duration};
 }
 const delivery = await loadDelivery(uniform(scene));

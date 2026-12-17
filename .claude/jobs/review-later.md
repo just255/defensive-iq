@@ -152,3 +152,11 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 3. The derby's pitch reaches the plate in about 419 ms, as Swing Away's fastball does, where it took 579. The arm still tosses at 68 mph and the bat meets a 68 mph ball: only the speed the pitch is seen at changed (`haste`, `page/main/physics-adapter.js`), and the screen names that speed. A tap as many ms early or late counts as it does in Swing Away. `derby-rows.mjs` D1 and D5 and `stats-check.mjs` cover it.
 4. The computer players' rounds were played again and came out the same, so `leaderboard/rivals.js` and every saved score stand.
 5. Not reviewed (owner bb-1572, bb-1610), and not seen on a real phone.
+
+## v57: his own typed score shows once, and the derby's smoke, seams and fire are redrawn (2026-12-17)
+
+1. A typed score that this phone played (the same feet, homers, longest and hitter as a round saved on it) is left out of the board there, so only "You" shows. The phone remembers that row's id. Every other phone still shows it (`leaderboard/rounds.js`, `claim` and `others`). Two people with exactly the same round and hitter would each lose the other's row on their own phone.
+2. The smoke is near black and 1.3 to 1.5 times as wide on the screen (`page/derby/fire.js`). The stitches glow from white to orange with scorched leather beside them (`page/main/ball.js`).
+3. The fire moved from the picture over the field into the 3D scene (`page/derby/flame.js`), on the pitch and the hit. It stays within two ball widths of the ball, is never over it, and leaves embers (`cinders.js`).
+4. In the wind-up the fire and the smoke come out of the glove, hidden by the mitt and the body. `delivery.gloved` (`page/main/pitcher.js`) says how far in the mitt the ball is, from where the two hands are.
+5. Not reviewed (owner bb-1572, bb-1610), and not seen on a real phone.

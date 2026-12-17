@@ -70,7 +70,7 @@ const ROWS = [
 	["page/main/", "menu.js", "check derby"],
 	["page/main/", "controls.js", "test check game"],
 	["page/derby/", "", "derby game"],
-	["page/derby/", "fire.js", "derby game"],
+	["page/derby/", "cloud.js cinders.js flame.js fire.js", "derby game"],
 	["page/derby/", "mode.js", "derby leaderboard game"],   // it opens the board and draws his place on the last card
 	["leaderboard/", "", "leaderboard"],
 

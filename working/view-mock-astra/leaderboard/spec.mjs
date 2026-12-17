@@ -179,6 +179,19 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	row('his star does not cut a name of 14 characters', looks.every(([real]) => !real[0].cut), looks.map(([real]) => real));
 	await changeSize(...phone);
 
+	// ---- The typed row of a round this phone played ----
+	const PLAYED = { feet: 6200, homers: 15, longest: 430, by: 'Dante Rivers' };
+	for (const [whose, rounds, gold] of [['the phone that played it leaves it out', [{ ...PLAYED, best: 4, date: '2026-12-17' }], 0], ['a fresh phone shows it', [], 1]]) {
+		await open('mode=derby', { [KEY]: { version: 1, rounds } });
+		await evaluate('Friends.rows=' + JSON.stringify([{ ...PLAYED, id: 'example', name: 'Example Player', kind: 'friend', best: null }]) + ';proof.newGame();proof.nextAtBat(true)');
+		await pressOn('#pitcher-card');
+		a = await settle(a => a.open);
+		const onBoard = [a.rows.filter(r => r.name === 'Example Player').length, a.rows.filter(r => r.you).length];
+		await back();
+		a = await round(0);
+		row('a typed row: ' + whose + ', on the board and in the count on the card', onBoard.join() === [gold, rounds.length].join() && a.place?.endsWith(' of ' + (computers + gold + 1)), [onBoard, a.place]);
+	}
+
 	await open('mode=live');
 	const game = await read();
 	await pressOn('#pitcher-card'); a = await settle(a => a.cards);
