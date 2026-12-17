@@ -140,3 +140,14 @@
   DPB does have pitcher speeds: 80 to 102 mph by rating, `pitcher.gd:102-149`.
 - **A reviewer that "is waiting on its own background work" is still grading** (v41, a963f671): I fixed and committed while it ran, and its late
   run printed "FAIL 3 of 21" for a check that had 14 rows when it began. Start the fixes, but expect a second report, and take the last one.
+- **What fixed the runners** (v44, `build-43/advance.mjs` before and after): leaving early on a sure hit, not tuning. With none out a man on second scores on a
+  double 91% (25% before) and on a single 28% (11%). What still holds him at third: he needs 0.3 s to spare, and half the time the play at the plate is
+  closer than that (`build-44/third.mjs`: median spare 0.00 s). That risk belongs to the traits (bb-q1318), not to a number of ours.
+- **"How close was the nearest fielder" must count only chances still to come** (v44): taken over the whole flight, the ball passing the catcher off the bat made
+  every ball look 0.2 s from caught. A check row with an impossible number showed it.
+- **A reviewer found in 198 s what 173 passing rows missed** (v44, Codex Astra high): men on second and third on the same hit. Draw runner cases with two and three men on,
+  mixed speeds, and look for a pass, a shared base and a stop (`build-44/fuzz.mjs`).
+- **A browser spec run beside a heavy node job can fail on timing** (v44, s63 `shoot.mjs test`, "Phone touch"; passed alone as s64): rerun it alone before reading it as a bug.
+- **A style word is not a brief** (bb-1614, bb-1615): four retro looks were drawn and turned down. For "modern retro" I chose the 1970s without saying so first; he "REALY" dislikes
+  the 70s style. Ask for a game, app or place he likes the look of before the next drawing.
+- **When Codex dies at its limit, look for its unfinished files first** (bb-1614): the style sheet and the script were complete; one wrong assert had stopped the script.
