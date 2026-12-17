@@ -263,7 +263,7 @@
   .action:disabled kbd { visibility: hidden; }
   .tally {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     margin: 8px 0 0;
     padding: 5px 0;
     border: 1px solid var(--trim);
@@ -275,6 +275,7 @@
     font-size: .66rem;
   }
   .tally div { display: flex; flex-direction: column-reverse; }
+  .tally abbr { text-decoration: none; }
   .tally div + div { border-left: 1px solid #c99a5866; }
   .tally dd { margin: 0; color: #ffd694; font-size: 1.05rem; font-weight: 800; line-height: 1.15; }
   @media (min-width: 620px) { main { padding-top: 19px; } }
@@ -667,6 +668,7 @@
   <dl class="tally digits" aria-label="Session tally">
     <div><dt>At-bats</dt><dd id="at-bats">0</dd></div>
     <div><dt>Hits</dt><dd id="hits">0</dd></div>
+    <div><dt><abbr title="Home runs">HRs</abbr></dt><dd id="homers">0</dd></div>
     <div><dt>Runs</dt><dd id="runs">0</dd></div>
     <div><dt>Walks</dt><dd id="walks">0</dd></div>
     <div><dt>Strikeouts</dt><dd id="strikeouts">0</dd></div>
@@ -6188,7 +6190,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 45;
+const VERSION = 46;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7930,7 +7932,7 @@ const ui = {
   timingMarker: $("timing-marker"), timingError: $("timing-error"),
   ballLights: document.querySelectorAll(".balls i"), strikeLights: document.querySelectorAll(".strikes i"),
   bases: document.querySelectorAll(".bases path"),
-  atBats: $("at-bats"), hits: $("hits"), runs: $("runs"), walks: $("walks"), strikeouts: $("strikeouts")
+  atBats: $("at-bats"), hits: $("hits"), homers: $("homers"), runs: $("runs"), walks: $("walks"), strikeouts: $("strikeouts")
 };
 // ?seed= replays the same pitches and plays (the proof runs use it).
 const seed = query.get('seed') ?? String(Math.random());
@@ -7938,7 +7940,7 @@ const game = {
   // `outs` and `bases` are the inning's: they last from one at-bat to the next.
   phase: "ready", balls: 0, strikes: 0, outs: 0, bases: TL.Regulation.EMPTY_BASES, pitchNumber: 0, kinds: [],
   pitch: null, swing: null, result: null, frame: 0,
-  tally: { atBats: 0, hits: 0, runs: 0, walks: 0, strikeouts: 0 }
+  tally: { atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0 }
 };
 
 function clamp(value, min = 0, max = 1) {
@@ -8327,6 +8329,7 @@ function ballInPlay(play, label) {
   // A sacrifice fly is not an at-bat.
   if (play.scoring !== "sacrifice_fly") count("atBats");
   if (play.hit) count("hits");
+  if (play.scoring === "home_run") count("homers");
   count("runs", play.runs);
   game.bases = play.bases_after;
   addOuts(play.outs);

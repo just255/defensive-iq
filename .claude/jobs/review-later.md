@@ -62,3 +62,8 @@ Written before the build's checks run, five parts, short:
 2. Back never shows the old Work the Count page: its saved copy in the tab is replaced (`build-47/back.mjs`, the old page first in the tab; v44 fails it).
 3. A refresh in a game now stays in that game (before, it went to the menu); Update goes to the menu.
 4. Back on a real phone, in the browser and in the installed app.
+
+### v46
+
+1. The totals count home runs (Swing Away only): a grand slam and an inside-the-park homer add one each.
+2. Six boxes at 360 px wide and on a phone held sideways ("Strikeouts" is the tight one).
