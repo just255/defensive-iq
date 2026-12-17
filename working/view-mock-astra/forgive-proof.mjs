@@ -155,17 +155,25 @@ function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,n
   return {rows,hit};
 }
 
-// On the page as loaded: the two labels, then the slider `id` moved to `value`; the label and the address after it.
-function moveScale(id,value) {
-  const labels=()=>['contact','slide-scale'].map(key=>document.querySelector('output[for="'+key+'"]').textContent);
-  const before=labels(), slider=document.getElementById(id);
-  slider.value=value;
-  slider.dispatchEvent(new Event('input'));
-  return {before,after:labels(),search:location.search};
+// On the card of the man at the plate: his two ratings, then the slider of `rating` moved to `value`; the labels and the
+// address after it.
+function moveRating(rating,value) {
+  document.getElementById('batter-card').click();
+  const card=document.getElementById('cards'), slider=of=>card.querySelector('[data-rating='+of+']');
+  const labels=()=>['contact','timing'].map(of=>slider(of).nextElementSibling.textContent);
+  const before=labels(), moved=slider(rating);
+  moved.value=value;
+  moved.dispatchEvent(new Event('input',{bubbles:true}));
+  const after=labels();
+  card.close();
+  return {before,after,search:location.search};
 }
 
-// T12 on the swing in review: contact 23 and a timing share of 0.6 leave it as judged and drawn; the next swing at the same tap uses them.
-function nextSwing(hitCase,moveScale) {
+// T12 on the swing in review: a man rated 50 and 50 moved to contact 23 and timing 37 leaves it as judged and drawn; the next swing at the same tap uses them.
+function nextSwing(hitCase,moveRating) {
+  Object.assign(Lineup.PLAYERS[0],proof.SLUGGER);
+  proof.order.pinned=null;
+  proof.seatBatter();
   const IN=.0254, {game}=proof, tap=['hs','A',0,0,0,2,-1.5,20];
   const judged=()=>{
     const c=game.swing.contact, at=game.pitch.crossing;
@@ -174,8 +182,10 @@ function nextSwing(hitCase,moveScale) {
   hitCase(...tap);
   proof.hitEnd();
   const swing=game.swing, first=judged();
-  moveScale('contact','23');
-  const moved=moveScale('slide-scale','0.6'), kept=judged(), same=game.swing===swing;
+  moveRating('contact','23');
+  const moved=moveRating('timing','37'), kept=judged(), same=game.swing===swing;
+  // The hit ended his at-bat; he bats again, not the next man.
+  proof.order.done=false;
   hitCase(...tap);
   return {first,kept,same,next:judged(),moved};
 }
@@ -197,23 +207,20 @@ export async function forgiveSpec({go,evaluate,shot,printRows,hitCase,rigInstall
 
   // T12: 1/3 and 1/2 of the same tap (2 in right, 1.5 in low, 20 ms late: at 50% the arc is (20 / 52.5) squared of 1.75 radii, toward the batter; bb-1612).
   await open('?level=hs&seed=forgive');
-  const s=await inPage(nextSwing,hitCase,moveScale), near=(a,b)=>Math.abs(a-b)<1e-3, arc=slide=>-1.75*COLLISION.slide30*(2*slide*20/52.5)**2;
+  const s=await inPage(nextSwing,hitCase,moveRating), near=(a,b)=>Math.abs(a-b)<1e-3, arc=slide=>-1.75*COLLISION.slide30*(2*slide*20/52.5)**2;
   const uses=(j,tap,slide)=>near(j.aimIn[0],2*tap)&&near(j.aimIn[1],-1.5*tap)&&near(j.slideM,arc(slide));
   report([
     {id:'T12 last',pass:s.same&&uses(s.first,1/3,1/2)&&JSON.stringify(s.first)===JSON.stringify(s.kept),
       text:'the judged swing '+JSON.stringify(s.first)+' after the move '+JSON.stringify(s.kept)},
-    {id:'T12 next',pass:uses(s.next,9**-.23,.6),text:'the next swing '+JSON.stringify(s.next)},
-    {id:'T12 address',pass:s.moved.search==='?level=hs&seed=forgive'&&s.moved.after.join()==='23,60%',
+    {id:'T12 next',pass:uses(s.next,9**-.23,.5**(37/50)),text:'the next swing '+JSON.stringify(s.next)},
+    {id:'T12 address',pass:s.moved.search==='?level=hs&seed=forgive'&&s.moved.after.join()==='23,37',
       text:s.moved.search+' '+s.moved.after}
   ]);
   // The labels on load, and the address as the owner opens the page: from a file.
-  for(const [search,labels,after] of [['?cam=B','50,50%','?cam=B'],['?tap=0.42&oval=1','50,50%','?oval=1']]) {
+  for(const [search,labels,after] of [['?cam=B','68,60','?cam=B'],['?tap=0.42&oval=1','68,60','?oval=1']]) {
     await go(page+search);
-    const r=await inPage(moveScale,'slide-scale','0.75');
+    const r=await inPage(moveRating,'timing','75');
     report([{id:'T12 load',pass:r.before.join()===labels&&r.search===after,text:'file '+search+': '+r.before+', then '+r.search}]);
   }
-  await go(page+'?level=hs');
-  await evaluate("document.querySelector('#camera-toggle').click();document.querySelector('#adjustments').scrollIntoView()");
-  await shot('forgive-sliders');
   if(failed.length) throw Error('forgive failed: '+failed.join(', '));
 }

@@ -1,0 +1,30 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). You model the parts; someone else puts them on the skeleton and animates them.
+
+The owner's words: "I'd like to see what astra could do with modeling body parts separately and making them look more like the double play players. / The player with 24 as the number. / build each body part at a time and then assemble it after. / each accessory should be separate, as well. maybe even the hair. / his whole body structure should be editable. I want to be able to make him muscular or skinny, tall or short, change skin color. accessories would be swappable for customization."
+
+Look first:
+- ../astra/target.png: player 24, the look to match. Athletic, low-poly, deliberate flat planes, real joints.
+- ref/<piece>-front.png, -side.png, -back.png: each of his 19 pieces alone. ref/24.json: every piece's exact size, its width and depth at seven heights, and his joints, in meters. Use these numbers as your measurements.
+- ../astra/now.png: today's players, to be replaced. Balloon limbs, no neck or jaw, boxing-glove hands.
+
+How it works here:
+- body.mjs (do not change it): BODY, a player in numbers; BODIES, six different bodies; joints(body), where each joint is. Every part must be built from these numbers, never from fixed positions, so that all six bodies come out right. BODY follows this game's own skeleton, which differs a little from 24's.
+- pieces.mjs: replace its test boxes. It exports PIECES, in build order, each { name, joint, group: 'both' | 'batter' | 'pitcher', slot, build(body, joints), joints?(body, joints) }. `slot` names what it can be swapped for ('hair', 'headwear', 'hands', 'feet', 'wrist.L' and so on); body parts have slot 'body'. build returns surfaces [{ color, points, faces }] in the standing pose: meters, feet on y = 0, facing +z, his left is +x. Faces are triangles or flat quads, counterclockwise seen from outside.
+- Colors are names only, from view.py's PALETTE, so a skin or uniform color can be changed later. Skin is always 'skin', hair always 'hair'.
+- Keep one module for each kind of piece (head.mjs, hand.mjs, shoe.mjs ...) and one for shared shapes (lofts between sections, mirrored sides). No copied code. A right part is the left one mirrored.
+- node export.mjs checks everything and writes the file view.py draws. python -B view.py piece <names>, player batter|pitcher [body], pose batter|pitcher [body] write pictures in out/. LOOK at them. Magenta means you are seeing the inside of a surface.
+
+This job is ONE part: the head. Build it, then stop; the owner looks at each part before the next one starts. Later jobs, one each: neck and hair, torso, arms, legs, hands, cap and helmet, shoes, uniform details. Keep their test boxes in pieces.mjs until then.
+
+The head: the skull with a real jaw, chin, cheekbones, brow, eye sockets, nose and ears, with eyes, eyebrows and a mouth that read from the mound and up close on a baseball card. Bald for now: hair is its own piece, and caps and helmets go over this skull, so keep the crown clean and close to 24's size. A calm, confident ballplayer's face, handsome and adult, not a doll and not a caricature. The bottom must end inside where a neck will be. The eyes, eyebrows and mouth are separate surfaces so their colors can change. At most 700 triangles.
+
+Take the time to get it right: look at it alone beside 24's head, from the front, the side, three-quarters and the back, large, and at phone size (about 35 px tall). Fix what looks wrong and look again.
+
+What makes it right:
+- Flat facets with clear planes; not smooth, not boxes. Parts read at phone size, about 250 px tall.
+- It holds up for all six bodies in body.mjs (the head sizes change).
+- No real team, league or brand marks.
+
+Do not start Chrome, Blender or a server, and change nothing outside this folder. Do not change body.mjs, export.mjs or view.py; if one is wrong, say so at the end. No Python from standard input. No git command that writes. US spelling. Spend your effort on the modeling, not on reports. Return DONE or STOPPED on line 1, then under 150 words: what you made, the triangle counts, what you are least happy with.
+
+Save often and keep pieces.mjs working after every save: the owner is sent a picture of the part as it stands at every 20% of your usage limit.

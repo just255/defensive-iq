@@ -261,23 +261,82 @@
     font: 650 .64rem/1.2 system-ui, sans-serif;
   }
   .action:disabled kbd { visibility: hidden; }
-  .tally {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    margin: 8px 0 0;
-    padding: 5px 0;
-    border: 1px solid var(--trim);
-    border-radius: 7px;
-    background: var(--enamel);
-    box-shadow: var(--panel-line);
-    color: #c9d8cf;
-    text-align: center;
-    font-size: .66rem;
+  /* The players under the field: who is up and who is throwing. Either one opens his card. */
+  .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .strip button { min-width: 0; min-height: 50px; padding: 5px 10px; border: 1px solid var(--trim); border-radius: 7px; background: var(--enamel); box-shadow: var(--panel-line); color: #c9d8cf; text-align: left; cursor: pointer; }
+  .strip button:last-child { text-align: right; }
+  .strip button:disabled { cursor: default; }
+  .strip :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .strip b { color: var(--ink); font-size: .86rem; }
+  .strip small { color: #ffd694; font-size: .74rem; font-weight: 700; }
+  .strip .micro { color: var(--muted); font-size: .55rem; }
+  .score { display: flex; align-items: center; gap: 7px; }
+  .score .micro { color: #c9d8cf; }
+  /* A player's card: 2.5 by 3.5, his photo on the front and his numbers on the back. */
+  #cards { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 10px; border: 0; background: #050d14e0; color: #17242e; }
+  #cards[open] { --wide: min(100vw - 24px, 400px, (100dvh - 138px) * 5 / 7); display: grid; align-content: center; justify-items: center; gap: 8px; }
+  #cards::backdrop { background: none; }
+  #cards button { font: inherit; cursor: pointer; }
+  #cards .flip { position: relative; width: var(--wide); aspect-ratio: 5 / 7; perspective: 1400px; }
+  #cards .turn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, .1, .2, 1); cursor: pointer; }
+  #cards .turn:focus { outline: none; }
+  #cards .turn:focus-visible .side { box-shadow: 0 0 0 3px #f5c069; }
+  #cards .back .turn { transform: rotateY(180deg); }
+  #cards .side { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px #000a; overflow: hidden; transition: visibility 0s .25s; }
+  #cards .flip:not(.back) .rear, #cards .back .front { visibility: hidden; }
+  #cards .front { display: grid; padding: 3.2%; background: #f7f1e1; }
+  #cards .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  #cards .mark { position: absolute; top: 2.5%; left: 3%; width: 29%; height: auto; filter: drop-shadow(0 1px 2px #000a); }
+  #cards .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
+  #cards .name { position: absolute; inset: auto 0 0; }
+  #cards .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  #cards .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  #cards .key { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 0 3px; background: #f7f1e1; color: #14212b; text-align: center; font-size: .66rem; font-weight: 700; }
+  #cards .key strong { display: block; font-size: 1.22rem; font-weight: 850; line-height: 1.1; }
+  #cards .key div + div { border-left: 1px solid #14212b2e; }
+  /* The back: card stock and dark ink. */
+  #cards .rear { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 3.4%; background: #efe6cf; transform: rotateY(180deg); }
+  #cards .top { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 6px 9px; border-radius: 6px; background: var(--kit); color: #fff; }
+  #cards .top span { color: #ffd694; font-size: 1.5rem; font-weight: 850; }
+  #cards .top h2 { margin: 0; font-size: 1.05rem; line-height: 1.15; }
+  #cards .top p { margin: 0; font-size: .72rem; }
+  #cards table { width: 100%; border-collapse: collapse; text-align: center; font-size: .76rem; }
+  #cards th { padding: 3px 0; background: #17242e; color: #f7f1e1; font-size: .6rem; font-weight: 750; }
+  #cards td { padding: 4px 0; border-bottom: 1px solid #17242e33; font-weight: 750; }
+  #cards tr > :first-child { padding-left: 6px; text-align: left; }
+  #cards td:first-child { font-weight: 600; }
+  #cards h3 { margin: 0 0 3px; color: var(--kit); font-size: .64rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+  #cards .rate { display: grid; grid-template-columns: 78px 1fr 24px; align-items: center; gap: 10px; min-height: 25px; font-size: .78rem; font-weight: 650; }
+  #cards .set { min-height: 36px; cursor: default; }
+  #cards .rate i { height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kit) var(--v), #17242e26 0); }
+  #cards .rate :is(output, strong) { color: #17242e; font-weight: 750; text-align: right; }
+  #cards .rate input { width: 100%; height: 36px; margin: 0; accent-color: var(--kit); }
+  #cards .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  #cards .tabs button { min-height: 44px; padding: 0; border: 1px solid #17242e55; border-radius: 6px; background: #f7f1e1; color: #17242e; font-size: .7rem; font-weight: 700; line-height: 1.15; }
+  #cards .tabs [aria-pressed=true] { border-color: var(--kit); background: var(--kit); color: #fff; }
+  #cards .arsenal { margin: 0; }
+  #cards .arsenal b { font-size: .74rem; }
+  #cards .arsenal strong { color: #17242e; font-size: .95rem; }
+  #cards .arsenal span { margin-left: 4px; color: #3f4c54; }
+  #cards .arsenal svg { max-width: 92px; height: clamp(50px, 10.5vh, 84px); }
+  #cards .notes { margin: 0; padding-left: 17px; font-size: .76rem; line-height: 1.4; }
+  #cards .notes li::marker { color: var(--kit); }
+  #cards .order { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: var(--wide); }
+  #cards :is(.order, .foot) button { min-width: 0; min-height: 44px; padding: 0; border: 1px solid #c99a5855; border-radius: 6px; background: #10202b; color: #c9d8cf; font-size: .72rem; font-weight: 700; line-height: 1.15; }
+  #cards .order small { display: block; color: var(--muted); font-size: .58rem; }
+  #cards .order [aria-pressed=true] { border-color: var(--amber); background: var(--enamel); color: #ffd694; }
+  #cards .foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: var(--wide); }
+  #cards .foot button { border-color: var(--trim); color: var(--ink); font-size: .84rem; }
+  @media (prefers-reduced-motion: reduce) { #cards .turn { transition: none; } }
+  @media (max-height: 760px) {
+    #cards .rear { gap: 2px; }
+    #cards .rate { min-height: 20px; }
+    #cards .set, #cards .rate input { min-height: 30px; height: 30px; }
+    #cards .notes { font-size: .68rem; line-height: 1.3; }
+    #cards td { padding: 1px 0; font-size: .7rem; }
+    #cards .top { padding: 3px 9px; }
+    #cards .arsenal svg { height: 46px; }
   }
-  .tally div { display: flex; flex-direction: column-reverse; }
-  .tally abbr { text-decoration: none; }
-  .tally div + div { border-left: 1px solid #c99a5866; }
-  .tally dd { margin: 0; color: #ffd694; font-size: 1.05rem; font-weight: 800; line-height: 1.15; }
   @media (min-width: 620px) { main { padding-top: 19px; } }
   @media (pointer: coarse) { .action kbd { display: none; } }
 
@@ -334,8 +393,8 @@
     #slow { font-size: .7rem; }
     #readout dd, .guide { font-size: .69rem; }
   }
-  /* Work the Count: its own panel in place of the feedback, the Swing button and the tally. */
-  [data-game="live"] .deck, [data-game="slow"] :is(.feedback, #action, .tally, .live-only) { display: none !important; }
+  /* Work the Count: its own panel in place of the feedback, the Swing button and the players. */
+  [data-game="live"] .deck, [data-game="live"] .slow-only, [data-game="slow"] :is(.feedback, #action, .live-only) { display: none !important; }
   /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
   .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
   .deck .row { display: flex; gap: 6px; }
@@ -423,7 +482,8 @@
     h1 button, header select { min-height: 38px; }
     header { margin-bottom: 4px; }
     .scoreboard { min-height: 36px; margin-bottom: 4px; }
-    .feedback, .deck, .action, .tally { margin-top: 5px; }
+    .feedback, .deck, .action, .strip { margin-top: 5px; }
+    .strip button { min-height: 44px; padding-block: 2px; }
     .action { min-height: 42px; }
     .chip { min-height: 34px; padding-block: 2px; }
     .picks .mid { margin: 3px 0; }
@@ -596,7 +656,7 @@
   </header>
 
   <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
-    <div class="count"><strong id="count">0–0</strong></div>
+    <div class="count"><strong class="slow-only" id="count">0–0</strong><span class="score live-only"><strong id="runs">0</strong><span class="micro">Runs</span></span></div>
     <div class="lights" aria-hidden="true">
       <div class="light-group balls"><span class="micro">B</span><i></i><i></i><i></i></div>
       <div class="light-group strikes"><span class="micro">S</span><i></i><i></i></div>
@@ -632,8 +692,6 @@
       <label>Tilt <input id="tilt" type="range" min="-32" max="12" step=".1"><output for="tilt"></output></label>
       <label>Zone fill <input id="fill" type="range" min="16" max="70" step=".5"><output for="fill"></output></label>
       <label>Hit oval <input id="show-oval" type="checkbox"></label>
-      <label>Contact <input id="contact" type="range" min="0" max="99" step="1"><output for="contact"></output></label>
-      <label class="live-only">Timing slide <input id="slide-scale" type="range"><output for="slide-scale"></output></label>
       <dl id="readout">
         <div><dt>Zone W × H</dt><dd id="dimensions"></dd></div>
         <div><dt>Ratio W:H</dt><dd id="ratio"></dd></div>
@@ -665,15 +723,12 @@
 
   <button class="action" id="action" type="button" disabled><span id="action-label">Ready</span><kbd aria-hidden="true">Space</kbd></button>
 
-  <dl class="tally digits" aria-label="Session tally">
-    <div><dt>At-bats</dt><dd id="at-bats">0</dd></div>
-    <div><dt>Hits</dt><dd id="hits">0</dd></div>
-    <div><dt><abbr title="Home runs">HRs</abbr></dt><dd id="homers">0</dd></div>
-    <div><dt>Runs</dt><dd id="runs">0</dd></div>
-    <div><dt>Walks</dt><dd id="walks">0</dd></div>
-    <div><dt>Strikeouts</dt><dd id="strikeouts">0</dd></div>
-  </dl>
+  <section class="strip digits live-only" aria-label="Players">
+    <button id="batter-card"><span class="micro"></span><b></b><small></small></button>
+    <button id="pitcher-card"><span class="micro"></span><b></b><small></small></button>
+  </section>
 </main>
+<dialog class="digits" id="cards" aria-label="Player card"></dialog>
 <script id="tl-physics">
 // Tin League's batting physics chain, ported line for line from GDScript to a classic browser script.
 //
@@ -3680,10 +3735,14 @@
 			return Runners._past_base_m(start, start === 1 ? Runners.LEAD_FIRST_FT : Runners.LEAD_OTHER_FT);
 		},
 		// A runner's record at contact, at his lead; the batter at home with no reaction (runners.gd:94-102).
-		at_contact(who, start, speed, reaction, t_contact) {
+		// How much time a runner wants to spare, by his aggressiveness (0-99): Tin League's margin at 50, none at 100.
+		margin_of(aggressive) {
+			return Runners.RUN_MARGIN_S * 2.0 * (1.0 - aggressive / Teams.RATING_MAX);
+		},
+		at_contact(who, start, speed, reaction, t_contact, margin_s = Runners.RUN_MARGIN_S) {
 			const react = start === 0 ? 0.0 : reaction;
 			const path_m = Runners.lead_path_m(start);
-			return { who: who, start: start, speed: speed, vmax: Body.top_speed(speed), reaction: react,
+			return { who: who, start: start, speed: speed, vmax: Body.top_speed(speed), margin_s: margin_s, reaction: react,
 				react_end: t_contact + react, path_m: path_m, pos: Runners.pos_of(path_m), last_base: start, prev_base: start,
 				target: start, on_base: -1, state: Runners.STANDING, mode: "", motion: null, reached: new Map(),
 				v_through: 0.0, owes: -1, owes_kind: "", last_e: 0.0, air_e: null, air_sure: false, held_up: false };
@@ -3825,8 +3884,8 @@
 			return (Runners.move_start_t(r, t) - t)
 				+ Body.time_to(Runners._base_m(Runners.next_base(r)) - r.path_m, r.vmax, Runners.carried_v(r));
 		},
-		advances(time_to_b, defense_dt, e) {
-			return time_to_b + Runners.RUN_MARGIN_S < defense_dt + e;
+		advances(time_to_b, defense_dt, e, margin_s = Runners.RUN_MARGIN_S) {
+			return time_to_b + margin_s < defense_dt + e;
 		},
 		draw_error(rng) {
 			return rng.randfn(0.0, Runners.RUN_EST_SD_S);
@@ -3844,7 +3903,7 @@
 		// Is he sure it drops? The fielder is late by more than his caution and his own misjudgment, and both shrink to nothing
 		// as it comes down: `left` is the share of the flight still to come.
 		sure_it_drops(r, spare, left) {
-			return Runners.RUN_MARGIN_S * left < -spare + r.air_e * left;
+			return r.margin_s * left < -spare + r.air_e * left;
 		},
 		advance(r, t) {
 			r.mode = "";
@@ -3875,7 +3934,7 @@
 		decide(r, t, defense_dt, e) {
 			r.last_e = e;
 			r.held_up = false;
-			if (Runners.advances(Runners.time_to_next(r, t), defense_dt, e)) {
+			if (Runners.advances(Runners.time_to_next(r, t), defense_dt, e, r.margin_s)) {
 				Runners.advance(r, t);
 				return true;
 			}
@@ -4131,7 +4190,7 @@
 			p._outs_before = situation.outs;
 			p._rng = rng;
 			p._runner_error = runner_error;
-			p._place_runners(situation.speeds, runner_reactions);
+			p._place_runners(situation.speeds, runner_reactions, situation.margins);
 			p._runners_on_contact(launch);
 			p._assign_covers();
 			p._enter(0);
@@ -4140,13 +4199,13 @@
 
 		// r1, r2, r3 for the occupied bases, each reaction drawn after the fielders', then the batter, with none
 		// (play.gd:188-201).
-		_place_runners(speeds, runner_reactions) {
+		_place_runners(speeds, runner_reactions, margins = {}) {
 			const placed = Bases.occupied(this._bases_before).map((start) => {
 				const who = Regulation.WHO[start];
 				const reaction = runner_reactions.length > 0 ? runner_reactions[start - 1] : Body.reaction(false, this._rng);
-				return Runners.at_contact(who, start, Number(speeds[who]), reaction, this.t_contact);
+				return Runners.at_contact(who, start, Number(speeds[who]), reaction, this.t_contact, margins[who]);
 			});
-			placed.push(Runners.at_contact("batter", 0, Number(speeds.batter), 0.0, this.t_contact));
+			placed.push(Runners.at_contact("batter", 0, Number(speeds.batter), 0.0, this.t_contact, margins.batter));
 			this.runners = Runners.lead_first(placed);
 		}
 
@@ -4641,7 +4700,8 @@
 			}
 			r.air_sure = true;
 			if (!Runners.is_forced(r, this._bases_before, this._outs)
-				&& !Runners.advances(Runners.time_to_next(r, this.t), this._defense_dt(Runners.next_base(r)), this._runner_e())) {
+				&& !Runners.advances(Runners.time_to_next(r, this.t), this._defense_dt(Runners.next_base(r)), this._runner_e(),
+					r.margin_s)) {
 				return false;
 			}
 			Runners.advance(r, this.t);
@@ -4961,16 +5021,19 @@
 	// fielder's hand, thrown, or the play over.
 	const PHASES = Object.freeze({ AIR: "air", GROUND: "ground", HELD: "held", THROW: "throw", OVER: "over" });
 
-	// The Count keeps no lineup: any base a runner holds is this slot.
+	// A runner with no place in a batting order, as in a play given no men, holds his base as this slot.
 	const RUNNER = 0;
 
-	// The Count's situation: a right-handed batter and any runners, all rated league average (body.gd:21-22).
-	function count_situation(bases = Regulation.EMPTY_BASES, outs = 0) {
+	// The Count's situation: a right-handed batter and any runners. `men`: who -> {speed, aggressive}; a man it does not
+	// name is rated league average (body.gd:21-22).
+	function count_situation(bases = Regulation.EMPTY_BASES, outs = 0, men = {}) {
 		const speeds = {};
+		const margins = {};
 		for (const who of Regulation.WHO) {
-			speeds[who] = Body.RATING_AVERAGE;
+			speeds[who] = men[who]?.speed ?? Body.RATING_AVERAGE;
+			margins[who] = Runners.margin_of(men[who]?.aggressive ?? Body.RATING_AVERAGE);
 		}
-		return { bats: Field.RIGHT, bases: bases.slice(), outs: outs, speeds: speeds };
+		return { bats: Field.RIGHT, bases: bases.slice(), outs: outs, speeds: speeds, margins: margins };
 	}
 
 	// Nine fielders rated league average, speed and arm (sub-sheet 5b, "Ratings").
@@ -5010,35 +5073,39 @@
 		return (thrown ? "thrown out at " : "out unassisted at ") + BASE_NAMES[rec.at];
 	}
 
-	// What the play leaves behind: {outs, runs, third_out, bases_after, runner_out: the name of the base where the first
+	// What the play leaves behind, `batter` being the batter's own slot: {outs, runs, scored: the slots that scored,
+	// third_out, bases_after, runner_out: the name of the base where the first
 	// runner was put out, or ""}. A play with no events (a foul, an error) changes nothing.
-	function settle(play, events) {
+	function settle(play, events, batter = RUNNER) {
 		if (events.length === 0) {
-			return { outs: 0, runs: 0, third_out: false, bases_after: play._bases_before, runner_out: "" };
+			return { outs: 0, runs: 0, scored: [], third_out: false, bases_after: play._bases_before, runner_out: "" };
 		}
 		const { out_events, run_events, third_out, on_base } = PlayResolve.resolve(events, play._outs_before);
 		const bases_after = Regulation.EMPTY_BASES.slice();
+		const slot_of = (who) => who === "batter" ? batter : play._bases_before[Bases.start_of(who) - 1];
 		if (!third_out) {
-			for (const base of Object.values(on_base)) {
-				bases_after[base - 1] = RUNNER;
+			for (const [who, base] of Object.entries(on_base)) {
+				bases_after[base - 1] = slot_of(who);
 			}
 		}
 		const runner_out = play._outs.find((o) => o.event.who !== "batter");
-		return { outs: out_events.length, runs: run_events.length, third_out: third_out, bases_after: bases_after,
+		return { outs: out_events.length, runs: run_events.length, scored: run_events.map((i) => slot_of(events[i].who)),
+			third_out: third_out, bases_after: bases_after,
 			runner_out: runner_out ? BASE_NAMES[runner_out.at] : "" };
 	}
 
-	// Simulate one batted ball with `bases` and `outs` before it (none and 0 by default). rng () => [0,1); reactions,
+	// Simulate one batted ball with `bases` and `outs` before it (none and 0 by default), by `batter` (his slot) with `men`
+	// (count_situation). rng () => [0,1); reactions,
 	// runner_error and runner_reactions are test seams.
 	function simulate(opts) {
-		const play = Play.make(opts.launch, opts.t_contact, count_situation(opts.bases, opts.outs), count_defense(),
+		const play = Play.make(opts.launch, opts.t_contact, count_situation(opts.bases, opts.outs, opts.men), count_defense(),
 			opts.rng ? Rng(opts.rng) : null, opts.reactions || [], opts.runner_error ?? null, COUNT_PARK,
 			opts.runner_reactions || []);
-		return record(play, opts.launch);
+		return record(play, opts.launch, opts.batter);
 	}
 
 	// Step the play to its end, one frame per Flight.STEP, and build the result and its sample(t).
-	function record(play, launch) {
+	function record(play, launch, batter) {
 		const hand_y = RELEASE_H_FT * FIELDER_SCALE / U.M_TO_FT;
 		const frames = [snapshot(play)];
 		const throws = [];
@@ -5094,7 +5161,7 @@
 			bases: hit ? Regulation.HIT_BASES[scoring] : 0,
 			scoring: scoring,
 			out_how: out_words(play, batter_event, throws),
-			...settle(play, events),
+			...settle(play, events, batter),
 			fielder: ball !== null ? ball.fielder : "",
 			ball_type: BallType.of(Launch.launch_deg_of(launch.velocity)),
 			t_ball: ball !== null ? ball.t : -1.0,
@@ -6061,6 +6128,130 @@
 })();
 
 </script>
+<script id="lineup">
+// The nine hitters, the pitcher they face, and each hitter's numbers (bb-1619 to bb-1621, bb-1627). Pure: the page hands
+// in the storage, and nothing here reads the game or the page. Ratings are 0-99, 50 average.
+globalThis.Lineup = (() => {
+	"use strict";
+
+	// In batting order. `photo` is his card's picture, cards/<photo>.jpg.
+	const PLAYERS = [
+		{ id: "bell", no: 7, name: "Marcus Bell", pos: "CF", photo: "bat-load", contact: 68, timing: 60, power: 41, speed: 93, aggressive: 82 },
+		{ id: "lindgren", no: 12, name: "Theo Lindgren", pos: "2B", photo: "bat-finish", contact: 84, timing: 72, power: 34, speed: 66, aggressive: 55 },
+		{ id: "rivers", no: 34, name: "Dante Rivers", pos: "1B", photo: "bat-stance", contact: 35, timing: 50, power: 99, speed: 38, aggressive: 45 },
+		{ id: "castellano", no: 21, name: "Owen Castellano", pos: "RF", photo: "bat-portrait", contact: 52, timing: 55, power: 78, speed: 61, aggressive: 60 },
+		{ id: "okafor", no: 5, name: "Ray Okafor", pos: "3B", photo: "bat-load", contact: 50, timing: 52, power: 72, speed: 47, aggressive: 38 },
+		{ id: "vargas", no: 18, name: "Nico Vargas", pos: "LF", photo: "bat-stance", contact: 55, timing: 48, power: 57, speed: 77, aggressive: 88 },
+		{ id: "whitlock", no: 44, name: "Sam Whitlock", pos: "DH", photo: "bat-finish", contact: 40, timing: 45, power: 75, speed: 25, aggressive: 22 },
+		{ id: "pruitt", no: 27, name: "Jonah Pruitt", pos: "C", photo: "bat-portrait", contact: 45, timing: 50, power: 52, speed: 31, aggressive: 30 },
+		{ id: "navarro", no: 2, name: "Eli Navarro", pos: "SS", photo: "bat-stance", contact: 62, timing: 54, power: 28, speed: 85, aggressive: 71 },
+	];
+	const PITCHER = { no: 48, name: "Wade Holloway", photo: "pit-lift" };
+	const POSITIONS = { CF: "Center field", "2B": "Second base", "1B": "First base", RF: "Right field", "3B": "Third base",
+		LF: "Left field", DH: "Designated hitter", C: "Catcher", SS: "Shortstop" };
+
+	const STATS = ["ab", "h", "d", "t", "hr", "r", "rbi", "bb", "so", "sf"];
+	const EXTRA_BASES = { 2: "d", 3: "t" };
+	const blank = () => Object.fromEntries(STATS.map((stat) => [stat, 0]));
+
+	// What a finished at-bat adds to the batter's line. `end`: {walk} or {strikeout} or {play: the simulated play}, and
+	// `runs`, how many scored. A double play on the ground earns no RBI, and a sacrifice fly is not an at-bat.
+	function credit({ walk = false, strikeout = false, play = null, runs = 0 }) {
+		const line = blank();
+		if (walk) {
+			return { ...line, bb: 1, rbi: runs };
+		}
+		const flied = play?.scoring === "sacrifice_fly";
+		line.ab = flied ? 0 : 1;
+		line.sf = flied ? 1 : 0;
+		line.so = strikeout ? 1 : 0;
+		if (!play) {
+			return line;
+		}
+		if (play.hit) {
+			line.h = 1;
+			if (play.scoring === "home_run") {
+				line.hr = 1;
+			} else if (EXTRA_BASES[play.bases]) {
+				line[EXTRA_BASES[play.bases]] = 1;
+			}
+		}
+		const grounded_into_two = play.outs > 1 && play.out_how !== "caught";
+		line.rbi = grounded_into_two ? 0 : runs;
+		return line;
+	}
+
+	// The rates of a line, as numbers; 0 when there is nothing to divide by.
+	function rates({ ab, h, d, t, hr, bb, sf }) {
+		const share = (n, of) => (of > 0 ? n / of : 0);
+		const obp = share(h + bb, ab + bb + sf);
+		const slg = share(h + d + 2 * t + 3 * hr, ab);
+		return { avg: share(h, ab), obp, slg, ops: obp + slg };
+	}
+
+	// ".280", "1.000".
+	const three = (rate) => rate.toFixed(3).replace(/^0/, "");
+
+	const KEY = "count-lineup";
+	const VERSION = 1;
+	const sound = (line) => line !== null && typeof line === "object" && STATS.every((stat) => Number.isInteger(line[stat]) && line[stat] >= 0);
+
+	// The saved lines in `storage` (anything Storage-shaped): {line(id), today(id), add(id, line), reset(id), problem}.
+	// Saved numbers it cannot read are left as they are and the book starts empty, saying why in `problem`; they are
+	// written over only by a reset. A write that fails keeps the numbers until the page closes, and says so too.
+	function book(storage) {
+		let saved = {};
+		let today = {};
+		let own = true;
+		const made = { problem: null, line, today: (id) => today[id] ?? blank(), add, reset };
+		const trouble = (problem) => {
+			made.problem = problem;
+			console.warn(`The lineup's stats: ${problem}`);
+		};
+		try {
+			const text = storage.getItem(KEY);
+			if (text !== null) {
+				const value = JSON.parse(text);
+				if (value?.version !== VERSION || !Object.values(value.players ?? [null]).every(sound)) {
+					throw new Error("not a book this page can read");
+				}
+				saved = value.players;
+			}
+		} catch (error) {
+			own = false;
+			trouble(`the saved ones could not be read (${error.message})`);
+		}
+		function write() {
+			if (!own) {
+				return;
+			}
+			try {
+				storage.setItem(KEY, JSON.stringify({ version: VERSION, players: saved }));
+			} catch (error) {
+				trouble(`not saved on this device (${error.message})`);
+			}
+		}
+		function line(id) {
+			return saved[id] ?? blank();
+		}
+		function add(id, more) {
+			const sum = (old) => Object.fromEntries(STATS.map((stat) => [stat, old[stat] + (more[stat] ?? 0)]));
+			saved = { ...saved, [id]: sum(line(id)) };
+			today = { ...today, [id]: sum(made.today(id)) };
+			write();
+		}
+		function reset(id) {
+			delete saved[id];
+			delete today[id];
+			own = true;
+			write();
+		}
+		return made;
+	}
+
+	return { PLAYERS, PITCHER, POSITIONS, STATS, blank, credit, rates, three, book };
+})();
+</script>
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -6118,19 +6309,23 @@ const METER_DIALS = TL.MeterLaw.dials();
 // reaches the plate, Tin game's own take cutoff (at_bat.gd:2137, SHEET-10), so a tap counts until LATE_TAP_MS -
 // CONTACT_POSE_MS: every later swing misses anyway.
 const LATE_TAP_MS = TL.Contact.MS_PER_S * TL.Contact.WINDOW_FOUL;
-// The batter (SHEET-5): right-handed, a slugger (power 99, bb-1590), Tin League's NORMAL swing (swing.gd:19-22). His
-// contact rating sizes his hit oval's sweet core and is the aim assist (TL.HitOval.aim_share); the panel's slider sets it.
-const BATTER = { bats: "R", power: 99, contact: 50 };
+// The man at the plate (SHEET-5), whose ratings change with the order (seatBatter); this one, a slugger (power 99,
+// bb-1590), bats in Work the Count. Right-handed, Tin League's NORMAL swing (swing.gd:19-22). His
+// contact rating sizes his hit oval's sweet core and is the aim assist (TL.HitOval.aim_share); his card's slider sets it.
+const BATTER = { bats: "R", power: 99, contact: 50, timing: 50, speed: 50, aggressive: 50 };
 // Statcast's Barrel (mlb.com/glossary/statcast/barrel, read 2026-12-14): at least 98 mph; launch angle 26-30 deg at
 // 98, 25-31 at 99, 24-33 at 100, then widening "two to three degrees" per mph to 8-50 at 116 and above. MLB gives
 // only these points; between 100 and 116 the edges are interpolated straight (about 2.1 deg per mph).
 const BARREL_EDGES = [[98, 26, 30], [99, 25, 31], [100, 24, 33], [116, 8, 50]];
 // Statcast's hard-hit ball: 95 mph or more (stated on mlb.com/glossary/statcast/sweet-spot, read 2026-12-14).
 const HARD_HIT_MPH = 95;
-// How much of the timing's miss counts in a swing (SHEET-17, bb-1544), until the Camera panel's slider or the address
-// (?slide=) says otherwise; and the range it can be set to. The batter's contact rating says it for a tap's miss, or,
+// How much of the timing's miss counts in a swing (SHEET-17, bb-1544), for an average batter, until his timing rating or the
+// address (?slide=) says otherwise; and the range the address can set. The batter's contact rating says it for a tap's miss, or,
 // for a test, the address (?tap=).
 const START_SCALES = { slide: 1 / 2 };
+// The share of a timing miss that counts for a batter whose timing is rated `rating`: all of it at 0, START_SCALES.slide
+// at 50, its square near 99. The contact rating works the same way (TL.HitOval.aim_share).
+const timingShare = rating => START_SCALES.slide ** (rating / 50);
 // How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball goes foul about
 // 18 ms early (on time is already pulled, bb-1607) and is missed by 27 either way (bb-1612). 50% on the slider is Tin's own.
 const TIMING_STRICTNESS = 2;
@@ -6141,7 +6336,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 48;
+const VERSION = 49;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7883,7 +8078,7 @@ const ui = {
   timingMarker: $("timing-marker"), timingError: $("timing-error"),
   ballLights: document.querySelectorAll(".balls i"), strikeLights: document.querySelectorAll(".strikes i"),
   bases: document.querySelectorAll(".bases path"),
-  atBats: $("at-bats"), hits: $("hits"), homers: $("homers"), runs: $("runs"), walks: $("walks"), strikeouts: $("strikeouts")
+  runs: $("runs")
 };
 // ?seed= replays the same pitches and plays (the proof runs use it).
 const seed = query.get('seed') ?? String(Math.random());
@@ -7891,7 +8086,9 @@ const game = {
   // `outs` and `bases` are the inning's: they last from one at-bat to the next.
   phase: "ready", balls: 0, strikes: 0, outs: 0, bases: TL.Regulation.EMPTY_BASES, pitchNumber: 0, kinds: [],
   pitch: null, swing: null, result: null, frame: 0,
-  tally: { atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0 }
+  // The slots that scored on the pitch just finished.
+  scored: [],
+  tally: { atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0, outs: 0 }
 };
 
 function clamp(value, min = 0, max = 1) {
@@ -8041,6 +8238,7 @@ function count(stat, n = 1) {
 
 // Outs made on this pitch; the third clears the bases.
 function addOuts(n) {
+  count("outs", n);
   game.outs += n;
   if (inningOver()) game.bases = TL.Regulation.EMPTY_BASES;
 }
@@ -8057,7 +8255,7 @@ function strikeResult(label, strikeoutLabel, detail = "") {
     addOuts(1);
     count("atBats");
     count("strikeouts");
-    return { text: strikeoutLabel + detail, terminal: true };
+    return { text: strikeoutLabel + detail, terminal: true, strikeout: true };
   }
   return { text: label + detail };
 }
@@ -8067,10 +8265,11 @@ function takeResult(pitch) {
   game.balls += 1;
   if (game.balls === BALLS_FOR_WALK) {
     count("walks");
-    const { bases, scored } = TL.Bases.award_first(game.bases, TL.PlayCount.RUNNER);
+    const { bases, scored } = TL.Bases.award_first(game.bases, batterSlot());
     game.bases = bases;
+    game.scored = scored;
     count("runs", scored.length);
-    return { text: "Walk" + runsText(scored.length), terminal: true };
+    return { text: "Walk" + runsText(scored.length), terminal: true, walk: true };
   }
   return { text: `Ball ${game.balls}` };
 }
@@ -8080,7 +8279,7 @@ function takeResult(pitch) {
 // seeded random for the reactions and the runners' decisions. `frames` keeps the ball every 1/60 s for the drawn trail.
 function simulatePlay(contact, number) {
   const play = TL.PlayCount.simulate({ launch: contact.state, t_contact: contact.t_contact, bases: game.bases, outs: game.outs,
-    rng: seededRandom(`${seed}|play|${number}`) });
+    batter: batterSlot(), men: menInPlay(), rng: seededRandom(`${seed}|play|${number}`) });
   play.t_contact = contact.t_contact;
   play.frames = [];
   for (let n = 0, t = play.t_contact; t <= play.t_end + 1e-9; t = play.t_contact + ++n / 60) {
@@ -8282,6 +8481,7 @@ function ballInPlay(play, label) {
   if (play.hit) count("hits");
   if (play.scoring === "home_run") count("homers");
   count("runs", play.runs);
+  game.scored = play.scored;
   game.bases = play.bases_after;
   addOuts(play.outs);
   return { text: playText(play), quality: label, terminal: true };
@@ -8293,6 +8493,7 @@ function foulBall(label = "") {
 
 function finishPitch() {
   const { pitch, swing, play } = game;
+  game.scored = [];
   if (!swing) game.result = takeResult(pitch);
   else {
     const c = swing.contact;
@@ -8311,6 +8512,7 @@ function finishPitch() {
     }
   }
   game.phase = "review";
+  creditAtBat();
   placeRunners();
   if (mode === 'slow') slowMode.finish();
   updateUI();
@@ -8371,10 +8573,11 @@ function updateUI() {
   ui.outs.textContent = `${outs} ${outs === 1 ? "out" : "outs"}`;
   const held = TL.Bases.occupied(bases), on = held.map(base => ["first", "second", "third"][base - 1]).join(" and ");
   ui.bases.forEach((base, index) => base.classList.toggle("on", held.includes(index + 1)));
-  ui.scoreboard.setAttribute("aria-label", `${balls} balls, ${strikes} strikes, ${ui.outs.textContent}, ${on ? `${held.length > 1 ? "runners" : "runner"} on ${on}` : "bases empty"}`);
+  ui.scoreboard.setAttribute("aria-label", `${mode === "live" ? `${tally.runs} runs, ` : ""}${balls} balls, ${strikes} strikes, ${ui.outs.textContent}, ${on ? `${held.length > 1 ? "runners" : "runner"} on ${on}` : "bases empty"}`);
   ui.ballLights.forEach((light, index) => light.classList.toggle("on", index < balls));
   ui.strikeLights.forEach((light, index) => light.classList.toggle("on", index < strikes));
-  for (const [stat, value] of Object.entries(tally)) ui[stat].textContent = value;
+  ui.runs.textContent = tally.runs;
+  playerCards.strip(underway);
   const look = preset === "L";
   ui.slow.disabled = underway;
   ui.lookButton.disabled = pitching;
@@ -8924,6 +9127,8 @@ function nextAtBat(newInning=false) {
   // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
   endFollow();
   if(mode==='slow') slowMode.reset();
+  if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
+  seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
   placeFielders();
   delivery.pose(0);
@@ -8951,38 +9156,12 @@ function scaleFrom(query, name, start) {
   return start;
 }
 // The two scales the next swing is judged at (swingAt).
-let testedTap = query.has('tap') ? scaleFrom(query,'tap',null) : null;
-const swingScales = { get tap() { return testedTap ?? TL.HitOval.aim_share(BATTER); } };
-{
-  const slider=$('contact');
-  const show=()=>{ slider.nextElementSibling.textContent=BATTER.contact; };
-  slider.value=BATTER.contact;
-  show();
-  slider.oninput=()=>{
-    BATTER.contact=slider.valueAsNumber;
-    testedTap=null;
-    show();
-  };
-}
-for(const [name,start] of Object.entries(START_SCALES)) {
-  const slider=$(name+'-scale');
-  const show=()=>{
-    const text=Math.round(swingScales[name]*100)+'%';
-    slider.nextElementSibling.textContent=text;
-    slider.setAttribute('aria-valuetext',text);
-  };
-  swingScales[name]=scaleFrom(query,name,start);
-  Object.assign(slider,SCALE_RANGE,{value:swingScales[name]});
-  show();
-  slider.oninput=()=>{
-    swingScales[name]=slider.valueAsNumber;
-    show();
-  };
-}
-// A refresh starts at START_SCALES (the owner, 2026-12-16): a scale given in the address counts for this load only.
+const tested = { tap: query.has('tap') ? scaleFrom(query,'tap',null) : null, slide: query.has('slide') ? scaleFrom(query,'slide',null) : null };
+const swingScales = { get tap() { return tested.tap ?? TL.HitOval.aim_share(BATTER); }, get slide() { return tested.slide ?? timingShare(BATTER.timing); } };
+// A refresh starts from the ratings (bb-1575): a scale given in the address counts for this load only.
 {
   const address=new URL(location.href);
-  for(const name of ['tap',...Object.keys(START_SCALES)]) address.searchParams.delete(name);
+  for(const name of Object.keys(tested)) address.searchParams.delete(name);
   if(address.href!==location.href) history.replaceState(history.state,'',address);
 }
 // ---- Work the Count, the slow mode (bb-1578 to bb-1582) ----
@@ -9080,12 +9259,7 @@ const slowMode = (() => {
 
   // What he throws in this count: the game's own pitcher, asked SLOW.scouted times after the pitches of this at-bat.
   function tendencies() {
-    const thrown = Array.from({ length: SLOW.scouted }, (_, i) =>
-      makePitch(game.balls, game.strikes, `scout${game.pitchNumber}-${i}`, game.kinds, game.outs, game.bases));
-    return PITCH_TYPES.map(type => {
-      const pitches = thrown.filter(pitch => pitch.type === type);
-      return { type, pitches, share: pitches.length / SLOW.scouted };
-    });
+    return scout([[game.balls, game.strikes]], SLOW.scouted, `scout${game.pitchNumber}-`, game.kinds, game.outs, game.bases);
   }
 
   function resultWorth({ swing, play, pitch, result }) {
@@ -9273,6 +9447,169 @@ const slowMode = (() => {
       stage = 'scout'; scores = []; graded = clock = marking = null; picks = fresh();
     } };
 })();
+// ---- The lineup at the plate, and the players' cards (bb-1619 to bb-1627) ----
+// The nine bat in turn in Swing Away. Work the Count has one batter, the slugger. `pinned` is a proof's own batter.
+const SLUGGER = { ...BATTER };
+const order = { up: 0, done: false, pinned: null };
+const savedStats = (() => {
+  // Reading localStorage itself throws where a browser blocks it; then nothing is kept after the page closes.
+  let storage;
+  try { storage = localStorage; } catch (error) {
+    console.warn(`The lineup's stats: not saved on this device (${error.message})`);
+    storage = { getItem: () => null, setItem() {} };
+  }
+  return Lineup.book(storage);
+})();
+// The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away.
+const manIn = slot => order.pinned ?? (mode === 'live' ? Lineup.PLAYERS[slot] : SLUGGER);
+const batterSlot = () => mode === 'live' ? order.up : TL.PlayCount.RUNNER;
+function seatBatter() {
+  const { contact, timing, power, speed, aggressive } = manIn(batterSlot());
+  Object.assign(BATTER, { contact, timing, power, speed, aggressive });
+}
+// The men in a play, by the name it knows them by: the batter and whoever is on each base.
+function menInPlay() {
+  const men = { batter: manIn(batterSlot()) };
+  for (const base of TL.Bases.occupied(game.bases)) men[TL.Regulation.WHO[base]] = manIn(game.bases[base - 1]);
+  return men;
+}
+// A finished at-bat goes into the batter's line, and each run into the line of the man who scored it.
+function creditAtBat() {
+  const { result, play, scored } = game;
+  if (mode !== 'live' || !result.terminal) return;
+  order.done = true;
+  if (order.pinned) return;
+  savedStats.add(Lineup.PLAYERS[order.up].id, Lineup.credit({ ...result, play, runs: scored.length }));
+  for (const slot of scored) savedStats.add(Lineup.PLAYERS[slot].id, { r: 1 });
+}
+
+// What he throws at each of `counts`, `n` pitches in all, by pitch type.
+function scout(counts, n, key, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES) {
+  const thrown = counts.flatMap(([balls, strikes]) => Array.from({ length: Math.round(n / counts.length) }, (_, i) =>
+    makePitch(balls, strikes, `${key}${balls}${strikes}-${i}`, kinds, outs, bases)));
+  return PITCH_TYPES.map(type => {
+    const pitches = thrown.filter(pitch => pitch.type === type);
+    return { type, pitches, share: pitches.length / thrown.length };
+  });
+}
+
+const playerCards = (() => {
+  const dialog = $('cards'), strip = { bat: $('batter-card'), pit: $('pitcher-card') };
+  const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+  const TABS = { 'First pitch': [[0, 0]], 'He’s ahead': [[0, 1], [0, 2], [1, 2]], 'He’s behind': [[1, 0], [2, 0], [2, 1], [3, 0], [3, 1]], 'Full count': [[3, 2]] };
+  // The ink of each pitch on the card's paper, in PITCH_TYPES' order.
+  const INKS = ['#b3261e', '#1d7a4f', '#1f5fae'];
+  const KITS = { bat: '#6f2030', pit: '#175443' };
+  const SCOUTED = 360, DOTS = 34;
+  // A miss is worth a note when it goes one way more often than this.
+  const NOTED = .55;
+  const { three, rates, POSITIONS, PLAYERS, PITCHER } = Lineup;
+  // Which card is open, which side is up, the pitcher's tab, and whether the reset has been tapped once.
+  let shown = null, back = false, tab = Object.keys(TABS)[0], sure = false;
+
+  const cells = rows => rows.map(([value, label]) => `<div><strong>${value}</strong>${label}</div>`).join('');
+  const table = (head, ...rows) => `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(row => `<tr>${row.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  const card = ({ kit, photo, no, role, name, vitals, key, rear }) => `<div class="flip ${back ? 'back' : ''}" style="--kit:${kit}"><div class="turn" role="button" tabindex="0" aria-label="${name}. Flip the card">
+    <div class="side front"><div class="shot" style="background-image:url(cards/${photo}.jpg)"><svg class="mark" viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg><span class="no">${no}</span>
+      <div class="name"><span class="role">${role}</span><h2>${name}</h2><div class="key">${cells(key)}</div></div></div></div>
+    <div class="side rear"><div class="top"><span>${no}</span><div><h2>${name}</h2><p>${vitals}</p></div></div>${rear}</div></div></div>`;
+
+  function batter(i) {
+    const man = PLAYERS[i], all = savedStats.line(man.id), today = savedStats.today(man.id), rate = rates(all), now = rates(today);
+    const set = (label, rating) => `<label class="rate set">${label}<input type="range" min="0" max="99" data-rating="${rating}" value="${man[rating]}"><output>${man[rating]}</output></label>`;
+    const bar = (label, rating) => `<div class="rate">${label}<i style="--v:${man[rating]}%"></i><strong>${man[rating]}</strong></div>`;
+    const share = r => [r.avg, r.obp, r.slg, r.ops].map(three), line = s => [s.ab, s.h, s.d, s.t, s.hr, s.rbi, s.r, s.bb, s.so];
+    return card({ kit: KITS.bat, photo: man.photo, no: man.no, role: POSITIONS[man.pos], name: man.name,
+      vitals: `${POSITIONS[man.pos]} · Bats right · Batting ${ORDINALS[i]}`,
+      key: [[three(rate.avg), 'AVG'], [all.hr, 'HR'], [all.rbi, 'RBI'], [three(rate.ops), 'OPS']],
+      rear: table(['', 'AVG', 'OBP', 'SLG', 'OPS'], ['Total', ...share(rate)], ['Today', ...share(now)]) +
+        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], ['Today', ...line(today)]) +
+        `<div><h3>Ratings</h3>${set('Contact', 'contact')}${set('Timing', 'timing')}${bar('Power', 'power')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` }) +
+      `<div class="order">${PLAYERS.map((p, n) => `<button data-n="${n}" aria-pressed="${n === i}" aria-label="${p.name}">${n + 1}<small>${p.pos}</small></button>`).join('')}</div>
+      <div class="foot"><button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button><button data-do="close">Back to the game</button></div>`;
+  }
+
+  // Where a pitch that misses usually goes: "His curveball misses low 8 times in 10".
+  function missNote({ type, pitches }) {
+    const missed = pitches.filter(p => !p.inZone), away = -TL.Field.batter_side(BATTER.bats);
+    const ways = { high: p => p.y < -1, low: p => p.y > 1, away: p => p.x * away > 1, inside: p => p.x * away < -1 };
+    const [way, n] = Object.entries(ways).map(([name, goes]) => [name, missed.filter(goes).length]).sort((a, b) => b[1] - a[1])[0];
+    return missed.length && n / missed.length > NOTED ? `His ${type.name.toLowerCase()} misses ${way} ${Math.round(10 * n / missed.length)} times in 10` : '';
+  }
+  function pitcher() {
+    const rows = scout(TABS[tab], SCOUTED, 'card'), thrown = rows.flatMap(row => row.pitches), { tally } = game;
+    const innings = `${Math.floor(tally.outs / 3)}.${tally.outs % 3}`, strikes = thrown.filter(p => p.inZone).length / thrown.length;
+    const spots = ({ type, pitches, share }, n) => `<div><b>${type.name}</b><svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-.82" y="-1" width="1.64" height="2" fill="#fff8" stroke="#17242e" stroke-width=".05"/>${pitches.slice(0, DOTS).map(p =>
+      `<circle cx="${(.82 * clamp(p.x, -1.9, 1.9)).toFixed(2)}" cy="${clamp(p.y, -1.48, 1.48).toFixed(2)}" r=".11" fill="${INKS[n]}" opacity=".72"/>`).join('')}</svg><strong>${Math.round(100 * share)}%</strong><span>${Math.round(FASTBALL_MPH * type.speedRatio)} mph</span></div>`;
+    return card({ kit: KITS.pit, photo: PITCHER.photo, no: PITCHER.no, role: 'Pitcher', name: PITCHER.name, vitals: 'Throws right',
+      key: [[Math.round(FASTBALL_MPH), 'MPH'], [innings, 'IP'], [tally.strikeouts, 'SO'], [tally.runs, 'Runs']],
+      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', 'SO'], ['Today', innings, tally.hits, tally.homers, tally.runs, tally.walks, tally.strikeouts]) +
+        `<div><h3>Scouting report</h3><div class="tabs">${Object.keys(TABS).map(name => `<button data-tab="${name}" aria-pressed="${name === tab}">${name}</button>`).join('')}</div></div>
+        <div class="arsenal">${rows.map(spots).join('')}</div><ul class="notes">${[`In the strike zone ${Math.round(100 * strikes)}% of the time`, ...rows.map(missNote)].filter(Boolean).map(note => `<li>${note}</li>`).join('')}</ul>` }) +
+      '<div class="foot"><button data-do="close">Back to the game</button></div>';
+  }
+  function paint() {
+    dialog.innerHTML = shown === 'pit' ? pitcher() : batter(shown);
+  }
+  function open(which) {
+    shown = which;
+    back = sure = false;
+    paint();
+    dialog.showModal();
+    history.pushState({ mode, card: true }, '');
+  }
+  function flip() {
+    back = !back;
+    dialog.querySelector('.flip').classList.toggle('back', back);
+  }
+  // The card's own way out is the phone's Back button, so either one takes the same step in the tab's history.
+  const leave = () => history.back();
+  const DO = {
+    close: leave,
+    reset() {
+      if (sure) savedStats.reset(PLAYERS[shown].id);
+      sure = !sure;
+      paint();
+    }
+  };
+  strip.bat.onclick = () => open(order.up);
+  strip.pit.onclick = () => open('pit');
+  dialog.addEventListener('cancel', event => { event.preventDefault(); leave(); });
+  dialog.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (event.target === dialog) leave();
+    else if (button?.dataset.do) DO[button.dataset.do]();
+    else if (button?.dataset.n) { shown = Number(button.dataset.n); sure = false; paint(); }
+    else if (button?.dataset.tab) { tab = button.dataset.tab; paint(); }
+    else if (event.target.closest('.turn') && !event.target.closest('.set')) flip();
+  });
+  dialog.addEventListener('keydown', event => {
+    if (!event.target.matches('.turn') || !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    flip();
+  });
+  // A rating counts from the next swing, for the man up now too, and until the page is refreshed (bb-1575).
+  dialog.addEventListener('input', ({ target }) => {
+    PLAYERS[shown][target.dataset.rating] = target.valueAsNumber;
+    target.nextElementSibling.textContent = target.value;
+    tested.tap = tested.slide = null;
+    seatBatter();
+  });
+  return {
+    get open() { return dialog.open; },
+    close() { dialog.close(); },
+    // The two names under the field. They open between pitches.
+    strip(busy) {
+      const man = PLAYERS[order.up], line = savedStats.line(man.id);
+      const put = (button, top, name, small) => {
+        button.disabled = busy;
+        [top, name, small].forEach((text, i) => { button.children[i].textContent = text; });
+      };
+      put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
+      put(strip.pit, 'Pitching', PITCHER.name, `${Math.round(FASTBALL_MPH)} mph · ${game.tally.strikeouts} SO`);
+    }
+  };
+})();
 // ---- The main menu (bb-1583, bb-1586) ----
 // A plain link opens it; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
 // park fills the window behind it and the camera drifts slowly from side to side.
@@ -9326,6 +9663,9 @@ $('to-menu').onclick = () => {
   showMenu(true);
 };
 addEventListener('popstate', ({ state }) => {
+  if (playerCards.open) return playerCards.close();
+  // A step between a game and its own card changes nothing in the game.
+  if (state?.mode === mode && !menu.open && !returning) return;
   if (returning) {
     returning = false;
     if (!menu.open) history.pushState({ mode }, '');
@@ -9491,7 +9831,7 @@ $('camera-menu').addEventListener('click',()=>openCameraMenu(false));
 document.addEventListener('pointerdown',e=>{ if(!e.target.closest('.camera')) openCameraMenu(false); });
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(menu.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
+  if(menu.open || playerCards.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });

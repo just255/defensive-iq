@@ -1,0 +1,35 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). You model the parts; someone else puts them on the skeleton and animates them.
+
+The owner's words: "I'd like to see what astra could do with modeling body parts separately and making them look more like the double play players. / The player with 24 as the number. / build each body part at a time and then assemble it after. / each accessory should be separate, as well. maybe even the hair. / his whole body structure should be editable. I want to be able to make him muscular or skinny, tall or short, change skin color. accessories would be swappable for customization."
+
+Look first:
+- ../astra/target.png: player 24, the look to match. Athletic, low-poly, deliberate flat planes, real joints.
+- ref/<piece>-front.png, -side.png, -back.png: each of his 19 pieces alone. ref/24.json: every piece's exact size, its width and depth at seven heights, and his joints, in meters. Use these numbers as your measurements.
+- ../astra/now.png: today's players, to be replaced. Balloon limbs, no neck or jaw, boxing-glove hands.
+
+How it works here:
+- body.mjs (do not change it): BODY, a player in numbers; BODIES, six different bodies; joints(body), where each joint is. Every part must be built from these numbers, never from fixed positions, so that all six bodies come out right. BODY follows this game's own skeleton, which differs a little from 24's.
+- pieces.mjs: replace its test boxes. It exports PIECES, in build order, each { name, joint, group: 'both' | 'batter' | 'pitcher', slot, build(body, joints), joints?(body, joints) }. `slot` names what it can be swapped for ('hair', 'headwear', 'hands', 'feet', 'wrist.L' and so on); body parts have slot 'body'. build returns surfaces [{ color, points, faces }] in the standing pose: meters, feet on y = 0, facing +z, his left is +x. Faces are triangles or flat quads, counterclockwise seen from outside.
+- Colors are names only, from view.py's PALETTE, so a skin or uniform color can be changed later. Skin is always 'skin', hair always 'hair'.
+- Keep one module for each kind of piece (head.mjs, hand.mjs, shoe.mjs ...) and one for shared shapes (lofts between sections, mirrored sides). No copied code. A right part is the left one mirrored.
+- node export.mjs checks everything and writes the file view.py draws. python -B view.py piece <names>, player batter|pitcher [body], pose batter|pitcher [body] write pictures in out/. LOOK at them. Magenta means you are seeing the inside of a surface.
+
+Build them one at a time, in this order, most important first: your time is limited and may run out, so each piece must be finished and saved before the next. For each: model it, look at it beside 24's, fix it, and only then go on.
+1. Head: skull with a real jaw, cheek, brow, nose, ears, eyes and eyebrows. Neck. One short hair as its own piece.
+2. Chest, abdomen, pelvis.
+3. Upper arm with the jersey sleeve and its trim; forearm. Thigh with the trouser piping; shin with the trouser cuff and sock.
+4. Hand: a palm, four fingers of three segments and a thumb of three, every segment its own piece with its own joint, so it can close around a ball or a bat. Batting gloves as separate pieces that go over the same joints.
+5. Cap (shaped crown, thin curved brim). Batting helmet (one clean shell, ear flap on the side facing the pitcher, brim).
+6. Shoe with a sole and cleats.
+7. Uniform details as separate pieces: collar and placket, belt with buckle, and the number on the back (digits as geometry; the batter wears 34, the pitcher 48).
+Stop there. More hair styles, the fielding glove, wristbands and elbow guards are a later job; leave them out.
+
+Colors by team: the pitcher wears cream ('cloth') with 'trim' and 'green'; the batter wears an 'oxblood' jersey with cream trousers, 'navy' sleeves, socks and helmet ('lid'). Not teal. Where one shape is used by both teams in different colors, make it one function called twice.
+
+What makes it right:
+- Flat facets with clear planes; not smooth, not boxes. Parts read at phone size, about 250 px tall.
+- Pieces overlap inside each other at every joint so that no gap opens and nothing pokes through in any pose view.py draws, for all six bodies. Look at the poses of athlete, muscular, slim and stocky at least.
+- At most 5,500 triangles each for the batter and the pitcher, fingers and accessories included.
+- No real team, league or brand marks.
+
+Do not start Chrome, Blender or a server, and change nothing outside this folder. Do not change body.mjs, export.mjs or view.py; if one is wrong, say so at the end. No Python from standard input. No git command that writes. US spelling. Spend your effort on the modeling, not on reports. Return DONE or STOPPED on line 1, then under 150 words: what you made, the triangle counts, what you are least happy with.

@@ -163,3 +163,11 @@
   (`build-48/by-count.mjs`: strikes and bands by count) beside MLB's, not only each half's own checks.
 - **League rates as a pitcher's plan are not a personality** (same day). The owner asked of v48 "is he pitching for a result or is he
   pitching because that's his style?" A league table is a starting point a player's type moves away from; say so before he has to ask.
+
+- **Start an owner-watched art job at its smallest step** (The Count, 2026-12-16). Astra's player job was started and stopped four times in
+  one evening: a whole remodel, then a whole kit of parts, then the kit in priority order, then the head alone, each cut short as the owner
+  said how he wanted to follow it ("one body part at a time and pause. start with the head"; a picture at every 20% of the limit). He is on the
+  $20 plan and judging whether to upgrade. For art he will look at: one piece a job, stop for his look, and say the job's size before starting it.
+- **Give the modeler eyes and a ruler** (same evening). Codex cannot open Chrome or Blender in its sandbox, so it modeled blind. `build-49/parts`
+  has the fix: `view.py` draws its pieces beside the reference's, bent into real poses, and `measure24.py` reads exact sizes off the reference model
+  instead of asking a picture generator for measurements. Unproven until the first part comes back.

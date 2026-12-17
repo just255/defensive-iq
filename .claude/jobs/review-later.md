@@ -85,3 +85,11 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 3. Not changed: which pitch he throws. He throws fewer fastballs than MLB at 3-0 (52% against 93%) and 3-1 (52% against 77%).
 4. Checks: pitch-check P2 and P9 and strategy S2, S12 and S13 tested the old target and are retired; P3, S4 and S5 now test the odds. v47's page fails the new pitch-check.
 5. Not reviewed: how a ring drawn evenly inside a band compares with the real spread inside it; a left-handed batter (mirrored, no batter uses it yet).
+
+## v49: nine hitters, saved stats and baseball cards (2026-12-16)
+
+1. New block `lineup` (pure: the order, what an at-bat is worth, the saved book) with its own `lineup-check.mjs`; the cards and who is up live in the page's "The lineup at the plate" section; a `cards` browser spec.
+2. Tin League's play layer now takes the men in the play: speed was an input already, aggressiveness sets the margin a runner wants (`Runners.margin_of`: 0.3 s at 50 as before, 0.6 at 0, none at 100). Bases hold each man's place in the order, so runs go to the man who scored.
+3. Contact and timing are ratings on his card. Timing: half a miss counts at 50, as the slider's 50% did; a quarter near 99.
+4. Work the Count keeps one batter, the slugger at 50 / 50, as it played before. The proofs pin that same batter.
+5. Not reviewed: a saved book open in two tabs (the last one to write wins); RBI on an error (the Count has no errors); caution only at decisions, not at tags.

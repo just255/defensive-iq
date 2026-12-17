@@ -1,0 +1,25 @@
+You are the character artist of The Count, a one-page three.js baseball game played on a phone. Work only in build-49/ of your working folder. build-49/players.html is a fresh copy of the live game. Remodel its two animated players, the pitcher and the batter, in THAT file.
+
+The owner's words: "I'd like to see what astra could do with modeling body parts separately and making them look more like the double play players."
+
+Look first at these pictures:
+- build-49/astra/now.png: today's players. Balloon limbs, no neck or jaw, boxing-glove hands, sausage sleeves, no separation between parts.
+- build-49/astra/target.png (and dpb-front, dpb-side, dpb-back, dpb-bust.png beside it): the players of the owner's other game, Double Play Baseball. This is the look to move toward.
+- build-49/astra/player_m.glb is that model, for study: 19 separate pieces (head, cap, helmet, chest, abdomen, pelvis, upper arm, forearm, hand, thigh, shin, foot), about 4,000 triangles, 6.1 ft tall. Read its proportions, how many sides each piece has, where the planes break and how the pieces meet. Do not embed it or copy its vertices; model your own.
+
+What to make:
+- Every body part is its own modeled piece, built by its own small function: skull with a real jaw, cheek, brow, nose and ears; neck; cap with a shaped crown and a thin curved brim; batting helmet with one clean shell, an ear flap and a brim; chest, abdomen, pelvis; upper arm, forearm, hand; thigh, shin, foot. Shared helpers for shared work, no copied code.
+- Athletic proportions taken from the target: broad shoulders tapering to the waist, shaped thighs and calves, elbows and knees that read as joints, a head the right size for the body.
+- Low-poly with deliberate flat planes (faceted shading), like the target. No smooth balloons.
+- Pieces overlap so no gap or see-through opens at any joint in any frame of the pitch, the stance, the swing or the finish, and no piece pokes through another.
+- Hands: batting gloves with a palm, four fingers wrapped around the handle and a thumb; the owner has said today's batting hands look weird. The pitcher's bare throwing hand holds the ball with fingers. Keep his leather fielding glove; restyle it only if it clashes.
+- Uniform detail that reads at phone size: jersey placket, collar, sleeve trim, belt and buckle, pant piping, socks, cleats with a sole, number on the back (batter 34, pitcher 48) built as geometry.
+- Keep The Count's own colors exactly (the `kit` palette): the pitcher in cream with green trim, the batter in oxblood with navy helmet and cream trousers. Not teal.
+
+How it fits the game, do not break it:
+- The players are made by `uniform(parent, batter)` and `face`, `battingGlove`, `cleat`, `mitt`, then dressed on the Mixamo skeleton by `wearUniform`, `loadDelivery`, `loadSwing`. Read those first. You may change how pieces attach, but not the skeleton, the clips, the timing, the cameras, the bat's path, where the hands hold the bat, where the ball leaves the hand, or the players' heights.
+- Change nothing in the game's rules, physics, pitching or menus. The small background fielders and runners (`smallPlayer`) stay as they are.
+- It runs on a phone: at most 5,000 triangles for each player and no more draw calls than now. Batch rigid pieces as the file already does (`batchUniform`).
+- Keep the drawn face the same for both players. No real team, league or brand marks.
+
+Never start Chrome or a server; you will get photos back for a second round. You may run node to check that the script parses and to measure your geometry. Change nothing outside build-49/players.html except notes or scratch files in build-49/astra/. No Python from standard input. No git command that writes. US spelling. Keep the file's line endings. Spend your effort on the modeling, not on reports. Return DONE or STOPPED on line 1, then under 120 words: what you made, triangles for each player, and anything you were unsure of.

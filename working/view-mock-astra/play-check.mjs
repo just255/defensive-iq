@@ -1153,7 +1153,7 @@ function airReads() {
 		const wrong = run(PR1.LFL, on(2), 5);
 		say("a man who misread it is gone, and is put out or goes back", wrong.left.r2 && !wrong.left.r2.touched
 			&& wrong.ends.some(([w, kind, b]) => w === "r2" && b === 2) && !wrong.ends.some(([w, , b]) => w === "r2" && b > 2), wrong);
-		const r = { air_e: 0 }, sure = (spare, left) => Runners.sure_it_drops(r, spare, left);
+		const r = { air_e: 0, margin_s: Runners.RUN_MARGIN_S }, sure = (spare, left) => Runners.sure_it_drops(r, spare, left);
 		check("AIR his doubt shrinks to nothing as it comes down", !sure(-0.2, 1) && sure(-0.2, 0.5) && !sure(0, 0) && sure(-0.001, 0)
 			&& !sure(0.01, 0), [sure(-0.2, 1), sure(-0.2, 0.5), sure(0, 0), sure(-0.001, 0), sure(0.01, 0)].join(" "));
 		let differ = 0, caught = 0, n = 0;
