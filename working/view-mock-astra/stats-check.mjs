@@ -308,7 +308,8 @@ const START = { tap: TL.HitOval.aim_share(BATTER), ...pageDecl(PAGE, "START_SCAL
 const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
 const sinceRelease = pageDecl(PAGE, "sinceRelease", { mode: "live" });
-const fastballGuide = pageDecl(PAGE, "fastballGuide");
+const seenMph = pageDecl(PAGE, "seenMph");
+const fastballGuide = pageDecl(PAGE, "fastballGuide", { seenMph });
 const release = fromTL(TL.Field.release_point(TL.Field.RIGHT));
 const shares = { youth: 0.68, "13u": 0.78, hs: 0.86, mlb: 1 };
 const sampleMs = [0, 100, 200, 300, 400];
@@ -343,6 +344,19 @@ row("LEVEL Youth 20 ms late in real time is 13.6 ms late in the swing", () => {
 	const stamp = pitch.releaseAt + (pitch.flightMs - CONTACT_POSE_MS) * pitch.stretch + 20;
 	const swing = swingAt(pitch, pitch.crossing, sinceRelease(pitch, stamp) / pitch.stretch, START);
 	return [Math.abs(swing.timingMs - 13.6) < 1e-9, `${swing.timingMs.toFixed(3)} ms`];
+});
+// The derby's toss (bb-1665): 68 mph at the bat, seen at 94.2. A swing as many ms off gives the ball a plain 68 mph toss gives.
+row("HASTE a 68 mph toss seen at 94.2 arrives with the 94.2 mph fastball, and a swing off it gives what a swing off a 68 mph pitch gives", () => {
+	const toss = { type: PITCH_TYPES[0], speed: 68, x: 0, y: 0 }, plain = throwPitch({ ...toss }, release), hasty = throwPitch({ ...toss, haste: 94.2 / 68 }, release);
+	const worst = Math.max(...[-60, -25, -10, 0, 10, 25, 60].flatMap((ms) => {
+		const [a, b] = [plain, hasty].map((pitch) => ({ pitch, ...swingOf(pitch, [ms, -2, 0], START) }));
+		return [b.timingMs - ms, b.contact.dt_ms - ms, b.contact.exit_mph - a.contact.exit_mph, b.contact.launch_deg - a.contact.launch_deg,
+			b.contact.spray_deg - a.contact.spray_deg, 1000 * b.contact.t_contact - b.pitch.flightMs - ms,
+			a.contact.kind === b.contact.kind && a.contact.timing_miss === b.contact.timing_miss ? 0 : Infinity].map(Math.abs);
+	}));
+	const gap = hasty.flightMs - guidePitch.flightMs, off = pitchAt(hasty, hasty.flightMs).distanceTo(hasty.crossing);
+	return [plain.flightMs > 550 && Math.abs(gap) < 3 && off < 1e-6 && worst < 1e-6 && seenMph(68, 94.2 / 68) === 94.2,
+		`${plain.flightMs.toFixed(1)} ms as thrown, ${hasty.flightMs.toFixed(1)} as seen, ${guidePitch.flightMs.toFixed(1)} for the fastball; worst difference in a swing ${worst}`];
 });
 for (const [part, rows] of [[1, [[0, 112, -13], [-15, 111, -40], [-20, 107, -49], [20, null, 23], [-30, 0, 0], [30, 0, 0]]],
 	[START.slide, [[-30, 111, -40], [-40, 107, -49]]]]) {

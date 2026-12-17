@@ -1,4 +1,5 @@
 function render() {
+  derbyMode.warm();
   if(menu.open) return;
   const shake=mode==='derby' && preset!=='L' ? derbyMode.shake(performance.now()) : null;
   if(shake) {

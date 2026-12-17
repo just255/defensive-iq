@@ -41,7 +41,7 @@ function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regu
   const miss = thrown.shift;
   const aimM = TL.Pitch.zone_point(plan.aim.x, plan.aim.y, zone);
   const { x, y } = pitchXY(TL.Pitch.zone_cell(aimM[0] + miss[0], aimM[1] + miss[1], zone));
-  const pitch = { type, x, y, speed: thrown.mph, effort: thrown.effort, number,
+  const pitch = { type, x, y, speed: thrown.mph, haste: arm.haste, effort: thrown.effort, number,
     situation: plan.situation, band: plan.band, role: plan.role, aim: plan.aim, miss };
   pitch.inZone = inCallZone(pitch);
   return pitch;

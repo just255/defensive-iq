@@ -119,6 +119,38 @@ function derbyHomer(stop) {
   return homer ? { low } : null;
 }
 
+// The next derby pitch, swung at 14 in over the ball: an out.
+function derbyMiss() {
+  const { game, screen } = proof;
+  proof.startPitch(); kit.stop();
+  const p = game.pitch;
+  kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
+  const aim = p.crossing.clone(); aim.y += 14 * .0254;
+  const pos = screen(aim), box = field.getBoundingClientRect();
+  const e = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0, clientX: box.left + pos.x, clientY: box.top + pos.y });
+  Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS) });
+  field.dispatchEvent(e);
+  kit.step(p.releaseAt + p.stretch * (p.flightMs + 200) + 1);
+  proof.derbyMode.cancel();
+}
+
+// The next derby pitch, stopped 9/10 of the way to the plate.
+function pitchNearPlate() {
+  proof.startPitch(); kit.stop();
+  const p = proof.game.pitch;
+  kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
+  kit.step(p.releaseAt + p.stretch * p.flightMs * .9);
+}
+
+// How the ball looks in the frame on the screen: the puffs of smoke behind it, the puffs that are not, and how strongly its
+// stitches glow. The smoke is the scene's one cloud of points, and the glow the one mesh on the ball.
+function ballLook() {
+  const { game, scene, camera, baseball, THREE } = proof, [glow] = baseball.children, smoke = scene.children.find(o => o.isPoints);
+  const far = at => at.applyMatrix4(camera.matrixWorldInverse).length(), ball = far(baseball.position.clone()), puffs = { behind: 0, before: 0 };
+  if (smoke.visible) for (let i = 0; i < smoke.geometry.drawRange.count; i++) puffs[far(new THREE.Vector3().fromBufferAttribute(smoke.geometry.attributes.position, i)) >= ball ? 'behind' : 'before']++;
+  return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0 };
+}
+
 export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep, phone }) {
   const failed = [], row = (name, ok, seen) => {
     console.log('GAME ' + (ok ? 'PASS ' : 'FAIL ') + name + (seen === undefined ? '' : ' | ' + JSON.stringify(seen)));
@@ -185,13 +217,36 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   const fifth = await firstHomer('&streak=4');
   row('the fifth homer in a row: fire at contact', !!fifth && fifth.contact > 300, fifth);
   row('the fifth homer in a row: its own ball burns in flight', !!fifth && fifth.flight > 300, fifth);
+  // The pitch that can light the ball smokes and its stitches glow (bb-1664); a lit one flies in on fire (bb-1666).
+  const look = async () => ({ ...await run(ballLook), fire: await run(fireSeen) });
+  const near = async () => { await run(pitchNearPlate); return look(); };
+  const plain = seen => seen.behind + seen.before === 0 && seen.glow === 0;
+  await derby('&streak=4');
+  const smoking = await near();
+  row('a pitch with four in a row: smoke behind the ball, glowing stitches, no fire', smoking.phase === 'flight' && smoking.behind > 20 && smoking.before === 0 && smoking.glow > .5 && smoking.fire === 0, smoking);
+  await evaluate('document.getElementById("to-menu").click()');
+  const left = await run(ballLook);
+  row('leaving the derby in the middle of it leaves a plain ball', plain(left), left);
+  await derby('&streak=4');
+  const hit = await run(derbyHomer, .1) && await look();
+  row('its homer: the smoke and the glow end at the bat, and the fire begins', !!hit && hit.phase === 'play' && plain(hit) && hit.fire > 300, hit);
+  await derby('&streak=5');
+  const lit = await near();
+  row('a pitch with five in a row: fire, no smoke', lit.phase === 'flight' && plain(lit) && lit.fire > 300, lit);
+  await derby('&streak=4');
+  await run(derbyMiss);
+  const struckOut = await near();
+  row('the pitch after an out that ended four in a row is plain', struckOut.phase === 'flight' && plain(struckOut) && struckOut.fire === 0, struckOut);
+  await derby();
+  const cool = await near();
+  row('a pitch with none in a row is plain', cool.phase === 'flight' && plain(cool) && cool.fire === 0, cool);
   const first = await firstHomer('');
   row('a first homer: no fire at contact', !!first && first.contact === 0, first);
   row('a first homer: no fire as it passes the wall', !!first && first.wallFrames > 5 && first.pastWall === 0 && first.most === 0, first);
   await derby();
   for (let i = 0; i < 80 && !await evaluate('proof.derbyMode.over'); i++) {
     // A homer, then an out: a round that ends with something in the book.
-    if (i % 3 === 0) await homer(); else await evaluate('proof.startPitch();kit.stop();kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01);(p=>{const a=p.crossing.clone();a.y+=14*.0254;const s=proof.screen(a),b=field.getBoundingClientRect(),e=new PointerEvent("pointerdown",{isPrimary:true,pointerType:"touch",button:0,clientX:b.left+s.x,clientY:b.top+s.y});Object.defineProperty(e,"timeStamp",{value:p.releaseAt+p.stretch*(p.flightMs-proof.CONTACT_POSE_MS)});field.dispatchEvent(e);kit.step(p.releaseAt+p.stretch*(p.flightMs+200)+1);proof.derbyMode.cancel()})(proof.game.pitch)');
+    if (i % 3 === 0) await homer(); else await run(derbyMiss);
   }
   const round = await evaluate('({over:proof.derbyMode.over,feet:proof.derbyMode.round.feet,homers:proof.derbyMode.round.homers,shown:!document.getElementById("derby-end").hidden,strip:document.querySelector(".strip").innerText.replace(/\\s+/g," ")})');
   row('a whole round ends on its final with the feet counted', round.over && round.shown && round.homers > 0 && round.feet > 300 * round.homers, round);

@@ -39,8 +39,7 @@ function updateUI() {
   ui.swingKeys.forEach((key) => { key.hidden = !swing; });
   ui.park.style.setProperty("--pitch-color", pitch.type.color);
   ui.pitchDetails.style.setProperty("--pitch-color", pitch.type.color);
-  const speed = Number(pitch.speed.toFixed(1));
-  ui.pitchInfo.textContent = `${pitch.type.name}, ${speed} mph`;
+  ui.pitchInfo.textContent = `${pitch.type.name}, ${seenMph(pitch.speed, pitch.haste)} mph`;
   ui.quality.textContent = result.quality ?? "";
   ui.timingMarker.hidden = !swing;
   ui.timingError.textContent = "No swing";

@@ -144,3 +144,11 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 2. The embers spread about 1.7 times as wide as they did at the wall, and almost three times as fast, because the camera is a few meters from it. It runs on the play's clock.
 3. The comparison address `?shot=up` is gone: the low homer camera is the only one (`page/main/follow-camera.js`).
 4. Only the specs this change reaches were run: `derby`, `leaderboard`, `follow` and `game`, with `page-check.mjs` and `derby-check.mjs`. Not reviewed (owner bb-1572, bb-1610), and not seen on a real phone.
+
+## v56: the pitch smokes before it catches fire, and comes at game speed (2026-12-17)
+
+1. The pitch with four homers in a row trails gray smoke, and its stitches glow orange (`page/derby/fire.js`, `page/main/ball.js`). The smoke is in the 3D scene, drawn before the zone's lines and the ball, so it covers neither. Both run on the pitch's own clock (`pitch.clock`, `page/main/pitch-loop.js`). `Derby.smokes` (`page/derby/derby.js`) is the rule; `derby-check.mjs` and `shoot.mjs game` cover it.
+2. A pitch thrown while the ball is lit keeps version 55's flames. The fire's drawing moved out of `page/derby/mode.js` into `page/derby/fire.js`, unchanged.
+3. The derby's pitch reaches the plate in about 419 ms, as Swing Away's fastball does, where it took 579. The arm still tosses at 68 mph and the bat meets a 68 mph ball: only the speed the pitch is seen at changed (`haste`, `page/main/physics-adapter.js`), and the screen names that speed. A tap as many ms early or late counts as it does in Swing Away. `derby-rows.mjs` D1 and D5 and `stats-check.mjs` cover it.
+4. The computer players' rounds were played again and came out the same, so `leaderboard/rivals.js` and every saved score stand.
+5. Not reviewed (owner bb-1572, bb-1610), and not seen on a real phone.

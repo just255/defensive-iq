@@ -1,6 +1,6 @@
-// The derby's browser rows for the four fixes of bb-1652 (D1 to D4), called by derbySpec in shoot.mjs:
+// The derby's browser rows for the four fixes of bb-1652 (D1 to D4) and the pitch's speed (bb-1665: D1, D5), called by derbySpec in shoot.mjs:
 // D1 every pitch down the middle, D2 the climbing camera for homers only, D3 an out ends at its first touch, D4 the round's
-// card covers a bare field. Kept out of shoot.mjs, which already does several jobs.
+// card covers a bare field, D5 a tap as early or late counts as it does in Swing Away. Kept out of shoot.mjs, which already does several jobs.
 //
 // Every row plays pitch number 10 of a fresh page (`?seed=shots`), so each tap below gives the same ball every run. The taps are
 // {dx, dy, ms}: inches off where the pitch crosses (dy negative is under the ball) and milliseconds off its arrival.
@@ -20,6 +20,8 @@ const CARD_SIZES = [[412, 807], [360, 640]];
 // The page's pitch generator spreads the derby's pitches over a circle this wide (mode.js GROOVE_IN), in; a flown path crosses up
 // to 0.0034 in off its target, so the check allows that much more.
 const GROOVE_IN = 1, FLOWN_OFF_IN = 0.0034;
+const TOSS_MPH = [60, 75], FLIGHT_OFF_MS = 5;   // a soft toss with its throw's own spread, and how near their average flight is to Swing Away's
+const TAPS_OFF_MS = [-100, -40, -20, -4, 12, 30, 55];   // real ms off the ball's arrival
 const FLY_APEX_M = 15, LOW_CAMERA_M = 0.6, AIM_RAD = 0.001, TOUCH_STEP_S = 1 / 30;
 
 // Page side: `n` pitches let go in a row, each flown as far as its release; what each was and where it crossed, in from the
@@ -31,7 +33,7 @@ function groove(n) {
 		proof.startPitch(); kit.stop();
 		const p = game.pitch;
 		kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
-		seen.push({ kind: p.type.kind, mph: p.speed, off: Math.hypot(p.crossing.x, p.crossing.y - mid) / .0254 });
+		seen.push({ kind: p.type.kind, mph: p.speed, ms: p.flightMs * p.stretch, off: Math.hypot(p.crossing.x, p.crossing.y - mid) / .0254 });
 	}
 	return seen;
 }
@@ -72,18 +74,49 @@ function reading() {
 		button: document.getElementById('action-label').textContent, mode: document.body.dataset.game };
 }
 
+// Page side: in mode `name` at `level`, the next pitch tapped where it crosses, `ms` of real time off the moment the ball is seen to
+// reach the plate, less the bat's own time to get there. The same man swings at the same spot in every mode. What the review says of the timing, and whether the timing missed it.
+function tapOff(name, level, ms) {
+	const { game, screen, baseball, order, SLUGGER } = proof;
+	proof.renderer.render = () => proof.camera.updateMatrixWorld();   // hundreds of steps in software take minutes with the drawing on
+	if (document.body.dataset.game !== name) throw Error('the mode is ' + document.body.dataset.game);
+	document.getElementById('level').value = level;
+	order.pinned = { ...SLUGGER };
+	proof.selectLevel();
+	proof.startPitch(); kit.stop();
+	const p = Object.assign(game.pitch, { x: 0, y: 0 }), z = t => (kit.step(p.releaseAt + t), baseball.position.z);
+	kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
+	const STEP = 10;   // ms: the ball's speed hardly changes in one, so a straight line finds its arrival to a few hundredths
+	let t = 0, before = z(0), after = z(STEP);
+	for (; after < p.crossing.z; t += STEP, before = after, after = z(t + STEP)) if (t > 2000) throw Error('the ball never reached the plate');
+	const arrival = t + STEP * (p.crossing.z - before) / (after - before);
+	const pos = screen(p.crossing), box = field.getBoundingClientRect();
+	const e = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0, clientX: box.left + pos.x, clientY: box.top + pos.y });
+	Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + arrival + ms - proof.CONTACT_POSE_MS * p.stretch });
+	field.dispatchEvent(e);
+	kit.finish();
+	proof.derbyMode.cancel();
+	return { arrival, says: document.getElementById('timing-error').textContent, missed: game.swing?.contact.timing_miss };
+}
+
 export async function derbyRows({ evaluate, open, pitch, row, shot, changeSize, click }) {
 	const call = (fn, ...args) => evaluate('(' + fn + ')(' + args.map(a => JSON.stringify(a)).join(',') + ')');
 	// A fresh page at pitch 10, the pitch played (to its contact, with `stop`) and what it gave.
 	const tenth = async (tap, stop) => { await open(); await evaluate('proof.game.pitchNumber=' + MISSES_FIRST); return pitch(tap, stop); };
 
-	// D1: every pitch is the four-seam, inside the groove around the zone's middle, thrown softly.
+	// D1: every pitch is the four-seam, inside the groove around the zone's middle, thrown softly, and at the plate as soon as Swing Away's fastball.
 	await open();
-	const thrown = await call(groove, 200);
+	const thrown = await call(groove, 200), fastballMs = await evaluate('proof.fastballMs');
 	const worst = Math.max(...thrown.map(t => t.off)), speeds = thrown.map(t => t.mph);
-	row('D1 200 of 200 pitches are four-seams within ' + GROOVE_IN + ' in of the middle, 60-75 mph',
-		thrown.length === 200 && thrown.every(t => t.kind === 'four-seam' && t.off <= GROOVE_IN + FLOWN_OFF_IN && t.mph > 60 && t.mph < 75),
+	row('D1 200 of 200 pitches are four-seams within ' + GROOVE_IN + ' in of the middle, ' + TOSS_MPH.join('-') + ' mph',
+		thrown.length === 200 && thrown.every(t => t.kind === 'four-seam' && t.off <= GROOVE_IN + FLOWN_OFF_IN && t.mph > TOSS_MPH[0] && t.mph < TOSS_MPH[1]),
 		{ kinds: [...new Set(thrown.map(t => t.kind))], worstIn: +worst.toFixed(4), mph: [Math.min(...speeds), Math.max(...speeds)].map(m => +m.toFixed(1)) });
+	const flight = thrown.reduce((sum, t) => sum + t.ms, 0) / thrown.length;
+	row('D1 they reach the plate within ' + FLIGHT_OFF_MS + ' ms of Swing Away\'s fastball', Math.abs(flight - fastballMs) < FLIGHT_OFF_MS, { flight, fastballMs });
+	await open();
+	await pitch(null);
+	const reads = await evaluate('[document.getElementById("pitch-info").textContent,proof.game.pitch.speed]');
+	row('D1 the speed on the screen is the one he sees', Math.abs(parseFloat(reads[0].split(', ')[1]) - 94.2) < 6 && reads[1] < TOSS_MPH[1], reads);
 
 	// D2: a homer gets the low shot; a caught fly ball gets the plain follow, looking at the grass under the ball.
 	await tenth(TAPS.homer, 0);
@@ -134,4 +167,18 @@ export async function derbyRows({ evaluate, open, pitch, row, shot, changeSize, 
 	await pitch(null);
 	const fresh = await evaluate('(' + reading + ')()');
 	row('D4 Play again: the zone, the legend and the overlay are back', fresh.zone && fresh.legend && fresh.overlay > 0 && !fresh.card && fresh.button === 'Next pitch', fresh);
+
+	// D5: the same real miss is told, and judged, the same in the derby and in Swing Away, at the fastest level and the slowest.
+	for (const level of ['mlb', 'youth']) {
+		const seen = {};
+		for (const name of ['derby', 'live']) {
+			await open();
+			if (name === 'live') { await click('#to-menu'); await click('[data-group=swing]'); await click('#swing-modes [data-mode=live]'); }
+			seen[name] = [];
+			for (const ms of TAPS_OFF_MS) seen[name].push(await call(tapOff, name, level, ms));
+		}
+		const says = name => seen[name].map(t => t.says + (t.missed ? ', missed' : '')).join(' | ');
+		row('D5 ' + level + ': a tap as many real ms off reads and counts the same in the derby and in Swing Away', says('derby') === says('live') && /early/.test(says('live')) && /late/.test(says('live')) && /missed/.test(says('live')),
+			{ derby: says('derby'), live: says('live'), arrivals: ['derby', 'live'].map(name => Math.round(seen[name][0].arrival)) });
+	}
 }

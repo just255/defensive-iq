@@ -18,7 +18,7 @@ const ROWS = [
 	["page/main/", "opening-choices.js", `${EVERY_MODE} oval`],   // oval: the level the page opens at
 	["page/main/", "pitch-clock.js taps.js", `${EVERY_MODE} test`],   // test: the real clock and real touches
 	["page/main/", "pitch-maker.js", `${EVERY_MODE} strategy`],
-	["page/main/", "physics-adapter.js", `${EVERY_MODE} hit forgive`],
+	["page/main/", "physics-adapter.js", `${EVERY_MODE} hit forgive derby`],   // derby: a pitch seen faster than it is thrown
 	["page/main/", "play.js", `${EVERY_MODE} hit follow`],
 	["page/main/", "finish-pitch.js new-game.js", `${EVERY_MODE} cards`],
 	["page/", "page.html", `${EVERY_MODE} derby cards leaderboard`],   // every screen's markup
@@ -33,7 +33,7 @@ const ROWS = [
 	["page/main/", "player-lights.js figure-kit.js gloves-and-shoes.js uniform.js swing-clip.js bat.js arm-reach.js batter.js", "batter swing"],
 	["page/main/", "rig.js", "batter swing check"],
 	["page/main/", "pitcher.js", "check derby"],
-	["page/main/", "ball.js", "check hit"],
+	["page/main/", "ball.js", "check hit game"],   // game: the glowing stitches
 	["page/main/", "fielders-and-runners.js play-figures.js", "hit game"],
 	["page/data/", "cmu-swing.glb.b64", "batter swing"],
 	["page/data/", "pitching-alt.glb.b64", "check derby"],
@@ -70,6 +70,7 @@ const ROWS = [
 	["page/main/", "menu.js", "check derby"],
 	["page/main/", "controls.js", "test check game"],
 	["page/derby/", "", "derby game"],
+	["page/derby/", "fire.js", "derby game"],
 	["page/derby/", "mode.js", "derby leaderboard game"],   // it opens the board and draws his place on the last card
 	["leaderboard/", "", "leaderboard"],
 

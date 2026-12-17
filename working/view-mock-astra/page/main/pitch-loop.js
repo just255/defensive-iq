@@ -13,10 +13,12 @@ function startPitch() {
   updateUI();
   animatePitch(pitch.windupAt);
 }
+// `pitch.clock` is the pitch's own time, s: the delivery's up to the release, then the ball's, which a slower level stretches.
 function animatePitch(now) {
   const pitch=game.pitch;
   const t=Math.max(0,now-pitch.windupAt)/1000;
   if(game.phase==='windup' && t<RELEASE) {
+    pitch.clock=t;
     delivery.pose(t);
     poseBatter(t);
     baseball.position.copy(delivery.inHand(t));
@@ -40,6 +42,7 @@ function animatePitch(now) {
     const atContact=elapsed>=contactMs;
     const t=(atContact ? contactMs+(realMs-contactMs*pitch.stretch) : elapsed)/1000;
     const batterTime=RELEASE+t;
+    pitch.clock=batterTime;
     poseBatter(batterTime);
     if(game.phase==='flight' && atContact) {
       game.phase='play';

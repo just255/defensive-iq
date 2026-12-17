@@ -23,6 +23,8 @@ globalThis.Derby = (() => {
 	}
 	// Does a swing for `feet` light the ball? Only the homer that brings the streak to FIRE_AT: one hit while it is lit does not.
 	const lights = (round, feet) => !lit(round) && lit(swing(round, feet));
+	// Does the next pitch smoke (bb-1664)? Only the one whose homer, of any distance, would light the ball.
+	const smokes = (round) => lights(round, 1);
 
 	// When a ball in play is first caught or on the ground, s on the pitch clock: the first 1/60 s where a fielder holds it
 	// or it stops falling. A ball off the wall goes on to the ground. With neither, the play's own end.
@@ -61,5 +63,5 @@ globalThis.Derby = (() => {
 		};
 	}
 
-	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, lights, firstTouch, book };
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, lights, smokes, firstTouch, book };
 })();

@@ -22,6 +22,9 @@ row("the fifth homer in a row lights the ball; the fourth and the sixth do not",
 row("a fifth ball that is an out lights nothing", !lights(4, 0));
 row("a new streak lights it again", Derby.lights(play([...homers(5), 0, ...homers(4)]), 400));
 row("a lit ball leaves faster", Derby.FIRE_EXIT > 1);
+const smokes = [0, 3, 4, 5, 6].filter((n) => Derby.smokes(play(homers(n))));
+row("a pitch smokes with four in a row only: not with none, three, five (lit) or six", smokes.join() === "4", smokes);
+row("an out with four in a row ends the smoke, and so does the round's end", !Derby.smokes(play([...homers(4), 0])) && !Derby.smokes({ ...Derby.start(4), outs: Derby.OUTS }));
 const kept = new Map(), store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 const first = Derby.book(store).add(play([410, 450, ...homers(10, 0)]));
 row("a first round sets every record", first.join() === "feet,homers,longest,best", first);
