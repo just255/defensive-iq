@@ -13,6 +13,7 @@
 | Work the Count | `rules-check.mjs` (the points a pitch earns) | `slow` (every level, the pick and the slowdown); `fuzz` |
 | Home Run Derby: rules, fire, record | `derby-check.mjs` (ten outs, the fifth homer lights the ball, records; `firstTouch` on a grid of about 900 balls and two that meet the wall) | `derby` (a round, the fire, the final; `derby-rows.mjs` D1-D4: the groove, the homer-only camera, the first touch, the card over a bare field); `game` (a lit ball burns, a round, the record after a refresh) |
 | Home Run Derby: camera | NONE | `derby` (a homer stays in view past the wall); `game` (the camera drops low as a homer leaves; `?shot=up`) |
+| Leaderboard | `leaderboard-check.mjs` (rank, ties, neighbors, a second source, the ten saved rounds, version 51's record, the rivals' data) | `leaderboard` (his place on the card that ends a round, the board's rows, every way in and out, no pitch while it is open, what is saved and what is not, a name that is HTML, both screens at four sizes) |
 | Cameras and Look around | NONE | `test` (`testCameras`, file and HTTP page); `look`; `look-test` (drag, pinch, wheel, views restored); `game` (the camera pill) |
 | Levels and Slow x4 | NONE | `slow` (the four levels); `game` (Slow x4 turns on, a new level mid-pitch); `test` |
 | Update button | NONE | `check` (`updateButton`) |
@@ -25,6 +26,7 @@
 | Every function of the page's logic blocks | `coverage.mjs` (names each page function no unit check runs; fails on a new one; `test-all.mjs` runs it after the checks) | NONE |
 
 Not in the list the player sees but run by it: `swing`, `forgive`, `oval` and `batter` cover tapping and the batter's pose. `swing-rig`, `owner`, `home`, `sweep` and `physics` are `shoot.mjs` specs that `test-all.mjs` does not run. `gpu-lost-check.mjs` needs a real graphics card and is run by hand.
+`node shoot.mjs rivals` is a maker, not a test: it plays the computer rivals' ten rounds each in the page and writes `leaderboard/rivals.js` from `leaderboard/people.json`. Two runs on one page give the same bytes.
 
 Facts about this page's test harness and data that a sheet or a check needs. Each names where it was read or
 measured. Filed from the SHEET-7 (swing) and SHEET-9 (park) agents' lessons, 2026-12-14.

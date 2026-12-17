@@ -28,3 +28,15 @@
   the wall goes on to the ground. "Out, fly ball, N feet" now says where it came down or was caught, which is what the player just saw.
 - D4: when the round's card is up (`derbyMode.finished`) nothing of the last swing shows over or around it: no overlay, no strike zone, no ball,
   no legend or aim readout. The camera pill, the result panel and the record strip stay. The button says "Play again" (was "Swing again").
+
+## Added in v53 (2026-12-17, bb-q1350): the leaderboard
+- The card that ends a round says where it ranks, with the man ahead and the man behind, and its button opens the full board. The record under the field
+  opens it too, between pitches. No pitch comes while it is open.
+- It ranks by feet, then homers, then the longest homer. Men equal on all three share a place, and the next place skips.
+- He has one row: his best round. His ten best finished rounds are kept on the phone (`count-derby-rounds`), apart from the records of version 51
+  (`count-derby`); when that older record is higher, it is his row, with dashes for the homers and the longest, which are not known for that round.
+- A `?streak=` round gets its place on the card and is never saved.
+- The computer players' rounds are really played, ten each, in this page with its own pitches, bats and park (`node shoot.mjs rivals`); the best one counts.
+  A man bats with his own power. His contact and timing ratings say only how far off he taps: the misses of a good player (1.6 in, 16 ms) times the game's
+  own law for his rating over its value at 50. The taps are drawn from seed 1001 plus his place in `leaderboard/people.json`, so a run gives the same scores again.
+- Nobody edits their scores. A rating is set before a run and never changed after seeing one.

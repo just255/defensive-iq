@@ -1,0 +1,105 @@
+// node leaderboard-check.mjs [page]: the leaderboard's rules, the player's saved derby rounds, and the rivals' played scores.
+import { readFileSync } from "node:fs";
+import { argPage, loadPage } from "./tl-blocks.mjs";
+
+const { Leaderboard, DerbyRounds, Rivals, Lineup } = loadPage(["lineup", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals"], argPage());
+const people = JSON.parse(readFileSync(new URL("leaderboard/people.json", import.meta.url), "utf8"));
+let failed = 0;
+function row(name, ok, seen = "") {
+	failed += ok ? 0 : 1;
+	console.log(`[${ok ? "PASS" : "FAIL"}] ${name}${ok ? "" : `: ${JSON.stringify(seen)}`}`);
+}
+// What `run` returns, and what it warned about.
+function warned(run) {
+	const warn = console.warn, warnings = [];
+	console.warn = (text) => { warnings.push(text); };
+	try { return { made: run(), warnings }; } finally { console.warn = warn; }
+}
+const man = (id, feet, homers = 10, longest = 400, kind = "computer") => ({ id, name: `Man ${id}`, kind, feet, homers, longest, best: 2 });
+const ids = (rows) => rows.map((r) => r.id).join();
+const places = (rows) => rows.map((r) => r.place).join();
+
+// Rank. The better man comes second each time, so an order left alone fails.
+const feet = Leaderboard.rank([man("a", 4000), man("b", 4001)]);
+row("more feet rank first", ids(feet) === "b,a" && places(feet) === "1,2", feet);
+const homers = Leaderboard.rank([man("a", 4000, 9), man("b", 4000, 10)]);
+row("the same feet: more homers rank first", ids(homers) === "b,a" && places(homers) === "1,2", homers);
+const longest = Leaderboard.rank([man("a", 4000, 10, 440), man("b", 4000, 10, 441)]);
+row("the same feet and homers: the longest homer ranks first", ids(longest) === "b,a" && places(longest) === "1,2", longest);
+const tied = Leaderboard.rank([man("d", 3000), man("b", 4000), man("c", 4000), man("a", 5000)]);
+row("equal men share a place, keep their order, and the next place skips", ids(tied) === "a,b,c,d" && places(tied) === "1,2,2,4", tied);
+const unknown = Leaderboard.rank([man("a", 4000, null, null), man("b", 4000, 1, null), man("c", 4000, 0, 0)]);
+row("a number not known counts as 0", ids(unknown) === "b,a,c" && places(unknown) === "1,2,2" && unknown[1].homers === null, unknown);
+const given = [man("a", 1), man("b", 2)];
+Leaderboard.rank(given);
+row("ranking leaves the rows it was given alone", ids(given) === "a,b" && !("place" in given[0]), given);
+
+// The neighbors.
+const five = Leaderboard.rank([man("a", 5), man("b", 4), man("c", 3), man("d", 2), man("e", 1)]);
+row("the first man's neighbors are the top three", ids(Leaderboard.around(five, "a")) === "a,b,c", Leaderboard.around(five, "a"));
+row("a man in the middle is in the middle", ids(Leaderboard.around(five, "c")) === "b,c,d", Leaderboard.around(five, "c"));
+row("the last man's neighbors are the bottom three", ids(Leaderboard.around(five, "e")) === "c,d,e", Leaderboard.around(five, "e"));
+row("a board of two shows both", ids(Leaderboard.around(five.slice(0, 2), "b")) === "a,b", Leaderboard.around(five.slice(0, 2), "b"));
+let refused = "";
+try { Leaderboard.around(five, "nobody"); } catch (error) { refused = error.message; }
+row("asking for a man who is not on the board says so", refused.includes("nobody"), refused);
+const ordinals = [1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 23, 101, 111].map(Leaderboard.ordinal).join(" ");
+row("ordinals", ordinals === "1st 2nd 3rd 4th 10th 11th 12th 13th 21st 22nd 23rd 101st 111th", ordinals);
+
+// The sources.
+const computers = { name: "computers", rows: () => [man("a", 5000), man("c", 3000)] }, friends = { name: "friends", rows: () => [man("pal", 4000, 9, 420, "friend")] };
+const both = Leaderboard.rank(Leaderboard.collect([computers, friends]));
+row("a friend from a second source ranks between the computers", ids(both) === "a,pal,c" && both[1].kind === "friend", both);
+const down = warned(() => Leaderboard.collect([computers, { name: "online", rows() { throw Error("no network"); } }, friends]));
+row("a source that fails is warned about by name and the others show", ids(down.made) === "a,c,pal" && down.warnings.length === 1 && /online.*no network/.test(down.warnings[0]), down);
+const bad = warned(() => Leaderboard.collect([{ name: "online", rows: () => [{ ...man("x", 1), name: "" }, { ...man("y", 1), feet: NaN }, { ...man("z", 1), feet: "900" }, null, man("ok", 1)] }]));
+row("a row with no name or no finite feet is dropped with a warning", ids(bad.made) === "ok" && bad.warnings.length === 4, bad);
+
+// His saved rounds. `count-derby` is version 51's own book, which holds one best of each number.
+const OLD_KEY = "count-derby", KEY = "count-derby-rounds";
+const shelf = (start = {}) => {
+	const kept = new Map(Object.entries(start));
+	return { kept, getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } };
+};
+const round = (total, best = 2) => ({ outs: 10, feet: total, homers: 5, longest: 430, streak: 0, best, streaks: [2] });
+const phone = shelf({ [OLD_KEY]: "version 51's book" }), mine = DerbyRounds.book(phone);
+row("he has no row before any round", mine.mine(0).length === 0, mine.mine(0));
+for (const total of [500, 1200, 300, 900, 100, 1100, 700, 200, 1000, 400, 800, 600]) mine.add(round(total), "Dante Rivers", "2026-12-17");
+const TOP_TEN = "1200,1100,1000,900,800,700,600,500,400,300", kept = (book) => book.rounds.map((r) => r.feet).join();
+row("the best 10 of 12 rounds are kept, the worst two gone", kept(mine) === TOP_TEN, mine.rounds);
+const again = DerbyRounds.book(phone);
+row("a refresh keeps them", kept(again) === TOP_TEN, again.rounds);
+row("a round is saved as its four numbers, who and when", phone.kept.get(KEY).startsWith('{"version":1,"rounds":[{"feet":1200,"homers":5,"longest":430,"best":2,"by":"Dante Rivers","date":"2026-12-17"},'), phone.kept.get(KEY));
+row("version 51's own book is never written", phone.kept.get(OLD_KEY) === "version 51's book" && [...phone.kept.keys()].sort().join() === `${OLD_KEY},${KEY}`, [...phone.kept]);
+const [lower] = again.mine(1199), [same] = again.mine(1200), [higher] = again.mine(19231);
+row("an older record below his best round changes nothing", lower.feet === 1200 && lower.homers === 5 && lower.by === "Dante Rivers" && lower.id === "you" && lower.kind === "you" && lower.name === "You", lower);
+row("an older record equal to his best round keeps the round's numbers", same.homers === 5, same);
+row("an older record above his best round shows its feet and nothing else", higher.feet === 19231 && [higher.homers, higher.longest, higher.best].every((n) => n === null) && higher.id === "you" && !higher.by, higher);
+const onlyOld = DerbyRounds.book(shelf()).mine(19231);
+row("an older record alone gives him a row", onlyOld.length === 1 && onlyOld[0].feet === 19231 && onlyOld[0].homers === null, onlyOld);
+for (const [what, text] of [["nonsense", "{nonsense"], ["another version", '{"version":2,"rounds":[]}'], ["a round with no feet", '{"version":1,"rounds":[{"homers":1,"longest":400,"best":1}]}']]) {
+	const spoiled = shelf({ [KEY]: text }), opened = warned(() => DerbyRounds.book(spoiled));
+	row(`a store holding ${what} warns and starts empty`, opened.warnings.length === 1 && opened.made.rounds.length === 0, opened);
+	opened.made.add(round(800), "Ray Okafor", "2026-12-17");
+	row(`after ${what}, the next round saves`, kept(DerbyRounds.book(spoiled)) === "800", [...spoiled.kept]);
+}
+const full = warned(() => {
+	const book = DerbyRounds.book({ getItem: () => null, setItem() { throw Error("full"); } });
+	book.add(round(800), "Ray Okafor", "2026-12-17");
+	return book;
+});
+row("a full store warns and the round lasts until the page closes", full.warnings.length === 1 && full.warnings[0].includes("full") && full.made.mine(0)[0].feet === 800, full);
+
+// The rivals' scores, as played (leaderboard/rivals.mjs).
+const rivals = Rivals?.rows ?? [], whole = (n) => Number.isInteger(n) && n >= 0;
+row("11 rivals, each the best of 10 rounds", rivals.length === 11 && Rivals.ROUNDS === 10, Rivals);
+const typed = ({ id, no, name, from, power, contact, timing }) => JSON.stringify({ id, no, name, from, power, contact, timing });
+row("they are the men of people.json, with the ratings typed there", rivals.map(typed).join() === people.map(typed).join(), rivals.map(typed));
+row("every one of them is marked a computer", rivals.length > 0 && rivals.every((r) => r.kind === "computer"), rivals.map((r) => r.kind));
+row("none has the id or the name of one of the nine hitters", !rivals.some((r) => Lineup.PLAYERS.some((p) => p.id === r.id || p.name === r.name)), ids(rivals));
+row("their ratings are whole, 0 to 99", rivals.every((r) => [r.power, r.contact, r.timing].every((n) => whole(n) && n <= 99)), rivals.map(typed));
+row("their scores are whole", rivals.every((r) => Leaderboard.SCORES.every((score) => whole(r[score]))), rivals);
+row("a rival has homers exactly when he has a longest one", rivals.every((r) => r.homers > 0 === r.longest > 0), rivals);
+row("no rival has more feet than his homers could give", rivals.every((r) => r.feet <= r.homers * r.longest), rivals);
+console.log(failed ? `${failed} FAILED` : "all passed");
+process.exitCode = failed ? 1 : 0;

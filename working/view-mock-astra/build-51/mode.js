@@ -13,6 +13,11 @@ const DERBY_ARM = { man: null, fastball: 68, types: [PITCH_TYPES[0]], card: PITC
 const derbyMode = (() => {
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
+  // The leaderboard: the computer players' rounds and his own best, kept on this phone.
+  const rounds = DerbyRounds.book(deviceStore);
+  const standings = LeaderboardScreen.make({ dialog: $('leaderboard'), title: 'Home Run Derby', note: `Best round, ${Derby.OUTS} outs`, done: 'Back to the derby',
+    sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
+    leave: () => history.back() });
   const NEXT_MS = 1500, SHAKE_MS = 420, EMBER_MS = 1100, FLASH_MS = 260, TRAIL = 22, PAST_WALL_S = 1.5, SEATS_Y = 4;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.
   const given = Math.max(0, Math.floor(Number(query.get('streak')) || 0));
@@ -27,7 +32,7 @@ const derbyMode = (() => {
     cancel();
     timer = setTimeout(() => {
       if (mode !== 'derby' || menu.open || game.phase !== 'review' || Derby.over(round)) return;
-      if (playerCards.open || document.hidden) return queue();
+      if (playerCards.open || standings.open || document.hidden) return queue();
       startPitch();
     }, NEXT_MS);
   }
@@ -43,8 +48,15 @@ const derbyMode = (() => {
     if (end.hidden) return;
     const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
     end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
-      <div class="cells">${cell('homers', round.homers, 'Homers')}${cell('longest', round.longest, 'Longest')}${cell('best', round.best, 'Best streak')}</div>`;
+      <div class="cells">${cell('homers', round.homers, 'Homers')}${cell('longest', round.longest, 'Longest')}${cell('best', round.best, 'Best streak')}</div>
+      ${standings.place({ ...DerbyRounds.ME, ...round })}`;
   }
+  // The board is a step in the tab's history, as the players' cards are, so the phone's Back button closes it.
+  function showBoard() {
+    standings.show();
+    history.pushState({ mode, card: true }, '');
+  }
+  end.addEventListener('click', ({ target }) => { if (target.closest('[data-board]')) showBoard(); });
   return {
     get round() { return round; },
     get over() { return Derby.over(round); },
@@ -52,6 +64,8 @@ const derbyMode = (() => {
     // for a round that ended and then lost its card to a level change (the phase is `ready`), which still starts a new one.
     get finished() { return mode === 'derby' && game.phase === 'review' && Derby.over(round); },
     get lit() { return Derby.lit(round); },
+    get board() { return standings; },
+    showBoard,
     cancel,
     start() {
       cancel();
@@ -99,7 +113,10 @@ const derbyMode = (() => {
         : feet ? `Gone! ${feet} feet${!wasLit && Derby.lit(round) ? '. The ball is on fire!' : ''}`
         : (swing.contact.contact ? play ? `Out, ${playOut(play)}` : 'Out, fouled off' : 'Out, swung through it') + (ended > 1 ? `. ${ended} in a row ends` : '');
       game.result = { text, quality: label, terminal: Derby.over(round) };
-      if (Derby.over(round) && !given) broke = book.add(round);
+      if (Derby.over(round) && !given) {
+        broke = book.add(round);
+        rounds.add(round, Lineup.PLAYERS[order.up].name, new Date().toLocaleDateString('sv-SE'));   // Sweden writes a local date yyyy-mm-dd
+      }
       game.phase = 'review';
       if (Derby.over(round)) baseball.visible = false;   // nothing of the last swing shows behind the card; nextAtBat brings it back
       placeRunners();

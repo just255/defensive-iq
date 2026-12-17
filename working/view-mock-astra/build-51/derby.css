@@ -10,18 +10,30 @@
   .derby-board.hot { border-color: #ff8b3d; background: linear-gradient(#6b2a1c, #2e1416); }
   .derby-board.hot #derby-streak { color: #ffb14d; text-shadow: 0 0 9px #ff7a2c; }
   .derby-end {
-    position: absolute; inset: 0; margin: auto; width: min(300px, 86%); height: fit-content;
-    display: grid; justify-items: center; gap: 8px; padding: 18px 14px 16px;
-    border: 1px solid var(--trim); border-radius: 9px; background: linear-gradient(#1a2d38f2, #0c1a24f2); box-shadow: var(--panel-line), 0 12px 30px #000a;
+    position: absolute; inset: 40px 0 0; margin: 0 auto; width: min(332px, 100% - 24px); height: fit-content;   /* under the camera pill */
+    z-index: 1;   /* over the field's dark edges */
+    padding: 18px 16px 16px; text-align: center;
   }
-  .derby-end > .micro { color: var(--amber); }
-  .derby-end .total { color: var(--ink); font-size: 2.7rem; font-weight: 850; line-height: 1; }
-  .derby-end .total small { margin-left: 6px; color: var(--muted); font-size: .9rem; font-weight: 700; }
-  .derby-end .cells { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; text-align: center; }
+  .derby-end .micro { color: var(--amber); }
+  .derby-end .total { display: block; color: var(--ink); font-size: 2.6875rem; font-weight: 850; line-height: 1.15; }
+  .derby-end .total small { margin-left: 6px; color: var(--muted); font-size: .875rem; font-weight: 700; }
+  .derby-end .cells { display: grid; grid-template-columns: repeat(3, 1fr); margin: 6px 0 12px; }
   .derby-end .cells div + div { border-left: 1px solid #c99a5866; }
   .derby-end .cells strong { display: block; font-size: 1.25rem; }
-  .derby-end .cells span { color: var(--muted); font-size: .56rem; }
+  .derby-end .cells span { font-size: .5625rem; }
   .derby-end .record strong { color: var(--amber); }
+  @media (min-width: 620px) { .derby-end { inset: 0; margin: auto; } }
+  /* A shorter screen has a shorter field: the card tightens, and then goes without the three men around him. */
+  @media (max-height: 760px) {
+    .derby-end { padding: 10px 14px; }
+    .derby-end .total { font-size: 2rem; line-height: 1.1; }
+    .derby-end .cells { margin: 4px 0 6px; }
+    .derby-end .cells span { display: block; }
+    .derby-end .place { padding: 5px 0 4px; }
+    .derby-end .standings li { height: 22px; }
+    .derby-end .gold { margin-top: 6px; }
+  }
+  @media (max-height: 670px) { .derby-end .standings { display: none; } }
   /* A sign that opens two more (Swing Away) and the pair it opens. */
   .menu .modes[hidden] { display: none; }
   .menu .back { position: relative; min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; background: none; color: var(--ink); font-size: .92rem; font-weight: 700; cursor: pointer; }

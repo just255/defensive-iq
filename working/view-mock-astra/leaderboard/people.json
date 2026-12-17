@@ -1,0 +1,13 @@
+[
+  { "id": "maddox", "no": 45, "name": "Boone Maddox", "from": "Sawmill Bend, Montana", "power": 97, "contact": 78, "timing": 80 },
+  { "id": "calderon", "no": 24, "name": "Tito Calderon", "from": "Port Alma, Texas", "power": 89, "contact": 74, "timing": 70 },
+  { "id": "brisco", "no": 33, "name": "Walt Brisco", "from": "Known as the Barn Door", "power": 95, "contact": 52, "timing": 58 },
+  { "id": "pike", "no": 19, "name": "Deshawn Pike", "from": "Larkin Falls, Georgia", "power": 83, "contact": 66, "timing": 68 },
+  { "id": "haverty", "no": 8, "name": "Cole Haverty", "from": "Dunmore Flats, Iowa", "power": 77, "contact": 60, "timing": 64 },
+  { "id": "toussaint", "no": 52, "name": "Andre Toussaint", "from": "Known as Thunder or Nothing", "power": 91, "contact": 38, "timing": 46 },
+  { "id": "lindqvist", "no": 11, "name": "Gus Lindqvist", "from": "Cold Harbor Lake, Minnesota", "power": 71, "contact": 58, "timing": 52 },
+  { "id": "ocampo", "no": 3, "name": "Rafa Ocampo", "from": "Mesa Verde Springs, Arizona", "power": 63, "contact": 70, "timing": 66 },
+  { "id": "olander", "no": 60, "name": "Pete Olander", "from": "Known as Sunday Pete", "power": 67, "contact": 44, "timing": 50 },
+  { "id": "sato", "no": 1, "name": "Jimmy Sato", "from": "Bright Cove, Oregon", "power": 49, "contact": 88, "timing": 84 },
+  { "id": "farrow", "no": 14, "name": "Skip Farrow", "from": "Tanner Hill, Vermont", "power": 41, "contact": 62, "timing": 56 }
+]

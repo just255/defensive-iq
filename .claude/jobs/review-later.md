@@ -121,3 +121,13 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 4. The round's card covers a bare field (`derbyMode.finished`): no bat, dotted lines, ball, zone, aim or legend of the last swing, broken since v51. The button says "Play again". Rows for 1 to 4 are in `derby-rows.mjs`; five page copies with one fix undone each fail theirs.
 5. `zone.visible` has one writer now, in `updateUI`.
 6. New node check `tables-check.mjs`: every table the page looks up by name has a row for each name. `coverage.mjs` names the page functions no check runs; it is not part of `test-all.mjs` yet. `physics-check.mjs` and `play-check.mjs` got rows for functions nothing ran.
+
+## v53: the derby's leaderboard (2026-12-17)
+
+1. New folder `leaderboard/`. `board.js` ranks rows from any number of sources; `rounds.js` keeps his ten best rounds; `screen.js` and `board.css` are the two screens; `people.json` is who the computer players are; `rivals.mjs` plays their rounds and writes `rivals.js`, which is never edited by hand; `spec.mjs` is the browser test. `build-51/edit.mjs` puts the parts into the page.
+2. The computer players really played ten rounds each in the page (`node shoot.mjs rivals`, the same scores every run). Power is each man's own; contact and timing only set how far off he taps. He bats with average contact and timing, so a rating counts once.
+3. The board ranks by feet, then homers, then the longest homer. Men equal on all three share a place and the next one skips. A number that is not known counts as 0 and shows as a dash.
+4. He has one row, his best round. A record from version 51 that is higher than every saved round shows with dashes for homers and longest: that record keeps each best apart. `?streak=` rounds are never saved.
+5. The board is a step in the tab's history, as the players' cards are: the phone's Back button closes it, and no pitch comes while it is open. Names are never put into the page as HTML; friends' scores can come in later as one more source.
+6. `coverage.mjs` is part of `test-all.mjs` now: a function in one of the eight rules blocks it lists fails the run when no node check runs it. The main page script is not counted yet. The screen's own code is not in that count; `shoot.mjs leaderboard` covers it. Five page copies, each with one line undone, fail that spec.
+7. Not reviewed or tested: the board on a real phone; a phone held sideways (the four tested sizes are 412x807, 412x694, 360x640 and 1280x900); the game open in two tabs (the last one to save wins); a screen reader. At 360x640 the card shows the place without the three men. There, the words "In a row" over the field wrap to two lines beside a score like 7,156 feet; this version did not touch that line.

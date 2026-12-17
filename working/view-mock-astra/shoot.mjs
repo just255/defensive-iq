@@ -16,6 +16,8 @@ import { testTapTiming } from './tap-timing-proof.mjs';
 import { COLLISION, MIDDLE_LEAN, curvePoints, forgiveSpec, overlayPaint } from './forgive-proof.mjs';
 import { gameSpec } from './game-spec.mjs';
 import { derbyRows } from './derby-rows.mjs';
+import { GOOD, derbyTaps, rivalsSpec } from './leaderboard/rivals.mjs';
+import { leaderboardSpec } from './leaderboard/spec.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 // Every output file goes through here, so its folder exists on a fresh checkout.
@@ -487,9 +489,9 @@ async function derbySpec(page,testPage) {
   }
   row('a homer stays in view and flies on past the wall',!!flown&&flown.off===0&&flown.far>flown.wall+4,flown);
   // How often a man who taps this well goes deep, and how long his streaks run.
-  for(const [name,sd,ms] of [['perfect',0,0],['sharp',.8,8],['good',1.6,16],['loose',2.6,26]]) {
+  for(const [name,sd,ms] of [['perfect',0,0],['sharp',.8,8],['good',GOOD.inches,GOOD.ms],['loose',2.6,26]]) {
     await open();
-    const out=await evaluate('(()=>{let x=9;const u=()=>(x=(x*16807)%2147483647)/2147483647,g=()=>Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u());const one='+derbyPitch+';let n=0,hr=0,run=0;const runs=[];while(n<150){if(proof.derbyMode.over){proof.newGame();proof.nextAtBat(true);}const r=one({dx:g()*'+sd+',dy:g()*'+sd+'-1.5,ms:g()*'+ms+'});n++;if(r.homer){hr++;run++;}else{if(run)runs.push(run);run=0;}}if(run)runs.push(run);return {share:hr/n,longest:Math.max(0,...runs),fires:runs.filter(r=>r>=Derby.FIRE_AT).length}})()');
+    const out=await evaluate('(()=>{const taps=('+derbyTaps+')('+sd+','+ms+',9),one='+derbyPitch+';let n=0,hr=0,run=0;const runs=[];while(n<150){if(proof.derbyMode.over){proof.newGame();proof.nextAtBat(true);}const r=one(taps());n++;if(r.homer){hr++;run++;}else{if(run)runs.push(run);run=0;}}if(run)runs.push(run);return {share:hr/n,longest:Math.max(0,...runs),fires:runs.filter(r=>r>=Derby.FIRE_AT).length}})()');
     console.log('DERBY SEEN '+name+' taps (sd '+sd+' in, '+ms+' ms): '+Math.round(100*out.share)+'% homers, longest streak '+out.longest+', times the ball lit: '+out.fires+' in 150 swings');
   }
   const ms=await evaluate('(()=>{proof.newGame();const a=proof.mound.fastballMs;proof.delivery.move({x:3,z:16},1);proof.newGame();return [a,proof.mound.fastballMs]})()');
@@ -564,6 +566,8 @@ async function runTests(spec,page,baseUrl) {
   if(spec==='game') { await gameSpec({page,testPage,go,evaluate,changeSize,sleep,phone:PHONE}); return; }
   if(spec==='cards') { await cardsSpec(testPage); return; }
   if(spec==='derby') { await derbySpec(page,testPage); return; }
+  if(spec==='leaderboard') { await leaderboardSpec({go,evaluate,testPage,derbyPitch,changeSize,shot,sleep,call,phone:PHONE}); return; }
+  if(spec==='rivals') { await rivalsSpec({go,evaluate,testPage,derbyPitch}); return; }
   if(spec==='wall') {
     await changeSize(...DESKTOP);
     await go(testPage+'?level=mlb');
@@ -2658,14 +2662,14 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
   const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
     'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','forgive','look',
-    'look-test','batter','slow','cards','derby','fuzz','game','test'];
+    'look-test','batter','slow','cards','derby','leaderboard','fuzz','game','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     const desktop = spec.startsWith('desktop');
@@ -2693,7 +2697,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','wall','oval','forgive','slow','cards','derby','fuzz','game'].includes(spec)) {
+      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

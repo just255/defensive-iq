@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "lineup"];
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "lineup", "leaderboard-board", "leaderboard-rounds"];
 
 // Functions no check runs, on purpose: "<block>:<function name>" -> why it is not worth a unit row. Only an error path
 // or a debug aid belongs here; anything else gets a row in the check of its area.

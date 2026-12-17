@@ -1,6 +1,6 @@
 // Runs every test of the Count, and gates publishing on the result.
-//   node test-all.mjs <prefix>        every *-check.mjs, then the browser specs through build-18/runs.sh (prefix names the logs)
-//   node test-all.mjs --from <prefix> the checks, plus the .rc files of a browser run that already happened under that prefix
+//   node test-all.mjs <prefix>        the node tests (every *-check.mjs, then coverage.mjs), then the browser specs through build-18/runs.sh (prefix names the logs)
+//   node test-all.mjs --from <prefix> the node tests, plus the .rc files of a browser run that already happened under that prefix
 //   node test-all.mjs --passed        exit 0 only if build-18/passed.json matches the page and covers every test now
 // Only a run with no failure writes build-18/passed.json. Run it from any folder: it works in its own.
 import { spawnSync } from "node:child_process";
@@ -10,18 +10,22 @@ import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 // The browser specs: `node shoot.mjs <spec>`, one Chrome at a time. The one list of them.
-export const BROWSER_SPECS = ["derby", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
+export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
   "look", "look-test", "forgive", "oval", "fuzz", "game", "wall"];
 const NEEDS_A_CARD = ["gpu-lost-check.mjs"]; // needs a real graphics card and an output folder
+// Node tests not named *-check.mjs. coverage.mjs (bb-1646) fails when no check runs one of the page's functions; it
+// runs every check again, so it takes 4 to 7 minutes.
+const EXTRA_NODE_TESTS = ["coverage.mjs"];
 const PAGE = "index.html", RUNS = "build-18/runs.sh", PASSED = "build-18/passed.json";
 
 export const checkFiles = () => readdirSync(".").filter(f => f.endsWith("-check.mjs") && !NEEDS_A_CARD.includes(f)).sort();
+const nodeTests = () => [...checkFiles(), ...EXTRA_NODE_TESTS];
 export const specName = spec => `shoot.mjs ${spec}`;
-export const allTests = () => [...checkFiles(), ...BROWSER_SPECS.map(specName)];
+export const allTests = () => [...nodeTests(), ...BROWSER_SPECS.map(specName)];
 const pageHash = () => createHash("sha256").update(readFileSync(PAGE, "utf8").replace(/\r/g, "")).digest("hex");
 const rcFile = (prefix, spec) => `build-18/${prefix}-shoot-${spec}.rc`;
 
-// Runs one check; returns { name, rc, tail } with the last lines of its output kept for a failure.
+// Runs one node test; returns { name, rc, tail } with the last lines of its output kept for a failure.
 function runCheck(name) {
   const r = spawnSync("node", [name], { encoding: "utf8", maxBuffer: 1 << 28 });
   const rc = r.status ?? `signal ${r.signal}`;
@@ -54,10 +58,10 @@ function writePassed(hash, results) {
   console.log(`wrote ${PASSED} (version ${version}, ${record.tests.length} tests)`);
 }
 
-// Runs the checks and gets the browser results, prints one line per test, and returns the exit code.
+// Runs the node tests and gets the browser results, prints one line per test, and returns the exit code.
 function runAll(prefix, fromLogs) {
   const hash = pageHash();
-  const results = checkFiles().map(runCheck);
+  const results = nodeTests().map(runCheck);
   results.forEach(r => console.log(`${passes(r) ? "PASS" : "FAIL"} ${r.name} rc ${r.rc}`));
   const runFailures = fromLogs ? [] : runBrowser(prefix);
   const specs = readSpecResults(prefix);

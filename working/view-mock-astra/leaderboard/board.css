@@ -1,0 +1,29 @@
+  /* The leaderboard: the full board over the game, and a round's place on the card that ends it. `.board-box` is the panel of both. */
+  .board-box { border: 1px solid var(--trim); border-radius: 9px; background: linear-gradient(#1a2d38, #0c1a24); box-shadow: var(--panel-line), 0 12px 30px #000a; }
+  .gold { width: 100%; min-height: 44px; margin: 12px 0 0; padding: 0 12px; border: 0; border-radius: 6px; background: var(--gold); color: #17242e; font-size: .875rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+  .standings { margin: 0; padding: 0; list-style: none; }
+  .standings li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; height: 30px; padding: 0 10px; border-radius: 5px; font-size: .875rem; text-align: left; }
+  .standings .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings b { color: var(--muted); font-weight: 750; }
+  .standings .top b { color: var(--amber); }
+  .standings strong { color: #ffd694; text-align: right; }
+  .standings .you { background: var(--enamel); box-shadow: inset 0 0 0 1px var(--trim); }
+  .standings .you .who { font-weight: 800; }
+  /* On the card that ends a round. */
+  .place { display: flex; justify-content: center; align-items: baseline; gap: 8px; padding: 9px 0 7px; border-top: 1px solid #c99a5866; }
+  .place strong { color: var(--amber); font-size: 1.375rem; }
+  .place span { color: var(--muted); font-size: .8125rem; }
+  /* The full board. Only its list scrolls. */
+  #leaderboard { background: #050d14d9; color: var(--ink); }
+  #leaderboard[open] { display: grid; place-content: center; }
+  #leaderboard .board-box { display: flex; flex-direction: column; width: min(100vw - 24px, 440px); height: min(100dvh - 24px, 695px); padding: 16px 10px 12px; }
+  #leaderboard h2 { margin: 0; font-size: 1.3125rem; font-weight: 850; text-align: center; }
+  #leaderboard p { margin: 3px 0 12px; color: var(--muted); font-size: .75rem; text-align: center; }
+  #leaderboard :is(.heads, li) { display: grid; grid-template-columns: 24px 1fr 62px 34px 44px; }
+  #leaderboard .heads { padding: 0 10px 6px; border-bottom: 1px solid #c99a5866; color: var(--muted); font-size: .5625rem; text-align: right; }
+  #leaderboard .heads .who { text-align: left; }
+  #leaderboard .standings { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #leaderboard li { height: 42px; border-bottom: 1px solid var(--line); font-size: .9375rem; }
+  #leaderboard .you { border-color: transparent; }
+  #leaderboard small { display: block; overflow: hidden; color: #8fa4ac; font-size: .65625rem; text-overflow: ellipsis; }
+  #leaderboard i { color: #cfdadd; font-size: .8125rem; font-style: normal; text-align: right; }
