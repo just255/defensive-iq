@@ -123,3 +123,35 @@ export function surface(color, polygons, scale, origin) {
   }
   return { color, points, faces };
 }
+
+// Give an oriented patch a second skin and close every exposed edge.
+export function backedPatch(faces, inset) {
+  const boundary = new Map();
+  for (const face of faces) {
+    face.forEach((a, i) => {
+      const b = face[(i + 1) % face.length];
+      if (!boundary.delete([b,a].join('|'))) boundary.set([a,b].join('|'), [a,b]);
+    });
+  }
+  const inside = faces.map(face => face.map(inset).reverse());
+  for (const [a,b] of boundary.values()) inside.push(...panel(b,a,inset(a),inset(b)));
+  return inside;
+}
+
+// Offset an open faceted surface along its corner normals, including turned-under edges.
+export function paddedSurface(faces, depth) {
+  const normals = new Map();
+  for (const face of faces) {
+    const [a,b,c] = face, u = b.map((v,i)=>v-a[i]), v = c.map((w,i)=>w-a[i]);
+    const n = [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const length = Math.hypot(...n);
+    for (const p of face) {
+      const key = p.join(','), sum = normals.get(key) ?? [0,0,0];
+      normals.set(key,sum.map((s,i)=>s+n[i]/length));
+    }
+  }
+  return [...faces,...backedPatch(faces,p=>{
+    const n = normals.get(p.join(',')), length = Math.hypot(...n);
+    return p.map((value,i)=>value-depth*n[i]/length);
+  })];
+}
