@@ -85,3 +85,13 @@
 - **Prove a new spec on a page with its feature disconnected:** 52 `slow` rows passed with all four picks ignored. Run the copy with
   `PAGE=<path> bash build-18/runs.sh <prefix> "shoot.mjs slow"`.
 - **A stepped run draws every frame in software:** replace `renderer.render` first (NOTES-tests.md), or one level takes over a minute.
+
+- **The computer pitcher has one fixed intent per count** (measured 2026-12-16, 1,500 pitches a count): in the zone 100% in 8 of 12
+  counts, 0% at 0-2, 17% at 1-2 and 2-2, 49% at 0-1. MLB 2019-20: 36% at 0-2, 46% in the other two-strike counts, 49% outside 0-2
+  (blogs.fangraphs.com/how-should-pitchers-approach-0-2-counts). Waiting on bb-q1306.
+- **A late swing meets the ball nearer the hands, an early one nearer the bat's end** (geometry: contact is out in front of the body,
+  so a late ball is closer to him; INFERRED, no published source found). `HitOval.slide` already does this.
+- **Tin League's `Choice.pick` always plays the lead runner it can get**, and its man on first goes halfway on every fly: with two out
+  73% of grounders with a man on second became tags at third, and 41% of pop-ups with a man on first became double plays
+  (`build-40/realism.mjs`). The Count's port differs on both (its header says how); tell the baseball session (bb-q1287).
+- **A command over about 32 KB does not reach the shell:** write a patch script with the Write tool, then run it.
