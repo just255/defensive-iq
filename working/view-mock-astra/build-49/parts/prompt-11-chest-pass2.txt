@@ -1,0 +1,19 @@
+You are the character artist of The Count, a baseball game played on a phone. Work only in this folder (build-49/parts). Someone else puts the parts on the skeleton and animates them.
+
+The owner's requirement: "use double play's models as a reference, but make it match the style of this game. I like the faceted look so let's try to keep that." ref/chatgpt/chest.png and ref/chatgpt/legguard.png are the target: match the outline and the planes. ref/catcher/*.jpg are photos of real ones, for their shape only.
+
+This is a SECOND PASS on two pieces you built earlier. LOOK at them first (python -B view.py player catcher, pose catcher) and fix only what is named here. Do the first one completely before you touch the second. FEW, BIG, CLEAN planes. No thin triangles, no wrinkles, no fine detail.
+1. protector.mjs, the chest protector ('protector' and 'protector_belly'):
+- The shoulder caps stand up and out like wings when he stands with his arms down, and float above the jersey. They must lie on the shoulder: follow its slope down and over the top of the sleeve, about .012 to .020 off the cloth along their whole length, in the standing pose AND when the arm reaches forward or up.
+- The front is too narrow: it reads as an apron. Widen the chest panels to nearly the full width of the chest, to just short of the armpits, tapering to the waist, as in the picture. The arms still swing free.
+- The three or four padded panels must read as separate pads at phone size: clear grooves, each pad with a raised middle plane and a slanted edge.
+At most 480 triangles for the two pieces together.
+2. legguard.mjs:
+- The three straps stick out behind the calf as loose bars. Make them flat bands that lie on the back of the calf and join both side wings, on all six bodies.
+- The knee cap is too bulky from the side when he stands. Bring its front back toward the leg by about a third and round it over in two or three planes, while the knee stays covered in the crouch (hip -110, knee 130, ankle -25).
+At most 300 triangles a leg.
+
+How it works here: body.mjs (do not change it) has BODY, BODIES and joints(body); build every piece from those numbers so all six bodies come out right and plainly differ. pieces.mjs exports PIECES, each { name, joint, group, slot, build(body, joints), joints?(body, joints) }, and build returns surfaces [{ color, points, faces }] in the standing pose: meters, feet on y = 0, facing +z, his left is +x; faces are triangles or flat quads, counterclockwise from outside. Colors are names from view.py's PALETTE. shapes.mjs has the shared helpers; no copied code. Model the LEFT side only; the right one is the same function mirrored, never a second copy.
+node export.mjs checks everything. python -B view.py piece <names> draws pieces alone; player catcher [body] a whole standing player; pose catcher [body] the bends. Pictures go to out/. Magenta means you are seeing the inside of a surface. Look from the front, the side, three-quarters and the back, large and at phone size; fix what looks wrong and look again. Check the six bodies and the poses.
+
+Change nothing but protector.mjs, legguard.mjs, shapes.mjs (only for a helper both share) and nothing that moves another piece. Do not start Chrome, Blender or a server. No Python from standard input. No git command that writes. No real team, league or brand marks. US spelling. Spend your effort on the modeling, not on reports. Keep every save working: the owner is sent a picture as it stands. Return DONE or STOPPED on line 1, then under 120 words: the triangle counts and what you are least happy with.

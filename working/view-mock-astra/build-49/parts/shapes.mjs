@@ -74,8 +74,12 @@ export function legCap(ring) {
   return [[0,1,6,7],[1,2,5,6],[2,3,4,5]].map(face => face.map(i => ring[i]));
 }
 
+export function wristGirth(body) {
+  return .55*body.forearmGirth + .45*body.handGirth;
+}
+
 export function wristRing(body) {
-  const g = .55*body.forearmGirth + .45*body.handGirth;
+  const g = wristGirth(body);
   return legRing(.005*g, 0, .021*g, .030*g, .028*g);
 }
 
@@ -154,4 +158,8 @@ export function paddedSurface(faces, depth) {
     const n = normals.get(p.join(',')), length = Math.hypot(...n);
     return p.map((value,i)=>value-depth*n[i]/length);
   })];
+}
+// Link corresponding vertices around two closed contours.
+export function loopPanels(a, b) {
+  return panels([...a, a[0]], [...b, b[0]]);
 }

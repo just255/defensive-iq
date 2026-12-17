@@ -17,6 +17,10 @@ import { cleat } from './shoe.mjs';
 import { mask } from './mask.mjs';
 import { protector, protector_belly } from './protector.mjs';
 
+import { mitt } from './mitt.mjs';
+
+import { legguard } from './legguard.mjs';
+
 export const PIECES = [
   head,
   neck,
@@ -27,9 +31,12 @@ export const PIECES = [
   protector,
   protector_belly,
   glove,
+  mitt,
   chest,
   abdomen,
   pelvis,
-  ...['L', 'R'].flatMap(s => [upperArm(s), forearm(s), ...hand(s), thigh(s), shin(s), ...cleat(s)]),
+  ...['L', 'R'].flatMap(s => [upperArm(s), forearm(s), ...hand(s), thigh(s), shin(s), ...cleat(s), ...legguard(s)]),
 ];
+
+
 
