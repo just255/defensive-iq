@@ -29,6 +29,36 @@ export function fan(rim, center) {
   return rim.slice(1).map((p, i) => [rim[i], p, center]);
 }
 
+// A section with a flat front and back. Its positive-x half runs front to back.
+export function flatRing(half) {
+  return [...half, ...half.map(([x, y, z]) => [-x, y, z]).reverse(), half[0]];
+}
+
+// The two ends of each crosswise panel have matching heights and depths.
+export function flatLid(half) {
+  const other = half.map(([x, y, z]) => [-x, y, z]);
+  return half.slice(1).map((p, i) => [half[i], p, other[i + 1], other[i]]);
+}
+
+// Keep a flat panel whole. For a turning panel use the shorter diagonal.
+export function panel(a, b, c, d) {
+  const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]);
+  const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+  if (Math.abs(n.reduce((s, x, i) => s + x*(d[i]-a[i]), 0)) < 1e-12) return [[a,b,c,d]];
+  const distance2 = (p, q) => p.reduce((s, x, i) => s + (x-q[i])**2, 0);
+  return distance2(a,c) < distance2(b,d) ? [[a,b,c],[a,c,d]] : [[a,b,d],[b,c,d]];
+}
+
+export function panels(lower, upper) {
+  return lower.slice(1).flatMap((p, i) => panel(lower[i], p, upper[i+1], upper[i]));
+}
+
+// Five landmarks leave a broad face for the jersey front and a flatter back.
+export function waistSection(y, width, front, back, center = 0) {
+  return [[.56,1],[.90,.68],[1,-.04],[.87,-.72],[.55,-1]]
+    .map(([x,z]) => [width*x, y, center + z*(z > 0 ? front : back)]);
+}
+
 export function headScale(body) {
   return [body.headWidth / 2, body.headHeight, body.headDepth];
 }

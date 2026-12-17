@@ -1,4 +1,4 @@
-import { fan, ringFromHalf, surface } from './shapes.mjs';
+import { fan, panels, ringFromHalf, surface } from './shapes.mjs';
 
 export const neck = {
   name: 'neck', joint: 'neck', group: 'both', slot: 'body',
@@ -21,7 +21,9 @@ export const neck = {
     const taper = 1 + .2 * (girth - 1);
     const jaw = ringFromHalf(upper.map(([x, z]) => [x * taper, height, z * taper]));
     const sides = collar.slice(1).map((p, i) => [collar[i], p, jaw[i + 1], jaw[i]]);
-    const faces = [...sides, ...fan(collar, [0, -.24, -.04]).map(f => f.reverse()),
+    // Continue the throat into the shirt so the V stays filled when he throws.
+    const root = collar.map(([x,,z]) => [1.16*x, -.73, z*(z > 0 ? 1.42 : 1.16)]);
+    const faces = [...sides, ...panels(root, collar), ...fan(root, [0, -.73, -.04]).map(f => f.reverse()),
       ...fan(jaw, [0, height, -.04])];
     return [surface('skin', faces, scale, joints.at.neck)];
   },
