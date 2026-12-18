@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141e">
 <title>Count | Catcher's view</title>
-<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and hold-to-load, let-go-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
+<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap or hold and release batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
 
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -216,6 +216,7 @@
   .legend, .field-header { z-index: 2; }
   /* Tall enough for a result, so the field keeps its size when one comes in. */
   .feedback {
+    position: relative;
     min-height: 99px;
     display: grid;
     align-items: center;
@@ -227,7 +228,15 @@
     box-shadow: var(--panel-line);
   }
   .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
+  .swing-type { margin-top: 2px; color: var(--amber); font-size: .74rem; font-weight: 700; white-space: nowrap; }
+  .park[data-phase="review"] ~ .feedback .swing-type { position: absolute; right: 12px; bottom: 4px; margin: 0; }
+  .park[data-phase="review"] ~ .feedback:has(.swing-type:not([hidden])) .timing-labels { margin-right: 112px; }
   .guide { margin-top: 4px; color: var(--muted); font-size: .77rem; }
+
+  @media (max-height: 680px) and (max-aspect-ratio: 5/4) {
+    [data-game="live"] .feedback { min-height: 86px; }
+    [data-game="live"] :is(.batting-picker, .feedback, #action, .strip) { margin-top: 5px; }
+  }
   /* The next-pitch button: a gold sign with cut corners and two bolts, as the menu's signs. */
   .action {
     --face: var(--gold);
@@ -404,8 +413,8 @@
   [data-game="live"] .deck, [data-game="live"] .slow-only, [data-game="slow"] :is(.feedback, #action, .live-only) { display: none !important; }
   /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
   .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
-  .deck .row { display: flex; gap: 6px; }
-  .deck .row > button { flex: 1; min-width: 0; }
+  :is(.deck, .batting-picker) .row { display: flex; gap: 6px; }
+  :is(.deck, .batting-picker) .row > button { flex: 1; min-width: 0; }
   .deck .row > [data-do="swing"] { flex: 2; }
   .deck .action { margin-top: 0; }
   /* Take is the menu's green sign beside the gold one. */
@@ -422,7 +431,7 @@
     background: linear-gradient(#1a2d38, #101f2a);
     box-shadow: var(--panel-line);
   }
-  .card .micro, .deck .label { color: var(--muted); }
+  .card .micro, :is(.deck, .batting-picker) .label { color: var(--muted); }
   .card h2 { margin: 0; font-size: .98rem; line-height: 1.25; }
   .chip {
     min-height: 40px;
@@ -442,7 +451,10 @@
   .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
   .chip[aria-pressed="true"] { border-color: var(--amber); background: var(--enamel); box-shadow: var(--panel-line); color: #ffd694; }
   .chip[aria-pressed="true"] small { color: #c9d8cf; }
-  .deck .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  :is(.deck, .batting-picker) .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  .batting-picker { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+  .batting-picker legend { padding: 0; }
+  .batting-picker:disabled .chip { opacity: .55; cursor: default; }
   .deck .label.aim { letter-spacing: 0; text-align: center; white-space: nowrap; }
   .tip { min-height: 1.3em; margin-bottom: 5px; color: var(--muted); font-size: .78rem; text-align: center; }
   .clock { height: 7px; margin-bottom: 7px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
@@ -478,6 +490,7 @@
       padding-block: 10px;
     }
     body:not([data-menu]) main > * { grid-column: 2; }
+    body[data-game="live"]:not([data-menu]) main { grid-template-rows: repeat(7, auto) 1fr; }
     body:not([data-menu]) .park { grid-area: 1 / 1 / -1 / 2; max-height: calc(100svh - 20px); }
     .scoreboard > * { padding-inline: 8px; }
     .lights { gap: 8px; }
@@ -493,7 +506,7 @@
     h1 button, header select { min-height: 38px; }
     header { margin-bottom: 4px; }
     .scoreboard { min-height: 36px; margin-bottom: 4px; }
-    .feedback, .deck, .action, .strip { margin-top: 5px; }
+    .feedback, .deck, .batting-picker, .action, .strip { margin-top: 5px; }
     .strip button { min-height: 44px; padding-block: 2px; }
     .action { min-height: 42px; }
     .chip { min-height: 34px; padding-block: 2px; }
@@ -701,6 +714,16 @@
     font-size: 1.25rem;
     font-weight: 850;
   }
+  .settings-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 6px 0;
+    font-size: 1.2rem;
+    font-weight: 850;
+  }
+  #batting-controls { width: auto; }
   .ring-label {
     display: flex;
     justify-content: space-between;
@@ -973,9 +996,17 @@
 
   <section class="deck digits" id="deck" aria-label="Your at-bat"></section>
 
+  <fieldset class="batting-picker digits" id="tap-swing-picker" hidden>
+    <legend class="label">Swing</legend><div class="row"></div>
+  </fieldset>
+  <fieldset class="batting-picker digits" id="auto-hit-picker" hidden>
+    <legend class="label">Hit type</legend><div class="row"></div>
+  </fieldset>
+
   <section class="feedback" aria-label="Pitch feedback">
     <div>
-      <p class="result" id="result" aria-live="polite">Hold to load, let go to swing</p>
+      <p class="result" id="result" aria-live="polite">Tap to aim and swing</p>
+      <p class="swing-type digits" id="swing-type" aria-live="polite" hidden></p>
       <p class="guide digits" id="guide"></p>
       <div class="pitch-details digits" id="pitch-details" hidden>
         <i aria-hidden="true"></i><span id="pitch-info"></span><strong id="quality"></strong>
@@ -1001,6 +1032,10 @@
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="settings-panel">
     <h2 id="settings-title">Settings</h2>
+    <div class="settings-controls">
+      <label for="batting-controls">Controls</label>
+      <select id="batting-controls"><option value="tap">Tap</option><option value="hold">Hold and release</option></select>
+    </div>
     <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
     <div class="ring-slider" id="ring-slider">
       <input type="range" id="power-ring-size">
@@ -2193,6 +2228,7 @@
 		// spray alike (bb-q1289); 1 and 1 are Tin's own. COUNT EXTENSION (Work the Count, bb-1578): `meant_s` is the part
 		// of the timing the batter chose (negative early): it turns the ball but does not slide the bat; `bat_over` is how
 		// far over the ball he chose to put the bat (negative under), in oval heights. Both are 0 when not given.
+		// Auto-aim supplies launch_deg to choose bat height from the actual attack angle at this crossing.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -2214,7 +2250,9 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), zone_y, ball.x, hitter.contact, adapt);
 			const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, zone_y, ball.x, hitter.contact, adapt);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), lean);
-			const { meant_s = 0.0, bat_over = 0.0 } = swing;
+			const { meant_s = 0.0, launch_deg } = swing;
+			// The ball's offset is opposite the bat's. Move along the oval's up axis after clamping the aim.
+			const bat_over = launch_deg === undefined ? (swing.bat_over ?? 0.0) : -Contact.off_y_for_launch(launch_deg, attack);
 			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone)
 				.add(new Vec2(0.0, bat_over * oval.ry).rotated(oval.tilt));
 			const slide_m = HitOval.slide((dt - meant_s) * swing.slide_scale);
@@ -7100,9 +7138,9 @@ globalThis.Hold = (() => {
 	const NORMAL_MS = 150, POWER_MS = 500;
 	// The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
 	const SWINGS = {
-		contact: { type: TL.Swing.CONTACT, share: 0.75 },
-		normal: { type: TL.Swing.NORMAL, share: 1 },
-		power: { type: TL.Swing.POWER, share: 1.35 },
+		contact: { label: "Contact", type: TL.Swing.CONTACT, share: 0.75 },
+		normal: { label: "Normal", type: TL.Swing.NORMAL, share: 1 },
+		power: { label: "Power", type: TL.Swing.POWER, share: 1.35 },
 	};
 
 	// The swing, a key of SWINGS, that a press of `ms` makes.
@@ -7254,7 +7292,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 58;
+const VERSION = 59;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -7276,10 +7314,6 @@ let mode;
 function setMode(name) {
   mode = name;
   document.body.dataset.game = name;
-  $('tap-label').textContent = { slow: 'Your aim', derby: 'Tap', live: 'Let go' }[name];
-  canvas.setAttribute('aria-label', `Night game from behind the plate. ${{ slow: 'Tap or drag the strike zone to mark where the pitch is going.',
-    derby: 'Tap near the strike zone after release to aim and swing.',
-    live: 'Hold near the strike zone to load, and let go where the pitch is going to swing. A longer hold has more power.' }[name]}`);
 }
 setMode(MODES.find(name => name === (history.state?.mode ?? query.get('mode'))) ?? 'live');
 let L = LEVELS[$('level').value], preset = query.get('cam') === 'B' ? 'B' : 'A';
@@ -9142,15 +9176,14 @@ function pitchAt(pitch, ms) {
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
-// Work the Count also chooses the swing's `type`, how early or late it is meant to be, and how far over the ball
-// (TL.Contact.resolve's `meant_s` and `bat_over`).
+// Work the Count chooses how early or late its swing is meant to be and how far over the ball. Auto-aim chooses a launch angle.
 // A hasty pitch is judged where its thrown path is as many ms from the plate as the swing was, so a tap as early or as late
 // counts the same in every mode.
-function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0 } = {}) {
+function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0, launchDeg } = {}) {
   const judged = elapsedMs + CONTACT_POSE_MS, savedMs = pitch.flightMs * (pitch.haste - 1);   // how much sooner than thrown it arrives
   const contact = TL.Contact.resolve(pitch.path, { type, click_t: (judged + savedMs) / 1000 - TL.Swing.swing_time(type),
     aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-    slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver }, BATTER);
+    slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg }, BATTER);
   contact.t_contact -= savedMs / 1000;   // back on the clock that is seen
   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
     aimIn: point.distanceTo(pitch.crossing) / IN, contact };
@@ -9551,6 +9584,13 @@ function watchVersion() {
   document.addEventListener("visibilitychange", checkVersion);
 }
 
+function paintSwingType(swing) {
+  const { choice, heldMs } = swing ?? {};
+  const label = $('swing-type');
+  label.hidden = !choice;
+  label.textContent = choice ? Hold.SWINGS[choice].label + (heldMs === undefined ? '' : ` · ${Math.round(heldMs)} ms`) : '';
+}
+
 function updateUI() {
   const { phase, pitch, swing, result, balls, strikes, outs, bases, tally } = game;
   const review = phase === "review", { finished } = derbyMode;
@@ -9572,9 +9612,15 @@ function updateUI() {
   ui.action.disabled = underway || look;
   ui.actionLabel.textContent = review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
-  ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : mode === "derby" ? "Tap to aim and swing" : "Hold to load, let go to swing";
+  const holding = holdControls();
+  const swingGuide = holding ? "Hold to load, let go to swing" : "Tap to aim and swing";
+  const battingGuide = holding ? "Release as the ball arrives. Aim is automatic." : "Tap once after release to place the bat.";
+  ui.result.textContent = review ? result.text : phase === "play" ? "Ball in play" : look ? "Explore the park" : swingGuide;
+  canvas.setAttribute('aria-label', `Night game from behind the plate. ${mode === 'slow'
+    ? 'Tap or drag the strike zone to mark where the pitch is going.' : swingGuide + '. ' + battingGuide}`);
+  battingOptions.paint(underway);
   ui.guide.hidden = review;
-  if (pitching) ui.guide.textContent = mode === "derby" ? "Tap once after release to place the bat." : "Let go as it arrives, where you want the bat.";
+  if (pitching) ui.guide.textContent = battingGuide;
   if (phase === "play") ui.guide.textContent = contactLabel(swing.contact);
   if (look && phase === 'ready') {
     ui.guide.innerHTML = 'Drag to look around <span>·</span> pinch or wheel to zoom <span>·</span> A or B to bat';
@@ -9589,6 +9635,7 @@ function updateUI() {
   ui.aim.hidden = !review || !swing || finished;
   zone.visible = !finished && !(follow.on && follow.low);   // the one writer: the card covers the field, a low homer shot looks up past it
   if (!review) return;
+  $('tap-label').textContent = mode === 'slow' ? 'Your aim' : swing?.heldMs !== undefined ? 'Auto aim' : 'Tap';
   ui.swingKeys.forEach((key) => { key.hidden = !swing; });
   ui.park.style.setProperty("--pitch-color", pitch.type.color);
   ui.pitchDetails.style.setProperty("--pitch-color", pitch.type.color);
@@ -10017,33 +10064,42 @@ function startSwing(pitch,swing) {
   game.swing=swing;
   game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
 }
-// The press held in Swing Away, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
+// The press being held, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
 // null while it is held), on the page's clock, and where the finger is, px in the canvas.
 let hold=null;
 // From this moment on no swing at `pitch` counts; before he lets the ball go there is none.
 function lastSwingAt(pitch) {
   return pitch.releaseAt===undefined ? Infinity : pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch;
 }
-// Swings at `pitch` where and when `event` is, if the ball is on its way and the finger is in the touch area. `share` is how
-// much of an aim miss counts.
-function swingFrom(event,pitch,{type,share}) {
-  const time=pointerTime(event);
-  if(game.phase!=='flight' || time<pitch.releaseAt || time>=lastSwingAt(pitch)) return;
-  const point=platePoint(event);
-  if(!inTouchArea(point)) return;
-  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
-    {tap:swingScales.tap*share,slide:swingScales.slide},{type}));
+function canSwing(pitch,time) {
+  return !game.swing && game.phase==='flight' && time>=pitch.releaseAt && time<lastSwingAt(pitch);
+}
+// Tin League's CPU aim scatter (batter_ai.gd): independent misses, drawn x then y, in meters.
+function autoAim(crossing,batter,share,rng) {
+  const sigma=(4.5-2.0*TL.Teams.rating(batter,'contact'))*IN;
+  return v(crossing.x+rng.randfn(0,sigma)*share,crossing.y+rng.randfn(0,sigma)*share,crossing.z);
+}
+function swingFrom(pitch,time,point,choice,{tap,heldMs,launchDeg}) {
+  const swing=swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
+    {tap,slide:swingScales.slide},{type:Hold.SWINGS[choice].type,launchDeg});
+  startSwing(pitch,{...swing,choice,heldMs});
+  paintSwingType(game.swing);
   drawOverlay();
 }
-// A press on the field. In the derby it is the swing, and everybody swings for the fences; in Swing Away it starts the load.
+// A press on the field is either the swing or the start of the load.
 function handlePointer(event) {
   if(pitchWaiting()) return;
   if(mode==='slow') return slowMode.press(event);
   const {phase,pitch,swing}=game;
   if(!event.isPrimary || event.button!==0 || swing || preset==='L' || phase!=='windup' && phase!=='flight') return;
-  if(mode==='derby') return swingFrom(event,pitch,{type:TL.Swing.POWER,share:1});
   const from=pointerTime(event);
-  if(hold?.until===null || from<pitch.windupAt || !inTouchArea(platePoint(event))) return;
+  if(!holdControls()) {
+    if(!canSwing(pitch,from)) return;
+    const point=platePoint(event);
+    if(inTouchArea(point)) swingFrom(pitch,from,point,mode==='derby' ? 'power' : battingOptions.swing,{tap:swingScales.tap});
+    return;
+  }
+  if(hold?.until===null || from<pitch.windupAt) return;
   canvas.setPointerCapture(event.pointerId);
   hold={pitch,finger:event.pointerId,from,until:null,...canvasPoint(event)};
 }
@@ -10071,7 +10127,12 @@ function dropHold() {
 function letGo(event) {
   if(!isHolding(event)) return;
   endHold(event);
-  if(!pitchWaiting() && hold.pitch===game.pitch) swingFrom(event,hold.pitch,Hold.SWINGS[Hold.level(hold.until-hold.from)]);
+  const {pitch,from,until}=hold;
+  if(pitchWaiting() || pitch!==game.pitch || !canSwing(pitch,until)) return;
+  const heldMs=until-from, choice=Hold.level(heldMs);
+  const rng=TL.PlayCount.Rng(seededRandom(`${seed}|aim|${pitch.number}`));
+  const point=autoAim(pitch.crossing,BATTER,Hold.SWINGS[choice].share,rng);
+  swingFrom(pitch,until,point,choice,{tap:1,heldMs,launchDeg:battingOptions.launch});
 }
 let slow=false, viewWidth=0, viewHeight=0;
 // The speed a pitch thrown at `mph` is seen at: the one the player reads.
@@ -10142,6 +10203,7 @@ function startPitch() {
   pitch.stretch=pitchStretch(L,slow && mode!=='slow');
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
+  paintSwingType();
   placeFielders();
   // A pitch can start before he is back: the windup finishes the move.
   easeBatterFrom(0);
@@ -10229,6 +10291,7 @@ function nextAtBat(newInning=false) {
   if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
   seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
+  if(newInning) paintSwingType();
   placeFielders();
   delivery.pose(0);
   batterEase=null;
@@ -10414,7 +10477,7 @@ const slowMode = (() => {
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
         <p class="ball-word"></p></div>
       <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'left-center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
-        <div><span class="label">Swing</span><div class="row">${chip('swing', 'contact', 'Contact')}${chip('swing', 'normal', 'Normal')}${chip('swing', 'power', 'Power')}</div></div></div></div>
+        <div><span class="label">Swing</span><div class="row">${battingChips('swing', Hold.SWINGS, picks.swing)}</div></div></div></div>
       <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
   }
   function paint() {
@@ -10589,7 +10652,44 @@ function scout(counts, n, key, kinds = [], outs = 0, bases = TL.Regulation.EMPTY
     return { type, pitches, share: pitches.length / thrown.length };
   });
 }
-// ---- The ring round the press in Swing Away (bb-1682) ----
+const HIT_TYPES = {
+  ground: { label: 'Ground ball', launch: 0 },
+  line: { label: 'Line drive', launch: 17 },
+  fly: { label: 'Fly ball', launch: 28 }
+};
+
+// Work the Count and Swing Away use the same swing choices and chips.
+function battingChips(group, options, selected) {
+  return Object.entries(options).map(([key, { label }]) =>
+    `<button type="button" class="chip" data-pick="${group}" data-value="${key}" aria-pressed="${key === selected}">${label}</button>`).join('');
+}
+
+const battingOptions = (() => {
+  const makePicker = (id, group, options, initial) => {
+    const picker = $(id);
+    let selected = initial;
+    picker.querySelector('.row').innerHTML = battingChips(group, options, selected);
+    picker.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || picker.disabled) return;
+      selected = button.dataset.value;
+      picker.querySelectorAll('button').forEach(chip => chip.setAttribute('aria-pressed', chip === button));
+    });
+    return { picker, get selected() { return selected; } };
+  };
+  const swings = makePicker('tap-swing-picker', 'swing', Hold.SWINGS, 'normal');
+  const hits = makePicker('auto-hit-picker', 'hit', HIT_TYPES, 'line');
+  return {
+    get swing() { return swings.selected; },
+    get launch() { return HIT_TYPES[mode === 'derby' ? 'fly' : hits.selected].launch; },
+    paint(underway) {
+      swings.picker.hidden = mode !== 'live' || holdControls();
+      hits.picker.hidden = mode !== 'live' || !holdControls();
+      swings.picker.disabled = hits.picker.disabled = underway;
+    }
+  };
+})();
+// ---- The ring around a press in Hold and release (bb-1682) ----
 // It fills from the bottom as the press loads, and fades in its last look once he lets go. What the press is worth is
 // Hold's, the press itself is taps.js's `hold`, and the size is the player's own.
 const ringSize = RingSize.open(deviceStore, query.get('ring'));
@@ -11464,6 +11564,23 @@ function placeField() {
   frame.position.y=(ZONE.bottom+ZONE.top)*.5;
   return middle.flightMs;
 }
+const controlSelect = $('batting-controls');
+const BATTING_CONTROLS_KEY = 'count.batting-controls';
+try {
+  if (deviceStore.getItem(BATTING_CONTROLS_KEY) === 'hold') controlSelect.value = 'hold';
+} catch (error) {
+  console.warn(`Controls could not be read (${error.message})`);
+}
+const holdControls = () => controlSelect.value === 'hold';
+controlSelect.onchange = () => {
+  try {
+    deviceStore.setItem(BATTING_CONTROLS_KEY, controlSelect.value);
+  } catch (error) {
+    console.warn(`Controls were not saved (${error.message})`);
+  }
+  if (mode !== 'slow') updateUI();
+};
+
 const settings = (() => {
   const sheet = $('settings-sheet'), slider = $('power-ring-size'), track = $('ring-slider');
   const { min, max } = RingSize.LIMITS;

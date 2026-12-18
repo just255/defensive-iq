@@ -1,4 +1,4 @@
-// ---- The ring round the press in Swing Away (bb-1682) ----
+// ---- The ring around a press in Hold and release (bb-1682) ----
 // It fills from the bottom as the press loads, and fades in its last look once he lets go. What the press is worth is
 // Hold's, the press itself is taps.js's `hold`, and the size is the player's own.
 const ringSize = RingSize.open(deviceStore, query.get('ring'));

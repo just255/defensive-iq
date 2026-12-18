@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readText } from "./read-text.mjs";
 import { argPage, checker, loadPage, pageDecl } from "./tl-blocks.mjs";
 
-const PAGE = argPage(), { TL, Hold, RingSize } = loadPage(["tl-physics", "hold", "ring-size"], PAGE);
+const PAGE = argPage(), { TL, Hold, RingSize } = loadPage(["tl-physics", "tl-play", "hold", "ring-size"], PAGE);
 const { check, passed, failures } = checker();
 const row = (name, ok, seen) => check(name, ok, ok ? "" : JSON.stringify(seen));
 const quiet = (make) => { const { warn } = console, said = []; console.warn = (text) => said.push(text); try { return [make(), said.length]; } finally { console.warn = warn; } };
@@ -31,12 +31,15 @@ function source(name) {
 	}
 	return found[0];
 }
-function field({ mode = "live", phase = "windup" } = {}) {
-	const swings = [], pitch = { windupAt: 400, stretch: 1, flightMs: 400 };
+function field({ mode = "live", phase = "windup", holding = mode === "live" } = {}) {
+	const swings = [], pitch = { windupAt: 400, stretch: 1, flightMs: 400, crossing: { x: 50 } };
 	const pointers = {}, events = {}, documentEvents = {};
 	let captured = null;
 	const scope = { Math, Infinity, TL, Hold, swings, mode, preset: "A", LATE_TAP_MS: 90, CONTACT_POSE_MS: 50,
-		game: { phase, pitch, swing: null }, settings: { open: false },
+		game: { phase, pitch, swing: null }, settings: { open: false }, holdControls: () => holding,
+		seed: "hold-check", seededRandom: () => () => .5, BATTER: {}, paintSwingType() {},
+		autoAim: (crossing, batter, share) => ({ x: crossing.x, share }),
+		battingOptions: { swing: "normal", launch: 17 },
 		document: { hidden: false, addEventListener(name, fn) { documentEvents[name] = fn; } },
 		addEventListener(name, fn) { events[name] = fn; }, syncPitchPause() {},
 		canvas: { getBoundingClientRect: () => ({ left: 10, top: 20 }),
@@ -45,11 +48,11 @@ function field({ mode = "live", phase = "windup" } = {}) {
 		platePoint: ({ clientX, clientY }) => ({ x: clientX - 10, y: clientY - 20 }), inTouchArea: ({ x }) => x >= 20 && x <= 80,
 		pointerTime: ({ timeStamp }) => timeStamp, sinceRelease: (p, time) => time - p.releaseAt, drawOverlay() {},
 		swingScales: { tap: .5, slide: .25 }, slowMode: { press() { swings.push("slow"); } },
-		swingAt: (p, point, ms, scales, { type }) => ({ x: point.x, ms, tap: scales.tap, slide: scales.slide, type }),
+		swingAt: (p, point, ms, scales, { type }) => ({ ...point, ms, tap: scales.tap, slide: scales.slide, type }),
 		startSwing(p, swing) { scope.game.swing = swing; swings.push(swing); } };
 	vm.createContext(scope);
 	const wiring = text.match(/^ui\.action\.onclick=advance;\n([\s\S]*?)^\/\/ A long press/m)[1];
-	vm.runInContext(["canvasPoint", "hold", "lastSwingAt", "swingFrom", "handlePointer", "isHolding", "moveHold", "endHold", "cancelHold", "dropHold", "letGo", "pitchWaiting"].map(source).join("\n") + "\n" + wiring, scope);
+	vm.runInContext(["canvasPoint", "hold", "lastSwingAt", "canSwing", "swingFrom", "handlePointer", "isHolding", "moveHold", "endHold", "cancelHold", "dropHold", "letGo", "pitchWaiting"].map(source).join("\n") + "\n" + wiring, scope);
 	const event = (name, x, timeStamp, more) => pointers[name]?.({ isPrimary: true, button: 0, pointerId: 1, clientX: x + 10, clientY: 70, timeStamp, ...more });
 	return { swings, game: scope.game, held: () => vm.runInContext("hold", scope),
 		capture: () => captured, settings: scope.settings, blur: () => events.blur?.(),
@@ -61,19 +64,19 @@ function field({ mode = "live", phase = "windup" } = {}) {
 		lose(x, at) { captured = null; event("lostpointercapture", x, at); } };
 }
 const thrown = () => field().release();
-for (const [held, type, tap] of [[80, "contact", .375], [300, "normal", .5], [600, "power", .675]]) {
+for (const [held, type, share] of [[80, "contact", .75], [300, "normal", 1], [600, "power", 1.35]]) {
 	const f = thrown();
 	f.down(50, 1350 - held);
 	const before = f.swings.length;
 	f.up(50, 1350);
 	const [swing] = f.swings;
-	row(`let go after ${held} ms: one ${type} swing, at the letting go`, before === 0 && f.swings.length === 1 && swing.type === type && swing.ms === 350 && Math.abs(swing.tap - tap) < 1e-12 && swing.slide === .25, f.swings);
+	row(`let go after ${held} ms: one ${type} swing, at the letting go`, before === 0 && f.swings.length === 1 && swing.type === type && swing.ms === 350 && swing.heldMs === held && swing.tap === 1 && swing.share === share && swing.slide === .25, f.swings);
 }
 let f = field();
 f.down(30, 700); f.release(); f.move(45, 1200);
 const followed = { ...f.held() };
 f.up(60, 1350);
-row("pressed in the windup, slid, let go in the flight: the aim is the letting go's, and the ring follows", f.swings[0]?.x === 60 && f.swings[0].type === "power" && followed.x === 45 && followed.y === 50 && f.held().x === 60, [f.swings, followed]);
+row("pressed in the windup, slid, let go in the flight: the ring follows, and aim stays automatic", f.swings[0]?.x === 50 && f.swings[0].type === "power" && followed.x === 45 && followed.y === 50 && f.held().x === 60, [f.swings, followed]);
 f = field();
 f.down(50, 500); f.up(50, 900);
 const early = f.swings.length;
@@ -84,11 +87,11 @@ row("let go when it is past is no swing", f.swings.length === 0 && f.held().unti
 f = thrown(); f.down(50, 1100); f.up(50, 1439);
 row("and 1 ms sooner it is one", f.swings.length === 1, f.swings);
 f = thrown(); f.down(50, 1100); f.up(90, 1350);
-row("let go off the zone is no swing", f.swings.length === 0, f.swings);
+row("letting go off the zone still swings with auto-aim", f.swings.length === 1 && f.swings[0].x === 50, f.swings);
 f = thrown(); f.down(50, 1100); f.cancel(50, 1300); f.up(50, 1350);
 row("a press the phone takes away is no swing", f.swings.length === 0 && f.held().until === 1300, f.swings);
 f = thrown(); f.down(90, 1100); f.up(50, 1350);
-row("a press that starts off the zone does not count", f.swings.length === 0 && f.held() === null, f.swings);
+row("a press that starts off the zone loads a swing", f.swings.length === 1 && f.held().from === 1100, f.swings);
 f = field({ phase: "review" }); f.down(50, 100); f.game.phase = "windup"; f.release(); f.up(50, 1350);
 row("nor one from before the windup", f.swings.length === 0 && f.held() === null, f.swings);
 f = thrown(); f.down(50, 1100); f.game.pitch = { ...f.game.pitch }; f.up(50, 1350);
@@ -102,7 +105,7 @@ f = thrown(); f.down(50, 399); f.up(50, 1350);
 row("a queued press stamped before the windup does not count", f.held() === null && f.swings.length === 0, f.swings);
 f = thrown(); f.down(50, 1100, { pointerType: "mouse" });
 f.move(55, 1300, { pointerType: "mouse", button: 0, buttons: 2 }); f.up(70, 1350, { pointerType: "mouse", button: 2 });
-row("letting go of the left button swings even if the right button is still down", f.swings.length === 1 && f.swings[0].x === 55 && f.swings[0].ms === 300, f.swings);
+row("letting go of the left button swings even if the right button is still down", f.swings.length === 1 && f.swings[0].x === 50 && f.swings[0].ms === 300 && f.held().x === 55, f.swings);
 f = thrown(); f.down(50, 1100); f.lose(0, 1220); f.up(50, 1300);
 const afterLoss = f.swings.length;
 f.down(50, 1300); f.up(50, 1350);

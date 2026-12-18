@@ -37,6 +37,7 @@
   .legend, .field-header { z-index: 2; }
   /* Tall enough for a result, so the field keeps its size when one comes in. */
   .feedback {
+    position: relative;
     min-height: 99px;
     display: grid;
     align-items: center;
@@ -48,4 +49,12 @@
     box-shadow: var(--panel-line);
   }
   .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
+  .swing-type { margin-top: 2px; color: var(--amber); font-size: .74rem; font-weight: 700; white-space: nowrap; }
+  .park[data-phase="review"] ~ .feedback .swing-type { position: absolute; right: 12px; bottom: 4px; margin: 0; }
+  .park[data-phase="review"] ~ .feedback:has(.swing-type:not([hidden])) .timing-labels { margin-right: 112px; }
   .guide { margin-top: 4px; color: var(--muted); font-size: .77rem; }
+
+  @media (max-height: 680px) and (max-aspect-ratio: 5/4) {
+    [data-game="live"] .feedback { min-height: 86px; }
+    [data-game="live"] :is(.batting-picker, .feedback, #action, .strip) { margin-top: 5px; }
+  }

@@ -700,7 +700,7 @@ async function runTests(spec,page,baseUrl) {
   if(spec==='home') { await homeSpec(page,testPage); return; }
   if(spec==='slow') { await slowSpec(testPage); return; }
   if(spec==='fuzz') { await fuzzSpec(testPage); return; }
-  if(spec==='game') { await gameSpec({page,testPage,go,evaluate,changeSize,sleep,phone:PHONE}); return; }
+  if(spec==='game') { await gameSpec({page,testPage,go,evaluate,changeSize,sleep,shot,phone:PHONE}); return; }
   if(spec==='cards') { await cardsSpec(testPage); return; }
   if(spec==='derby') { await derbySpec(page,testPage); return; }
   if(spec==='leaderboard') { await leaderboardSpec({go,evaluate,testPage,derbyPitch,changeSize,shot,sleep,call,phone:PHONE}); return; }
@@ -1846,11 +1846,12 @@ const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+
 // current pitch's end (the play's end, or 200 ms past the plate), on the slow clock too. `tap` is the one way a check swings.
 function pageKit() {
   const stop=()=>cancelAnimationFrame(proof.game.frame);
+  const holding=()=>document.getElementById('batting-controls').value==='hold';
   const step=ms=>{
     const {game}=proof, winding=game.phase==='windup';
     stop(); proof.animatePitch(ms); stop();
-    // Keep a stepped Swing Away release on the same clock as its windup, so a long synthetic hold can start there.
-    if(winding && game.phase==='flight' && document.body.dataset.game==='live') game.pitch.releaseAt=game.pitch.frameAt=ms;
+    // Keep a stepped release on the same clock as its windup so a long synthetic hold can start there.
+    if(winding && game.phase==='flight' && (document.body.dataset.game==='live' || holding())) game.pitch.releaseAt=game.pitch.frameAt=ms;
   };
   const sim=(inZone,swing=null)=>{
     action.click();stop();
@@ -1873,13 +1874,12 @@ function pageKit() {
     field.setPointerCapture=()=>{};   // the browser captures only a pointer it made itself
     field.dispatchEvent(e);
   };
-  // A player's swing at (x, y) at page time `stamp` (now, when not given), which it returns. Swing Away swings where and when
-  // the finger lets go, so the press comes `held` ms sooner (a normal swing, unless said), at `from`; the derby swings on the press.
+  // A player's swing at page time `stamp`. With Hold and release the press starts `held` ms earlier at `from`.
   const tap=(x,y,stamp=performance.now(),held=300,from=[x,y])=>{
-    const derby=document.body.dataset.game==='derby';
-    finger('pointerdown',...from,derby?stamp:stamp-held);
-    if(from[0]!==x || from[1]!==y) finger('pointermove',x,y,stamp);
-    finger('pointerup',x,y,derby?stamp+held:stamp);
+    const hold=holding();
+    finger('pointerdown',...(hold?from:[x,y]),hold?stamp-held:stamp);
+    if(hold && (from[0]!==x || from[1]!==y)) finger('pointermove',x,y,stamp);
+    finger('pointerup',x,y,hold?stamp:stamp+held);
     return stamp;
   };
   window.kit={stop,step,sim,finish,playStamp,finger,tap};
@@ -2800,7 +2800,7 @@ try {
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const source=readFileSync(PAGE_FILE,'utf8');
     res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={autoAim,seededRandom,battingOptions,derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;

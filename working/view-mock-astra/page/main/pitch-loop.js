@@ -30,6 +30,7 @@ function startPitch() {
   pitch.stretch=pitchStretch(L,slow && mode!=='slow');
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
+  paintSwingType();
   placeFielders();
   // A pitch can start before he is back: the windup finishes the move.
   easeBatterFrom(0);
@@ -117,6 +118,7 @@ function nextAtBat(newInning=false) {
   if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
   seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
+  if(newInning) paintSwingType();
   placeFielders();
   delivery.pose(0);
   batterEase=null;

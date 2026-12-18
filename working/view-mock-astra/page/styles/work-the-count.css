@@ -2,8 +2,8 @@
   [data-game="live"] .deck, [data-game="live"] .slow-only, [data-game="slow"] :is(.feedback, #action, .live-only) { display: none !important; }
   /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
   .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
-  .deck .row { display: flex; gap: 6px; }
-  .deck .row > button { flex: 1; min-width: 0; }
+  :is(.deck, .batting-picker) .row { display: flex; gap: 6px; }
+  :is(.deck, .batting-picker) .row > button { flex: 1; min-width: 0; }
   .deck .row > [data-do="swing"] { flex: 2; }
   .deck .action { margin-top: 0; }
   /* Take is the menu's green sign beside the gold one. */
@@ -20,7 +20,7 @@
     background: linear-gradient(#1a2d38, #101f2a);
     box-shadow: var(--panel-line);
   }
-  .card .micro, .deck .label { color: var(--muted); }
+  .card .micro, :is(.deck, .batting-picker) .label { color: var(--muted); }
   .card h2 { margin: 0; font-size: .98rem; line-height: 1.25; }
   .chip {
     min-height: 40px;
@@ -40,7 +40,10 @@
   .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
   .chip[aria-pressed="true"] { border-color: var(--amber); background: var(--enamel); box-shadow: var(--panel-line); color: #ffd694; }
   .chip[aria-pressed="true"] small { color: #c9d8cf; }
-  .deck .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  :is(.deck, .batting-picker) .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  .batting-picker { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+  .batting-picker legend { padding: 0; }
+  .batting-picker:disabled .chip { opacity: .55; cursor: default; }
   .deck .label.aim { letter-spacing: 0; text-align: center; white-space: nowrap; }
   .tip { min-height: 1.3em; margin-bottom: 5px; color: var(--muted); font-size: .78rem; text-align: center; }
   .clock { height: 7px; margin-bottom: 7px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }

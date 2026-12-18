@@ -22,33 +22,42 @@ function startSwing(pitch,swing) {
   game.swing=swing;
   game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
 }
-// The press held in Swing Away, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
+// The press being held, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
 // null while it is held), on the page's clock, and where the finger is, px in the canvas.
 let hold=null;
 // From this moment on no swing at `pitch` counts; before he lets the ball go there is none.
 function lastSwingAt(pitch) {
   return pitch.releaseAt===undefined ? Infinity : pitch.releaseAt+(pitch.flightMs+LATE_TAP_MS-CONTACT_POSE_MS)*pitch.stretch;
 }
-// Swings at `pitch` where and when `event` is, if the ball is on its way and the finger is in the touch area. `share` is how
-// much of an aim miss counts.
-function swingFrom(event,pitch,{type,share}) {
-  const time=pointerTime(event);
-  if(game.phase!=='flight' || time<pitch.releaseAt || time>=lastSwingAt(pitch)) return;
-  const point=platePoint(event);
-  if(!inTouchArea(point)) return;
-  startSwing(pitch,swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
-    {tap:swingScales.tap*share,slide:swingScales.slide},{type}));
+function canSwing(pitch,time) {
+  return !game.swing && game.phase==='flight' && time>=pitch.releaseAt && time<lastSwingAt(pitch);
+}
+// Tin League's CPU aim scatter (batter_ai.gd): independent misses, drawn x then y, in meters.
+function autoAim(crossing,batter,share,rng) {
+  const sigma=(4.5-2.0*TL.Teams.rating(batter,'contact'))*IN;
+  return v(crossing.x+rng.randfn(0,sigma)*share,crossing.y+rng.randfn(0,sigma)*share,crossing.z);
+}
+function swingFrom(pitch,time,point,choice,{tap,heldMs,launchDeg}) {
+  const swing=swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
+    {tap,slide:swingScales.slide},{type:Hold.SWINGS[choice].type,launchDeg});
+  startSwing(pitch,{...swing,choice,heldMs});
+  paintSwingType(game.swing);
   drawOverlay();
 }
-// A press on the field. In the derby it is the swing, and everybody swings for the fences; in Swing Away it starts the load.
+// A press on the field is either the swing or the start of the load.
 function handlePointer(event) {
   if(pitchWaiting()) return;
   if(mode==='slow') return slowMode.press(event);
   const {phase,pitch,swing}=game;
   if(!event.isPrimary || event.button!==0 || swing || preset==='L' || phase!=='windup' && phase!=='flight') return;
-  if(mode==='derby') return swingFrom(event,pitch,{type:TL.Swing.POWER,share:1});
   const from=pointerTime(event);
-  if(hold?.until===null || from<pitch.windupAt || !inTouchArea(platePoint(event))) return;
+  if(!holdControls()) {
+    if(!canSwing(pitch,from)) return;
+    const point=platePoint(event);
+    if(inTouchArea(point)) swingFrom(pitch,from,point,mode==='derby' ? 'power' : battingOptions.swing,{tap:swingScales.tap});
+    return;
+  }
+  if(hold?.until===null || from<pitch.windupAt) return;
   canvas.setPointerCapture(event.pointerId);
   hold={pitch,finger:event.pointerId,from,until:null,...canvasPoint(event)};
 }
@@ -76,5 +85,10 @@ function dropHold() {
 function letGo(event) {
   if(!isHolding(event)) return;
   endHold(event);
-  if(!pitchWaiting() && hold.pitch===game.pitch) swingFrom(event,hold.pitch,Hold.SWINGS[Hold.level(hold.until-hold.from)]);
+  const {pitch,from,until}=hold;
+  if(pitchWaiting() || pitch!==game.pitch || !canSwing(pitch,until)) return;
+  const heldMs=until-from, choice=Hold.level(heldMs);
+  const rng=TL.PlayCount.Rng(seededRandom(`${seed}|aim|${pitch.number}`));
+  const point=autoAim(pitch.crossing,BATTER,Hold.SWINGS[choice].share,rng);
+  swingFrom(pitch,until,point,choice,{tap:1,heldMs,launchDeg:battingOptions.launch});
 }

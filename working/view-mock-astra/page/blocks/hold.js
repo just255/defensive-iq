@@ -7,9 +7,9 @@ globalThis.Hold = (() => {
 	const NORMAL_MS = 150, POWER_MS = 500;
 	// The swings: Tin League's types (TL.Swing.TYPES), and, PLACEHOLDERS, the share of an aim miss that counts in each.
 	const SWINGS = {
-		contact: { type: TL.Swing.CONTACT, share: 0.75 },
-		normal: { type: TL.Swing.NORMAL, share: 1 },
-		power: { type: TL.Swing.POWER, share: 1.35 },
+		contact: { label: "Contact", type: TL.Swing.CONTACT, share: 0.75 },
+		normal: { label: "Normal", type: TL.Swing.NORMAL, share: 1 },
+		power: { label: "Power", type: TL.Swing.POWER, share: 1.35 },
 	};
 
 	// The swing, a key of SWINGS, that a press of `ms` makes.

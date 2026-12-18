@@ -26,15 +26,14 @@ function pitchAt(pitch, ms) {
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
-// Work the Count also chooses the swing's `type`, how early or late it is meant to be, and how far over the ball
-// (TL.Contact.resolve's `meant_s` and `bat_over`).
+// Work the Count chooses how early or late its swing is meant to be and how far over the ball. Auto-aim chooses a launch angle.
 // A hasty pitch is judged where its thrown path is as many ms from the plate as the swing was, so a tap as early or as late
 // counts the same in every mode.
-function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0 } = {}) {
+function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0, launchDeg } = {}) {
   const judged = elapsedMs + CONTACT_POSE_MS, savedMs = pitch.flightMs * (pitch.haste - 1);   // how much sooner than thrown it arrives
   const contact = TL.Contact.resolve(pitch.path, { type, click_t: (judged + savedMs) / 1000 - TL.Swing.swing_time(type),
     aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-    slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver }, BATTER);
+    slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg }, BATTER);
   contact.t_contact -= savedMs / 1000;   // back on the clock that is seen
   return { point, tapMs: elapsedMs, timingMs: judged - pitch.flightMs,
     aimIn: point.distanceTo(pitch.crossing) / IN, contact };

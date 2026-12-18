@@ -8,6 +8,7 @@
 // CATCH_NAMES, HIT_NAMES, HOMER_NAMES, MULTI_OUTS, POSITION_NAMES) against every value the play layer returns; and the
 // levels (LEVELS, the level select, SLOW's per-level tables, SLOW's picks and Hold's swings against the pick buttons).
 import { existsSync, readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { argPage, checker, DEFAULT_PAGE, loadPage, mulberry32, pageDecl } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
@@ -150,7 +151,13 @@ row("T22 every level-named table in SLOW is complete", () => {
 const START_LEVEL = text.match(/const START_LEVEL = '?"?(\w+)/)?.[1];
 row("T23 the level the page opens at is one of the levels", () => [Object.hasOwn(LEVELS, START_LEVEL), `${START_LEVEL}`]);
 same("T24 SLOW.timingMs has a row for every timing button", pageWords(/chip\('timing', '(\w+)'/g), SLOW.timingMs);
-same("T25 Hold.SWINGS has a row for every swing button", pageWords(/chip\('swing', '(\w+)'/g), Hold.SWINGS);
+row("T25 the shared swing picker renders all three valid swing types", () => {
+	const render = text.match(/^function battingChips\([\s\S]*?^\}/m)?.[0];
+	const buttons = render ? runInNewContext(`${render}\nbattingChips("swing", Hold.SWINGS, "normal")`, { Hold }) : "";
+	const values = [...buttons.matchAll(/data-pick="swing" data-value="(\w+)"/g)].map((m) => m[1]);
+	const types = values.map((key) => Hold.SWINGS[key]?.type);
+	return [values.join(",") === "contact,normal,power" && types.every((type) => Object.hasOwn(TL.Swing.TYPES, type)), values.join(", ") || "no swing buttons"];
+});
 row("T26 each at-bat's situation pays for a single, a double, a triple and a home run", () => {
 	const bad = pageDecl(PAGE, "SITUATIONS").filter((s) => s.worth.hits.length !== 4 || !Number.isFinite(s.worth.walk)).map((s) => s.when);
 	return [bad.length === 0, `bad: ${bad.join(", ") || "none"}`];

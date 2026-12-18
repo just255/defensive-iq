@@ -10,6 +10,7 @@
       padding-block: 10px;
     }
     body:not([data-menu]) main > * { grid-column: 2; }
+    body[data-game="live"]:not([data-menu]) main { grid-template-rows: repeat(7, auto) 1fr; }
     body:not([data-menu]) .park { grid-area: 1 / 1 / -1 / 2; max-height: calc(100svh - 20px); }
     .scoreboard > * { padding-inline: 8px; }
     .lights { gap: 8px; }
@@ -25,7 +26,7 @@
     h1 button, header select { min-height: 38px; }
     header { margin-bottom: 4px; }
     .scoreboard { min-height: 36px; margin-bottom: 4px; }
-    .feedback, .deck, .action, .strip { margin-top: 5px; }
+    .feedback, .deck, .batting-picker, .action, .strip { margin-top: 5px; }
     .strip button { min-height: 44px; padding-block: 2px; }
     .action { min-height: 42px; }
     .chip { min-height: 34px; padding-block: 2px; }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b141e">
 <title>Count | Catcher's view</title>
-<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and hold-to-load, let-go-to-swing batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
+<meta name="claude:search" content="A 3D catcher's-eye batting view for a baseball game prototype called Count. A night ballpark with light towers, striped grass and a pitcher on the mound, a strike zone drawn over home plate, two camera presets and tap or hold and release batting with real-time pitching and at-bat feedback. Similar to the strike-zone hitting camera in console baseball games.">
 
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -221,9 +221,17 @@
 
   <section class="deck digits" id="deck" aria-label="Your at-bat"></section>
 
+  <fieldset class="batting-picker digits" id="tap-swing-picker" hidden>
+    <legend class="label">Swing</legend><div class="row"></div>
+  </fieldset>
+  <fieldset class="batting-picker digits" id="auto-hit-picker" hidden>
+    <legend class="label">Hit type</legend><div class="row"></div>
+  </fieldset>
+
   <section class="feedback" aria-label="Pitch feedback">
     <div>
-      <p class="result" id="result" aria-live="polite">Hold to load, let go to swing</p>
+      <p class="result" id="result" aria-live="polite">Tap to aim and swing</p>
+      <p class="swing-type digits" id="swing-type" aria-live="polite" hidden></p>
       <p class="guide digits" id="guide"></p>
       <div class="pitch-details digits" id="pitch-details" hidden>
         <i aria-hidden="true"></i><span id="pitch-info"></span><strong id="quality"></strong>
@@ -249,6 +257,10 @@
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="settings-panel">
     <h2 id="settings-title">Settings</h2>
+    <div class="settings-controls">
+      <label for="batting-controls">Controls</label>
+      <select id="batting-controls"><option value="tap">Tap</option><option value="hold">Hold and release</option></select>
+    </div>
     <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
     <div class="ring-slider" id="ring-slider">
       <input type="range" id="power-ring-size">
@@ -398,6 +410,7 @@
 <!-- part: page/main/swing-scales.js -->
 <!-- part: page/main/work-the-count.js -->
 <!-- part: page/main/lineup-at-the-plate.js -->
+<!-- part: page/main/batting-options.js -->
 <!-- part: page/main/hold-ring.js -->
 
 <!-- part: page/main/player-cards.js -->

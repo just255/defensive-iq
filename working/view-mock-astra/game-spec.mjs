@@ -70,22 +70,86 @@ function playExhibition({ id, pitches, random }) {
 }
 
 // The next pitch, down the middle, on the kit's clock: in the windup, or with `thrown`, just let go.
-function middlePitch(thrown) {
+function middlePitch(thrown, x = 0, y = 0) {
+  if (proof.game.result?.terminal && document.body.dataset.game === 'live') proof.nextAtBat();
   proof.startPitch(); kit.stop();
-  const p = Object.assign(proof.game.pitch, { x: 0, y: 0, inZone: true });
+  const p = Object.assign(proof.game.pitch, { x, y, inZone: true });
   if (thrown) kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
 }
 
 // The last swing: how steeply the bat rose (Tin League's type has its own angle), and the player's aim and timing.
 function swingSeen() {
   const { swing, phase } = proof.game;
-  return { phase, rise: swing?.contact.attack_deg ?? null, aimIn: swing?.aimIn, ms: swing?.timingMs };
+  const label = document.getElementById('swing-type');
+  return { phase, rise: swing?.contact.attack_deg ?? null, aimIn: swing?.aimIn, ms: swing?.timingMs,
+    label: label.hidden ? '' : label.textContent, launch: swing?.contact.launch_deg, hit: swing?.contact.contact };
 }
 
-// A press on the ball's crossing held `held` ms, begun `slide` px to its left, and let go for a swing that is on time.
-function heldSwing(held, slide) {
+// A press held `held` ms, released on time. A moved finger starts and ends well away from the strike zone.
+function heldSwing(held, moved = false, zeroMiss = false) {
   const { game: { pitch: p }, screen } = proof, at = screen(p.crossing);
-  kit.tap(at.x, at.y, p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS), held, [at.x - slide, at.y]);
+  const time = p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS);
+  const realTL = TL, draws = [];
+  kit.finger('pointerdown', ...(moved ? [8, 12] : [at.x, at.y]), time - held);
+  const onPress = !!proof.game.swing;
+  kit.finger('pointermove', at.x, at.y, time - 1);
+  if (zeroMiss) globalThis.TL = { ...realTL, PlayCount: { ...realTL.PlayCount, Rng: uniform => ({
+    ...realTL.PlayCount.Rng(uniform), randfn(mean, sigma) {
+    draws.push([mean, sigma]);
+    if (draws.length === 2) globalThis.TL = realTL;
+    return 0;
+  } }) } };
+  try {
+    kit.finger('pointerup', ...(moved ? [field.clientWidth - 8, 12] : [at.x, at.y]), time);
+  } finally {
+    globalThis.TL = realTL;
+  }
+  const swing = proof.game.swing;
+  let aimError;
+  if (swing) {
+    const { contact, point } = swing, { aimed, shape } = contact.oval;
+    const batOver = -TL.Contact.off_y_for_launch(proof.battingOptions.launch, contact.attack_deg);
+    const clamped = TL.HitOval.clamp_to_reach(new TL.Vec2(point.x, point.y), proof.ZONE);
+    const want = clamped.add(new TL.Vec2(0, batOver * shape.ry).rotated(shape.tilt));
+    aimError = aimed.sub(want).length();
+  }
+  return { onPress, draws, aimError };
+}
+
+function tappedSwing() {
+  const { game, screen } = proof, p = game.pitch;
+  const point = p.crossing.clone(); point.x += 2 * .0254; point.y -= .0254;
+  const at = screen(point), time = p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS);
+  kit.finger('pointerdown', at.x, at.y, time);
+  const swing = game.swing;
+  kit.finger('pointerup', at.x - 30, at.y - 30, time + 60);
+  return { pressed: !!swing, sameSwing: swing === game.swing, aimError: swing?.point.distanceTo(point),
+    locked: document.getElementById('tap-swing-picker').matches(':disabled') };
+}
+
+function aimSpread() {
+  const { autoAim, seededRandom, THREE } = proof, crossing = new THREE.Vector3(.1, .8, 0);
+  const n = 10000, rows = [];
+  for (const contact of [20, 80]) for (const [type, share] of Object.entries({ contact: .75, normal: 1, power: 1.35 })) {
+    const random = TL.PlayCount.Rng(seededRandom('aim spread ' + contact + ' ' + type));
+    const sums = [0, 0], squares = [0, 0];
+    for (let i = 0; i < n; i++) {
+      const p = autoAim(crossing, { contact }, Hold.SWINGS[type].share, random);
+      for (const [j, axis] of ['x', 'y'].entries()) {
+        const miss = (p[axis] - crossing[axis]) / .0254;
+        sums[j] += miss;
+        squares[j] += miss * miss;
+      }
+    }
+    const mean = sums.map(sum => sum / n), sd = squares.map((sum, i) => Math.sqrt(sum / n - mean[i] ** 2));
+    rows.push({ contact, type, mean, sd, want: (4.5 - 2 * contact / 99) * share });
+  }
+  const draws = [];
+  const point = autoAim(crossing, { contact: 50 }, Hold.SWINGS.power.share, { randfn(mean, sd) {
+    draws.push([mean, sd]);
+    return draws.length === 1 ? .01 : -.02;
+  } });
+  return { rows, draws, dx: point.x - crossing.x, dy: point.y - crossing.y };
 }
 
 // A press on the zone's middle `from` ms after the pitch's own `start` ("windupAt" or "releaseAt"), let go at `to`, with a frame
@@ -222,7 +286,7 @@ function ballLook() {
   return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0, embers: embers.visible ? embers.geometry.drawRange.count : 0 };
 }
 
-export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep, phone }) {
+export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep, shot, phone }) {
   const failed = [], row = (name, ok, seen) => {
     console.log('GAME ' + (ok ? 'PASS ' : 'FAIL ') + name + (seen === undefined ? '' : ' | ' + JSON.stringify(seen)));
     if (!ok) failed.push(name);
@@ -245,17 +309,82 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   }
   row('strikeouts, walks, hits, homers and outs all happened', ['strikeout', 'walk', 'hit', 'homer', 'out'].every(what => all[what] > 0), all);
 
-  // ---- Holding to load (bb-1680, bb-1682) ----
-  await go(testPage + '?mode=live&level=mlb&seed=hold');
-  const riseIs = (a, b) => Math.abs(a - b) < .01;   // the bat's rise comes out of the swing's own math, a few millionths off
-  const swingOf = async (held, slide = 0) => { await run(middlePitch, true); await run(heldSwing, held, slide); return run(swingSeen); };
-  for (const [what, held, rise] of [['a quick tap is a contact swing', 80, 9], ['a short hold is a normal swing', 300, 12], ['a full hold is a power swing', 600, 16]]) {
-    const seen = await swingOf(held);
-    row(what, riseIs(seen.rise, rise) && Math.abs(seen.ms) < .001, seen);
+  // ---- Tap, Hold and release, and the feedback below the field ----
+  const controlsPage = testPage + '?mode=live&level=mlb&seed=hold';
+  const setting = () => evaluate('document.getElementById("batting-controls").value');
+  const pickers = () => evaluate(`['tap-swing-picker', 'auto-hit-picker'].map(id => {
+    const el = document.getElementById(id);
+    return el.hidden ? '' : el.querySelector('[aria-pressed=true]').textContent;
+  })`);
+  const chooseControls = async value => {
+    await evaluate(`(s=>{s.value='${value}';s.dispatchEvent(new Event('change',{bubbles:true}))})(document.getElementById('batting-controls'))`);
+    await click('#settings-done');
+  };
+  const finish = () => evaluate('kit.finish()');
+  const riseIs = (a, b) => a !== null && Math.abs(a - b) < .01;
+  await changeSize(412, 807, 1);
+  await go(controlsPage);
+  await click('#open-settings');
+  row('Controls defaults to Tap in Settings', await setting() === 'tap' && await evaluate('document.getElementById("settings-sheet").open'));
+  await shot('controls-settings');
+  await click('#settings-done');
+  row('Tap shows the swing picker with Normal selected', (await pickers()).join('|') === 'Normal|');
+  await shot('controls-picker-tap');
+  for (const [label, rise] of [['Contact', 9], ['Normal', 12], ['Power', 16]]) {
+    await click(`#tap-swing-picker [data-value=${label.toLowerCase()}]`);
+    await run(middlePitch, true);
+    const input = await run(tappedSwing), seen = await run(swingSeen);
+    row(`Tap chooses ${label} and swings at the touch on press`, input.pressed && input.sameSwing && input.aimError < 1e-3
+      && input.locked && riseIs(seen.rise, rise) && seen.label === label && Math.abs(seen.ms) < .001, { ...input, ...seen });
+    await finish();
+    row(`the ${label} tap label stays through the pitch result`, (await run(swingSeen)).label === label);
   }
-  const slid = await swingOf(300, 60);
-  row('the aim is where the finger lets go, after a slide', riseIs(slid.rise, 12) && slid.aimIn < .01, slid);
   await run(middlePitch, true);
+  row('the next pitch clears the label and keeps the Power pick', (await run(swingSeen)).label === '' && (await pickers()).join('|') === 'Power|');
+  await finish();
+  await click('#open-settings');
+  await chooseControls('hold');
+  const firstLoad = await evaluate('performance.timeOrigin');
+  await go(controlsPage);
+  row('Hold and release survives a reload and shows the default Line drive pick',
+    await evaluate('performance.timeOrigin') !== firstLoad && await setting() === 'hold' && (await pickers()).join('|') === '|Line drive');
+  await shot('controls-picker-hold');
+  for (const [label, held, rise] of [['Contact', 90, 9], ['Normal', 240, 12], ['Power', 610, 16]]) {
+    await run(middlePitch, true);
+    const input = await run(heldSwing, held), seen = await run(swingSeen);
+    row(`Hold and release chooses ${label} after ${held} ms and swings on release`,
+      !input.onPress && input.aimError < 1e-9 && riseIs(seen.rise, rise) && Math.abs(seen.ms) < .001
+      && seen.label === `${label} · ${held} ms`, { ...seen, aimError: input.aimError });
+    await finish();
+  }
+  const spread = await run(aimSpread);
+  for (const { contact, type, mean, sd, want } of spread.rows) {
+    row(`auto-aim spread for contact ${contact}, ${type} swing`, mean.every(m => Math.abs(m) < .12)
+      && sd.every(s => Math.abs(s / want - 1) < .04), { mean, sd, want });
+  }
+  row('auto-aim draws x then y exactly once and applies the swing share',
+    spread.draws.length === 2 && spread.draws.every(([mean]) => mean === 0)
+    && Math.abs(spread.dx - .0135) < 1e-10 && Math.abs(spread.dy + .027) < 1e-10, spread.draws);
+  for (const [kind, want] of [['ground', 0], ['line', 17], ['fly', 28]]) {
+    await click(`#auto-hit-picker [data-value=${kind}]`);
+    for (const [x, y] of [[0, 0], [-.998, -.998], [.998, .998]]) {
+      await run(middlePitch, true, x, y);
+      const input = await run(heldSwing, 610, true, true), seen = await run(swingSeen);
+      row(`${kind} zero-miss auto-aim launches near ${want}° at ${x}, ${y} regardless of the finger`, !input.onPress
+        && input.draws.length === 2 && seen.hit && seen.aimIn < .001 && Math.abs(seen.ms) < .001 && Math.abs(seen.launch - want) < 2, seen);
+      await finish();
+      if (kind === 'fly' && x === 0) {
+        const label = await evaluate(`(()=>{const el=document.getElementById('swing-type'), box=el.getBoundingClientRect();
+          return { text: el.textContent, below: box.top >= field.getBoundingClientRect().bottom, lines: box.height / parseFloat(getComputedStyle(el).lineHeight),
+            fits: el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth === innerWidth }; })()`);
+        row('the Power hold label stays on one line below the field through review', label.text === 'Power · 610 ms'
+          && label.below && label.lines < 1.1 && label.fits, label);
+        await shot('controls-label');
+      }
+    }
+  }
+  await run(middlePitch, true);
+  row('the next pitch clears the hold label and keeps the Fly ball pick', (await run(swingSeen)).label === '' && (await pickers()).join('|') === '|Fly ball');
   const through = await run(watchedPress, 'releaseAt', 20, 1500, [320, 1000, 1500]), taken = await run(swingSeen);
   row('held through is a take', taken.phase === 'review' && taken.rise === null, taken);
   row('the ring is drawn while he holds, and gone once the pitch is past', through[0] > 200 && through[1] === 0 && through[2] === 0, through);
@@ -267,7 +396,7 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   const again = await run(swingSeen);
   row('and he can press again for the same pitch', riseIs(again.rise, 12), again);
   // The stepped clock is still in flight. Finish the pitch so the cards are available between pitches.
-  await evaluate('kit.finish()');
+  await finish();
 
   // ---- What a refresh keeps, and what it does not (bb-1575) ----
   const saved = () => evaluate('(()=>{const man=Lineup.PLAYERS[0];return {stats:proof.savedStats.line(man.id),contact:man.contact}})()');
@@ -277,6 +406,9 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   await go(testPage + '?mode=live&level=hs');
   const after = await saved();
   row('a refresh keeps the stats and resets the sliders', before.stats.ab > 0 && moved.contact === 3 && after.contact === before.contact && JSON.stringify(after.stats) === JSON.stringify(before.stats), [before, moved.contact, after]);
+  await click('#open-settings');
+  await chooseControls('tap');
+  await changeSize(...phone);
 
   // ---- The controls around the field ----
   await go(page + '?mode=live&level=mlb');
@@ -299,10 +431,6 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     await evaluate('localStorage.clear();proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
   };
   await derby();
-  await run(middlePitch, true);
-  await evaluate('(({pitch:p},at)=>kit.finger("pointerdown",at.x,at.y,p.releaseAt+p.stretch*(p.flightMs-proof.CONTACT_POSE_MS)))(proof.game,proof.screen(proof.game.pitch.crossing))');
-  const pressed = await run(swingSeen);
-  row('the derby swings on the press, at full power', riseIs(pressed.rise, 16) && Math.abs(pressed.ms) < .001, pressed);
   const homer = async stop => { for (let i = 0; i < 12; i++) { const r = await run(derbyHomer, stop); if (r) return r; } return null; };
   const regular = await (async () => { await derby(); return evaluate('proof.camera.position.y'); })();
   const low = await homer(1); await evaluate('proof.render()');

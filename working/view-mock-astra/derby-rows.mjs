@@ -97,10 +97,67 @@ function tapOff(name, level, ms) {
 	return { arrival, says: document.getElementById('timing-error').textContent, missed: game.swing?.contact.timing_miss };
 }
 
+function derbyControl(held) {
+	const { game, screen, derbyMode } = proof;
+	proof.startPitch(); kit.stop();
+	const p = game.pitch;
+	kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
+	const at = screen(p.crossing), time = p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS);
+	kit.finger('pointerdown', at.x, at.y, time - (held ?? 0));
+	const onPress = game.swing;
+	const realTL = TL, draws = [];
+	if (held !== null) globalThis.TL = { ...realTL, PlayCount: { ...realTL.PlayCount, Rng: uniform => ({
+		...realTL.PlayCount.Rng(uniform), randfn(mean, sigma) {
+		draws.push([mean, sigma]);
+		if (draws.length === 2) globalThis.TL = realTL;
+		return 0;
+	} }) } };
+	try {
+		kit.finger('pointerup', 10, 10, time + (held === null ? 50 : 0));
+	} finally {
+		globalThis.TL = realTL;
+	}
+	const swing = game.swing, label = document.getElementById('swing-type');
+	const firstLabel = label.hidden ? '' : label.textContent;
+	kit.finish(); derbyMode.cancel();
+	const reviewLabel = !label.hidden && label.textContent;
+	const seen = { pressed: !!onPress, released: !!swing && swing !== onPress, ms: swing?.timingMs,
+		type: swing?.choice, launch: swing?.contact.launch_deg, hit: swing?.contact.contact, draws: draws.length,
+		firstLabel, reviewLabel, pickersHidden: ['tap-swing-picker', 'auto-hit-picker'].every(id => document.getElementById(id).hidden) };
+	proof.startPitch(); kit.stop();
+	seen.cleared = label.hidden && label.textContent === '';
+	kit.step(game.pitch.windupAt + 1000 * proof.RELEASE + .01);
+	kit.finish(); derbyMode.cancel();
+	return seen;
+}
+
 export async function derbyRows({ evaluate, open, pitch, row, shot, changeSize, click }) {
 	const call = (fn, ...args) => evaluate('(' + fn + ')(' + args.map(a => JSON.stringify(a)).join(',') + ')');
 	// A fresh page at pitch 10, the pitch played (to its contact, with `stop`) and what it gave.
 	const tenth = async (tap, stop) => { await open(); await evaluate('proof.game.pitchNumber=' + MISSES_FIRST); return pitch(tap, stop); };
+
+	await open();
+	const tapped = await call(derbyControl, null);
+	row('Tap swings on press at Power with no pickers', tapped.pressed && !tapped.released && tapped.type === 'power'
+		&& Math.abs(tapped.ms) < .001 && tapped.pickersHidden, tapped);
+	row('the Power tap label stays through the derby result and clears on the next pitch',
+		tapped.firstLabel === 'Power' && tapped.reviewLabel === 'Power' && tapped.cleared, tapped);
+	const chooseControls = async value => {
+		await click('#open-settings');
+		await evaluate(`(s=>{s.value='${value}';s.dispatchEvent(new Event('change',{bubbles:true}))})(document.getElementById('batting-controls'))`);
+		await click('#settings-done');
+	};
+	await chooseControls('hold');
+	for (const [held, type, label] of [[90, 'contact', 'Contact'], [240, 'normal', 'Normal'], [610, 'power', 'Power']]) {
+		const seen = await call(derbyControl, held);
+		const want = `${label} · ${held} ms`;
+		row(`Hold and release swings on release at ${label} and auto-aims for Fly ball`, !seen.pressed && seen.released
+			&& seen.type === type && Math.abs(seen.ms) < .001 && seen.pickersHidden && seen.draws === 2
+			&& seen.hit && Math.abs(seen.launch - 28) < 2, seen);
+		row(`the ${label} hold label has the held ms and clears on the next derby pitch`,
+			seen.firstLabel === want && seen.reviewLabel === want && seen.cleared, seen);
+	}
+	await chooseControls('tap');
 
 	// D1: every pitch is the four-seam, inside the groove around the zone's middle, thrown softly, and at the plate as soon as Swing Away's fastball.
 	await open();

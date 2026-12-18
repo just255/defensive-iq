@@ -149,7 +149,7 @@ const slowMode = (() => {
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
         <p class="ball-word"></p></div>
       <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'left-center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
-        <div><span class="label">Swing</span><div class="row">${chip('swing', 'contact', 'Contact')}${chip('swing', 'normal', 'Normal')}${chip('swing', 'power', 'Power')}</div></div></div></div>
+        <div><span class="label">Swing</span><div class="row">${battingChips('swing', Hold.SWINGS, picks.swing)}</div></div></div></div>
       <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
   }
   function paint() {

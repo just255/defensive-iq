@@ -16,7 +16,7 @@ const ROWS = [
 	// What every mode runs through.
 	["page/main/", "imports.js tuning.js renderer.js mesh-kit.js elements.js game-state.js helpers.js advance.js pitch-loop.js render.js open-page.js", EVERY_MODE],
 	["page/main/", "opening-choices.js", `${EVERY_MODE} oval`],   // oval: the level the page opens at
-	["page/main/", "pitch-clock.js taps.js", `${EVERY_MODE} test`],   // test: the real clock and real touches
+	["page/main/", "pitch-clock.js taps.js", `${EVERY_MODE} test derby`],   // test: the real clock and real touches
 	["page/main/", "pitch-maker.js", `${EVERY_MODE} strategy`],
 	["page/main/", "physics-adapter.js", `${EVERY_MODE} hit forgive derby`],   // derby: a pitch seen faster than it is thrown
 	["page/main/", "play.js", `${EVERY_MODE} hit follow`],
@@ -50,7 +50,7 @@ const ROWS = [
 	["page/blocks/", "tl-pitching.js", "strategy fuzz game"],
 	["page/blocks/", "staff.js", "strategy fuzz cards game"],
 	["page/blocks/", "lineup.js", "cards game"],
-	["page/blocks/", "hold.js", "slow game"],   // slow: Work the Count chooses from its swings
+	["page/blocks/", "hold.js", "slow game derby"],   // slow: Work the Count chooses from its swings
 	["page/blocks/", "ring-size.js", "check game"],
 
 	// What is drawn over the field, and the panels.
@@ -58,7 +58,7 @@ const ROWS = [
 	["page/main/", "drawing.js review-bat.js swing-marks.js", "forgive oval"],
 	["page/main/", "overlay-kit.js overlay.js", "forgive oval derby game"],
 	["page/main/", "hit-oval.js", "oval"],
-	["page/main/", "hold-ring.js", "check game"],
+	["page/main/", "hold-ring.js", "check game derby"],
 	["page/main/", "update-button.js version.js", "check"],
 
 	// The cameras.
@@ -71,7 +71,8 @@ const ROWS = [
 	["page/main/", "lineup-at-the-plate.js", "cards game"],
 	["page/main/", "player-cards.js", "cards"],
 	["page/main/", "menu.js", "check derby"],
-	["page/main/", "settings.js", "check"],
+	["page/main/", "settings.js", "check game derby"],
+	["page/main/", "batting-options.js", "game derby slow"],
 	["page/main/", "controls.js", "test check game"],
 	["page/derby/", "", "derby game"],
 	["page/derby/", "cloud.js cinders.js flame.js fire.js", "derby game"],
@@ -80,14 +81,15 @@ const ROWS = [
 
 	// The styles: the specs that measure what they lay out.
 	["page/styles/", "base.css", "check cards derby leaderboard"],
-	["page/styles/", "header.css feedback.css action-button.css", "check"],
+	["page/styles/", "header.css action-button.css", "check"],
+	["page/styles/", "feedback.css", "check cards game derby follow leaderboard"],
 	["page/styles/", "scoreboard.css players-strip.css", "cards derby"],
 	["page/styles/", "field.css", "test derby"],
 	["page/styles/", "dialog.css", "cards leaderboard"],
 	["page/styles/", "cards.css", "cards"],
 	["page/styles/", "later-touches.css", "test"],
 	["page/styles/", "camera.css slow-button.css", "test game"],
-	["page/styles/", "work-the-count.css", "slow cards"],
+	["page/styles/", "work-the-count.css", "slow cards game"],
 	["page/styles/", "wide-screen.css", "test leaderboard"],
 	["page/styles/", "menu.css menu-signs.css", "check derby"],
 	["page/styles/", "settings.css", "check"],

@@ -168,3 +168,11 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 3. The derby smoke is mid-gray, halfway between v56's light gray and v57's near black (`page/derby/fire.js`).
 4. The game spec finishes the stepped pitch before opening the batter card (test only; the card was fine in play).
 5. Not reviewed, and not seen on a real phone.
+
+## v59: Tap or Hold and release, auto-aim, and the swing-type label (2026-12-17)
+
+1. Settings > Controls: Tap (default) or Hold and release, in the derby and Swing Away; Work the Count unchanged (bb-1693 to bb-1697).
+2. Tap: the touch swings and aims. Derby always Power; Swing Away takes Contact / Normal / Power from a picker set before the pitch (starts on Normal).
+3. Hold and release: the hold sets the swing type, release swings, the finger does not aim. Auto-aim is Tin League's CPU rule (batter_ai.gd:58): the ball's plate crossing plus a normal miss, sigma 4.5 - 2.0 x contact/99 in per axis, times the swing's share (.75 / 1 / 1.35), through the zone clamp; then the bat moves for the hit type (about 0 / 17 / 28 deg). Derby always Fly ball; Swing Away picks Ground / Line / Fly (starts on Line drive).
+4. After each swing a label shows its type and, for a hold, the held ms (`page/main/panels.js`).
+5. Built by Codex; one game-spec tolerance loosened (aim 1e-5 to 1e-3 m). Not reviewed, not seen on a real phone.

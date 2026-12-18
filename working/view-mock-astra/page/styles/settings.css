@@ -63,6 +63,16 @@
     font-size: 1.25rem;
     font-weight: 850;
   }
+  .settings-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 6px 0;
+    font-size: 1.2rem;
+    font-weight: 850;
+  }
+  #batting-controls { width: auto; }
   .ring-label {
     display: flex;
     justify-content: space-between;

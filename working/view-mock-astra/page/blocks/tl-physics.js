@@ -1175,6 +1175,7 @@
 		// spray alike (bb-q1289); 1 and 1 are Tin's own. COUNT EXTENSION (Work the Count, bb-1578): `meant_s` is the part
 		// of the timing the batter chose (negative early): it turns the ball but does not slide the bat; `bat_over` is how
 		// far over the ball he chose to put the bat (negative under), in oval heights. Both are 0 when not given.
+		// Auto-aim supplies launch_deg to choose bat height from the actual attack angle at this crossing.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -1196,7 +1197,9 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), zone_y, ball.x, hitter.contact, adapt);
 			const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, zone_y, ball.x, hitter.contact, adapt);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), lean);
-			const { meant_s = 0.0, bat_over = 0.0 } = swing;
+			const { meant_s = 0.0, launch_deg } = swing;
+			// The ball's offset is opposite the bat's. Move along the oval's up axis after clamping the aim.
+			const bat_over = launch_deg === undefined ? (swing.bat_over ?? 0.0) : -Contact.off_y_for_launch(launch_deg, attack);
 			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone)
 				.add(new Vec2(0.0, bat_over * oval.ry).rotated(oval.tilt));
 			const slide_m = HitOval.slide((dt - meant_s) * swing.slide_scale);

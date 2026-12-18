@@ -1,3 +1,20 @@
+const controlSelect = $('batting-controls');
+const BATTING_CONTROLS_KEY = 'count.batting-controls';
+try {
+  if (deviceStore.getItem(BATTING_CONTROLS_KEY) === 'hold') controlSelect.value = 'hold';
+} catch (error) {
+  console.warn(`Controls could not be read (${error.message})`);
+}
+const holdControls = () => controlSelect.value === 'hold';
+controlSelect.onchange = () => {
+  try {
+    deviceStore.setItem(BATTING_CONTROLS_KEY, controlSelect.value);
+  } catch (error) {
+    console.warn(`Controls were not saved (${error.message})`);
+  }
+  if (mode !== 'slow') updateUI();
+};
+
 const settings = (() => {
   const sheet = $('settings-sheet'), slider = $('power-ring-size'), track = $('ring-slider');
   const { min, max } = RingSize.LIMITS;
