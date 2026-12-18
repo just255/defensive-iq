@@ -176,3 +176,8 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 3. Hold and release: the hold sets the swing type, release swings, the finger does not aim. Auto-aim is Tin League's CPU rule (batter_ai.gd:58): the ball's plate crossing plus a normal miss, sigma 4.5 - 2.0 x contact/99 in per axis, times the swing's share (.75 / 1 / 1.35), through the zone clamp; then the bat moves for the hit type (about 0 / 17 / 28 deg). Derby always Fly ball; Swing Away picks Ground / Line / Fly (starts on Line drive).
 4. After each swing a label shows its type and, for a hold, the held ms (`page/main/panels.js`).
 5. Built by Codex; one game-spec tolerance loosened (aim 1e-5 to 1e-3 m). Not reviewed, not seen on a real phone.
+
+## v60: a Power slider on the player card (2026-12-17)
+
+1. The player card's Ratings has a Power slider like Contact and Timing (`page/main/player-cards.js`), for testing the top and bottom of the scale (bb-1698: "I meant sliders in the player cards"). Edits last for the session, as Contact's do.
+2. Not reviewed, not seen on a real phone.

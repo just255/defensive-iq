@@ -27,7 +27,7 @@ const playerCards = (() => {
       key: [[three(rate.avg), 'AVG'], [all.hr, 'HR'], [all.rbi, 'RBI'], [three(rate.ops), 'OPS']],
       rear: table(['', 'AVG', 'OBP', 'SLG', 'OPS'], ['Total', ...share(rate)], ['Today', ...share(now)]) +
         table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], ['Today', ...line(today)]) +
-        `<div><h3>Ratings</h3>${set('Contact', 'contact')}${set('Timing', 'timing')}${bar('Power', 'power')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` }) +
+        `<div><h3>Ratings</h3>${set('Contact', 'contact')}${set('Timing', 'timing')}${set('Power', 'power')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` }) +
       `<div class="order">${PLAYERS.map((p, n) => `<button data-n="${n}" aria-pressed="${n === i}" aria-label="${p.name}">${n + 1}<small>${p.pos}</small></button>`).join('')}</div>
       <div class="foot">${mode === 'derby' ? i === order.up ? '' : '<button data-do="send">Send him up</button>' : `<button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button>`}<button data-do="close">Back to the game</button></div>`;
   }
