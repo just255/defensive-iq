@@ -295,3 +295,4 @@
 - The glove hangs open side down and his raised leg hides it from about .5 to .9 s of the delivery: what comes out of it has to lean out in front of him (builder a4fa07d1).
 - `find / -maxdepth 6` in Git Bash walks every drive (36 minutes and still going); `git status --short` in J prints over 100 KB. Give both a path (builders a1d3e7d6, a4fa07d1).
 - A pick by letters and numbers in one line ("B.2.") can be read two ways: say back what each was taken as, and watch for his next message before the builder starts. He swapped smoke B for the old smoke three minutes later.
+- When he says an old version looked better, start the sheet from the old code and list only what must differ from it. The flame (bb-1688..bb-1702) took 5 Codex rounds because the sheet kept v57's drawn flame and replaced only v56's tail; each round peeled off one more v57 piece (pale color, density, drawn shape, hot core) that a revert of v56's fire would have brought back at once.
