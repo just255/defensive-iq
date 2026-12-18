@@ -142,7 +142,7 @@ const derbyMode = (() => {
       const { phase, pitch, swing } = game, coming = mode === 'derby' && (phase === 'windup' || phase === 'flight') && baseball.visible;
       const met = !!swing?.contact.contact && pitch.clock >= RELEASE + (swing.tapMs + CONTACT_POSE_MS) / 1000;
       derbyFire.smolder(coming && !met && Derby.smokes(round) ? pitch : null);
-      derbyFire.burn(ablaze(), Derby.lit(round));
+      derbyFire.burn(ablaze());
     },
     // Over the field: the flash and the sparks at the bat as a homer lights the ball.
     draw() {

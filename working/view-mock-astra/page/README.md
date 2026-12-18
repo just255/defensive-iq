@@ -13,7 +13,7 @@ of the parts, in the page's order. It holds no script or style code of its own.
 |---|---|
 | `main/` | The page's main script. The files are joined in `page.html`'s order and share one scope, so a file can use what an earlier one declares. |
 | `blocks/` | Rules the node checks run without a browser. The `tl-*` files are copied from Tin League: never edit inside them. |
-| `derby/` | Home Run Derby: its rules (`derby.js`), its mode on the page (`mode.js`), its smoke and what starts and ends its fire (`fire.js`), the fire itself (`flame.js`), the embers it leaves (`cinders.js`), the soft points smoke and embers are made of (`cloud.js`), its styles. |
+| `derby/` | Home Run Derby rules (`derby.js`), mode (`mode.js`), smoke and ignition (`fire.js`), flame (`flame.js`), trail of glows (`tail.js`), soft smoke points (`cloud.js`), and styles. |
 | `styles/` | The styles, in order: a later file wins over an earlier one. |
 | `data/` | The two motion clips, as base64 text. |
 | `../leaderboard/` | The leaderboard's rules, rounds, rivals, screens and styles. |

@@ -181,3 +181,9 @@ raises homers per swing from 5.4% to 15.0% at power 99, mostly by cutting misses
 
 1. The player card's Ratings has a Power slider like Contact and Timing (`page/main/player-cards.js`), for testing the top and bottom of the scale (bb-1698: "I meant sliders in the player cards"). Edits last for the session, as Contact's do.
 2. Not reviewed, not seen on a real phone.
+
+## v61: v56's flame back, and an empty pick calls a ball (2026-12-17)
+
+1. The lit derby ball burns with v56's soft glows again, not v57's drawn flame or embers: a yellow-white hot spot at the ball, cooling through orange along a tail that fades to nothing; it lies along the ball's path; on a pitch the ball's front quarter stays white (bb-1688, bb-1700, bb-1702). Codex built it over five rounds; `flame-check.mjs` F1-F7 hold its direction, clock, clear front, density and color against v56. The glove's fire before the release is unchanged.
+2. Work the Count: no cell picked calls the pitch outside, so a ball earns Location's 25 and a strike earns 0 (bb-1701; `page/main/work-the-count.js`, `rules-check.mjs`).
+3. Not reviewed, not seen on a real phone.

@@ -2789,8 +2789,11 @@ try {
     // /site/ serves the folder as GitHub Pages does: real files, and a 404 for what is not there. So does /proof/, but
     // its bare address is the page with the scene exposed.
     const [path]=req.url.split('?');
-    const [,root,file]=path.match(/^\/(site|proof)\/(.*)$/)||[];
+    const [,root,requestedFile]=path.match(/^\/(site|proof)\/(.*)$/)||[];
+    const [,flamePage,flameAsset]=path.match(/^\/proof\/(flame-current|flame-v56)\/(.*)$/)||[];
+    const file=flameAsset??requestedFile;
     if(root==='site' || file) {
+      if(file==='version.json' && flamePage==='flame-v56') { res.end(JSON.stringify({version:56})); return; }
       if(file==='version.json' && siteVersion) { res.end(JSON.stringify({version:siteVersion})); return; }
       if(!existsSync(file)) { res.writeHead(404).end(); return; }
       res.setHeader('Content-Type',{html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',svg:'image/svg+xml',png:'image/png'}[file.split('.').pop()]||'application/octet-stream');
@@ -2798,8 +2801,10 @@ try {
       return;
     }
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    const source=readFileSync(PAGE_FILE,'utf8');
-    res.end(req.url.split('?')[0]==='/proof/' ? source.replace("document.body.dataset.loaded=",
+    const source=readFileSync(flamePage==='flame-v56' ? 'v56.html' : PAGE_FILE,'utf8');
+    if(flamePage) return res.end(source.replace("document.body.dataset.loaded=",
+      "window.proof={game,order,SLUGGER,seatBatter,putOnMound,PRACTICE_ARM,newGame,nextAtBat,startPitch,animatePitch,screen,RELEASE,CONTACT_POSE_MS};document.body.dataset.loaded="));
+    res.end(path==='/proof/' ? source.replace("document.body.dataset.loaded=",
       "window.proof={autoAim,seededRandom,battingOptions,derbyMode,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,swingAt,swingScales,simulatePlay,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -2810,6 +2815,11 @@ try {
     'look-test','batter','slow','cards','derby','leaderboard','fuzz','game','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
+    if(spec==='flame-pics') {
+      const { flamePics } = await import('./flame-pics.mjs');
+      await flamePics({baseUrl,go,evaluate,changeSize,shot,writeOut});
+      continue;
+    }
     const desktop = spec.startsWith('desktop');
     await changeSize(...(desktop?DESKTOP:PHONE));
     if(spec==='delivery-sheet' || spec==='glove-closeup' || spec.startsWith('detail')) {

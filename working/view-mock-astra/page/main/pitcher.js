@@ -71,6 +71,20 @@ async function loadDelivery(player) {
     const at=pocket.getWorldPosition(v());
     return {at,share:1-THREE.MathUtils.smoothstep(at.distanceTo(ball),.16,.45)};
   }
-  return {pose,place,move,hips,inHand,gloved,scale,duration};
+  // The pitch flame can sample the last half-second of the hand path after release. Record it in body space at the clip's 60 Hz.
+  const handHz=60, handFrames=30, handStart=RELEASE-handFrames/handHz;
+  const releaseHand=Array.from({length:handFrames+1},(_,i)=>{
+    const t=handStart+i/handHz;
+    pose(t);
+    return body.worldToLocal(inHand(t));
+  });
+  pose(0);
+  inHand(0);
+  function releaseHandAt(t) {
+    const frame=Math.max(0,Math.min(handFrames,(t-handStart)*handHz)), i=Math.floor(frame);
+    const at=releaseHand[i].clone().lerp(releaseHand[Math.min(i+1,handFrames)],frame-i);
+    return body.localToWorld(at);
+  }
+  return {pose,place,move,hips,inHand,gloved,releaseHandAt,scale,duration};
 }
 const delivery = await loadDelivery(uniform(scene));

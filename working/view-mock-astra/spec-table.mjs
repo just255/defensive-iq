@@ -75,7 +75,7 @@ const ROWS = [
 	["page/main/", "batting-options.js", "game derby slow"],
 	["page/main/", "controls.js", "test check game"],
 	["page/derby/", "", "derby game"],
-	["page/derby/", "cloud.js cinders.js flame.js fire.js", "derby game"],
+	["page/derby/", "cloud.js tail.js flame.js fire.js", "derby game"],
 	["page/derby/", "mode.js", "derby leaderboard game"],   // it opens the board and draws his place on the last card
 	["leaderboard/", "", "leaderboard"],
 
@@ -103,6 +103,7 @@ const ROWS = [
 	["", "shoot.mjs build-page.mjs read-text.mjs", BROWSER_SPECS.join(" ")],
 	["", "game-spec.mjs", "game"],
 	["", "derby-rows.mjs", "derby"],
+	["", "flame-pics.mjs", "derby"],
 	["", "forgive-proof.mjs", "forgive oval hit check"],
 	["", "tap-timing-proof.mjs", "check"],
 	["", "strategy-cases.mjs input-tally.mjs index-v7.html", "strategy"],

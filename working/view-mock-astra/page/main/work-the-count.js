@@ -110,8 +110,9 @@ const slowMode = (() => {
       ['Pitch', !named ? `No guess. It was a ${name}` : named === pitch.type ? `${pitch.type.name}. You were on it.`
         : `You said ${named.name.toLowerCase()}, it was a ${name}${off}`, named === pitch.type ? SCORE.pitch : 0, SCORE.pitch],
       // All of it within .6 of a cell, none from 2 cells away.
-      ['Location', !placed ? 'No guess' : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
-        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : 0, SCORE.location],
+      // No cell picked calls the pitch outside the zone (bb-1701): all of it on a ball, none on a strike.
+      ['Location', !placed ? `Called it outside${pitch.inZone ? ', it was a strike' : ''}` : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
+        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : pitch.inZone ? 0 : SCORE.location, SCORE.location],
       ['Decision', `${swing ? 'Swung at' : 'Took'} a ${pitch.inZone ? 'strike' : 'ball'}`, !!swing === pitch.inZone ? SCORE.decision : 0, SCORE.decision],
       ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultWorth(game)), SCORE.result]
     ];

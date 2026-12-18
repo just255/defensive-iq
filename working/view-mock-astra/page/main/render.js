@@ -1,11 +1,11 @@
 function render() {
-  derbyMode.warm();
-  if(menu.open) return;
-  const shake=mode==='derby' && preset!=='L' ? derbyMode.shake(performance.now()) : null;
+  const shake=!menu.open && mode==='derby' && preset!=='L' ? derbyMode.shake(performance.now()) : null;
   if(shake) {
     camera.position.x+=shake[0]; camera.position.y+=shake[1];
     camera.updateMatrixWorld();
   }
+  derbyMode.warm();
+  if(menu.open) return;
   renderer.render(scene,camera);
   drawOverlay();
   if(shake) {

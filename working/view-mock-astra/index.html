@@ -7292,7 +7292,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 60;
+const VERSION = 61;
 const VERSION_CHECK_MS = 120_000;
 
 const $ = id => document.getElementById(id);
@@ -8737,7 +8737,21 @@ async function loadDelivery(player) {
     const at=pocket.getWorldPosition(v());
     return {at,share:1-THREE.MathUtils.smoothstep(at.distanceTo(ball),.16,.45)};
   }
-  return {pose,place,move,hips,inHand,gloved,scale,duration};
+  // The pitch flame can sample the last half-second of the hand path after release. Record it in body space at the clip's 60 Hz.
+  const handHz=60, handFrames=30, handStart=RELEASE-handFrames/handHz;
+  const releaseHand=Array.from({length:handFrames+1},(_,i)=>{
+    const t=handStart+i/handHz;
+    pose(t);
+    return body.worldToLocal(inHand(t));
+  });
+  pose(0);
+  inHand(0);
+  function releaseHandAt(t) {
+    const frame=Math.max(0,Math.min(handFrames,(t-handStart)*handHz)), i=Math.floor(frame);
+    const at=releaseHand[i].clone().lerp(releaseHand[Math.min(i+1,handFrames)],frame-i);
+    return body.localToWorld(at);
+  }
+  return {pose,place,move,hips,inHand,gloved,releaseHandAt,scale,duration};
 }
 const delivery = await loadDelivery(uniform(scene));
 
@@ -10438,8 +10452,9 @@ const slowMode = (() => {
       ['Pitch', !named ? `No guess. It was a ${name}` : named === pitch.type ? `${pitch.type.name}. You were on it.`
         : `You said ${named.name.toLowerCase()}, it was a ${name}${off}`, named === pitch.type ? SCORE.pitch : 0, SCORE.pitch],
       // All of it within .6 of a cell, none from 2 cells away.
-      ['Location', !placed ? 'No guess' : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
-        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : 0, SCORE.location],
+      // No cell picked calls the pitch outside the zone (bb-1701): all of it on a ball, none on a strike.
+      ['Location', !placed ? `Called it outside${pitch.inZone ? ', it was a strike' : ''}` : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
+        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : pitch.inZone ? 0 : SCORE.location, SCORE.location],
       ['Decision', `${swing ? 'Swung at' : 'Took'} a ${pitch.inZone ? 'strike' : 'ball'}`, !!swing === pitch.inZone ? SCORE.decision : 0, SCORE.decision],
       ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultWorth(game)), SCORE.result]
     ];
@@ -10889,7 +10904,7 @@ const playerCards = (() => {
     }
   };
 })();
-// ---- Soft round points in the scene: the smoke and the embers of a hot derby ball ----
+// ---- Soft round points in the scene for a hot derby ball's smoke ----
 // Drawn in the scene with the depth test on, before the zone's lines and the ball, so they hide behind a man and can cover
 // neither of those two. `sizes` is how many numbers a point has of each attribute, besides its position. `vertex` sets the point's
 // size (`pxPerM` and `dpr` turn m and CSS px into the canvas's), and `fragment` its color, `off` being 0 at its middle and 1 at its edge.
@@ -10931,62 +10946,142 @@ function softCloud(name, most, sizes, { varying, vertex, fragment }) {
     }
   };
 }
-// ---- The embers a burning derby ball leaves behind it (bb-1679) ----
-// A few small glowing bits that come off the fire, slow down, drift, sink a little, cool from orange to a dull red and go out.
-// They are placed by the ball's path and its clock, never by frames, so a slow phone and a replay show the same ones.
-const derbyCinders = (() => {
-  const EVERY_S = .03, LIFE_S = [.45, .9];       // one leaves the ball about this often, and lasts this long
-  const CARRY_S = .05, CARRIED = .3;             // the ball's speed it starts with, as a share, and how soon it has lost that
-  const DRIFT_M_S = .55, SINK_M_S2 = .9;
-  const SIZE_M = [.008, .022], SMALLEST_PX = [1.2, 2.5];   // its radius, and the least it is drawn with, CSS px
-  const MOST = 2 * Math.ceil(LIFE_S[1] / EVERY_S) + 2;     // two flights' worth: the pitch's and the hit's
-  const bits = softCloud('embers', MOST, { radius: 1, least: 1, cooled: 1 }, {
-    varying: 'varying float cold;',
-    // Three times as wide as the bit itself: the rest is its soft light.
-    vertex: 'cold = cooled; gl_PointSize = 6. * max(least * dpr, radius * pxPerM) * (1. - .45 * cold);',
-    fragment: `
-      float core = 1. - smoothstep(.1, .45, off), light = pow(max(0., 1. - off), 2.);
-      vec3 ink = mix(mix(vec3(1., .74, .3), vec3(1., .42, .07), smoothstep(0., .3, cold)), vec3(.5, .09, .04), smoothstep(.3, .9, cold));
-      gl_FragColor = vec4(ink, max(core, .6 * light) * (1. - smoothstep(.7, 1., cold)));`
-  });
+// The v56 soft glows on a flying ball and its trail. Quads keep their CSS-pixel size on high-DPR phones.
+const derbyTail = (() => {
+  const TRAIL = 22, STEP_S = .022, STRENGTH = .62;
+  const glowBlend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+  // v56's additive color is confined to the ball's halo. The older glows can
+  // contribute heat there when they overlap it, but stay orange along the path.
+  const glowFragment = `
+    vec4 radialGlow(float off, float strength, float heat) {
+      vec3 hot = vec3(255., 226., 140.);
+      vec3 middle = vec3(255., 159., 48.), orange = vec3(255., 132., 40.), edge = vec3(190., 30., 10.);
+      float fade = off < .4 ? mix(1., .8, off / .4) : .8 * (1. - off) / .6;
+      vec3 ink = off < .4 ? mix(middle, orange, off / .4) : mix(orange, edge, (off - .4) / .6);
+      ink = mix(ink * vec3(.86, .57, .42), ink, strength / ${STRENGTH});
+      vec3 lighter = off < .4 ? mix(hot, orange * .8, off / .4) : orange * fade;
+      return vec4(mix(ink * fade, lighter, heat) * (strength / 255.), strength * fade);
+    }`;
+  const quad = new THREE.PlaneGeometry(2, 2), geometry = new THREE.InstancedBufferGeometry();
+  geometry.setIndex(quad.index);
+  geometry.setAttribute('position', quad.attributes.position);
+  const centers = new THREE.InstancedBufferAttribute(new Float32Array(3 * TRAIL), 3);
+  const glows = new THREE.InstancedBufferAttribute(new Float32Array(4 * TRAIL), 4);
+  geometry.setAttribute('center', centers);
+  geometry.setAttribute('glow', glows);
+  const viewport = new THREE.Vector2(), coreCenter = v(0, 0, 0), coreRadius = { value: 0 };
+  const tail = mesh(scene, geometry, new THREE.ShaderMaterial({
+    ...glowBlend,
+    uniforms: { viewport: { value: viewport }, coreCenter: { value: coreCenter }, coreRadius },
+    vertexShader: `
+      attribute vec3 center;
+      attribute vec4 glow;
+      uniform vec2 viewport;
+      uniform vec3 coreCenter;
+      uniform float coreRadius;
+      varying vec2 at, fromBall;
+      varying float strength;
+      void main() {
+        at = position.xy;
+        strength = glow.w;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(center, 1.);
+        vec2 offset = position.xy * glow.z + glow.xy;
+        fromBall = vec2(1.);
+        if (coreRadius > 0.) {
+          vec4 head = projectionMatrix * modelViewMatrix * vec4(coreCenter, 1.);
+          vec2 separation = (gl_Position.xy / gl_Position.w - head.xy / head.w) * (.5 * viewport);
+          fromBall = (separation + offset) / coreRadius;
+        }
+        gl_Position.xy += 2. * offset / viewport * gl_Position.w;
+      }`,
+    fragmentShader: `
+      varying vec2 at, fromBall;
+      varying float strength;
+      ${glowFragment}
+      void main() {
+        float off = length(at);
+        if (off >= 1.) discard;
+        float heat = 1. - smoothstep(.5, .9, length(fromBall));
+        vec4 glow = radialGlow(off, strength, heat);
+        // Keep the destination in the core (additive), cooling to source-over.
+        gl_FragColor = vec4(glow.rgb, glow.a * (1. - heat));
+      }`
+  }));
+  Object.assign(tail, { name: 'fire-tail', frustumCulled: false, visible: false });
 
-  // The embers of each flight, { name, path, from, until, now }: the ball is at path(s) at s on its clock, and burned from `from` to `until`.
-  function draw(flights) {
-    const { position, radius, least, cooled } = bits.attributes, still = menuMotion.matches;
-    let shown = 0;
-    for (const { name, path, from, until, now } of flights) {
-      for (let k = Math.max(1, Math.ceil((now - LIFE_S[1] - from) / EVERY_S)); from + k * EVERY_S <= Math.min(now, until) && shown < MOST; k++) {
-        if (still && k % 2) continue;   // reduced motion: half as many, and they only sink
-        const random = seededRandom(`ember|${name}|${k}`), born = from + (k - random() * .9) * EVERY_S, age = now - born;
-        const life = mix(...LIFE_S, random()), size = random() ** 2;
-        const push = [0, 0, 0].map(() => still ? 0 : (2 * random() - 1) * DRIFT_M_S);
-        if (age >= life) continue;
-        const at = path(born), gone = path(Math.min(born + .004, until)).sub(at).multiplyScalar(CARRIED * CARRY_S * (1 - Math.exp(-age / CARRY_S)) / .004);
-        position.setXYZ(shown, at.x + gone.x + push[0] * age, at.y + gone.y + push[1] * age - SINK_M_S2 * age * age / 2, at.z + gone.z + push[2] * age);
-        radius.setX(shown, mix(...SIZE_M, size));
-        least.setX(shown, mix(...SMALLEST_PX, size));
-        cooled.setX(shown, age / life);
-        shown++;
-      }
+  // Continue the head glow onto the leather. The surface ends half a radius ahead of center, leaving the front quarter clear.
+  const skin = 1.015 * BALL_R, cap = .5, cut = Math.acos(cap * BALL_R / skin), up = v(0, 1, 0);
+  const leather = mesh(scene, new THREE.SphereGeometry(skin, 40, 20, 0, 2 * PI, cut, PI - cut), new THREE.ShaderMaterial({
+    ...glowBlend,
+    uniforms: { strength: { value: STRENGTH } },
+    vertexShader: `
+      varying float along;
+      void main() {
+        along = position.y / ${BALL_R};
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      varying float along;
+      uniform float strength;
+      void main() {
+        vec3 hot = vec3(1., .96, .76), amber = vec3(1., .62, .19);
+        vec3 ink = mix(hot, amber, smoothstep(-.45, ${cap}, along));
+        float alpha = strength * (1. - smoothstep(.22, ${cap}, along)) * (1. - .11 * (along + 1.));
+        gl_FragColor = vec4(ink * alpha, alpha);
+      }`
+  }));
+  Object.assign(leather, { name: 'fire-leather', renderOrder: 6, visible: false });
+
+  // Sample the same 22 ages at a given flight time. The newest glow is at the ball and the older ones rise and shrink.
+  function draw(path, start, clock, hit, ball, velocity) {
+    const elapsed = clock - start, oldest = Math.min(TRAIL - 1, Math.floor(elapsed / STEP_S)), ms = elapsed * 1000;
+    let count = 0;
+    coreRadius.value = 0;
+    for (let k = oldest; k >= 0; k--) {
+      const at = k === 0 ? ball : path(Math.max(start, clock - k * STEP_S));
+      if (!ahead(at)) continue;
+      const i = oldest - k, age = k / TRAIL, flicker = 1 + .22 * sin(ms / 31 + i * 2.1);
+      const r = Math.min(60, Math.max(hit ? 17 : 7, screenRadius(at, BALL_R) * 2.9)) * (1 - .78 * age) * flicker;
+      const tip = k === 0 ? 1 : Math.min(1, i / 3);
+      if (k === 0) coreRadius.value = r;
+      centers.setXYZ(count, at.x, at.y, at.z);
+      glows.setXYZW(count, age * 3 * sin(ms / 47 + i), age * r * .9, r, (1 - age) * STRENGTH * tip);
+      count++;
     }
-    bits.show(shown);
+    viewport.set(viewWidth, viewHeight);
+    // The v56 pitch glow drew over the pitcher. The zone and the white leather still draw over the trail.
+    tail.material.depthTest = hit;
+    geometry.instanceCount = count;
+    tail.visible = count > 0;
+    centers.needsUpdate = glows.needsUpdate = true;
+    leather.visible = ahead(ball);
+    if (leather.visible) {
+      coreCenter.copy(ball);
+      leather.position.copy(ball);
+      leather.quaternion.setFromUnitVectors(up, v(velocity.x, velocity.y, velocity.z).normalize());
+    }
   }
-  return { draw };
+  return { draw, hide() { tail.visible = leather.visible = false; } };
 })();
-// ---- The fire on a lit derby ball (bb-1673, bb-1677) ----
-// One soft flame in the scene: it hugs the ball, hardly shows ahead of it, and tapers off behind. Drawn with the depth test on,
-// before the zone's lines and the ball, so it covers neither, and what stands in front of it hides it. Its size is the ball's, as
-// it is seen, and not its path's.
+// ---- The fire in the glove and hand before release (bb-1673, bb-1677) ----
 const derbyFlame = (() => {
-  const REACH = [1.7, 3.9];       // how far the fire reaches from the ball's middle, in ball radii: standing still, and flying
+  const REACH = [1.7, 3.9];       // how far the fire reaches from the ball's middle, in ball radii
   const BOX = 5;                  // half the square it is painted on, in ball radii
-  const CAME_S = .03;             // the fire lies along the ball's way over this long
   const GLOVE_M = .14;            // in the mitt, what stands for the ball's radius, m
   const GLOVE_LEAN = .7;          // and how far the fire leans out in front of him, against straight up: he stands with his chest to the left
   const LIGHT = .7, LIGHT_M = .9; // how strong its light is, and how wide, m
+  const time = { value: 0 };
+  const noise = `
+    float chance(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+    float noise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3. - 2. * f);
+      return mix(mix(chance(i), chance(i + vec2(1., 0.)), f.x), mix(chance(i + vec2(0., 1.)), chance(i + 1.), f.x), f.y);
+    }`;
   const flame = mesh(scene, new THREE.PlaneGeometry(2 * BOX, 2 * BOX), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { time: { value: 0 }, reach: { value: REACH[0] }, stir: { value: 1 } },
+    uniforms: { time, reach: { value: REACH[0] }, stir: { value: 1 } },
     vertexShader: `
       varying vec2 at;
       void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
@@ -10994,12 +11089,7 @@ const derbyFlame = (() => {
       uniform float time, reach, stir;
       varying vec2 at;
       const float BACK = .62, ROUND = 1.75;
-      float chance(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
-      float noise(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        f = f * f * (3. - 2. * f);
-        return mix(mix(chance(i), chance(i + vec2(1., 0.)), f.x), mix(chance(i + vec2(0., 1.)), chance(i + 1.), f.x), f.y);
-      }
+      ${noise}
       void main() {
         // The flame's tongues climb away from the ball, and sway more the further out they are.
         vec2 climb = vec2(0., -time * 9.);
@@ -11008,10 +11098,11 @@ const derbyFlame = (() => {
         p.x += stir * far * 1.1 * (noise(vec2(3., at.y * .55) + climb * .55) - .5);
         float lick = noise(p * vec2(1.15, .6) + climb * .6) * .65 + noise(p * vec2(2.3, 1.2) + climb) * .35;
         // A drop, ROUND ball radii wide, its round end set BACK on the ball so that hardly any shows ahead of it, its tip about "reach" behind.
+        float bulb = ROUND * (.84 + .32 * lick), back = BACK;
         float tip = reach * (.72 + .5 * lick);
-        float along = clamp((p.y - BACK) / (tip - BACK), 0., 1.);
-        float wide = ROUND * pow(1. - along, .72) * (.84 + .32 * lick);
-        float off = p.y < BACK ? length(p - vec2(0., BACK)) / (ROUND * (.84 + .32 * lick)) : abs(p.x) / max(wide, .001);
+        float along = clamp((p.y - back) / (tip - back), 0., 1.);
+        float wide = bulb * pow(1. - along, .72);
+        float off = p.y < back ? length(p - vec2(0., back)) / bulb : abs(p.x) / max(wide, .001);
         if (off >= 1. || p.y >= tip) discard;
         float heat = (1. - off * off) * (1. - .55 * along);
         vec3 ink = mix(vec3(.93, .2, .03), vec3(1., .5, .1), smoothstep(.04, .38, heat));
@@ -11036,19 +11127,14 @@ const derbyFlame = (() => {
   Object.assign(light, { name: 'firelight', frustumCulled: false, renderOrder: 1, visible: false });
   Object.assign(flame, { name: 'fire', frustumCulled: false, renderOrder: 1, visible: false });
 
-  // The fire on a ball seen `seen` px in radius: `came(s)` is where it was s seconds ago, and `clock`, s, makes it flicker.
   // `gloved` is how far in the mitt the ball is, from 0 to 1: there the fire is as big as the mitt, so that it licks out of it.
-  function draw(came, seen, clock, gloved = 0) {
-    const ball = came(0), from = came(CAME_S), px = screenRadius(ball, 1);
-    const { x, y } = screen(ball), behind = ahead(from) ? screen(from) : { x, y };
-    // It streams back along the ball's way on the screen when that is fast, and stands up when it is slow.
-    const dx = behind.x - x, dy = y - behind.y, gone = Math.hypot(dx, dy), fast = Math.min(1, gone / (2 * seen));
-    const lean = { x: fast * dx / (gone || 1) - GLOVE_LEAN * gloved, y: fast * dy / (gone || 1) + (1 - fast) };
+  function draw(ball, seen, clock, gloved) {
+    const lean = GLOVE_LEAN * gloved;
     flame.position.copy(ball);
-    flame.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), Math.atan2(-lean.x, lean.y)));
-    flame.scale.setScalar(mix(seen / px, GLOVE_M, gloved));
-    const { time, reach, stir } = flame.material.uniforms;
-    reach.value = mix(...REACH, Math.hypot(lean.x, lean.y));
+    flame.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), Math.atan2(lean, 1)));
+    flame.scale.setScalar(mix(seen / screenRadius(ball, 1), GLOVE_M, gloved));
+    const { reach, stir } = flame.material.uniforms;
+    reach.value = mix(...REACH, Math.hypot(lean, 1));
     stir.value = menuMotion.matches ? 0 : 1;
     time.value = menuMotion.matches ? 0 : clock;
     flame.visible = true;
@@ -11061,8 +11147,7 @@ const derbyFlame = (() => {
   return { draw, hide() { flame.visible = light.visible = false; } };
 })();
 // ---- How a hot derby ball looks (bb-1645, bb-1658, bb-1664, bb-1666, bb-1677) ----
-// The smoke and the glowing stitches of the pitch that can light the ball, the fire on a lit one (flame.js) and the embers it
-// leaves (cinders.js), and the flash and the sparks as it lights. It draws what the derby's mode asks for and decides nothing.
+// The smoke and the glowing stitches of the pitch that can light the ball, and the flame, tail, flash and sparks of a lit ball.
 const derbyFire = (() => {
   const SPARK_MS = 1100, FLASH_MS = 260;
   const GLOW = .95, PULSE = .05, PULSE_S = .4;   // the stitches' glow, how far it swings either way, and how long a swing takes
@@ -11116,26 +11201,29 @@ const derbyFire = (() => {
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill();
   }
-  // Before each frame: the fire on a ball that is `lit` in it, and the embers it has left, off the pitch when that was lit too
-  // (`pitched`) and off the hit.
-  const LEAST_PX = { windup: 3, flight: 3, play: 5 };   // the least ball the fire is drawn for: a far one is a speck, a hit one in its ring
-  const PLATE_S = .03;   // the last of the way to the plate leaves no embers: they would be in the camera's face
-  function burn(lit, pitched) {
-    const { phase, pitch, play } = game, flights = [];
-    if (!lit) derbyFlame.hide();
-    else {
-      const hit = phase === 'play', clock = hit ? play.now : pitch.clock;
-      const thrown = s => pitchAt(pitch, 1000 * (s - RELEASE)), batted = s => fromTL(play.sample(s).ball);
-      if (pitched && phase !== 'windup') flights.push({ name: `pitch ${game.pitchNumber}`, path: thrown, from: RELEASE,
-        until: RELEASE + Math.min(pitch.flightMs / 1000, play?.t_contact ?? Infinity) - PLATE_S, now: pitch.clock });
-      if (hit) flights.push({ name: `hit ${game.pitchNumber}`, path: batted, from: play.t_contact, until: play.t_end, now: clock });
-      const held = phase === 'windup' ? source() : null;
-      const came = ago => hit ? batted(Math.max(play.t_contact, clock - ago)) : held ? held.at : thrown(Math.max(RELEASE, clock - ago));
-      camera.updateMatrixWorld();   // the fire faces the camera as it will be in this frame
-      if (ahead(baseball.position)) derbyFlame.draw(came, Math.max(screenRadius(baseball.position, BALL_R) + 1, LEAST_PX[phase]), clock, held?.share);
-      else derbyFlame.hide();
+  // Before each frame: the fire on a ball that is lit and the glow on the way it has just come.
+  function burn(lit) {
+    if (!lit) {
+      derbyFlame.hide();
+      derbyTail.hide();
+      return;
     }
-    derbyCinders.draw(flights);
+    const { phase, pitch, play } = game, hit = phase === 'play', clock = hit ? play.now : pitch.clock;
+    camera.updateMatrixWorld();
+    if (phase === 'windup') {
+      derbyTail.hide();
+      if (ahead(baseball.position)) {
+        const held = source();
+        derbyFlame.draw(held.at, Math.max(screenRadius(baseball.position, BALL_R) + 1, 3), clock, held.share);
+      } else derbyFlame.hide();
+      return;
+    }
+    derbyFlame.hide();
+    const start = hit ? play.t_contact : 0;
+    const path = hit ? s => fromTL(play.sample(s).ball)
+      : s => s < RELEASE ? delivery.releaseHandAt(s) : pitchAt(pitch, 1000 * (s - RELEASE));
+    const velocity = hit ? play.sample(clock).vel : pitch.path.velocity_at(pitch.haste * (clock - RELEASE));
+    derbyTail.draw(path, start, clock, hit, baseball.position, velocity);
   }
   function sparks(number) {
     const random = seededRandom('sparks|' + number);
@@ -11311,7 +11399,7 @@ const derbyMode = (() => {
       const { phase, pitch, swing } = game, coming = mode === 'derby' && (phase === 'windup' || phase === 'flight') && baseball.visible;
       const met = !!swing?.contact.contact && pitch.clock >= RELEASE + (swing.tapMs + CONTACT_POSE_MS) / 1000;
       derbyFire.smolder(coming && !met && Derby.smokes(round) ? pitch : null);
-      derbyFire.burn(ablaze(), Derby.lit(round));
+      derbyFire.burn(ablaze());
     },
     // Over the field: the flash and the sparks at the bat as a homer lights the ball.
     draw() {
@@ -11470,13 +11558,13 @@ function cameraSettings() {
   render();
 }
 function render() {
-  derbyMode.warm();
-  if(menu.open) return;
-  const shake=mode==='derby' && preset!=='L' ? derbyMode.shake(performance.now()) : null;
+  const shake=!menu.open && mode==='derby' && preset!=='L' ? derbyMode.shake(performance.now()) : null;
   if(shake) {
     camera.position.x+=shake[0]; camera.position.y+=shake[1];
     camera.updateMatrixWorld();
   }
+  derbyMode.warm();
+  if(menu.open) return;
   renderer.render(scene,camera);
   drawOverlay();
   if(shake) {

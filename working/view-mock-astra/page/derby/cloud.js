@@ -1,4 +1,4 @@
-// ---- Soft round points in the scene: the smoke and the embers of a hot derby ball ----
+// ---- Soft round points in the scene for a hot derby ball's smoke ----
 // Drawn in the scene with the depth test on, before the zone's lines and the ball, so they hide behind a man and can cover
 // neither of those two. `sizes` is how many numbers a point has of each attribute, besides its position. `vertex` sets the point's
 // size (`pxPerM` and `dpr` turn m and CSS px into the canvas's), and `fragment` its color, `off` being 0 at its middle and 1 at its edge.

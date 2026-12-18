@@ -175,25 +175,47 @@ function sparksSeen() {
   return n;
 }
 
-// The fire on the ball as it is drawn now: the frame with it against the frame without it. `pixels` is how many it changes, `onBall`
-// how many of those are over the ball, and `behind` how far the furthest is from the ball's edge, in ball widths. The ball is taken
-// as it is seen, with its ring, and no smaller than 3 px in radius (5 for a hit one).
+// Compare the glove flame or the head of the flying glow with that effect removed. Exclude the older tail glows.
+// `onFace` counts changes in the central half-radius, and `behind` measures the farthest change in ball widths.
 function fireDrawn() {
-  const { scene, camera, renderer, baseball, screen, game, THREE } = proof, fire = scene.getObjectByName('fire');
-  if (!fire.visible) return { pixels: 0, onBall: 0, behind: 0 };
+  const { scene, camera, renderer, baseball, screen, game, THREE } = proof;
+  const fire = scene.getObjectByName('fire'), tail = scene.getObjectByName('fire-tail'), leather = scene.getObjectByName('fire-leather');
+  const effects = [fire, tail, leather].filter(effect => effect.visible);
+  if (!effects.length) return { pixels: 0, onFace: 0, behind: 0 };
   const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, dpr = renderer.getPixelRatio();
   const take = () => { renderer.render(scene, camera); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
-  const on = take(); fire.visible = false; const off = take(); fire.visible = true;
+  const { instanceCount, attributes: { center, glow } } = tail.geometry;
+  const first = [center, glow].map(attr => attr.array.slice(0, attr.itemSize));
+  if (tail.visible) {
+    for (const attr of [center, glow]) {
+      attr.copyAt(0, attr, instanceCount - 1);
+      attr.needsUpdate = true;
+    }
+    tail.geometry.instanceCount = 1;
+  }
+  let on, off;
+  try {
+    on = take();
+    effects.forEach(effect => { effect.visible = false; });
+    off = take();
+  } finally {
+    for (const [i, attr] of [center, glow].entries()) {
+      attr.array.set(first[i]);
+      attr.needsUpdate = true;
+    }
+    tail.geometry.instanceCount = instanceCount;
+    effects.forEach(effect => { effect.visible = true; });
+  }
   const ball = screen(baseball.position), side = screen(baseball.position.clone().addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), .0366));
   const r = side.x - ball.x, seen = Math.max(r + 1.2, game.phase === 'play' ? 5 : 3);
-  let pixels = 0, onBall = 0, far = 0;
+  let pixels = 0, onFace = 0, far = 0;
   for (let i = 0; i < on.length; i += 4) {
     if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) < 24) continue;
     const away = Math.hypot((i / 4 % w + .5) / dpr - ball.x, (h - Math.floor(i / 4 / w) - .5) / dpr - ball.y);
     pixels++; far = Math.max(far, away);
-    if (away < .8 * r) onBall++;
+    if (away < .5 * r) onFace++;
   }
-  return { pixels, onBall, behind: +((far - seen) / (2 * seen)).toFixed(2) };
+  return { pixels, onFace, behind: +((far - seen) / (2 * seen)).toFixed(2) };
 }
 
 // The homer just tapped (derbyHomer(0)), played from contact to its end: the flash and sparks at contact, the fire on the ball 2 s
@@ -212,7 +234,7 @@ function fireThrough(seen, drawn) {
       fire.flight = drawn().pixels;
       proof.renderer.render = stub;
     }
-    if (proof.scene.getObjectByName('fire').visible) fire.burned++;
+    if (proof.scene.getObjectByName('fire-tail').visible) fire.burned++;
     fire.most = Math.max(fire.most, n);
     if (TL.Field.ground_distance(ball) < TL.Launch.wall_at(TL.Field.bearing_of(ball), COUNT_PARK)) continue;
     fire.wallFrames++;
@@ -278,12 +300,12 @@ function fireInWindup(t, drawn) {
 }
 
 // How the ball looks in the frame on the screen: the puffs of smoke behind it, the puffs that are not, and how strongly its
-// stitches glow (the one mesh on the ball), and how many embers it has left.
+// stitches glow (the one mesh on the ball), and how many tail glows are visible.
 function ballLook() {
-  const { game, scene, camera, baseball, THREE } = proof, [glow] = baseball.children, smoke = scene.getObjectByName('smoke'), embers = scene.getObjectByName('embers');
+  const { game, scene, camera, baseball, THREE } = proof, [glow] = baseball.children, smoke = scene.getObjectByName('smoke'), tail = scene.getObjectByName('fire-tail');
   const far = at => at.applyMatrix4(camera.matrixWorldInverse).length(), ball = far(baseball.position.clone()), puffs = { behind: 0, before: 0 };
   if (smoke.visible) for (let i = 0; i < smoke.geometry.drawRange.count; i++) puffs[far(new THREE.Vector3().fromBufferAttribute(smoke.geometry.attributes.position, i)) >= ball ? 'behind' : 'before']++;
-  return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0, embers: embers.visible ? embers.geometry.drawRange.count : 0 };
+  return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0, tail: tail.visible ? tail.geometry.instanceCount : 0 };
 }
 
 export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep, shot, phone }) {
@@ -449,7 +471,7 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   const look = async () => ({ ...await run(ballLook), fire: await run(fireDrawn) });
   const near = async (share = .9) => { await run(pitchOnItsWay, share); return look(); };
   const plain = seen => seen.behind + seen.before === 0 && seen.glow === 0;
-  const unlit = seen => seen.fire.pixels === 0 && seen.embers === 0;
+  const unlit = seen => seen.fire.pixels === 0 && seen.tail === 0;
   await derby('&streak=4');
   const smoking = await near();
   row('a pitch with four in a row: smoke behind the ball, glowing stitches, no fire', smoking.phase === 'flight' && smoking.behind > 20 && smoking.before === 0 && smoking.glow > .5 && unlit(smoking), smoking);
@@ -461,11 +483,11 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   row('its homer: the smoke and the glow end at the bat, and the fire begins', !!hit && hit.phase === 'play' && plain(hit) && hit.fire.pixels > 60, hit);
   await derby('&streak=5');
   const lit = await near();
-  row('a pitch with five in a row: fire, embers behind it, no smoke', lit.phase === 'flight' && plain(lit) && lit.fire.pixels > 300 && lit.embers > 3, lit);
+  row('a pitch with five in a row: fire, a tail of glows, no smoke', lit.phase === 'flight' && plain(lit) && lit.fire.pixels > 60 && lit.tail > 3, lit);
   await derby('&streak=5');
   const half = await near(.5);
   // The fire stays close to the ball and leaves it in sight (bb-1677).
-  for (const [where, { fire }] of [['halfway', half], ['near the plate', lit]]) row(`${where} the fire reaches no further than two ball widths behind the ball, and is not over it`, fire.pixels > 60 && fire.behind > .5 && fire.behind <= 2 && fire.onBall === 0, fire);
+  for (const [where, { fire }] of [['halfway', half], ['near the plate', lit]]) row(`${where} the fire reaches no further than two ball widths behind the ball and leaves its face clear`, fire.pixels > 60 && fire.behind <= 2 && fire.onFace === 0, fire);
   // In the wind-up the mitt, the hands and the body hide the fire while the ball is in the mitt, and it licks out past them (bb-1673).
   const windup = async t => { await derby('&streak=5'); return evaluate('(' + fireInWindup + ')(' + t + ',' + fireDrawn + ')'); };
   const gloved = await windup(.45), out = await windup(1.35);

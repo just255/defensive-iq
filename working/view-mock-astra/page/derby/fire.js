@@ -1,6 +1,5 @@
 // ---- How a hot derby ball looks (bb-1645, bb-1658, bb-1664, bb-1666, bb-1677) ----
-// The smoke and the glowing stitches of the pitch that can light the ball, the fire on a lit one (flame.js) and the embers it
-// leaves (cinders.js), and the flash and the sparks as it lights. It draws what the derby's mode asks for and decides nothing.
+// The smoke and the glowing stitches of the pitch that can light the ball, and the flame, tail, flash and sparks of a lit ball.
 const derbyFire = (() => {
   const SPARK_MS = 1100, FLASH_MS = 260;
   const GLOW = .95, PULSE = .05, PULSE_S = .4;   // the stitches' glow, how far it swings either way, and how long a swing takes
@@ -54,26 +53,29 @@ const derbyFire = (() => {
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill();
   }
-  // Before each frame: the fire on a ball that is `lit` in it, and the embers it has left, off the pitch when that was lit too
-  // (`pitched`) and off the hit.
-  const LEAST_PX = { windup: 3, flight: 3, play: 5 };   // the least ball the fire is drawn for: a far one is a speck, a hit one in its ring
-  const PLATE_S = .03;   // the last of the way to the plate leaves no embers: they would be in the camera's face
-  function burn(lit, pitched) {
-    const { phase, pitch, play } = game, flights = [];
-    if (!lit) derbyFlame.hide();
-    else {
-      const hit = phase === 'play', clock = hit ? play.now : pitch.clock;
-      const thrown = s => pitchAt(pitch, 1000 * (s - RELEASE)), batted = s => fromTL(play.sample(s).ball);
-      if (pitched && phase !== 'windup') flights.push({ name: `pitch ${game.pitchNumber}`, path: thrown, from: RELEASE,
-        until: RELEASE + Math.min(pitch.flightMs / 1000, play?.t_contact ?? Infinity) - PLATE_S, now: pitch.clock });
-      if (hit) flights.push({ name: `hit ${game.pitchNumber}`, path: batted, from: play.t_contact, until: play.t_end, now: clock });
-      const held = phase === 'windup' ? source() : null;
-      const came = ago => hit ? batted(Math.max(play.t_contact, clock - ago)) : held ? held.at : thrown(Math.max(RELEASE, clock - ago));
-      camera.updateMatrixWorld();   // the fire faces the camera as it will be in this frame
-      if (ahead(baseball.position)) derbyFlame.draw(came, Math.max(screenRadius(baseball.position, BALL_R) + 1, LEAST_PX[phase]), clock, held?.share);
-      else derbyFlame.hide();
+  // Before each frame: the fire on a ball that is lit and the glow on the way it has just come.
+  function burn(lit) {
+    if (!lit) {
+      derbyFlame.hide();
+      derbyTail.hide();
+      return;
     }
-    derbyCinders.draw(flights);
+    const { phase, pitch, play } = game, hit = phase === 'play', clock = hit ? play.now : pitch.clock;
+    camera.updateMatrixWorld();
+    if (phase === 'windup') {
+      derbyTail.hide();
+      if (ahead(baseball.position)) {
+        const held = source();
+        derbyFlame.draw(held.at, Math.max(screenRadius(baseball.position, BALL_R) + 1, 3), clock, held.share);
+      } else derbyFlame.hide();
+      return;
+    }
+    derbyFlame.hide();
+    const start = hit ? play.t_contact : 0;
+    const path = hit ? s => fromTL(play.sample(s).ball)
+      : s => s < RELEASE ? delivery.releaseHandAt(s) : pitchAt(pitch, 1000 * (s - RELEASE));
+    const velocity = hit ? play.sample(clock).vel : pitch.path.velocity_at(pitch.haste * (clock - RELEASE));
+    derbyTail.draw(path, start, clock, hit, baseball.position, velocity);
   }
   function sparks(number) {
     const random = seededRandom('sparks|' + number);
