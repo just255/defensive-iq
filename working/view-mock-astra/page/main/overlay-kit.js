@@ -33,11 +33,10 @@ function battedTrail(play,until=Infinity) {
   }
   return points;
 }
-// A ring around the ball (it is under a pixel far out) and its shadow dot on the ground below it.
+// The ball's shadow dot on the ground below it, and the line up to the ball.
 function markBall(position) {
   if(!ahead(position)) return;
   const point=screen(position);
-  const r=screenRadius(position,BALL_R);
   const ground=v(position.x,0,position.z);
   if(position.y>.05 && ahead(ground)) {
     const g=screen(ground);
@@ -46,5 +45,5 @@ function markBall(position) {
     ellipse(ctx,g.x,g.y,3.2,1.4,'#08191d99');
     ctx.restore();
   }
-  ellipse(ctx,point.x,point.y,Math.max(r+.6,4.5),Math.max(r+.6,4.5),null,'#fff1bcdd',1.5);
+  // No ring around the ball itself any more (bb-1718); only its shadow line and dot.
 }
