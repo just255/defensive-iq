@@ -137,15 +137,16 @@ const derbyMode = (() => {
       return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
     },
     paint,
-    // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it, and a lit ball burns.
+    // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it, and a lit ball burns in the glove.
     warm() {
       const { phase, pitch, swing } = game, coming = mode === 'derby' && (phase === 'windup' || phase === 'flight') && baseball.visible;
       const met = !!swing?.contact.contact && pitch.clock >= RELEASE + (swing.tapMs + CONTACT_POSE_MS) / 1000;
       derbyFire.smolder(coming && !met && Derby.smokes(round) ? pitch : null);
       derbyFire.burn(ablaze());
     },
-    // Over the field: the flash and the sparks at the bat as a homer lights the ball.
+    // Over the field: the fire on a lit ball in flight, and the flash and the sparks at the bat as a homer lights the ball.
     draw() {
+      derbyFire.blaze(ablaze());
       if (game.phase === 'play' && game.play.sparks) derbyFire.burst(game.play);
     }
   };

@@ -1,4 +1,4 @@
-// ---- How a hot derby ball looks (bb-1645, bb-1658, bb-1664, bb-1666, bb-1677) ----
+// ---- How a hot derby ball looks (bb-1645, bb-1658, bb-1664, bb-1666, bb-1677, bb-1714) ----
 // The smoke and the glowing stitches of the pitch that can light the ball, and the flame, tail, flash and sparks of a lit ball.
 const derbyFire = (() => {
   const SPARK_MS = 1100, FLASH_MS = 260;
@@ -44,38 +44,23 @@ const derbyFire = (() => {
     });
     smoke.show(puffs.length);
   }
-  // One soft glow: a spark.
-  function glowAt(x, y, r, a) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
-    glow.addColorStop(0, `rgba(255,226,140,${a})`);
-    glow.addColorStop(.4, `rgba(255,132,40,${a * .8})`);
-    glow.addColorStop(1, 'rgba(190,30,10,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * PI); ctx.fill();
-  }
-  // Before each frame: the fire on a ball that is lit and the glow on the way it has just come.
+  // Before each frame: the drawn flame in the glove or the hand of a lit ball before the release.
   function burn(lit) {
-    if (!lit) {
-      derbyFlame.hide();
-      derbyTail.hide();
-      return;
-    }
-    const { phase, pitch, play } = game, hit = phase === 'play', clock = hit ? play.now : pitch.clock;
+    if (!lit || game.phase !== 'windup') return derbyFlame.hide();
     camera.updateMatrixWorld();
-    if (phase === 'windup') {
-      derbyTail.hide();
-      if (ahead(baseball.position)) {
-        const held = source();
-        derbyFlame.draw(held.at, Math.max(screenRadius(baseball.position, BALL_R) + 1, 3), clock, held.share);
-      } else derbyFlame.hide();
-      return;
-    }
-    derbyFlame.hide();
-    const start = hit ? play.t_contact : 0;
+    if (!ahead(baseball.position)) return derbyFlame.hide();
+    const held = source();
+    derbyFlame.draw(held.at, Math.max(screenRadius(baseball.position, BALL_R) + 1, 3), game.pitch.clock, held.share);
+  }
+  // Over the field, as v56 drew it: the fire on a lit ball in flight and the glow on the way it has just come.
+  function blaze(lit) {
+    const { phase, pitch, play } = game;
+    if (!lit || phase === 'windup') return;
+    const hit = phase === 'play', clock = hit ? play.now : pitch.clock, start = hit ? play.t_contact : 0;
     const path = hit ? s => fromTL(play.sample(s).ball)
       : s => s < RELEASE ? delivery.releaseHandAt(s) : pitchAt(pitch, 1000 * (s - RELEASE));
     const velocity = hit ? play.sample(clock).vel : pitch.path.velocity_at(pitch.haste * (clock - RELEASE));
-    derbyTail.draw(path, start, clock, hit, baseball.position, velocity);
+    derbyTail.draw(ctx, path, start, clock, hit, baseball.position, velocity);
   }
   function sparks(number) {
     const random = seededRandom('sparks|' + number);
@@ -100,10 +85,10 @@ const derbyFire = (() => {
         const life = t / (SPARK_MS * spark.life);
         if (life >= 1) continue;
         const r = spark.r * (.55 + 1.1 * reach) * (1 - life * .6);
-        glowAt(at.x + spark.x * reach, at.y + spark.y * reach - 46 * s * s, r, (1 - life) ** 1.5 * .7);
+        derbyTail.glow(ctx, at.x + spark.x * reach, at.y + spark.y * reach - 46 * s * s, r, (1 - life) ** 1.5 * .7);
       }
     }
     ctx.restore();
   }
-  return { smolder, burn, sparks, burst };
+  return { smolder, burn, blaze, sparks, burst };
 })();

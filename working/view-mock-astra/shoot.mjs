@@ -1846,7 +1846,8 @@ const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+
 // current pitch's end (the play's end, or 200 ms past the plate), on the slow clock too. `tap` is the one way a check swings.
 function pageKit() {
   const stop=()=>cancelAnimationFrame(proof.game.frame);
-  const holding=()=>document.getElementById('batting-controls').value==='hold';
+  // A page from before v59 (flame-pics.mjs's v56) has no controls setting: it only taps.
+  const holding=()=>document.getElementById('batting-controls')?.value==='hold';
   const step=ms=>{
     const {game}=proof, winding=game.phase==='windup';
     stop(); proof.animatePitch(ms); stop();
