@@ -93,7 +93,8 @@ const derbyTail = (() => {
     for (let k = oldest; k >= 0; k--) {
       const at = k === 0 ? ball : path(Math.max(start, clock - k * STEP_S));
       if (!ahead(at)) continue;
-      const i = oldest - k, age = k / TRAIL, flicker = 1 + .22 * sin(ms / 31 + i * 2.1);
+      // The glow on the ball holds its size (bb-1713); only the older glows behind it flicker.
+      const i = oldest - k, age = k / TRAIL, flicker = k === 0 ? 1 : 1 + .22 * sin(ms / 31 + i * 2.1);
       const r = Math.min(60, Math.max(hit ? 17 : 7, screenRadius(at, BALL_R) * 2.9)) * (1 - .78 * age) * flicker;
       const tip = k === 0 ? 1 : Math.min(1, i / 3);
       if (k === 0) coreRadius.value = r;
