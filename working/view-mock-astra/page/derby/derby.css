@@ -11,8 +11,9 @@
   .derby-board.hot { border-color: #ff8b3d; background: linear-gradient(#6b2a1c, #2e1416); }
   .derby-board.hot #derby-streak { color: #ffb14d; text-shadow: 0 0 9px #ff7a2c; }
   .derby-end {
-    position: absolute; inset: 40px 0 0; margin: 0 auto; width: min(332px, 100% - 24px); height: fit-content;   /* under the camera pill */
-    z-index: 1;   /* over the field's dark edges */
+    margin: 8px auto 0;
+    width: min(332px, 100% - 8px);
+    pointer-events: auto;
     padding: 18px 16px 16px; text-align: center;
   }
   .derby-end .micro { color: var(--amber); }
@@ -23,7 +24,6 @@
   .derby-end .cells strong { display: block; font-size: 1.25rem; }
   .derby-end .cells span { font-size: .5625rem; }
   .derby-end .record strong { color: var(--amber); }
-  @media (min-width: 620px) { .derby-end { inset: 0; margin: auto; } }
   /* A shorter screen has a shorter field: the card tightens, and then goes without the three men around him. */
   @media (max-height: 760px) {
     .derby-end { padding: 10px 14px; }

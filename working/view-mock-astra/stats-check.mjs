@@ -12,6 +12,7 @@
 
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { plannedDepthM } from "./geom/swing-geom.mjs";
 import { argPage, checker, loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
@@ -136,9 +137,13 @@ const toTL = pageDecl(PAGE, "toTL", { TL, PLATE_DEPTH });
 // swingAt read only x, y, z and distanceTo, and this distance is TL's own distance_to.
 const v = (x, y, z) => Object.assign(new TL.Vec3(x, y, z), { distanceTo(o) { return this.distance_to(o); } });
 const fromTL = pageDecl(PAGE, "fromTL", { v, PLATE_DEPTH });
-const throwPitch = pageDecl(PAGE, "throwPitch", { TL, plateTarget, toTL, fromTL, CATCH_DEPTH, PLATE_DEPTH });
+const throwPitch = pageDecl(PAGE, "throwPitch", { TL, plateTarget, toTL, fromTL, CATCH_DEPTH, PLATE_DEPTH,
+	bestMomentMs: pageDecl(PAGE, "bestMomentMs", { TL }), geometricBatting: { plannedDepthM } });
 const TIMING_STRICTNESS = pageDecl(PAGE, "TIMING_STRICTNESS");
-const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, BATTER, ZONE, TIMING_STRICTNESS });
+const timingOf = pageDecl(PAGE, "timingOf", { CONTACT_POSE_MS });
+// The judge alone is asked here, with a swing nobody turns: where the turn sends the ball is turn-check.mjs's.
+const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, BATTER, ZONE, TIMING_STRICTNESS, timingOf,
+	landsAtDeg: () => 0, turnedToward: (_target, judge, _exitShare, _perTurn) => judge(0) });
 // The page's own pitch maker (SHEET-12: Tin's rated pitcher throws each pitch, and his effort sets its speed), read
 // with what it reads, so S1's pitches are thrown at speeds the page throws (orchestrator ruling 2b,
 // build-11/orchestrator-rulings.md). `seed` is the page's `?seed=` value, fixed here.
@@ -175,10 +180,10 @@ function pitchOf(type, x, y, balls, strikes) {
 }
 // The tap's miss and Tin's own timing, half the slider (bb-q1289), which S1's classes are stated at (SHEET-17).
 const REAL_SCALES = { tap: 1, slide: 1 / 2 };
-// The page's swing at `pitch` whose judged contact is `dt` ms late, the tap `dx`, `dy` inches off the crossing.
+// The page's swing at `pitch` whose judged contact is `dt` ms after its best moment, the tap `dx`, `dy` inches off the crossing.
 function swingOf(pitch, [dt, dx, dy], scales = REAL_SCALES) {
 	const c = pitch.crossing;
-	return swingAt(pitch, v(c.x + dx * IN, c.y + dy * IN, c.z), pitch.flightMs + dt - CONTACT_POSE_MS, scales);
+	return swingAt(pitch, v(c.x + dx * IN, c.y + dy * IN, c.z), pitch.flightMs + pitch.bestMs + dt - CONTACT_POSE_MS, scales);
 }
 // A ball in play's first landing (TL frame, m), the check's own TL.Flight.predict call; null for any other swing.
 function landingOf(swing) {
@@ -288,7 +293,7 @@ const OWNER_TAP = [-49, 0.75, 1.55];
 const OWNER_AIM_IN = Math.hypot(0.75, 1.55);
 const OWNER_AIM_TOL = 1e-6;
 const FORGIVING = { tap: 1 / 3, slide: 1 / 4 };
-for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 56, -24], ["mlb", FORGIVING, 108, -1]]) {
+for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 56, -24], ["mlb", FORGIVING, 112, -1]]) {
 	row(`T6 the owner's swing at ${key}, scales ${scales.tap.toFixed(2)} and ${scales.slide.toFixed(2)}: ${mph ? `${mph} mph, ${deg} deg` : "a miss"}`, () => {
 
 		const pitch = throwPitch({ type: PITCH_TYPES[0], speed: 80.9, x: 0.3706, y: -0.3084 },
@@ -302,8 +307,9 @@ for (const [key, scales, mph, deg] of [["mlb", REAL_SCALES, 56, -24], ["mlb", FO
 	});
 }
 
-// ---- T7 (bb-q1289): the timing at the slider's 100% and at the 50% the page starts at, an MLB fastball down the middle tapped on the ball; mph and
-// deg are artifacts/timing-feel/options.txt's row B, the spray 13 deg to the pull side of it (bb-1607), the speeds the arc's (bb-1612). 50% doubles every time. ----
+// ---- T7 (bb-q1289): the 100% and 50% timing slider on an MLB fastball down the middle. The spray angles record the
+// timing-feel reference, before the swing is turned: 1.8 deg a ms at 100%, .9 at 50%. Exit mph comes from the arc and
+// the bat-speed curve (bb-1612, bb-1703). At 50% the slider needs twice the timing error for the same slide. ----
 const START = { tap: TL.HitOval.aim_share(BATTER), ...pageDecl(PAGE, "START_SCALES") };
 const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
@@ -341,7 +347,7 @@ for (const [key, share] of Object.entries(shares)) {
 }
 row("LEVEL Youth 20 ms late in real time is 13.6 ms late in the swing", () => {
 	const pitch = levelPitch("youth");
-	const stamp = pitch.releaseAt + (pitch.flightMs - CONTACT_POSE_MS) * pitch.stretch + 20;
+	const stamp = pitch.releaseAt + (pitch.flightMs + pitch.bestMs - CONTACT_POSE_MS) * pitch.stretch + 20;
 	const swing = swingAt(pitch, pitch.crossing, sinceRelease(pitch, stamp) / pitch.stretch, START);
 	return [Math.abs(swing.timingMs - 13.6) < 1e-9, `${swing.timingMs.toFixed(3)} ms`];
 });
@@ -351,15 +357,15 @@ row("HASTE a 68 mph toss seen at 94.2 arrives with the 94.2 mph fastball, and a 
 	const worst = Math.max(...[-60, -25, -10, 0, 10, 25, 60].flatMap((ms) => {
 		const [a, b] = [plain, hasty].map((pitch) => ({ pitch, ...swingOf(pitch, [ms, -2, 0], START) }));
 		return [b.timingMs - ms, b.contact.dt_ms - ms, b.contact.exit_mph - a.contact.exit_mph, b.contact.launch_deg - a.contact.launch_deg,
-			b.contact.spray_deg - a.contact.spray_deg, 1000 * b.contact.t_contact - b.pitch.flightMs - ms,
+			b.contact.spray_deg - a.contact.spray_deg, 1000 * b.contact.t_contact - b.pitch.flightMs - b.pitch.bestMs - ms,
 			a.contact.kind === b.contact.kind && a.contact.timing_miss === b.contact.timing_miss ? 0 : Infinity].map(Math.abs);
 	}));
 	const gap = hasty.flightMs - guidePitch.flightMs, off = pitchAt(hasty, hasty.flightMs).distanceTo(hasty.crossing);
 	return [plain.flightMs > 550 && Math.abs(gap) < 3 && off < 1e-6 && worst < 1e-6 && seenMph(68, 94.2 / 68) === 94.2,
 		`${plain.flightMs.toFixed(1)} ms as thrown, ${hasty.flightMs.toFixed(1)} as seen, ${guidePitch.flightMs.toFixed(1)} for the fastball; worst difference in a swing ${worst}`];
 });
-for (const [part, rows] of [[1, [[0, 112, -13], [-15, 111, -40], [-20, 107, -49], [20, null, 23], [-30, 0, 0], [30, 0, 0]]],
-	[START.slide, [[-30, 111, -40], [-40, 107, -49]]]]) {
+for (const [part, rows] of [[1, [[0, 122, 0], [-15, 120, -27], [-20, 116, -36], [20, null, 36], [-30, 0, 0], [30, 0, 0]]],
+	[START.slide, [[-30, 119, -27], [-40, 113, -36]]]]) {
 	for (const [ms, mph, spray] of rows) {
 		row(`T7 timing slider at ${part * 100}%, ${ms} ms: ${mph === 0 ? "a miss" : `${mph ?? "any"} mph, ${spray} deg`}`, () => {
 

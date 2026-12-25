@@ -10,7 +10,6 @@
       padding-block: 10px;
     }
     body:not([data-menu]) main > * { grid-column: 2; }
-    body[data-game="live"]:not([data-menu]) main { grid-template-rows: repeat(7, auto) 1fr; }
     body:not([data-menu]) .park { grid-area: 1 / 1 / -1 / 2; max-height: calc(100svh - 20px); }
     .scoreboard > * { padding-inline: 8px; }
     .lights { gap: 8px; }
@@ -22,12 +21,13 @@
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
     body:not([data-menu]) main { padding-block: 6px; }
     body:not([data-menu]) .park { max-height: calc(100svh - 12px); }
+    /* The field is so short here that the player cards would lie over the pitch: they come back after it. */
+    .park:is([data-phase="windup"], [data-phase="flight"]) .strip { display: none; }
     .brand svg { height: 36px; }
     h1 button, header select { min-height: 38px; }
     header { margin-bottom: 4px; }
     .scoreboard { min-height: 36px; margin-bottom: 4px; }
-    .feedback, .deck, .batting-picker, .action, .strip { margin-top: 5px; }
-    .strip button { min-height: 44px; padding-block: 2px; }
+    .deck, .action { margin-top: 5px; }
     .action { min-height: 42px; }
     .chip { min-height: 34px; padding-block: 2px; }
     .picks .mid { margin: 3px 0; }
@@ -38,4 +38,12 @@
     .deck { min-height: 0; }
     .card { margin-bottom: 4px; padding-block: 5px; }
     .arsenal { margin-top: 3px; }
+  }
+  @media (min-aspect-ratio: 5/4) and (max-width: 619px) {
+    body:not([data-menu], [data-game="slow"]) main {
+      display: flex;
+      height: auto;
+      min-height: 100svh;
+    }
+    body:not([data-menu], [data-game="slow"]) .park { max-height: none; }
   }

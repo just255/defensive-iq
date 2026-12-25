@@ -32,14 +32,16 @@ function source(name) {
 	return found[0];
 }
 function field({ mode = "live", phase = "windup", holding = mode === "live" } = {}) {
-	const swings = [], pitch = { windupAt: 400, stretch: 1, flightMs: 400, crossing: { x: 50 } };
+	const swings = [], pitch = { windupAt: 400, stretch: 1, flightMs: 400, bestMs: 10, crossing: { x: 50 } };
 	const pointers = {}, events = {}, documentEvents = {};
 	let captured = null;
-	const scope = { Math, Infinity, TL, Hold, swings, mode, preset: "A", LATE_TAP_MS: 90, CONTACT_POSE_MS: 50,
-		game: { phase, pitch, swing: null }, settings: { open: false }, holdControls: () => holding,
-		seed: "hold-check", seededRandom: () => () => .5, BATTER: {}, paintSwingType() {},
+	const scope = { Math, Infinity, TL, Hold, swings, mode, preset: "A", LATE_TAP_MS: 90, CONTACT_POSE_MS: 50, WAY_OFF_MS: 65, abs: Math.abs,
+		game: { phase, pitch, swing: null }, settings: { open: false }, stepOut: { open: false }, holdControls: () => holding, hittingChoice: { isNew: false },
+		aimChoice: { isAutomatic: false },   // a tap is aimed where it lands; a hold never asks
+		derbyMode: { exitShare: 1 },
+		seed: "hold-check", seededRandom: () => () => .5, BATTER: {},
 		autoAim: (crossing, batter, share) => ({ x: crossing.x, share }),
-		battingOptions: { swing: "normal", launch: 17 },
+		battingOptions: { swing: mode === "derby" ? "power" : "normal", hit: { launch: 17, aimUpIn: 0, meetMs: 0 } },
 		document: { hidden: false, addEventListener(name, fn) { documentEvents[name] = fn; } },
 		addEventListener(name, fn) { events[name] = fn; }, syncPitchPause() {},
 		canvas: { getBoundingClientRect: () => ({ left: 10, top: 20 }),
@@ -48,11 +50,11 @@ function field({ mode = "live", phase = "windup", holding = mode === "live" } = 
 		platePoint: ({ clientX, clientY }) => ({ x: clientX - 10, y: clientY - 20 }), inTouchArea: ({ x }) => x >= 20 && x <= 80,
 		pointerTime: ({ timeStamp }) => timeStamp, sinceRelease: (p, time) => time - p.releaseAt, drawOverlay() {},
 		swingScales: { tap: .5, slide: .25 }, slowMode: { press() { swings.push("slow"); } },
-		swingAt: (p, point, ms, scales, { type }) => ({ ...point, ms, tap: scales.tap, slide: scales.slide, type }),
+		judgeSwing: (p, point, ms, scales, { type }) => ({ ...point, ms, tap: scales.tap, slide: scales.slide, type }),
 		startSwing(p, swing) { scope.game.swing = swing; swings.push(swing); } };
 	vm.createContext(scope);
 	const wiring = text.match(/^ui\.action\.onclick=advance;\n([\s\S]*?)^\/\/ A long press/m)[1];
-	vm.runInContext(["canvasPoint", "hold", "lastSwingAt", "canSwing", "swingFrom", "handlePointer", "isHolding", "moveHold", "endHold", "cancelHold", "dropHold", "letGo", "pitchWaiting"].map(source).join("\n") + "\n" + wiring, scope);
+	vm.runInContext(["canvasPoint", "hold", "lastSwingAt", "canSwing", "timingOf", "AUTO_AIM", "missForTiming", "autoAimShare", "countedShare", "swingAim", "swingFrom", "handlePointer", "isHolding", "moveHold", "endHold", "cancelHold", "dropHold", "letGo", "pitchWaiting"].map(source).join("\n") + "\n" + wiring, scope);
 	const event = (name, x, timeStamp, more) => pointers[name]?.({ isPrimary: true, button: 0, pointerId: 1, clientX: x + 10, clientY: 70, timeStamp, ...more });
 	return { swings, game: scope.game, held: () => vm.runInContext("hold", scope),
 		capture: () => captured, settings: scope.settings, blur: () => events.blur?.(),
@@ -64,13 +66,18 @@ function field({ mode = "live", phase = "windup", holding = mode === "live" } = 
 		lose(x, at) { captured = null; event("lostpointercapture", x, at); } };
 }
 const thrown = () => field().release();
-for (const [held, type, share] of [[80, "contact", .75], [300, "normal", 1], [600, "power", 1.35]]) {
+// How much of a hold's miss counts here: the .5 a tap counts, and AUTO_AIM_REST (derby-rows.mjs) of the other half. Worked out by hand.
+const HOLD_COUNTS = .575;
+const LATE = 1425;   // 65 ms late: the bat is there at 1475 and the swing is best 10 ms after the ball, at 1410, and the page's aim has all of its miss
+// How long a press is held, ms, the swing it is, and the share of the page's miss that swing has.
+const LEVELS = [[80, "contact", .75], [300, "normal", 1], [600, "power", 1.35]];
+for (const [held, type, share] of LEVELS) {
 	const f = thrown();
-	f.down(50, 1350 - held);
+	f.down(50, LATE - held);
 	const before = f.swings.length;
-	f.up(50, 1350);
+	f.up(50, LATE);
 	const [swing] = f.swings;
-	row(`let go after ${held} ms: one ${type} swing, at the letting go`, before === 0 && f.swings.length === 1 && swing.type === type && swing.ms === 350 && swing.heldMs === held && swing.tap === 1 && swing.share === share && swing.slide === .25, f.swings);
+	row(`let go after ${held} ms: one ${type} swing, at the letting go`, before === 0 && f.swings.length === 1 && swing.type === type && swing.ms === 425 && swing.heldMs === held && Math.abs(swing.tap - HOLD_COUNTS) < 1e-12 && swing.share === share && swing.slide === .25, f.swings);
 }
 let f = field();
 f.down(30, 700); f.release(); f.move(45, 1200);
@@ -124,6 +131,12 @@ f = field({ mode: "derby" }).release(); f.down(50, 1350);
 const onPress = f.swings.length;
 f.up(50, 1400);
 row("the derby swings on the press, at full power and his own aim, and holds nothing", onPress === 1 && f.swings.length === 1 && f.swings[0].type === "power" && f.swings[0].tap === .5 && f.swings[0].ms === 350 && f.held() === null, f.swings);
+for (const [held, type, share] of LEVELS) {
+	f = field({ mode: "derby", holding: true }).release();
+	f.down(50, LATE - held); f.up(50, LATE);
+	row(`a derby hold of ${held} ms is a ${type} swing, as in Swing Away`, f.swings.length === 1
+		&& f.swings[0].type === type && f.swings[0].heldMs === held && f.swings[0].share === share, f.swings);
+}
 f = field({ mode: "slow" }); f.down(50, 700); f.up(50, 900);
 row("Work the Count takes the press itself", f.swings.join() === "slow" && f.held() === null, f.swings);
 
@@ -132,7 +145,7 @@ function pitchClock(mode = "live") {
 	let now = 1200, queued = 7, shifted = 0;
 	const game = { phase: "flight", frame: queued, pitch: { windupAt: 400, releaseAt: 1000, frameAt: 1195 } };
 	const settings = { open: true }, document = { hidden: false };
-	const scope = vm.createContext({ mode, game, settings, document,
+	const scope = vm.createContext({ mode, game, settings, document, stepOut: { open: false },
 		performance: { now: () => now }, slowMode: { shiftClock(ms) { shifted += ms; } },
 		cancelAnimationFrame(id) { if (queued === id) queued = 0; },
 		requestAnimationFrame(fn) { return queued = fn === scope.animatePitch ? 9 : -1; } });

@@ -1,0 +1,60 @@
+/* derby: the hitter's card and the nine names (hitter-card.js). The photo's number, position and name are cards.css's. */
+  .hitter-card { display: flex; flex-direction: column; padding: 7px; border-radius: 12px; background: #f7f1e1; color: #17242e; box-shadow: 0 10px 24px #0008; }
+  #hitter-sheet .shot { --band: 37px; flex: 1 1 0; min-height: 62px; border-radius: 6px 6px 0 0; container-type: size; isolation: isolate; }
+  #hitter-sheet .no { top: 4px; right: 12px; }
+  #hitter-sheet .role { display: block; width: max-content; padding: 3px 10px; }
+  #hitter-sheet .name h2 { padding: 4px 4%; font-size: 1.4rem; }
+  /* The photo, 5 by 7: as wide as the card, or as wide as still shows his whole head over the name. A narrower one stands in the middle and fades at both sides into the dark blue of the stands. */
+  #hitter-sheet .shot::before, #hitter-sheet .shot::after { content: ""; position: absolute; z-index: -1; }
+  #hitter-sheet .shot::before { inset: 0; background: #112b38; }
+  #hitter-sheet .shot::after {
+    --room: calc(100cqh - var(--band));
+    --wide: min(100cqw, var(--room) * .88 / (var(--head-tall) * 1.4));
+    --fade: min(var(--wide) * .3, 100cqw - var(--wide));
+    inset: 0 auto 0 calc((100cqw - var(--wide)) / 2); width: var(--wide);
+    background: inherit; background-size: var(--wide) auto;
+    background-position: 0 min(0px, max(100cqh - var(--wide) * 1.4, var(--room) / 2 - var(--head) * var(--wide) * 1.4));
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  }
+  /* Too low for his number and position beside his head: only the photo and his name, or his name alone. */
+  @container (max-height: 80px) { #hitter-sheet :is(.no, .role) { display: none; } }
+  @container (max-height: 60px) { #hitter-sheet .name h2 { display: grid; align-items: center; min-height: 100cqh; } }
+
+  .hitter-card .ratings { padding: 4px 6px 0; }
+  .rating { --knob: 29px; display: grid; grid-template-columns: 64px 1fr 50px; align-items: center; gap: 8px; height: 44px; font-size: 1rem; font-weight: 750; }
+  .rating .slide { position: relative; }
+  .rating .slide::before {
+    content: ""; position: absolute; inset: calc(50% - 3.5px) calc(var(--knob) / 2) auto; height: 7px; border-radius: 8px;
+    background: linear-gradient(to right, var(--kit) calc(var(--at) * 100%), #17242e33 0);
+  }
+  /* The mark at his own rating. */
+  .rating .slide::after { content: ""; position: absolute; top: calc(50% - 10px); left: calc(var(--knob) / 2 + var(--own) * (100% - var(--knob))); width: 2px; height: 20px; border-radius: 2px; background: #17242e; transform: translateX(-50%); }
+  .rating input { appearance: none; position: relative; z-index: 1; display: block; width: 100%; height: 44px; margin: 0; background: none; touch-action: pan-y; }
+  .rating input::-webkit-slider-runnable-track { height: var(--knob); }
+  .rating input::-webkit-slider-thumb { appearance: none; width: var(--knob); height: var(--knob); border: 2px solid #fff3d8; border-radius: 50%; background: radial-gradient(circle, #a7733c 0 27%, transparent 29%), var(--gold); box-shadow: inset 0 0 0 1px var(--amber), 0 0 0 1px #7a5630, 0 2px 0 1px #7a5630; }
+  .rating input::-moz-range-thumb { box-sizing: border-box; width: var(--knob); height: var(--knob); border: 2px solid #fff3d8; border-radius: 50%; background: radial-gradient(circle, #a7733c 0 27%, transparent 29%), var(--gold); box-shadow: inset 0 0 0 1px var(--amber), 0 0 0 1px #7a5630; }
+  .rating output { display: grid; color: #17242e; line-height: 1; text-align: right; }
+  .rating output b { font-size: 1.25rem; font-weight: 850; }
+  .rating output small { color: var(--kit); font-size: .82rem; font-weight: 750; }
+  .rating output small:empty { display: none; }
+  .hitter-card .undo { display: block; width: 100%; min-height: 44px; margin: 2px 0 0; border: 1px solid #17242e55; border-radius: 6px; background: #efe6cf; color: var(--kit); font-size: .92rem; font-weight: 800; }
+  .hitter-card .undo:disabled { border-color: #17242e26; background: none; color: #17242e80; cursor: default; }
+
+  /* Five names over four. */
+  .nine { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+  .nine button { grid-column: span 2; min-width: 0; min-height: 44px; padding: 0; border: 1px solid #c99a5888; border-radius: 6px; background: #10202b; color: var(--ink); font-size: min(.8rem, 3.3vw); font-weight: 750; line-height: 1.25; }
+  .nine button:nth-child(6) { grid-column: 2 / span 2; }
+  .nine small { display: block; color: var(--muted); font-size: .78rem; font-weight: 600; }
+  .nine [aria-pressed=true] { border-color: var(--amber); background: var(--enamel); box-shadow: inset 0 0 0 1px var(--amber); color: #ffd694; }
+
+  /* A short screen: the button that puts his ratings back stands beside his name, and the sliders are a little closer together. */
+  @container sheet (max-height: 500px) and (orientation: portrait) {
+    #hitter-sheet .hitter-card { display: grid; grid-template: minmax(44px, 1fr) repeat(3, 40px) / 1fr auto; column-gap: 8px; }
+    #hitter-sheet .hitter-card .ratings { display: contents; }
+    #hitter-sheet .shot { min-height: 0; border-radius: 6px; }
+    #hitter-sheet .name h2 { font-size: 1.2rem; }
+    #hitter-sheet .undo { grid-area: 1 / 2; align-self: end; width: 106px; margin: 0; padding: 0 4px; line-height: 1.15; }
+    #hitter-sheet .rating { grid-column: 1 / -1; height: 40px; margin: 0 6px; }
+    #hitter-sheet .rating input { height: 40px; }
+  }
+/* end derby hitter card */

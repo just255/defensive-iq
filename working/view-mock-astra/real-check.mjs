@@ -47,13 +47,17 @@ const pitch = PitchPath.make("R", PitchPath.kind_row("four-seam"), 94, 1, new Ve
 const at = Contact.at_plate(pitch);
 const swing = (ms, under = 0, bats = "R") => Contact.resolve(pitch, { type: Swing.NORMAL, click_t: at.t + ms / 1000 - Swing.swing_time(Swing.NORMAL),
 	aim: new Vec2(at.p.x, at.p.y), zone: ZONE, tap_scale: 1, slide_scale: 1, meant_s: ms / 1000, bat_over: under }, { ...BATTER, bats });
-check("direction: a middle pitch met on time goes 13 deg to the pull side", Math.abs(swing(0).spray_deg + 13) < 1, swing(0).spray_deg.toFixed(1));
-check("direction: a left-handed batter is the mirror image", Math.abs(swing(0, 0, "L").spray_deg - 13) < 1, swing(0, 0, "L").spray_deg.toFixed(1));
+// 45 deg over 50 ms is .9 a ms: 18 for 20 ms.
+check("direction: a middle pitch met on time goes up the middle, one met 20 ms early 18 deg to the pull side", Math.abs(swing(0).spray_deg) < 1
+	&& Math.abs(swing(-20).spray_deg + 18) < 1, `${swing(0).spray_deg.toFixed(1)} / ${swing(-20).spray_deg.toFixed(1)}`);
+check("direction: a left-handed batter is the mirror image", Math.abs(swing(-20, 0, "L").spray_deg - 18) < 1, swing(-20, 0, "L").spray_deg.toFixed(1));
 check("direction: early pulls it more, late sends it the other way", swing(-20).spray_deg < swing(0).spray_deg && swing(25).spray_deg > 0,
 	`${swing(-20).spray_deg.toFixed(0)} / ${swing(0).spray_deg.toFixed(0)} / ${swing(25).spray_deg.toFixed(0)}`);
+// The ball leaves square to a bat that hangs 32.2 deg below level: the 1.3 * asin(0.3), 22.7 deg, that it is lifted takes it 22.7 * tan(32.2) to the side.
+const TILTED_DEG = 14.3;
 const [over, under] = [swing(0, 0.3), swing(0, -0.3)];
-check("direction: over the ball rolls it to the pull side, under it lifts it the other way", over.launch_deg < 0 && over.spray_deg < -18
-	&& under.launch_deg > 25 && under.spray_deg > -8, `${over.launch_deg.toFixed(0)} up ${over.spray_deg.toFixed(0)}, ${under.launch_deg.toFixed(0)} up ${under.spray_deg.toFixed(0)}`);
+check("direction: over the ball rolls it to the pull side, under it lifts it the other way", over.launch_deg < 0 && Math.abs(over.spray_deg + TILTED_DEG) < 1
+	&& under.launch_deg > 25 && Math.abs(under.spray_deg - TILTED_DEG) < 1, `${over.launch_deg.toFixed(0)} up ${over.spray_deg.toFixed(0)}, ${under.launch_deg.toFixed(0)} up ${under.spray_deg.toFixed(0)}`);
 
 // A pitch half a plate outside, met on time, goes this much more the other way than a middle one; and the swing types'
 // launch with the ball met square. Both are measured on the page's own contact; a point of contact 0.3 of the way down is asin(0.3) around the ball, times 1.3.

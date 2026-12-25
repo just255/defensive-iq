@@ -18,6 +18,14 @@ globalThis.Lineup = (() => {
 	const POSITIONS = { CF: "Center field", "2B": "Second base", "1B": "First base", RF: "Right field", "3B": "Third base",
 		LF: "Left field", DH: "Designated hitter", C: "Catcher", SS: "Shortstop" };
 
+	// The ratings the player can change, by the name each has on the card, and what every man came with.
+	const RATINGS = { contact: "Contact", timing: "Timing", power: "Power" };
+	const CAME_WITH = new Map(PLAYERS.map((man) => [man.id, { ...man }]));
+	const own = (man, rating) => CAME_WITH.get(man.id)[rating];
+	const changed = (man) => Object.keys(RATINGS).some((rating) => man[rating] !== own(man, rating));
+
+	const lastName = ({ name }) => name.split(" ").at(-1);
+
 	const STATS = ["ab", "h", "d", "t", "hr", "r", "rbi", "bb", "so", "sf"];
 	const EXTRA_BASES = { 2: "d", 3: "t" };
 	const blank = () => Object.fromEntries(STATS.map((stat) => [stat, 0]));
@@ -117,5 +125,5 @@ globalThis.Lineup = (() => {
 		return made;
 	}
 
-	return { PLAYERS, POSITIONS, STATS, blank, credit, rates, three, book };
+	return { PLAYERS, POSITIONS, RATINGS, own, changed, lastName, STATS, blank, credit, rates, three, book };
 })();

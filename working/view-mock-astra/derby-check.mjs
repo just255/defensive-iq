@@ -27,6 +27,9 @@ row("a pitch smokes with four in a row only: not with none, three, five (lit) or
 row("an out with four in a row ends the smoke, and so does the round's end", !Derby.smokes(play([...homers(4), 0])) && !Derby.smokes({ ...Derby.start(4), outs: Derby.OUTS }));
 const kept = new Map(), store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 const first = Derby.book(store).add(play([410, 450, ...homers(10, 0)]));
+const { changed } = Derby.start();
+row("a round starts as counting, and a pitch to a man with his own ratings leaves it so", changed === false && !Derby.thrown(Derby.start(), false).changed);
+row("a pitch to a man with changed ratings marks it for good, through swings and later pitches", Derby.thrown(play([400, 0], Derby.thrown(Derby.start(), true)), false).changed);
 row("a first round sets every record", first.join() === "feet,homers,longest,best", first);
 const second = Derby.book(store), broke = second.add(play([470, ...homers(10, 0)]));
 row("a later round breaks only what it beat, after a refresh too", broke.join() === "longest" && second.records.feet === 860 && second.records.rounds === 2, second.records);

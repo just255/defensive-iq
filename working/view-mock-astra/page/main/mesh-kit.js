@@ -19,11 +19,16 @@ function block(parent, material, w,h,d, ...xyz) {
 function randomStream(seed) {
   return () => (seed = (Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
 }
-function paint(w,h,draw) {
+// An empty canvas, kept in the page's own memory: a phone drops graphics memory in the background, and three paints these back from here.
+function keptCanvas(w,h) {
   const c = document.createElement('canvas');
   c.width=w; c.height=h;
-  // Kept in the page's own memory: a phone drops graphics memory in the background, and three paints these back from here.
-  draw(c.getContext('2d',{willReadFrequently:true}), w,h);
+  c.getContext('2d',{willReadFrequently:true});   // the first call settles where the pixels are kept
+  return c;
+}
+function paint(w,h,draw) {
+  const c = keptCanvas(w,h);
+  draw(c.getContext('2d'), w,h);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy());

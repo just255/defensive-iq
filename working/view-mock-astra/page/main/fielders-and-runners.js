@@ -18,8 +18,8 @@ function smallPlayer({shirt,cap,glove}) {
   batchUniform(p);
   return p;
 }
-// Batch rigid parts and stationary players. Their fabric, skin and leather share
-// one diffuse shader, so only the shiny helmet needs a separate draw call.
+// Makes one mesh of a small player, or of a stiff part of the pitcher. All of it is matte, cloth, skin and leather alike, so
+// one material draws it, with each piece's color on its corners.
 function batchUniform(player) {
   const positions=[], normals=[], colors=[], indices=[], parts=[];
   player.updateMatrixWorld(true);
@@ -51,8 +51,8 @@ const infielder=smallPlayer({shirt:kit.cloth,cap:kit.green,glove:true});
 // catcher is logic only - SHEET-5 section 2). The center fielder is drawn since SHEET CF (bb-1502).
 const DRAWN = ["SS", "2B", "3B", "1B", "LF", "CF", "RF"];
 const fielders=Array.from({length:DRAWN.length},(_,i)=>i===0?infielder:put(scene,infielder.clone()));
-// The runners in TL.Regulation.WHO's order, in the batter's colors: the batter once he is on his way, then the men who
-// began on first, second and third.
+// The runners in TL.Regulation.WHO's order: the batter once he is on his way, whose figure player-figures.js hangs up in his
+// group, then the men who began on first, second and third, small players in dark red shirts and navy caps.
 const onFirst=smallPlayer({shirt:kit.oxblood,cap:kit.navy,glove:false});
-const runners=TL.Regulation.WHO.map((_,i)=>i===1?onFirst:put(scene,onFirst.clone()));
+const runners=TL.Regulation.WHO.map((_,i)=>i===0?group(scene):i===1?onFirst:put(scene,onFirst.clone()));
 runners.forEach(player=>{player.visible=false;});

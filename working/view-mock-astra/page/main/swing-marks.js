@@ -1,44 +1,36 @@
-const TAP_COLOR = '#7de3ff';
+const TAP_COLOR = '#7de3ff', PITCH_MARK_R = 6.5, TAP_MARK_R = 4;
 ui.park.style.setProperty('--tap-color', TAP_COLOR);
-// Where `pitch` crossed the plate, in its own color.
-function drawPitchMark(pitch) {
-  if(!ahead(pitch.crossing)) return;
-  const {x,y}=screen(pitch.crossing);
-  ellipse(ctx,x,y,6.5,6.5,pitch.type.color,'#142430',2);
-  ellipse(ctx,x,y,1.7,1.7,'#fff4d9');
+
+function reviewMark(point, r) {
+  if (!ahead(point)) return null;
+  const { x, y } = screen(point);
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y, r } : null;
 }
-// The swing: a dot at the tap. In review (`pitch` given) also the line from the tap to the crossing, the aim error on
-// the plate plane, and on contact, below both, the bat over the ball and its mark (bb-1547: the ball is met on the
-// pitcher's side of the bat). Look around can put any of them behind the camera: a mark is drawn only when all its points
-// are ahead of it.
-function drawSwing({point,contact},pitch=null) {
-  const tap=screen(point);
-  if(pitch) {
-    const at=pitch.crossing, plate=screen(at);
-    if(contact.contact) {
-      if(ahead(at)) {
-        const r=screenRadius(at,TL.Bat.BALL_R);
-        ellipse(ctx,plate.x,plate.y,r,r,'#fffdf5','#0c172a',1.6);
-      }
-      drawPitchMark(pitch);
-      drawSwungBat(at,contact);
-    }
-    if(ahead(point) && ahead(at)) {
-      const error=[[tap.x,tap.y],[plate.x,plate.y]];
-      shape(ctx,error,null,'#0c172a99',4);
-      shape(ctx,error,null,'#fff3d8',2);
-    }
+
+function reviewBallMark(point, radius) {
+  const mark = reviewMark(point, 0);
+  if (!mark) return null;
+  const r = screenRadius(point, radius);
+  return r > 0 && Number.isFinite(r) ? { ...mark, r } : null;
+}
+
+function drawPitchMark(mark, color) {
+  if (!mark) return;
+  const { x, y, r } = mark;
+  ellipse(ctx, x, y, r, r, color, '#142430', 2);
+  ellipse(ctx, x, y, 1.7, 1.7, '#fff4d9');
+}
+
+function drawSwing({ point, effectiveAim }, plate = null, tap = reviewMark(point, TAP_MARK_R)) {
+  if (tap && plate) {
+    const error = [[tap.x, tap.y], [plate.x, plate.y]];
+    shape(ctx, error, null, '#0c172a99', 4);
+    shape(ctx, error, null, '#fff3d8', 2);
   }
-  if(ahead(point)) ellipse(ctx,tap.x,tap.y,4,4,TAP_COLOR,'#0c172a',1.8);
-}
-// The batter's bat where `contact` had it, for the ball at `at`. All of it is ahead of the camera when its box is.
-function drawSwungBat(at,contact) {
-  const {place,size}=batAt(at,contact,new TL.Bat());
-  const onPlate=(along,across)=>{const p=place(along,across);return v(p.x,p.y,at.z)};
-  const {sweetToTipIn:tip,lengthIn,barrelRadiusIn:r}=size;
-  if(![tip-lengthIn,tip].every(along=>ahead(onPlate(along,r)) && ahead(onPlate(along,-r)))) return;
-  drawBat(ctx,(along,across)=>{
-    const {x,y}=screen(onPlate(along,across));
-    return [x,y];
-  },size);
+  if (tap) ellipse(ctx, tap.x, tap.y, tap.r, tap.r, TAP_COLOR, '#0c172a', 1.8);
+  if (ovalSwitch.checked && preset !== 'L' && effectiveAim && !effectiveAim.equals(point) && ahead(effectiveAim)) {
+    const aim = screen(effectiveAim);
+    trail([point, effectiveAim], OVAL_COLORS.core, 1);
+    ellipse(ctx, aim.x, aim.y, 2.5, 2.5, OVAL_COLORS.core, '#0c172a', 1);
+  }
 }

@@ -7,13 +7,14 @@ Build, from the folder above this one: `node build-page.mjs`. It writes `index.h
 ## Where each job lives
 
 `page.html` is the page's markup. A line `<!-- part: <path> -->` marks where a file goes, and those lines are the only list
-of the parts, in the page's order. It holds no script or style code of its own.
+of the parts, in the page's order. It holds no script or style code of its own. The build puts the page's version in the address
+of every module it loads (`../geom/`, `../player/`), at `<!-- modules -->` in the import map: never type one there.
 
 | Folder | What is in it |
 |---|---|
 | `main/` | The page's main script. The files are joined in `page.html`'s order and share one scope, so a file can use what an earlier one declares. |
 | `blocks/` | Rules the node checks run without a browser. The `tl-*` files are copied from Tin League: never edit inside them. |
-| `derby/` | Home Run Derby rules (`derby.js`), mode (`mode.js`), smoke and ignition (`fire.js`), flame (`flame.js`), trail of glows (`tail.js`), soft smoke points (`cloud.js`), and styles. |
+| `derby/` | Home Run Derby rules (`derby.js`), mode (`mode.js`), the hitter's card with its sliders and the nine names (`hitter-card.js`), the sheet it is on before a round and after Step out (`step-out.js`), result words (`words.js`), smoke and ignition (`fire.js`), flame (`flame.js`), trail of glows (`tail.js`), soft smoke points (`cloud.js`), and styles. |
 | `styles/` | The styles, in order: a later file wins over an earlier one. |
 | `data/` | The two motion clips, as base64 text. |
 | `../leaderboard/` | The leaderboard's rules, rounds, rivals, screens and styles. |
@@ -23,12 +24,13 @@ In `main/`, by subject:
 
 - What it loads and is set to: `imports`, `tuning`, `version`, `opening-choices`.
 - The park: `renderer`, `mesh-kit`, `field-frame`, `skyline`, `steelwork`, `wall-padding`, `stands`, `trees`, `light-towers`, `stand-behind-home`, `ground`, `strike-zone`.
-- The men and the ball: `player-lights`, `figure-kit`, `gloves-and-shoes`, `uniform`, `rig`, `pitcher`, `swing-clip`, `bat`, `arm-reach`, `batter`, `fielders-and-runners`, `ball`.
-  `swing-clip` also holds the drawn bat's size and tilt, and how far the top arm may reach.
-- The game: `elements`, `game-state`, `helpers`, `pitch-maker`, `physics-adapter`, `contact-words`, `advance`, `tap-time`, `timing-words`, `scoring`, `play`, `play-figures`, `play-words`, `finish-pitch`, `taps`, `pitch-clock`, `new-game`, `pitch-loop`, `swing-scales`, `level`.
-- What is drawn over the field, and the panels: `panels`, `drawing`, `review-bat`, `swing-marks`, `overlay-kit`, `hit-oval`, `hold-ring` (the ring round the press), `overlay`, `update-button`.
+- The men and the ball: `player-lights`, `figure-kit`, `gloves-and-shoes`, `uniform`, `rig`, `pitcher`, `swing-clip`, `arm-reach`, `batter`, `fielders-and-runners`, `player-figures`, `ball`.
+  `swing-clip` also holds the size and tilt of the hidden skeleton's bat, and how far the top arm may reach.
+  `player-figures` dresses the man at the plate and on the bases as his save says, in the figures `../player/` builds.
+- The game: `elements`, `game-state`, `helpers`, `pitch-maker`, `device-store` (what the phone keeps), `kept-choice` (a choice from a list, kept there), `hitting-choice` (which hitting is in force, Standard or New), `aim-choice` (who aims a tap, the page or he), `best-moment` (when a swing at a pitch is best, and how far off it a tap is), `bat-turn` (how far a swing turns, so that its ball comes down where the timing and the pitch's place send it), `physics-adapter` (the page's side of the contact physics, with the reach of a tap and the sweet spot in it), `contact-words`, `advance`, `tap-time`, `timing-words`, `scoring`, `play`, `play-figures`, `play-words`, `finish-pitch`, `swing-aim` (where a swing is aimed, how far off the page's own aim is by his timing, and how much of a miss counts, in every mode), `taps`, `pitch-clock`, `new-game`, `pitch-loop`, `swing-scales`, `level`.
+- What is drawn over the field, and the panels: `panels`, `result-card`, `drawing`, `review-bat` (wood and finish), `review-contact` (projected collision), `swing-marks`, `overlay-kit`, `review-tags` and `tag-placement`, `hit-oval` (the debug view of a swing: New's reach and sweet spot, or Standard's oval), `hold-ring`, `overlay`, `update-button`.
 - The cameras: `follow-camera`, `camera-controls`, `camera-fit`, `render`, `look-around`, `camera-views`.
-- The modes and screens: `work-the-count`, `lineup-at-the-plate`, `player-cards`, `menu`, `settings` (the power ring, with `styles/settings.css`).
+- The modes and screens: `work-the-count`, `lineup-at-the-plate`, `batting-options` (which swing and which hit he goes for), `player-cards`, `card-face` (a card's photo, number and name, shared with the derby's hitter), `menu`, `settings` (Controls and the power ring, with `styles/settings.css`), `hitting-setting` (the sheet's Hitting row), `aim-setting` (its Aim row).
 - Last: `controls` connects the buttons and keys, `open-page` starts it all.
 
 ## Adding a feature
@@ -41,7 +43,7 @@ In `main/`, by subject:
 5. Write a happy-path test, in a `*-check.mjs` or a browser spec, and give the feature its row in `../NOTES-tests.md`.
 6. Before publishing: `node version.mjs stamp`, which writes the number into `main/version.js` and builds. Then
    `node test-all.mjs <prefix>`: it runs every node check, and the browser specs your changes call for. Give a new file its
-   row in `../spec-table.mjs`, or a change to it runs all 18.
+   row in `../spec-table.mjs`, or a change to it runs every browser spec.
 7. Publish with a copy of `../new-publish.sh`. List every file you changed, added or removed in its `FILES`: it commits them
    with `index.html` and `version.json`, and stops when a source of the page or a build tool is changed but not listed.
 

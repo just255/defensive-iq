@@ -13,19 +13,31 @@ function placeRunners() {
   standAt(runners[0], fromTL(TL.Field.base_pos(0)), fromTL(TL.Field.base_pos(1)));
   sendBatter(false);
 }
-// The batter is the animated rig at the plate until he is `away`, then the small figure on the bases.
+// The batter is the animated rig at the plate until he is `away`, then the running figure on the bases.
 const BATTER_AWAY_M = 2;
 function sendBatter(away) {
   runners[0].visible = away;
   hitter.body.visible = !away && !menu.open;
   batterShadow(away);
 }
+// How far a man who set off from home has run when he is at `pos`, m. He keeps to the lines between the bases and the batter never turns back in a play, so
+// his place alone tells it: right for any frame, in any order, and 0 again at home. The two bases he is between are those that he is least off the way of.
+function distanceRun(pos) {
+  const { Field, Regulation } = TL, from = base => Field.ground_distance(pos.sub(Field.base_pos(base)));
+  const detour = base => from(base) + from(base + 1);
+  let last = 0;
+  for (let base = 1; base <= Regulation.LAST_BASE; base++) if (detour(base) < detour(last)) last = base;
+  return last * Field.BASE + from(last);
+}
 // The runners in a play, each facing the way he runs; one who has scored leaves the field.
 function showRunners(s) {
   for (const { who, pos, scored } of s.runners) {
     const player = runners[TL.Regulation.WHO.indexOf(who)], at = fromTL(pos).setY(0), moved = at.clone().sub(player.position);
     if (moved.length() > 1e-4) standAt(player, at, at.clone().add(moved));
-    if (who === "batter") sendBatter(TL.Field.ground_distance(pos) > BATTER_AWAY_M);
+    if (who === "batter") {
+      sendBatter(TL.Field.ground_distance(pos) > BATTER_AWAY_M);
+      onTheBases.run(distanceRun(pos), TL.Field.BASE);
+    }
     if (scored) player.visible = false;
   }
 }

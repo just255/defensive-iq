@@ -95,30 +95,3 @@ function mitt(parent) {
   batchUniform(glove);
   return glove;
 }
-function cleat(shoe) {
-  const {navy,ivory,shoe:dark,red}=kit;
-  form(shoe,dark,[[-.078,.061,.132,.047],[-.061,.073,.155,.047],[-.046,.074,.155,.047]],24);
-  form(shoe,ivory,[[-.048,.074,.156,.047],[-.035,.076,.156,.047]],24);
-  form(shoe,navy,[[-.036,.075,.154,.046],[-.014,.075,.152,.046],[.005,.07,.142,.042],
-    [.022,.065,.098,.001],[.058,.058,.066,-.008],[.061,.041,.042,0]],24);
-  for (let j=0;j<4;j++) {
-    const y=.049-j*.009,z=.056+j*.014;
-    cord(shoe,ivory,.0035,[-.033,y-.012,z],[0,y+.008,z+.005],[.033,y-.012,z]);
-  }
-  for(const s of [-1,1]) {
-    cord(shoe,red,.006,[s*.058,.012,-.036],[s*.074,-.008,.032],[s*.054,.004,.118]);
-  }
-}
-function battingGlove(parent,side) {
-  const hand=group(parent);
-  oval(hand,kit.ivory,.057,.056,.049,0,0,-.005);
-  oval(hand,kit.navy,.045,.041,.018,0,.002,-.043);
-  oval(hand,kit.red,.032,.028,.01,0,.003,-.056);
-  for(let i=0;i<4;i++){
-    const y=.03-i*.021;
-    oval(hand,kit.ivory,.041,.012,.022,side*.008,y,.032);
-    oval(hand,kit.navy,.017,.009,.012,side*.034,y,.019);
-  }
-  oval(hand,kit.ivory,.025,.04,.025,-side*.04,.014,.016).rotation.z=side*.51;
-  return hand;
-}

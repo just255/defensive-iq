@@ -1,8 +1,8 @@
-  /* The players under the field: who is up and who is throwing. Either one opens his card. */
-  .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .strip button { min-width: 0; min-height: 50px; padding: 5px 10px; border: 1px solid var(--trim); border-radius: 7px; background: var(--enamel); box-shadow: var(--panel-line); color: #c9d8cf; text-align: left; cursor: pointer; }
+  /* Either player card opens between pitches. Let batting input through while the cards are disabled. */
+  .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; pointer-events: none; }
+  .strip button { min-width: 0; padding: 4px 9px; border: 1px solid var(--trim); border-radius: 7px; background: #0b1823b0; backdrop-filter: blur(3px); box-shadow: var(--panel-line); color: #c9d8cf; text-align: left; cursor: pointer; pointer-events: auto; }
   .strip button:last-child { text-align: right; }
-  .strip button:disabled { cursor: default; }
+  .strip button:disabled { pointer-events: none; }
   .strip :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .strip b { color: var(--ink); font-size: .86rem; }
   .strip small { color: #ffd694; font-size: .74rem; font-weight: 700; }

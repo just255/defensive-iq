@@ -5,7 +5,7 @@
 // Pitcher.PRACTICE_ROLES, Pitch.KIND_NAMES, the page's PITCH_TYPES) against every kind a pitcher or the practice arm
 // throws; the twelve counts (BAND_PCT, COUNT_RUNS, FAST_PCT, the role odds) and the stages and places Staff reads;
 // the pitchers' and hitters' cards (season, photo file, position, batting-order word); the play's words (BALL_TYPE_NAMES,
-// CATCH_NAMES, HIT_NAMES, HOMER_NAMES, MULTI_OUTS, POSITION_NAMES) against every value the play layer returns; and the
+// CATCH_NAMES, HIT_NAMES, HOMER_NAMES, MULTI_OUTS) against every value the play layer returns; and the
 // levels (LEVELS, the level select, SLOW's per-level tables, SLOW's picks and Hold's swings against the pick buttons).
 import { existsSync, readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -91,15 +91,10 @@ row("T13 the batting-order words reach the last hitter", () => {
 	const words = text.match(/const ORDINALS = \[([^\]]*)\]/)[1].split(",").length;
 	return [words >= Lineup.PLAYERS.length, `${words} words for ${Lineup.PLAYERS.length} hitters`];
 });
-row("T14 every position on the field has a name the result text can say", () => {
-	const names = pageDecl(PAGE, "POSITION_NAMES");
-	return [missing(Defense.POSITIONS, names).length === 0, `missing: ${missing(Defense.POSITIONS, names).join(", ") || "none"}`];
-});
 
 // ---- The play's words, against every value the play layer returns ----
 const BALL_TYPE_NAMES = pageDecl(PAGE, "BALL_TYPE_NAMES"), CATCH_NAMES = pageDecl(PAGE, "CATCH_NAMES");
 const HIT_NAMES = pageDecl(PAGE, "HIT_NAMES"), HOMER_NAMES = pageDecl(PAGE, "HOMER_NAMES"), MULTI_OUTS = pageDecl(PAGE, "MULTI_OUTS");
-const POSITION_NAMES = pageDecl(PAGE, "POSITION_NAMES");
 const ballTypes = [BallType.GROUND_BALL, BallType.LINE_DRIVE, BallType.FLY_BALL, BallType.POPUP];
 same("T15 BALL_TYPE_NAMES has a name for every ball type", ballTypes, BALL_TYPE_NAMES);
 same("T16 CATCH_NAMES has a word for every ball type a catch can be", ballTypes, CATCH_NAMES);
@@ -130,7 +125,7 @@ row("T19 every result the play layer gives over 480 plays is a name the result t
 		if (r.hit && r.scoring !== "home_run" && r.scoring !== "ground_rule_double" && !HIT_NAMES[r.bases]) flag(`hit of ${r.bases} bases`);
 		if (r.outs > 1 && !MULTI_OUTS[r.outs]) flag(`${r.outs} outs`);
 		if (r.out_how === "caught" && !CATCH_NAMES[r.ball_type]) flag(`catch of a ${r.ball_type}`);
-		if (r.out_how === "caught" && !Object.hasOwn(POSITION_NAMES, r.fielder)) flag(`catch by "${r.fielder}"`);
+		if (r.out_how === "caught" && !Defense.POSITIONS.includes(r.fielder)) flag(`catch by "${r.fielder}"`);
 	}
 	return [bad.size === 0 && plays === 480 && hits > 0 && catches > 0 && homers > 0, `${plays} plays, ${hits} hits, ${homers} homers, ${catches} catches, unnamed: ${[...bad].map(([k, n]) => `${k} x${n}`).join(", ") || "none"}`];
 });

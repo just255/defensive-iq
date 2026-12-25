@@ -2,13 +2,7 @@
 // The nine bat in turn in Swing Away. Work the Count has one batter, the slugger. `pinned` is a proof's own batter.
 const SLUGGER = { ...BATTER };
 const order = { up: 0, done: false, pinned: null };
-// What the phone keeps. Reading localStorage itself throws where a browser blocks it; then nothing outlives the page.
-const deviceStore = (() => {
-  try { return localStorage; } catch (error) {
-    console.warn(`Nothing is saved on this device (${error.message})`);
-    return { getItem: () => null, setItem() {} };
-  }
-})();
+let battingHint = true;
 const savedStats = Lineup.book(deviceStore);
 // The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away.
 const manIn = slot => order.pinned ?? (mode === 'slow' ? SLUGGER : Lineup.PLAYERS[slot]);
@@ -16,6 +10,12 @@ const batterSlot = () => mode === 'slow' ? TL.PlayCount.RUNNER : order.up;
 function seatBatter() {
   const { contact, timing, power, speed, aggressive } = manIn(batterSlot());
   Object.assign(BATTER, { contact, timing, power, speed, aggressive });
+}
+// The one writer of a rating, for both cards. It counts from the next swing, for the man up now too, and until the page is refreshed (bb-1575).
+function rateHitter(slot, rating, value) {
+  Lineup.PLAYERS[slot][rating] = value;
+  tested.tap = tested.slide = null;
+  seatBatter();
 }
 // The men in a play, by the name it knows them by: the batter and whoever is on each base.
 function menInPlay() {

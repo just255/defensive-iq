@@ -805,11 +805,11 @@ function cutoffAfterRun() {
 }
 
 function pagePlayText() {
-	const scope = Object.fromEntries(["CATCH_NAMES", "POSITION_NAMES", "HIT_NAMES", "HOMER_NAMES", "MULTI_OUTS", "runsText"]
+	const scope = Object.fromEntries(["CATCH_NAMES", "HIT_NAMES", "HOMER_NAMES", "MULTI_OUTS"]
 		.map((name) => [name, pageDecl(PAGE, name)]));
+	scope.TL = TL;
 	const fieldOfBearing = pageDecl(PAGE, "fieldOfBearing", { TL });
 	scope.fieldOf = pageDecl(PAGE, "fieldOf", { TL, fieldOfBearing });
-	scope.playCall = pageDecl(PAGE, "playCall", scope);
 	return pageDecl(PAGE, "playText", scope);
 }
 
@@ -862,8 +862,8 @@ function cutoffRecord() {
 				oval: { off: Vec2.ZERO, taper: 0, sweet: true, onBarrel: true } },
 		},
 	});
-	const words = "Double to right field";
-	check("T11 the page and stats record a double to right field",
+	const words = "Double to right";
+	check("T11 the page and stats record a double to right",
 		display === words && record.text === words && record.swing.ruling === "fielded" && result.bases === 2,
 		`page "${display}", stats "${record.text}", ruling ${record.swing.ruling}`);
 }
@@ -929,28 +929,34 @@ function throwHeights() {
 
 function outWording() {
 	const playText = pagePlayText();
-	const positions = [
-		["P", "pitcher"], ["C", "catcher"], ["1B", "first base"], ["2B", "second base"], ["3B", "third base"],
-		["SS", "shortstop"], ["LF", "left field"], ["CF", "center field"], ["RF", "right field"],
-	];
-	const caught = [["line_drive", "Lined"], ["ground_ball", "Lined"], ["fly_ball", "Flied"], ["popup", "Popped"]];
+	const positions = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"];
+	const caught = [["line_drive", "Lineout"], ["ground_ball", "Lineout"], ["fly_ball", "Flyout"], ["popup", "Pop out"]];
+	const landing = (bearing) => ({ t_ball: 1, sample: () => ({ ball: Field.ground_point(bearing, 60) }) });
 	const cases = [
-		...caught.flatMap(([ball_type, verb]) => positions.map(([fielder, name]) =>
-			[{ out_how: "caught", ball_type, fielder }, `${verb} out to ${name}`])),
-		[{ out_how: "thrown out at first", fielder: "SS", throws: [{ to_base: 1, by: "3B" }] }, "Grounded out to shortstop"],
+		...caught.flatMap(([ball_type, name]) => positions.map((fielder) =>
+			[{ out_how: "caught", ball_type, fielder }, `${name} to ${fielder}`])),
+		...[[1, "Home run"], [2, "2-run homer"], [3, "3-run homer"], [4, "Grand slam"]].map(([runs, name]) =>
+			[{ scoring: "home_run", hit: true, bases: 4, runs }, name]),
+		...[[1, "Single"], [2, "Double"], [3, "Triple"]].flatMap(([bases, name]) =>
+			[[-30, "left"], [0, "center"], [30, "right"]].map(([bearing, field]) =>
+				[{ hit: true, scoring: name.toLowerCase(), bases, runs: 1, outs: 1, runner_out: "third", ...landing(bearing) }, `${name} to ${field}`])),
+		[{ hit: true, scoring: "single", bases: 1, out_how: "thrown out at second", ...landing(0) }, "Single to center"],
+		[{ hit: true, scoring: "ground_rule_double", bases: 2, runs: 1, ...landing(30) }, "Ground-rule double"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [{ to_base: 1, by: "3B" }] }, "Groundout to SS"],
 		[{ out_how: "thrown out at first", fielder: "", throws: [
 			{ to_base: 1, by: "3B" }, { to_base: 1, by: "2B" }, { to_base: 2, by: "RF" },
-		] }, "Grounded out to second base"],
-		[{ out_how: "out unassisted at first", fielder: "CF" }, "Grounded out to center field, unassisted"],
-		[{ out_how: "caught", ball_type: "fly_ball", fielder: "" }, "Flied out to a fielder"],
-		[{ out_how: "thrown out at first", fielder: "", throws: [] }, "Grounded out to a fielder"],
-		[{ out_how: "thrown out at second" }, "Out: thrown out at second"],
+		] }, "Groundout to 2B"],
+		[{ out_how: "out unassisted at first", fielder: "1B" }, "Groundout to 1B"],
+		[{ out_how: "caught", ball_type: "fly_ball", fielder: "" }, "Flyout"],
+		[{ out_how: "thrown out at first", fielder: "", throws: [] }, "Groundout"],
+		[{ out_how: "thrown out at second" }, "Out"],
 		[{ ruling: "error" }, "Play not decided"],
-		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 1, runs: 1 }, "Grounded out to shortstop, 1 run scores"],
-		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 2, runs: 0 }, "Grounded into a double play"],
-		[{ out_how: "caught", ball_type: "line_drive", fielder: "SS", outs: 2, runs: 0 }, "Lined into a double play"],
-		[{ out_how: "caught", ball_type: "fly_ball", fielder: "CF", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sacrifice fly to center field, 1 run scores"],
-		[{ out_how: "", scoring: "fielders_choice", outs: 1, runs: 2, runner_out: "second" }, "Fielder's choice, runner out at second, 2 runs score"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 1, runs: 1 }, "Groundout to SS"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 2, runs: 0 }, "Double play"],
+		[{ out_how: "caught", ball_type: "line_drive", fielder: "SS", outs: 3, runs: 0 }, "Triple play"],
+		[{ out_how: "caught", ball_type: "fly_ball", fielder: "CF", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sac fly to CF"],
+		[{ out_how: "caught", ball_type: "fly_ball", fielder: "", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sac fly"],
+		[{ out_how: "", scoring: "fielders_choice", outs: 1, runs: 2, runner_out: "second" }, "Fielder's choice"],
 	];
 	const mismatches = cases.flatMap(([play, want]) => {
 		const got = playText(play);
@@ -1271,7 +1277,7 @@ function everyBaseState() {
 						else if (r.third_out && stay) bad.push(`${name}: ${stay} left on after the third out`);
 						const text = playText(r);
 						if (/undefined|NaN|^Out/.test(text)) bad.push(`${name}: "${text}" (${r.scoring}, ${r.out_how})`);
-						const kind = text.replace(/ to .*? field| to (shortstop|pitcher|catcher|\w+ base)/, "").replace(/, unassisted/, "");
+						const kind = text.replace(/ to \w+$/, "");
 						words.set(kind, (words.get(kind) ?? 0) + 1);
 						seen[r.scoring] = (seen[r.scoring] ?? 0) + 1;
 					}

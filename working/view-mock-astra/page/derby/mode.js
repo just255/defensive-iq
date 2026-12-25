@@ -31,8 +31,11 @@ const derbyMode = (() => {
   const feetOf = (play, contact) => {
     if (play?.scoring !== 'home_run') return 0;
     const { contact_at, velocity, spin } = contact.state;
-    return Math.round(TL.Flight.predict(contact_at, velocity, 12, spin).distance * Derby.FEET_PER_M);
+    return withBattedFlight(contact, () =>
+      Math.round(TL.Flight.predict(contact_at, velocity, 12, spin).distance * Derby.FEET_PER_M));
   };
+  // How much faster than it is hit a ball leaves now: Derby.FIRE_EXIT, a rule of the derby's round, on a lit one.
+  const exitShare = () => mode === 'derby' && Derby.lit(round) ? Derby.FIRE_EXIT : 1;
   // Is the ball in the air on fire: lit before this pitch, or by this homer, from contact on.
   const burning = () => Derby.lit(round) || (game.phase === 'play' && !!game.play.sparks);
   const ablaze = () => mode === 'derby' && ['windup', 'flight', 'play'].includes(game.phase) && baseball.visible && burning();
@@ -43,6 +46,7 @@ const derbyMode = (() => {
     timer = setTimeout(() => {
       if (mode !== 'derby' || menu.open || game.phase !== 'review' || Derby.over(round)) return;
       if (playerCards.open || standings.open || pitchWaiting()) return queue();
+      if (stepOut.asked) return stepOut.show('out');
       startPitch();
     }, NEXT_MS);
   }
@@ -54,12 +58,17 @@ const derbyMode = (() => {
     board.classList.toggle('hot', hot);
     [...outs.children].forEach((light, i) => light.classList.toggle('on', i < round.outs));
     board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} home runs, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
-    end.hidden = !derbyMode.finished;
+    end.hidden = $('change-hitter').hidden = !derbyMode.finished;
+    // He bats again with the ratings he has now: said here, before the next round starts.
+    const next = Lineup.PLAYERS[order.up], carried = $('carried');
+    carried.hidden = end.hidden || !Lineup.changed(next);
+    carried.textContent = `${Lineup.lastName(next)}’s ratings are still changed: next round won’t count`;
     if (end.hidden) return;
     const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
     end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
       <div class="cells">${cell('homers', round.homers, 'Homers')}${cell('longest', round.longest, 'Longest')}${cell('best', round.best, 'Best streak')}</div>
-      ${standings.place({ ...DerbyRounds.ME, ...round })}`;
+      ${round.changed ? '<p class="not-counted">Not counted for your record or the leaderboard: his ratings were changed.</p><button class="gold" data-board>Leaderboard</button>'
+        : standings.place({ ...DerbyRounds.ME, ...round })}`;
   }
   // The board is a step in the tab's history, as the players' cards are, so the phone's Back button closes it.
   function showBoard() {
@@ -74,6 +83,7 @@ const derbyMode = (() => {
     // for a round that ended and then lost its card to a level change (the phase is `ready`), which still starts a new one.
     get finished() { return mode === 'derby' && game.phase === 'review' && Derby.over(round); },
     get lit() { return Derby.lit(round); },
+    get exitShare() { return exitShare(); },
     get board() { return standings; },
     showBoard,
     cancel,
@@ -83,19 +93,20 @@ const derbyMode = (() => {
       rounds.claim(Friends.rows);
       order.up = slot;
     },
-    // Another man takes the round, from its start.
+    // Would the round count for his record and the leaderboard, if the next pitch were thrown now?
+    get counts() { return !round.changed && !Lineup.changed(Lineup.PLAYERS[order.up]); },
+    thrown() { round = Derby.thrown(round, Lineup.changed(Lineup.PLAYERS[order.up])); },
+    // This man takes a round, from its start.
     send(next) { slot = next; newGame(); nextAtBat(true); },
     // A ball in play: a lit one leaves faster, and a round shows no more of an out than its first touch (caught, or down).
     struck(swing, number) {
-      const { contact } = swing;
-      if (Derby.lit(round)) {
-        contact.state.velocity = contact.state.velocity.mul(Derby.FIRE_EXIT);
-        contact.exit_mph *= Derby.FIRE_EXIT;
-      }
+      const { contact } = swing, share = exitShare();
+      contact.state.velocity = contact.state.velocity.mul(share);
+      contact.exit_mph *= share;
       const play = simulatePlay(contact, number);
       // The homer that lights the ball carries the sparks it throws off the bat; no other play has any.
       play.sparks = Derby.lights(round, feetOf(play, contact)) ? derbyFire.sparks(number) : null;
-      if (play.scoring === 'home_run') flyOn(play, contact.state.spin);
+      if (play.scoring === 'home_run') withBattedFlight(contact, () => flyOn(play, contact.state.spin));
       else {
         play.t_end = Derby.firstTouch(play);
         play.frames = play.frames.filter(f => f.t <= play.t_end + 1e-9);
@@ -114,15 +125,11 @@ const derbyMode = (() => {
       return [size * sin(t * 47), size * cos(t * 61)];
     },
     finish() {
-      const { swing, play, pitch } = game;
-      const feet = feetOf(play, swing?.contact), lights = Derby.lights(round, feet), ended = round.streak;
+      const { swing, play } = game;
+      const feet = feetOf(play, swing?.contact);
       if (swing) round = Derby.swing(round, feet);
-      const label = swing?.contact.contact ? contactLabel(swing.contact) : '';
-      const text = !swing ? (pitch.inZone ? 'Let it go' : 'Good take, outside the zone')
-        : feet ? `Gone! ${feet} feet${lights ? '. The ball is on fire!' : ''}`
-        : (swing.contact.contact ? play ? `Out, ${playOut(play)}` : 'Out, fouled off' : 'Out, swung through it') + (ended > 1 ? `. ${ended} in a row ends` : '');
-      game.result = { text, quality: label, terminal: Derby.over(round) };
-      if (Derby.over(round) && !given) {
+      game.result = { text: derbyText(game, feet), terminal: Derby.over(round) };
+      if (Derby.over(round) && !given && !round.changed) {
         broke = book.add(round);
         rounds.add(round, Lineup.PLAYERS[order.up].name, new Date().toLocaleDateString('sv-SE'));   // Sweden writes a local date yyyy-mm-dd
       }
@@ -133,6 +140,7 @@ const derbyMode = (() => {
       if (!Derby.over(round)) queue();
     },
     strip(button) {
+      if (!derbyMode.counts) return [button, 'Your record', 'Not counting', 'Ratings changed'];
       const { feet, homers, best } = book.records;
       return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
     },
@@ -140,7 +148,7 @@ const derbyMode = (() => {
     // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it, and a lit ball burns in the glove.
     warm() {
       const { phase, pitch, swing } = game, coming = mode === 'derby' && (phase === 'windup' || phase === 'flight') && baseball.visible;
-      const met = !!swing?.contact.contact && pitch.clock >= RELEASE + (swing.tapMs + CONTACT_POSE_MS) / 1000;
+      const met = !!swing?.contact.contact && pitch.clock >= RELEASE + swing.contact.t_contact;
       derbyFire.smolder(coming && !met && Derby.smokes(round) ? pitch : null);
       derbyFire.burn(ablaze());
     },
@@ -162,11 +170,5 @@ const derbyMode = (() => {
     };
     play.t_end = wall + (path.length - 1) * step;
     path.slice(1).forEach(([ball], i) => play.frames.push({ t: wall + (i + 1) * step, ball: fromTL(ball), holder: '' }));
-  }
-  function playOut(play) {
-    if (play.ruling === 'foul') return 'foul ball';
-    // Where the ball came down or was caught: what the player just saw (struck cut the play there).
-    const landed = Math.round(TL.Field.ground_distance(play.sample(play.t_end).ball) * Derby.FEET_PER_M);
-    return `${BALL_TYPE_NAMES[play.ball_type]?.toLowerCase() ?? 'in the park'}${play.ball_type === 'ground_ball' ? '' : `, ${landed} feet`}`;
   }
 })();

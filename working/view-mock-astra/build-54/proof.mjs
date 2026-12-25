@@ -8,13 +8,17 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { MARKUP, PAGE, pagePieces } from "../build-page.mjs";
 import { ALLOWED, BLOCKS } from "../coverage.mjs";
+import { BUILT, filesIn } from "../player/sources-hash.mjs";
 import { readText } from "../read-text.mjs";
 import { BROWSER_SPECS, specsOf, TABLE_PATHS } from "../spec-table.mjs";
 import { specName } from "../test-all.mjs";
 
 const J = join(import.meta.dirname, "..");
 const read = (folder, file) => readText(join(folder, file));
-const FILES = [...new Set([PAGE, "version.json", ...pagePieces(J).map(({ file }) => file)])];
+// All that page-check.mjs reads: the page and its parts, and the player's module with its sources.
+const PLAYER = [BUILT, ...filesIn(join(J, "player/src")).map(({ file }) => `src/${file}`)].map((file) => `player/${file}`);
+const FILES = [...new Set([PAGE, "version.json", ...pagePieces(J).map(({ file }) => file), ...PLAYER])];
+const STAFF = '<script id="staff">', STAFF_LINE = read(J, MARKUP).split("\n").indexOf(STAFF) + 1;
 const MAIN = "page/main/scoring.js", LINE = "function inningOver() {", TAIL = read(J, MAIN).trimEnd();
 const write = (folder, file, text) => writeFileSync(join(folder, file), text);
 // Replaces the one `from` in a copy's file.
@@ -40,7 +44,7 @@ const CASES = [
 	["an untouched copy", () => {}, null],
 	["a copy with CRLF line ends", toCRLF, null],
 	["a line added to the main script in index.html only", (f) => swap(f, PAGE, LINE, `let extra = 1;\n${LINE}`), `${MAIN} line 12 builds`],
-	["a new <script> block in index.html only", (f) => swap(f, PAGE, '<script id="staff">', '<script id="extra">\nlet extra = 1;\n</script>\n<script id="staff">'), `${MARKUP} line 255 builds "<script id=\\"staff\\">"`],
+	["a new <script> block in index.html only", (f) => swap(f, PAGE, STAFF, `<script id="extra">\nlet extra = 1;\n</script>\n${STAFF}`), `${MARKUP} line ${STAFF_LINE} builds ${JSON.stringify(STAFF)}`],
 	["code after the last line of a part, in index.html only", (f) => swap(f, PAGE, `${TAIL}\n`, `${TAIL} let extra = 1;\n`), `${MAIN} line 42 builds "}"`],
 	["code after the page's end, in index.html only", (f) => write(f, PAGE, `${read(f, PAGE)}<script>let extra = 1;</script>\n`), `${MARKUP} line ${read(J, MARKUP).split("\n").length} builds ""`],
 	["a source changed without a build", (f) => swap(f, MAIN, LINE, `let extra = 1;\n${LINE}`), `${MAIN} line 12 builds`],

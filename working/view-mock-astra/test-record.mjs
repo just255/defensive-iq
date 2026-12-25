@@ -3,18 +3,17 @@
 // time (spec-table.mjs says which are watched). A spec is called again when a file that reaches it is not what it was then.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { VERSION_FILE, VERSION_LINE } from "./build-page.mjs";
 import { readText } from "./read-text.mjs";
 import { BROWSER_SPECS, isWatched, specsOf } from "./spec-table.mjs";
 
 export const PASSED = "build-18/passed.json";
-// What `node version.mjs stamp` writes in the page's sources is not a change to them (version.mjs has the same line as LINE).
-const STAMPED = "page/main/version.js", STAMP = /^const VERSION = \d+;$/m;
 
 // The sha256 of the text of `path`, the same for CRLF and LF line ends.
 export const hashOf = (path) => hash(readText(path));
 const hash = (text) => createHash("sha256").update(text).digest("hex");
 
-// Every watched file of this folder -> its hash, the stamp left out.
+// Every watched file of this folder -> its hash. The line `node version.mjs stamp` writes is left out: a stamp is no change to them.
 export function watchedFiles() {
 	const files = {};
 	const walk = (folder) => {
@@ -22,7 +21,7 @@ export function watchedFiles() {
 			const path = `${folder}${entry.name}${entry.isDirectory() ? "/" : ""}`;
 			if (!isWatched(path)) continue;
 			if (entry.isDirectory()) walk(path);
-			else files[path] = path === STAMPED ? hash(readText(path).replace(STAMP, "")) : hashOf(path);
+			else files[path] = path === VERSION_FILE ? hash(readText(path).replace(VERSION_LINE, "")) : hashOf(path);
 		}
 	};
 	walk("");

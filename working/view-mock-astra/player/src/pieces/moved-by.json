@@ -1,0 +1,369 @@
+{
+ "of": "4c3f3cd007c595281acadc40909e91c2a02285e421abe48650194bcaec5bee12",
+ "on": [
+  "abdomen.mjs",
+  "arm.mjs",
+  "bat.mjs",
+  "bat_grip.mjs",
+  "bat_hold.mjs",
+  "batting_cuff.mjs",
+  "batting_fingers.mjs",
+  "batting_glove.mjs",
+  "batting_hand.mjs",
+  "batting_map.mjs",
+  "batting_palm.mjs",
+  "body.mjs",
+  "chest.mjs",
+  "glove.mjs",
+  "glove_closed.mjs",
+  "hand.mjs",
+  "hang.mjs",
+  "laid.mjs",
+  "legguard.mjs",
+  "mitt.mjs",
+  "mitt_block.mjs",
+  "muscles.mjs",
+  "neck.mjs",
+  "pelvis.mjs",
+  "protector.mjs",
+  "rays.mjs",
+  "shapes.mjs",
+  "shin.mjs",
+  "shoe.mjs",
+  "shoe_cleats.mjs",
+  "shoe_collar.mjs",
+  "shoe_laces.mjs",
+  "shoe_last.mjs",
+  "shoe_midsole.mjs",
+  "shoe_sole.mjs",
+  "shoe_tongue.mjs",
+  "shoe_upper.mjs",
+  "shoe_zones.mjs",
+  "thigh.mjs"
+ ],
+ "moves": {
+  "neck": [
+   "shoulderGirth",
+   "pecDepth",
+   "backDepth",
+   "neckGirth",
+   "jawGirth",
+   "traps"
+  ],
+  "protector": [
+   "shoulderGirth",
+   "chestWidth",
+   "pecDepth",
+   "backDepth",
+   "armGirth",
+   "forearmGirth",
+   "neckGirth",
+   "waistWidth",
+   "bellyDepth",
+   "jawGirth",
+   "biceps",
+   "triceps",
+   "traps",
+   "lats",
+   "abs",
+   "obliques",
+   "lowerBack"
+  ],
+  "protector_belly": [
+   "shoulderGirth",
+   "chestWidth",
+   "pecDepth",
+   "backDepth",
+   "waistWidth",
+   "bellyDepth",
+   "lats",
+   "abs",
+   "obliques"
+  ],
+  "glove": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "glove_closed": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "mitt": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "mitt_block": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "chest": [
+   "shoulderGirth",
+   "chestWidth",
+   "pecDepth",
+   "backDepth",
+   "armGirth",
+   "neckGirth",
+   "waistWidth",
+   "bellyDepth",
+   "jawGirth",
+   "biceps",
+   "triceps",
+   "traps",
+   "lats",
+   "abs",
+   "obliques",
+   "lowerBack",
+   "forearmGirth"
+  ],
+  "abdomen": [
+   "shoulderGirth",
+   "chestWidth",
+   "pecDepth",
+   "backDepth",
+   "waistWidth",
+   "bellyDepth",
+   "lats",
+   "abs",
+   "obliques",
+   "lowerBack"
+  ],
+  "pelvis": [
+   "pecDepth",
+   "backDepth",
+   "waistWidth",
+   "bellyDepth",
+   "hipsWidth",
+   "buttDepth",
+   "thighGirth",
+   "calfGirth",
+   "quads",
+   "innerThigh",
+   "hamstrings",
+   "abs",
+   "obliques",
+   "lowerBack"
+  ],
+  "upper_arm": [
+   "shoulderGirth",
+   "pecDepth",
+   "backDepth",
+   "armGirth",
+   "forearmGirth",
+   "neckGirth",
+   "biceps",
+   "triceps",
+   "innerForearm",
+   "outerForearm",
+   "traps"
+  ],
+  "forearm": [
+   "shoulderGirth",
+   "pecDepth",
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "biceps",
+   "triceps",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "hand": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "thumb1": [
+   "handGirth"
+  ],
+  "thumb2": [
+   "handGirth"
+  ],
+  "thumb3": [
+   "handGirth"
+  ],
+  "index1": [
+   "handGirth"
+  ],
+  "index2": [
+   "handGirth"
+  ],
+  "index3": [
+   "handGirth"
+  ],
+  "middle1": [
+   "handGirth"
+  ],
+  "middle2": [
+   "handGirth"
+  ],
+  "middle3": [
+   "handGirth"
+  ],
+  "ring1": [
+   "handGirth"
+  ],
+  "ring2": [
+   "handGirth"
+  ],
+  "ring3": [
+   "handGirth"
+  ],
+  "pinky1": [
+   "handGirth"
+  ],
+  "pinky2": [
+   "handGirth"
+  ],
+  "pinky3": [
+   "handGirth"
+  ],
+  "thigh": [
+   "hipsWidth",
+   "buttDepth",
+   "thighGirth",
+   "calfGirth",
+   "quads",
+   "innerThigh",
+   "hamstrings",
+   "calves",
+   "shins"
+  ],
+  "shin": [
+   "thighGirth",
+   "calfGirth",
+   "quads",
+   "innerThigh",
+   "hamstrings",
+   "calves",
+   "shins"
+  ],
+  "shoe": [
+   "thighGirth",
+   "calfGirth",
+   "footWidth",
+   "calves",
+   "shins"
+  ],
+  "toe": [
+   "thighGirth",
+   "calfGirth",
+   "footWidth",
+   "calves",
+   "shins"
+  ],
+  "guard_thigh": [
+   "hipsWidth",
+   "thighGirth",
+   "calfGirth",
+   "quads",
+   "innerThigh",
+   "hamstrings",
+   "calves",
+   "shins"
+  ],
+  "guard_knee": [
+   "hipsWidth",
+   "thighGirth",
+   "calfGirth",
+   "quads",
+   "innerThigh",
+   "calves",
+   "shins"
+  ],
+  "guard_shin": [
+   "thighGirth",
+   "calfGirth",
+   "calves",
+   "shins"
+  ],
+  "guard_foot": [
+   "thighGirth",
+   "calfGirth",
+   "footWidth",
+   "calves",
+   "shins"
+  ],
+  "handgrip": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "bat_normal": [],
+  "bat_torpedo": [],
+  "batting_glove": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ],
+  "batting_thumb1": [
+   "handGirth"
+  ],
+  "batting_thumb2": [
+   "handGirth"
+  ],
+  "batting_thumb3": [
+   "handGirth"
+  ],
+  "batting_index1": [
+   "handGirth"
+  ],
+  "batting_index2": [
+   "handGirth"
+  ],
+  "batting_index3": [
+   "handGirth"
+  ],
+  "batting_middle1": [
+   "handGirth"
+  ],
+  "batting_middle2": [
+   "handGirth"
+  ],
+  "batting_middle3": [
+   "handGirth"
+  ],
+  "batting_ring1": [
+   "handGirth"
+  ],
+  "batting_ring2": [
+   "handGirth"
+  ],
+  "batting_ring3": [
+   "handGirth"
+  ],
+  "batting_pinky1": [
+   "handGirth"
+  ],
+  "batting_pinky2": [
+   "handGirth"
+  ],
+  "batting_pinky3": [
+   "handGirth"
+  ],
+  "batting_grip": [
+   "armGirth",
+   "forearmGirth",
+   "handGirth",
+   "innerForearm",
+   "outerForearm"
+  ]
+ }
+}

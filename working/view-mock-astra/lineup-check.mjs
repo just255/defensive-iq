@@ -12,6 +12,13 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const only = (line) => Object.fromEntries(Object.entries(line).filter(([, n]) => n));
 const gives = (name, end, want) => row(name, same(only(credit(end)), want), JSON.stringify(only(credit(end))));
 
+// ---- The ratings he can change ----
+{
+	const man = PLAYERS[3], { own, changed, RATINGS } = Lineup, names = Object.keys(RATINGS), was = { ...man }, seen = [changed(man)];
+	for (const name of names) { man[name] += 1; seen.push(changed(man)); man[name] = own(man, name); seen.push(changed(man)); }
+	row("contact, timing and power can be changed, and each man's own are kept beside them", same(names, ["contact", "timing", "power"]) && same(seen, [false, true, false, true, false, true, false]) && same(man, was), JSON.stringify([names, seen, man]));
+}
+
 // ---- What each at-bat is worth ----
 const hit = (bases, scoring) => ({ hit: true, bases, scoring, outs: 0, out_how: "" });
 gives("a walk is no at-bat, and forcing a run in earns an RBI", { walk: true, runs: 1 }, { rbi: 1, bb: 1 });

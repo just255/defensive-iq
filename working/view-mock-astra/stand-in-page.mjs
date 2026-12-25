@@ -1,0 +1,299 @@
+// The page without its pictures, for a node check: `openPage(folder, search, storage)` plays the page's own parts that decide
+// something, with stand-ins for the browser (its elements, storage, history and clock) and for what is drawn, and gives the
+// player's hands. It plays the page of any folder given to it: that folder's index.html and its page/. The New judge's geometry
+// is always the one beside this script (`./geom/`), whatever the folder.
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import vm from "node:vm";
+import { MARKUP, PAGE, pagePieces } from "./build-page.mjs";
+import { makeGeometricBatting } from "./geom/batting.mjs";
+import { readText } from "./read-text.mjs";
+import { loadPage, pageDecl } from "./tl-blocks.mjs";
+
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
+	"leaderboard-friends", "lineup", "hold", "ring-size"];
+// The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
+// moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
+const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
+	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
+	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
+	"main/new-game", "main/pitch-loop", "main/swing-scales", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/hold-ring", "derby/words", "derby/mode", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
+
+export class Point {
+	constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
+	distanceTo({ x, y, z }) { return Math.hypot(this.x - x, this.y - y, this.z - z); }
+	copy({ x, y, z }) { return Object.assign(this, { x, y, z }); }
+	set(x, y, z) { return Object.assign(this, { x, y, z }); }
+}
+
+// As much of an element as those parts use. A select holds only a value of its options, as in a browser, and the buttons
+// written into an element can be found and pressed.
+class Element {
+	#value = ""; #buttons = null; #html = ""; #inside = {}; #around = {};
+	constructor(id = "", options = null) {
+		Object.assign(this, { id, options, hidden: false, disabled: false, checked: false, open: false, textContent: "", dataset: {}, attributes: {},
+			handlers: {}, children: [], style: { setProperty() {} } });
+		this.#value = options?.[0] ?? "";
+		const classes = new Set();
+		this.classList = { contains: (name) => classes.has(name), add: (name) => classes.add(name),
+			toggle: (name, on = !classes.has(name)) => { classes[on ? "add" : "delete"](name); } };
+	}
+	get value() { return this.#value; }
+	set value(next) { this.#value = this.options && !this.options.includes(String(next)) ? "" : String(next); }
+	get valueAsNumber() { return Number(this.#value); }
+	get innerHTML() { return this.#html; }
+	set innerHTML(html) { this.#html = html; this.#buttons = null; this.#inside = {}; }
+	get parentElement() { return this.#around.parent ??= new Element(); }
+	get nextElementSibling() { return this.#around.next ??= new Element(); }
+	get previousSibling() { return this.#around.before ??= new Element(); }
+	get lastElementChild() { return this.querySelector(":scope > :last-child"); }
+	querySelector(selector) { return this.#inside[selector] ??= new Element(); }
+	querySelectorAll(selector) {
+		if (selector !== "button") return [];
+		return this.#buttons ??= [...this.#html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map(([, attributes, html]) => {
+			const button = new Element();
+			for (const [, name, text] of attributes.matchAll(/([\w-]+)="([^"]*)"/g)) {
+				if (name.startsWith("data-")) button.dataset[name.slice("data-".length)] = text;
+				else button.attributes[name] = text;
+			}
+			button.textContent = html.replace(/<[^>]*>/g, " ").trim();
+			return button;
+		});
+	}
+	setAttribute(name, value) { this.attributes[name] = String(value); }
+	getAttribute(name) { return this.attributes[name] ?? null; }
+	removeAttribute(name) { delete this.attributes[name]; }
+	toggleAttribute() {}
+	addEventListener(name, handler) { (this.handlers[name] ??= []).push(handler); }
+	fire(name, event = {}) { for (const handler of this.handlers[name] ?? []) handler({ type: name, target: this, preventDefault() {}, ...event }); }
+	getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }; }
+	getContext() { return {}; }
+	matches() { return false; }
+	closest() { return this; }
+	contains() { return false; }
+	append() {}
+	focus() {}
+	blur() {}
+	showModal() { this.open = true; }
+	close() { this.open = false; }
+	setPointerCapture() {}
+	hasPointerCapture() { return false; }
+	releasePointerCapture() {}
+}
+
+// The choices of the select `id` in this markup, as [value, name]; null when it has no such select.
+function choicesOf(markup, id) {
+	const select = markup.match(new RegExp(`<select id="${id}"[^>]*>([\\s\\S]*?)</select>`))?.[1];
+	return select === undefined ? null : [...select.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map(([, value, name]) => [value, name]);
+}
+
+// What the phone keeps, in `texts`. `broken` is the key whose reading and saving throw.
+export const phone = (texts = {}, broken = null) => {
+	const guard = (key) => { if (key === broken) throw new Error("the storage is broken"); };
+	return { texts, getItem(key) { guard(key); return texts[key] ?? null; }, setItem(key, text) { guard(key); texts[key] = String(text); } };
+};
+
+// Opens the page of `folder` at `search` with what `storage` keeps (null: the browser refuses it whole). `look(code)` reads
+// anything the page declares, `warnings` is what it said, and the rest are the player's hands. `tab` is what a refresh keeps: the
+// steps of the tab's history and which of them it is at, in place of `search`.
+export function openPage(folder, search = "", storage = phone(), tab = null) {
+	const index = join(folder, PAGE), page = loadPage(BLOCKS, index), { TL } = page, markup = readText(join(folder, MARKUP));
+	const warnings = [], drawn = [], elements = {}, events = {}, documentEvents = {}, nothing = () => {};
+	const find = (id) => elements[id] ??= new Element(id, choicesOf(markup, id)?.map(([value]) => value) ?? null);
+	const steps = tab?.steps ?? [{ state: null, href: `https://count.example/${search}` }];
+	let at = tab?.at ?? 0, now = 1000, touch = null;
+	const fire = (handlers, name, event) => (handlers[name] ?? []).forEach((handler) => handler(event));
+	const address = (url) => url === "" || url === undefined ? steps[at].href : String(new URL(url, steps[at].href));
+	const history = { get state() { return steps[at].state; },
+		pushState(state, _, url) { steps.splice(at + 1, Infinity, { state: structuredClone(state), href: address(url) }); at += 1; },
+		replaceState(state, _, url) { steps[at] = { state: structuredClone(state), href: address(url) }; },
+		back() { at -= 1; fire(events, "popstate", { state: steps[at].state }); } };
+	const point = (x, y, z) => new Point(x, y, z), anything = new Proxy({}, { get: (target, name) => target[name] ?? nothing });
+	const standIns = {
+		console: { warn: (text) => warnings.push(text), log: nothing }, URL, URLSearchParams, history,
+		location: { get href() { return steps[at].href; }, get search() { return new URL(steps[at].href).search; } },
+		document: { getElementById: find, querySelector: (selector) => find(selector), querySelectorAll: () => [], body: find("body"), hidden: false,
+			addEventListener(name, handler) { (documentEvents[name] ??= []).push(handler); } },
+		addEventListener(name, handler) { (events[name] ??= []).push(handler); },
+		matchMedia: () => ({ matches: false, addEventListener: nothing }), performance: { now: () => now, timeOrigin: 0 },
+		requestAnimationFrame: () => 1, cancelAnimationFrame: nothing, setTimeout: () => 0, clearTimeout: nothing,
+		makeGeometricBatting,
+		// The shared kit of the pictures' own parts.
+		PI: Math.PI, sin: Math.sin, cos: Math.cos, abs: Math.abs, mix: (a, b, f) => a + (b - a) * f, v: point,
+		THREE: { Raycaster: class { setFromCamera() {} ray = { origin: point(0, 0, 1), direction: point(0, 0, -1), at: () => point(touch.x, touch.y, 0) }; } },
+		// Where his hand is as he lets go: Tin League's own release point.
+		CONTACT_POSE_MS: pageDecl(index, "CONTACT_POSE_MS"), RELEASE: 1, delivery: { move: nothing, pose: nothing, duration: 2,
+			inHand() { const { x, y, z } = TL.Field.release_point(TL.Field.RIGHT); return page.look("fromTL")({ x, y, z }); } },
+		baseball: { position: point(), rotation: { set: nothing }, visible: true }, pitcherTurn: 0, batterEase: null,
+		stanceReturnAt: () => Infinity, STANCE_EASE_S: 0,
+		// What is drawn: the debug view's words and the rings under them are kept.
+		ctx: new Proxy({ fillText: (text) => drawn.push(text) }, { get: (target, name) => target[name] ?? nothing, set: () => true }),
+		screen: () => ({ x: 0, y: 0 }), screenRadius: () => 1, ahead: () => true, trail: () => drawn.push("ring"),
+		camera: anything, zone: {}, frame: {}, controls: [], follow: {}, ballFace: { toDataURL: () => "" },
+		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
+		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
+	};
+	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
+		"drawOverlay", "shape", "ellipse", "paintResultCard", "cameraSettings", "selectCamera", "selectLevel", "finishPaint", "resize"]) standIns[name] = nothing;
+	Object.assign(page, standIns);
+	Object.defineProperty(page, "localStorage", { get() { if (!storage) throw new Error("refused"); return storage; } });
+	const parts = pagePieces(folder).filter(({ file }) => PLAYED.has(file));
+	vm.runInContext(`"use strict";\n${parts.map(({ text }) => text).join("\n")}\nglobalThis.look = (code) => eval(code);`, page, { filename: "the page's parts" });
+	const { look } = page, game = look("game"), canvas = find("field");
+	const press = (name, spot, time) => { touch = spot; now = time; canvas.fire(name, { isPrimary: true, button: 0, buttons: 1, pointerId: 1, clientX: 0, clientY: 0, timeStamp: time }); };
+	const room = { TL, look, game, find, warnings, drawn, storage,
+		get params() { return Object.fromEntries(new URL(steps[at].href).searchParams); },
+		// The page loaded again in the same tab, as the browser's refresh does.
+		refresh() { return openPage(folder, "", storage, { steps, at }); },
+		choose(id, value) { find(id).value = value; find(id).onchange(); },
+		press(id) { find(id).onclick(); },
+		// Presses the pill menu's button for this swing, this hit, or both.
+		pick(wanted) {
+			const button = find("approach-grid").querySelectorAll("button").find(({ dataset }) => isDeepStrictEqual({ ...dataset }, wanted));
+			if (!button) throw new Error(`the pill has no button for ${JSON.stringify(wanted)}`);
+			find("approach-grid").fire("click", { target: button });
+		},
+		// Throws the next pitch, made into `like` (a kind, a place, a speed), up to the moment he lets go of it.
+		pitch(like = {}) {
+			look("startPitch")();
+			const { kind, ...rest } = like;
+			Object.assign(game.pitch, rest, kind && { type: look("PITCH_TYPES").find((type) => type.kind === kind) });
+			room.wait(1001);   // RELEASE is 1 s
+			return game.pitch;
+		},
+		wait(ms) { now += ms; look("animatePitch")(now); },
+		// Lets the pitch in the air, and what came of it, run to its end.
+		finish() { for (let i = 0; i < 400 && game.phase !== "review"; i++) room.wait(100); return game.result; },
+		// Makes a change that waits for a moment between pitches, with the pitch held in the air.
+		between(change) {
+			const { phase } = game, set = (next) => { game.phase = next; look("updateUI")(); };
+			set("ready");
+			change();
+			set(phase);
+		},
+		// The same pitch again, not swung at yet.
+		again() { Object.assign(game, { swing: null, play: null, phase: "flight" }); },
+		// A tap at `spot`, `ms` after he let go of the ball.
+		tap(spot, ms) { press("pointerdown", spot, game.pitch.releaseAt + ms); press("pointerup", spot, game.pitch.releaseAt + ms); return game.swing; },
+		// A press let go `ms` after he let go of the ball, held `heldMs`.
+		hold(ms, heldMs) { const end = game.pitch.releaseAt + ms; press("pointerdown", { x: 0, y: 0 }, end - heldMs); press("pointerup", { x: 0, y: 0 }, end); return game.swing; },
+	};
+	look("newGame")();
+	look("nextAtBat")(true);
+	// As page/main/open-page.js does: a step with Settings open opens the sheet.
+	if (history.state?.settings) look("settings").onHistory(history.state);
+	return room;
+}
+
+// ---- What the rows of more than one check share ----
+export const HITTING_KEY = "count.hitting", CONTROLS_KEY = "count.batting-controls", AIM_KEY = "count.aim";   // where the phone keeps each choice
+export const HAND_MS = 50, IN = .0254;   // HAND_MS: the bat's way to the ball
+export const TL_IN = 1 / 39.37007874;   // an inch as Tin League rounds it, for a wanted value compared to the last digit
+export const SWINGS = ["contact", "normal", "power"], HITS = ["fly", "line", "ground"];
+const KINDS = ["four-seam", "changeup", "curveball"];
+// How long a press loads each swing.
+export const HELD_MS = { contact: 80, normal: 300, power: 700 };
+export const inSettings = (room, change) => { room.press("open-settings"); change(); room.press("settings-done"); };
+export const label = (room) => room.find("approach-label").textContent;
+const click = (room, wanted) => {
+	const deck = room.find("deck");
+	deck.fire("click", { target: deck.querySelectorAll("button").find(({ dataset }) => Object.entries(wanted).every(([name, value]) => dataset[name] === value)) });
+};
+// [ok, detail] of a row whose `seen` is to be exactly `want`.
+export const same = (seen, want) => { const ok = isDeepStrictEqual(seen, want); return [ok, ok ? "" : `${JSON.stringify(seen)}, want ${JSON.stringify(want)}`]; };
+// The settings sheet's row for the select `id`, in the markup of `folder`: what it is called, and its choices as [value, name].
+export function sheetRow(folder, id) {
+	const markup = readText(join(folder, MARKUP));
+	return { called: markup.match(new RegExp(`<label for="${id}">([^<]*)</label>`))?.[1] ?? null, choices: choicesOf(markup, id) };
+}
+// The best moment of a swing at `pitch`, ms from the crossing, sooner below 0. Worked out here, never read from the page, so a wrong one there is seen. Tin League
+// turns the ball 13.4 degrees over half a plate, 8.5 in, and 45 over 50 ms. In the page's own order of multiplying: some rows compare to the last digit.
+const PLATE_HALF = 8.5 * TL_IN;
+export const bestMsOf = ({ crossing: { x } }) => Math.max(-PLATE_HALF, Math.min(PLATE_HALF, x)) / PLATE_HALF * 13.4 / (45 * (.001 / .05));
+// When to press at `pitch`, ms after he let go of the ball, for a swing `ms` off its best moment.
+export const pressAt = (pitch, ms = 0) => (pitch.flightMs + bestMsOf(pitch) + ms - HAND_MS) * pitch.stretch;
+// The spot `dx`, `dy` in off where this pitch crosses.
+export const spotOff = ({ crossing: { x, y } }, { dx, dy }) => ({ x: x + dx * IN, y: y + dy * IN });
+// From here on the page's own aim has all of its miss whatever the timing, as it had before 2026-12-24.
+export const missWhole = (room) => room.look("() => { missForTiming = () => 1; }")();
+// A tap at the pitch in the air, `ms` off its time and `dx`, `dy` in off the ball.
+export const tapOff = (room, { ms, ...off }) => room.tap(spotOff(room.game.pitch, off), pressAt(room.game.pitch, ms));
+// Every swing and hit he can pick, on each of `pitches`, one of each kind unless told others, in Swing Away under `hitting`, with Aim at
+// `aim`, Where I tap unless told other; `each(room, pitch, swing, hit)`.
+export function everyPick(folder, hitting, controls, each, { aim = "tap", pitches = KINDS.map((kind) => ({ kind, x: .2, y: -.1 })) } = {}) {
+	const room = openPage(folder, "?mode=live&seed=picks", phone({ [AIM_KEY]: aim, [HITTING_KEY]: hitting, [CONTROLS_KEY]: controls }));
+	for (const like of pitches) {
+		room.look("nextAtBat")(true);
+		const pitch = room.pitch(like);
+		for (const swing of SWINGS) for (const hit of HITS) {
+			room.again();
+			// A New tap offers both whoever aims it, so they are picked there.
+			room.between(() => {
+				room.choose("hitting", "new"); room.choose("batting-controls", "tap");
+				room.pick({ swing, hit });
+				room.choose("batting-controls", controls); room.choose("hitting", hitting);
+			});
+			each(room, pitch, swing, hit);
+		}
+	}
+}
+// This man at the plate of `room` from the next at-bat on. `room.batter` keeps his ratings as typed, for swing-by-hand.mjs: read back from the page, a rating the
+// page got wrong would be wanted too. Only what is no rating, the hand he bats with, is the page's.
+export function seat(room, batter) {
+	room.batter = { ...room.look("BATTER"), ...batter };
+	room.look("order").pinned = { ...batter };
+	room.look("nextAtBat")(true);
+}
+// Who bats in the derby's rows: the man the page sends, and a second one with no rating of his (contact 35, timing 50, power 99). Timing 50 alone cannot tell a share
+// that follows the rating from one that is fixed. `who` goes into the row's name.
+export const DERBY_MEN = [{ who: "" }, { who: ", a second man", batter: { contact: 84, timing: 72, power: 34, speed: 50, aggressive: 50 } }];
+// The derby's own swing and hit, which nobody picks, on eight of its pitches under `hitting`: fewer than the ten outs that end a round. In the end each is let
+// go by, so no homer counts and no streak lights the ball, which would then leave harder than it was hit. `batter` bats, or the man the page sends.
+export function everyToss(folder, hitting, controls, each, { aim = "tap", batter } = {}) {
+	const room = openPage(folder, "?mode=derby&seed=picks", phone({ [AIM_KEY]: aim, [HITTING_KEY]: hitting, [CONTROLS_KEY]: controls }));
+	if (batter) seat(room, batter);
+	for (let i = 0; i < 8; i++) { each(room, room.pitch(), "power", "fly"); room.again(); room.finish(); }
+}
+// From here on a New swing's contact is what the bat was asked, in place of a contact.
+export const askOnly = (room) => { room.look("geometricBatting").contact = (asked) => asked; };
+// What the judge is given from here on, a swing each: [pitch, point, tapMs, scales, options, aim].
+export const watchJudge = (room) => room.look("(seen) => { const judge = judgeSwing; judgeSwing = (...asked) => { seen.push(asked); return judge(...asked); }; return seen; }")([]);
+// A 94 mph fastball for `countSwing`, thrown as if it were `speedRatio` of the arm's best. He swings for the middle of the arm's speeds, so this sets how far off he is.
+export function fastball(room, speedRatio) {
+	const { ratio, ...looks } = room.look("Staff.KINDS")["four-seam"];
+	return { speed: 94, type: { kind: "four-seam", ...looks, speedRatio } };
+}
+// A Work the Count swing at the next pitch, changed into `like`: this timing, this swing, the bat `up` steps over the ball,
+// the cells at `spots` marked, and the kind in the air picked when `named`.
+export function countSwing(room, { timing, swing, up = 0, spots = [], named = false }, like) {
+	const deck = room.find("deck");
+	room.look("nextAtBat")();
+	click(room, { do: "step" });
+	Object.assign(room.game.pitch, like);
+	room.wait(1001);
+	for (const spot of spots) room.tap(spot, 1);
+	if (named) click(room, { pick: "type", value: room.game.pitch.type.kind });
+	click(room, { pick: "timing", value: timing });
+	click(room, { pick: "swing", value: swing });
+	for (let i = 0; i < Math.abs(up); i++) deck.fire("keydown", { key: up > 0 ? "ArrowUp" : "ArrowDown", target: { matches: () => true } });
+	for (let i = 0; i < 200 && !/^Tap or drag/.test(deck.querySelector(".tip").textContent); i++) room.wait(16);
+	click(room, { do: "swing" });
+	return room.game;
+}
+// What each kind of pill menu offers, in its order.
+const OFFERS = { swing: SWINGS.map((swing) => ({ swing })), hit: HITS.map((hit) => ({ hit })), both: HITS.flatMap((hit) => SWINGS.map((swing) => ({ hit, swing }))) };
+// [ok, detail]: the approach pill reads `words` and its menu offers `offer`, a name in OFFERS, with a Normal swing and a Line drive picked. No `offer`: it is
+// locked. No `words`: it is not there.
+export function pillShows(room, words, offer) {
+	const hidden = room.find("approach-picker").hidden;
+	if (!words) return same(hidden, true);
+	const buttons = room.find("approach-grid").querySelectorAll("button"), locked = room.find("approach-pill").disabled;
+	const seen = { hidden, locked, words: label(room), spoken: room.find("approach-pill").getAttribute("aria-label") };
+	const want = { hidden: false, locked: !offer, words, spoken: `Approach: ${words}` };
+	if (!offer) return same(seen, want);
+	const picked = { swing: { swing: "normal" }, hit: { hit: "line" }, both: { swing: "normal", hit: "line" } }[offer];
+	return same({ ...seen, offers: buttons.map(({ dataset }) => ({ ...dataset })), oneRow: room.find("approach-grid").classList.contains("hit-only"),
+		pressed: buttons.filter((button) => button.getAttribute("aria-pressed") === "true").map(({ dataset }) => ({ ...dataset })) },
+	{ ...want, offers: OFFERS[offer], oneRow: offer !== "both", pressed: [picked] });
+}

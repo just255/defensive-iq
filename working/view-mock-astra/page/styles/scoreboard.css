@@ -32,3 +32,8 @@
   .bases path { fill: #0d1d20; stroke: #c9d8cf; stroke-width: 1.4; stroke-linejoin: round; }
   .bases path.on { fill: var(--amber); stroke: #ffe9bd; filter: drop-shadow(0 0 3px #ffc56e99); }
   .situation strong { color: var(--ink); font-size: .74rem; letter-spacing: .05em; white-space: nowrap; }
+  [data-game="live"] .situation { justify-content: flex-end; }
+  @media (max-width: 385px) {
+    [data-game="live"] .lights { gap: 8px; }
+    [data-game="live"] .situation { gap: 6px; }
+  }

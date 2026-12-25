@@ -1,5 +1,6 @@
 // Node rows for the built page's flame and tail. The renderer and canvas stand-ins record what is drawn without opening a browser.
 import assert from 'node:assert/strict';
+import { plannedDepthM } from './geom/swing-geom.mjs';
 import { argPage, checker, loadTL, mulberry32, pageDecl, pageNumber } from './tl-blocks.mjs';
 
 const page = argPage(), TL = loadTL(['tl-physics', 'tl-play'], page), { Vec2, Vec3 } = TL;
@@ -76,7 +77,7 @@ const game = {}, baseball = { position: v(0, 0, 0) };
 const fromTL = pageDecl(page, 'fromTL', { v, PLATE_DEPTH }), toTL = pageDecl(page, 'toTL', { TL, PLATE_DEPTH });
 const pitchAt = pageDecl(page, 'pitchAt', { fromTL });
 const throwPitch = pageDecl(page, 'throwPitch', { TL, CATCH_DEPTH: 24 * .0254, PLATE_DEPTH, fromTL, toTL,
-  plateTarget: () => new Vec2(.013, .76) });
+  bestMomentMs: pageDecl(page, 'bestMomentMs', { TL }), geometricBatting: { plannedDepthM }, plateTarget: () => new Vec2(.013, .76) });
 const flame = meshes.find(node => node.name === 'fire'), light = meshes.find(node => node.name === 'firelight');
 
 const pitch = throwPitch({ speed: 68, type: { kind: 'four-seam' }, haste: 94.2 / 68 }, v(-.5, 1.68, -12));

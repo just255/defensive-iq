@@ -1,19 +1,29 @@
 function drawReview(pitch,swing,play) {
-  const plate=screen(pitch.crossing);
-  // Keep low chase pitches and taps clear of the key.
-  ui.legend.classList.toggle('high',plate.y>viewHeight-44 ||
-    !!swing && screen(swing.point).y>viewHeight-44);
-  const end=swing?.contact.contact ? Math.min(pitch.flightMs+swing.timingMs,pitch.flightMs) : pitch.flightMs;
+  const plate=reviewMark(pitch.crossing,PITCH_MARK_R), tap=swing && reviewMark(swing.point,TAP_MARK_R);
+  if(mode==='slow') placeSlowKey(plate,tap);
+  const view=[viewWidth,viewHeight,preset,ovalSwitch.checked,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join(',');
+  const c=swing?.contact;
+  const pose=reviewContactPose(pitch,c,view);
+  const end=c?.contact ? c.geometry ? c.t_contact*1000 : Math.min(c.t_contact*1000,pitch.flightMs) : pitch.flightMs;
   const path=Array.from({length:65},(_,i)=>pitchAt(pitch,end*i/64));
+  const flight=play ? battedTrail(play) : [];
   ctx.save();
   ctx.setLineDash([3,5]);
   ctx.globalAlpha=.82;
   trail(path,pitch.type.color,1.55);
-  if(play) trail(battedTrail(play),'#fff3d8',1.55);
+  if(play) trail(flight,'#fff3d8',1.55);
   ctx.restore();
   if(play) markBall(baseball.position);
-  if(swing) drawSwing(swing,pitch);
-  if(!swing?.contact.contact) drawPitchMark(pitch);
+  // Work the Count has no labels to name the plate dot under the ball and the bat, so there it goes on top of them.
+  const dotIsUnder=c?.contact && mode!=='slow';
+  if(dotIsUnder) drawPitchMark(plate,pitch.type.color);
+  const bat=drawReviewContact(pose);
+  if(swing) drawSwing(swing,plate,tap);
+  if(!dotIsUnder) drawPitchMark(plate,pitch.type.color);
+  if(mode!=='slow') {
+    const liveBall=baseball.visible && reviewBallMark(baseball.position,BALL_R);
+    reviewTags.draw(view,{ plate,tap,bat,balls:[pose?.ball,liveBall].filter(Boolean),touch:pose?.touch,path,flight });
+  }
 }
 function drawOverlay() {
   ctx.clearRect(0,0,viewWidth,viewHeight);

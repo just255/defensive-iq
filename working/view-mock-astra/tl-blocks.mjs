@@ -152,7 +152,6 @@ export function tinLeagueSettings(TL) {
 	TL.Contact.TILT_SPRAY = false;
 	TL.HitOval.ARC = false;
 	TL.BattedBall.SPRAY_PER_PLATE_HALF = 22.0;
-	TL.BattedBall.PULL_ON_TIME = 0.0;
 	TL.Swing.TYPES.normal.attack_deg = 9.0;
 	TL.Swing.TYPES.power.attack_deg = 13.0;
 	if (TL.Runners) {

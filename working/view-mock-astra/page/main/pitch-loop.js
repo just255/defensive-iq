@@ -1,5 +1,5 @@
 function pitchWaiting() {
-  return settings.open || document.hidden;
+  return settings.open || stepOut.open || document.hidden;
 }
 let pitchPause = null;
 // Keep the same pitch and shift its clocks by the time without animation. The next frame picks up where it left off.
@@ -23,6 +23,7 @@ function syncPitchPause() {
 }
 function startPitch() {
   if(pitchWaiting()) return;
+  if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
   const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
@@ -30,11 +31,11 @@ function startPitch() {
   pitch.stretch=pitchStretch(L,slow && mode!=='slow');
   pitch.windupAt=performance.now();
   game.swing=game.result=game.play=null;
-  paintSwingType();
   placeFielders();
   // A pitch can start before he is back: the windup finishes the move.
   easeBatterFrom(0);
   game.phase='windup';
+  if(mode==='derby') derbyMode.thrown();
   updateUI();
   animatePitch(pitch.windupAt);
 }
@@ -118,7 +119,6 @@ function nextAtBat(newInning=false) {
   if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
   seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
-  if(newInning) paintSwingType();
   placeFielders();
   delivery.pose(0);
   batterEase=null;

@@ -794,26 +794,32 @@
 	const Swing = {
 		NORMAL: "normal",
 		POWER: "power",
-		// COUNT EXTENSION: a slower swing that Work the Count makes surer. Its bat speed is a PLACEHOLDER.
+		// COUNT EXTENSION: a slower swing that Work the Count makes surer.
 		CONTACT: "contact",
-		// Click to contact plane (s), bat speed at the sweet spot (mph), attack angle (deg) (swing.gd:17-22).
+		// Click to contact plane (s) and attack angle (deg) from swing.gd:17-22. The peak offsets in mph are
+		// PLACEHOLDERS selected in bb-1704 (option A).
 		// COUNT EXTENSION (bb-1607): normal and power swing 3 deg steeper than Tin League's 9 and 13, the slugger's swing
 		// that gives MLB 2025's grounder, liner and fly shares at his bat speed (build-41/swings.mjs).
 		TYPES: {
-			normal: { time_s: 0.200, bat_mph: 70.0, attack_deg: 12.0 },
-			power: { time_s: 0.230, bat_mph: 74.0, attack_deg: 16.0 },
-			contact: { time_s: 0.200, bat_mph: 65.0, attack_deg: 9.0 },
+			normal: { time_s: 0.200, peak_offset_mph: 1.0, attack_deg: 12.0 },
+			power: { time_s: 0.230, peak_offset_mph: 4.0, attack_deg: 16.0 },
+			contact: { time_s: 0.200, peak_offset_mph: -1.0, attack_deg: 9.0 },
 		},
-		// `power` adds -4 mph (0) to +4 mph (99) of bat speed (swing.gd:27-29).
-		POWER_MPH_MIN: -4.0,
-		POWER_MPH_SPAN: 8.0,
+		// bb-1703: rounded 2024 hitter averages (Arraez 63.1 mph and Stanton 81.2 mph).
+		AVERAGE_MPH_MIN: 63.0,
+		AVERAGE_MPH_MAX: 81.0,
+		// bb-1703: quadratic loss, scaled to the contact window. Welch et al. (1995) measured 69.3 to 64.9 mph.
+		WINDOW_LOSS_MPH: 4.5,
 
 		swing_time(type) {
 			return Number(Swing.TYPES[type].time_s);
 		},
-		bat_speed_mph(type, batter) {
-			return Number(Swing.TYPES[type].bat_mph) + Swing.POWER_MPH_MIN
-				+ Swing.POWER_MPH_SPAN * Teams.rating(batter, "power");
+		average_mph(batter) {
+			return lerpf(Swing.AVERAGE_MPH_MIN, Swing.AVERAGE_MPH_MAX, Teams.rating(batter, "power"));
+		},
+		bat_speed_mph(type, batter, dt) {
+			return Swing.average_mph(batter) + Swing.TYPES[type].peak_offset_mph
+				- Swing.WINDOW_LOSS_MPH * (Math.abs(dt) / Contact.WINDOW_CONTACT) ** 2;
 		},
 		attack_deg(type) {
 			return Number(Swing.TYPES[type].attack_deg);
@@ -1148,9 +1154,8 @@
 		// collision below decides the batted ball.
 		WINDOW_FOUL: 0.090,
 		WINDOW_NARROW: 0.30,
-		// Tin game contact.gd:74 (tin-look, SHEET-15 R2): the CONTACT window. It enters the Count ONLY as the spray's
-		// width (BattedBall.timing_spray reaches the foul line exactly here); the Count's tiers stay SHEET-10's (the FOUL
-		// window above, foul_window, the page's LATE_TAP_MS).
+		// Tin game contact.gd:74 (tin-look, SHEET-15 R2): the CONTACT window sets the spray width and the timing error
+		// at which Swing.WINDOW_LOSS_MPH applies. The FOUL window above still gates contact.
 		WINDOW_CONTACT: 0.050,
 		// Tin game batted_ball.gd:100-103, 559-562: a ball off the neck loses exit speed toward 55 mph by its taper,
 		// and never gains (SHEET-10 call 8).
@@ -1176,6 +1181,7 @@
 		// of the timing the batter chose (negative early): it turns the ball but does not slide the bat; `bat_over` is how
 		// far over the ball he chose to put the bat (negative under), in oval heights. Both are 0 when not given.
 		// Auto-aim supplies launch_deg to choose bat height from the actual attack angle at this crossing.
+		// `turn_deg` is how much farther to the pull side he turns the bat (the page's bat-turn.js finds it); 0 when not given.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -1197,11 +1203,14 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), zone_y, ball.x, hitter.contact, adapt);
 			const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, zone_y, ball.x, hitter.contact, adapt);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), lean);
-			const { meant_s = 0.0, launch_deg } = swing;
-			// The ball's offset is opposite the bat's. Move along the oval's up axis after clamping the aim.
+			const { meant_s = 0.0, launch_deg, turn_deg = 0.0 } = swing;
+			const scaled_aim = ball.add(swing.aim.sub(ball).mul(swing.tap_scale));
+			const reached = HitOval.clamp_to_reach(scaled_aim, swing.zone);
+			// Cancel the horizontal clamp's contribution to undercut by shifting along the oval's up axis.
+			// The along-barrel offset still includes the horizontal reach limit.
+			const reach_y = (reached.x - scaled_aim.x) * Math.sin(oval.tilt);
 			const bat_over = launch_deg === undefined ? (swing.bat_over ?? 0.0) : -Contact.off_y_for_launch(launch_deg, attack);
-			const aimed = HitOval.clamp_to_reach(ball.add(swing.aim.sub(ball).mul(swing.tap_scale)), swing.zone)
-				.add(new Vec2(0.0, bat_over * oval.ry).rotated(oval.tilt));
+			const aimed = reached.add(new Vec2(0.0, reach_y + bat_over * oval.ry).rotated(oval.tilt));
 			const slide_m = HitOval.slide((dt - meant_s) * swing.slide_scale);
 			const centre = HitOval.slid(oval, aimed, slide_m);
 			const read = HitOval.read(oval, centre, ball);
@@ -1215,7 +1224,7 @@
 			const u = new Vec2(clampf(read.off.x, -1.0, 1.0), read.off.y);
 			const out = {
 				kind: "swinging_strike", contact: false, dt_ms: dt * Contact.MS_PER_S, u: u, off_y: u.y, oval: read,
-				timing_miss: false, exit_mph: 0.0, launch_deg: 0.0, spray_deg: 0.0, state: {}, t_contact: t_contact,
+				timing_miss: false, bat_mph: null, exit_mph: 0.0, launch_deg: 0.0, spray_deg: 0.0, state: {}, t_contact: t_contact,
 				attack_deg: attack, lean_deg: lean,
 			};
 			if (Math.abs(dt) > Contact.foul_window(at.p.x) || !read.hit) {
@@ -1225,11 +1234,12 @@
 			const bats = batter.bats;
 			const phi = Math.asin(clampf(u.y, -1.0, 1.0));
 			out.contact = true;
+			out.bat_mph = Swing.bat_speed_mph(type, batter, dt);
 			// A glancing collision keeps only the normal component (contact.gd:69-70); the neck costs speed.
 			out.exit_mph = Contact.taper_exit(
-				Units.mph(Contact._head_on(type, batter, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
+				Units.mph(Contact._head_on(out.bat_mph, bats, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
 			out.launch_deg = attack + Contact.LAUNCH_PER_PHI * rad_to_deg(phi);
-			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats, Contact.tilt_spray(phi, lean));
+			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats, Contact.tilt_spray(phi, lean) - turn_deg);
 			if (Math.abs(u.y) > Contact.FOUL_TIP) {
 				return out;
 			}
@@ -1269,11 +1279,11 @@
 
 		// Head-on exit speed, m/s, struck `u_x` along the barrel from the reference bat's sweet spot; +x is toward
 		// a right-hander's bat end (contact.gd:109-124).
-		_head_on(type, batter, u_x, v_pitch) {
+		_head_on(bat_mph, bats, u_x, v_pitch) {
 			const bat = new Bat();
 			const z_ss = bat.sweet_spot() * bat.length;
-			const w = Units.ms(Swing.bat_speed_mph(type, batter)) / z_ss;
-			const side = -Field.batter_side(batter.bats);
+			const w = Units.ms(bat_mph) / z_ss;
+			const side = -Field.batter_side(bats);
 			return bat.exit_speed(z_ss + side * u_x * Contact.BARREL_REACH, w, v_pitch);
 		},
 
@@ -1333,16 +1343,19 @@
 		// (batted_ball.gd:220-225).
 		SPRAY_TIMING_SHAPE: 1.0,
 		// Spray per plate half-width of location, deg (batted_ball.gd:245-253).
-		// COUNT EXTENSION (bb-1607): Tin League has 22; MLB 2025 gives 13.4 (18.9 deg a foot of plate), and a ball met on
-		// time over the middle goes 13 deg to the pull side, not to dead center (Tin League 0). Both are one least-squares
+		// COUNT EXTENSION (bb-1607): Tin League has 22; MLB 2025 gives 13.4 (18.9 deg a foot of plate), from a least-squares
 		// fit of spray on bat direction, launch above the swing plane and location (build-41/wind-pull.mjs).
 		SPRAY_PER_PLATE_HALF: 13.4,
-		PULL_ON_TIME: 13.0,
-		// Degrees the swing plane steepens at the zone's bottom against its middle, and at the plate's inside edge
-		// against its middle (batted_ball.gd:1003-1021).
-		ATTACK_PER_ZONE: 4.0,
+		// Statcast 2024 attack-angle band means: 16 degrees low vs. 9 degrees middle.
+		ATTACK_PER_ZONE_LOW: 7.0,
+		// Statcast 2024 attack-angle band means: 9 degrees middle vs. 7 degrees high.
+		ATTACK_PER_ZONE_HIGH: 2.0,
+		// Degrees the upswing steepens at the inside edge versus the middle (batted_ball.gd:1003-1021).
 		ATTACK_PER_PLATE_HALF: 3.0,
-		VBA_PER_ZONE: 3.5,
+		// Fortenbaugh's low-pitch bat elevation averages -36.0 degrees, 3.8 below the league baseline.
+		VBA_PER_ZONE_LOW: 3.8,
+		// Fortenbaugh's high-pitch bat elevation averages -22.5 degrees, 9.7 above the league baseline.
+		VBA_PER_ZONE_HIGH: 9.7,
 		VBA_PER_PLATE_HALF: 1.5,
 		// The share of both a hitter manages, across contact 0..1 (batted_ball.gd:1098-1103).
 		ADAPT_WORST: 0.40,
@@ -1353,12 +1366,14 @@
 		},
 		// Upswing in degrees, steeper low and inside (batted_ball.gd:1106-1124).
 		attack_for(swing_attack, zone_y, contact_x, contact, adapt = BattedBall.adapt_for(contact)) {
-			return swing_attack - (zone_y * BattedBall.ATTACK_PER_ZONE
+			const attack_per_zone = zone_y < 0.0 ? BattedBall.ATTACK_PER_ZONE_LOW : BattedBall.ATTACK_PER_ZONE_HIGH;
+			return swing_attack - (zone_y * attack_per_zone
 				+ contact_x / Field.PLATE_HALF * BattedBall.ATTACK_PER_PLATE_HALF) * adapt;
 		},
 		// Signed barrel lean in degrees, steeper low and inside (batted_ball.gd:1083-1095).
 		vba_for(bat_lean, zone_y, contact_x, contact, adapt = BattedBall.adapt_for(contact)) {
-			return bat_lean + (zone_y * BattedBall.VBA_PER_ZONE
+			const vba_per_zone = zone_y < 0.0 ? BattedBall.VBA_PER_ZONE_LOW : BattedBall.VBA_PER_ZONE_HIGH;
+			return bat_lean + (zone_y * vba_per_zone
 				+ contact_x / Field.PLATE_HALF * BattedBall.VBA_PER_PLATE_HALF) * adapt;
 		},
 		// Spray from timing alone, deg, of a swing `delta` s off (negative early): odd in delta, early pulls, the foul
@@ -1377,7 +1392,7 @@
 		// The spray, deg, of a right-handed batter's swing `delta` s off at a ball met at `contact_x` m: timing and
 		// location ADD (a fade was tried and reverted), clamped to MAX_SPRAY_DEG (batted_ball.gd:255-280).
 		bat_angle(delta, contact_x) {
-			const sum = BattedBall.timing_spray(delta) + BattedBall.location_spray(contact_x) - BattedBall.PULL_ON_TIME;
+			const sum = BattedBall.timing_spray(delta) + BattedBall.location_spray(contact_x);
 			return clampf(sum, -BattedBall.MAX_SPRAY_DEG, BattedBall.MAX_SPRAY_DEG);
 		},
 	};

@@ -3,9 +3,9 @@
 
 // The browser specs: `node shoot.mjs <spec>`, one Chrome at a time. The one list of them.
 export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
-	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall"];
+	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall", "field-spot", "drawn-batter"];
 
-// The files every mode runs through (the page's state, the loop, the renderer, the play) would reach all 18. They get the
+// The files every mode runs through (the page's state, the loop, the renderer, the play) would reach every spec. They get the
 // three that between them play every mode, in under 3 minutes: `check` goes in and out of the modes by the menu and holds the
 // rules and the tap, `slow` is Work the Count at every level, `game` is Exhibition against all five pitchers and whole derbies.
 const EVERY_MODE = "check slow game";
@@ -13,15 +13,20 @@ const EVERY_MODE = "check slow game";
 // The folder, the files in it that share a row ("" is the whole folder, for every file in it with no row of its own), and the
 // specs that test what those files do, not every spec that loads them.
 const ROWS = [
+	["geom/", "", BROWSER_SPECS.join(" ")],
 	// What every mode runs through.
-	["page/main/", "imports.js tuning.js renderer.js mesh-kit.js elements.js game-state.js helpers.js advance.js pitch-loop.js render.js open-page.js", EVERY_MODE],
+	["page/main/", "imports.js tuning.js renderer.js mesh-kit.js elements.js game-state.js helpers.js advance.js pitch-loop.js render.js", EVERY_MODE],
+	["page/main/", "open-page.js", `${EVERY_MODE} drawn-batter`],   // he is dressed and painted as it opens
 	["page/main/", "opening-choices.js", `${EVERY_MODE} oval`],   // oval: the level the page opens at
 	["page/main/", "pitch-clock.js taps.js", `${EVERY_MODE} test derby`],   // test: the real clock and real touches
+	["page/main/", "best-moment.js", `${EVERY_MODE} test derby hit forgive leaderboard`],   // leaderboard: the rivals' taps count from it
+	["page/main/", "swing-aim.js", `${EVERY_MODE} test derby hit follow`],   // hit and follow: what their fixed taps count of a miss
 	["page/main/", "pitch-maker.js", `${EVERY_MODE} strategy`],
-	["page/main/", "physics-adapter.js", `${EVERY_MODE} hit forgive derby`],   // derby: a pitch seen faster than it is thrown
+	["page/main/", "bat-turn.js", `${EVERY_MODE} hit forgive derby oval leaderboard`],   // where every ball in play comes down; leaderboard: the rivals' scores
+	["page/main/", "physics-adapter.js", `${EVERY_MODE} hit forgive derby oval`],   // derby: a pitch seen faster than it is thrown; oval: the reach and the sweet spot
 	["page/main/", "play.js", `${EVERY_MODE} hit follow`],
 	["page/main/", "finish-pitch.js new-game.js", `${EVERY_MODE} cards`],
-	["page/", "page.html", `${EVERY_MODE} derby cards leaderboard`],   // every screen's markup
+	["page/", "page.html", `${EVERY_MODE} derby cards leaderboard field-spot`],   // every screen's markup
 
 	// The park.
 	["page/main/", "skyline.js trees.js light-towers.js stands.js stand-behind-home.js ground.js", "look"],
@@ -30,11 +35,14 @@ const ROWS = [
 	["page/main/", "strike-zone.js", "test derby"],
 
 	// The men and the ball.
-	["page/main/", "player-lights.js figure-kit.js gloves-and-shoes.js uniform.js swing-clip.js bat.js arm-reach.js batter.js", "batter swing"],
+	["page/main/", "player-lights.js figure-kit.js gloves-and-shoes.js uniform.js swing-clip.js arm-reach.js", "batter swing"],
+	["page/main/", "batter.js", "batter swing drawn-batter"],
 	["page/main/", "rig.js", "batter swing check"],
 	["page/main/", "pitcher.js", "check derby"],
-	["page/main/", "ball.js", "check hit game"],   // game: the glowing stitches
-	["page/main/", "fielders-and-runners.js play-figures.js", "hit game"],
+	["page/main/", "ball.js", "check hit game forgive slow"],   // game: the glowing stitches
+	["page/main/", "fielders-and-runners.js play-figures.js", "hit game drawn-batter"],
+	["page/main/", "player-figures.js", `${EVERY_MODE} batter swing hit drawn-batter`],   // it puts the next file's figures on the field as the page opens
+	["player/", "player.mjs", `${EVERY_MODE} batter swing hit drawn-batter`],   // the page loads it before anything, and he bats and runs in every mode
 	["page/data/", "cmu-swing.glb.b64", "batter swing"],
 	["page/data/", "pitching-alt.glb.b64", "check derby"],
 
@@ -44,7 +52,7 @@ const ROWS = [
 	["page/main/", "timing-words.js", "check"],
 	["page/main/", "scoring.js", EVERY_MODE],
 	["page/main/", "swing-scales.js", "forgive cards"],
-	["page/main/", "level.js", "test batter slow game"],
+	["page/main/", "level.js", "test batter slow game drawn-batter"],   // placeField() gives him his place and size
 	["page/blocks/", "tl-physics.js", `${EVERY_MODE} hit follow swing forgive oval`],
 	["page/blocks/", "tl-play.js", "hit follow game"],
 	["page/blocks/", "tl-pitching.js", "strategy fuzz game"],
@@ -54,9 +62,13 @@ const ROWS = [
 	["page/blocks/", "ring-size.js", "check game"],
 
 	// What is drawn over the field, and the panels.
-	["page/main/", "panels.js", `${EVERY_MODE} cards`],
-	["page/main/", "drawing.js review-bat.js swing-marks.js", "forgive oval"],
-	["page/main/", "overlay-kit.js overlay.js", "forgive oval derby game"],
+	["page/main/", "panels.js", `${EVERY_MODE} cards field-spot`],
+	["page/main/", "result-card.js", "field-spot check derby game"],
+	["page/main/", "drawing.js review-bat.js review-contact.js", "forgive oval"],
+	["page/main/", "swing-marks.js", "forgive oval check"],   // check: where an Automatic tap's dot and line are
+	["page/main/", "overlay-kit.js overlay.js", "forgive oval derby game field-spot check"],
+	["page/main/", "review-tags.js", "field-spot check"],   // check: the tag's words after an Automatic tap
+	["page/main/", "tag-placement.js", "field-spot"],
 	["page/main/", "hit-oval.js", "oval"],
 	["page/main/", "hold-ring.js", "check game derby"],
 	["page/main/", "update-button.js version.js", "check"],
@@ -68,27 +80,34 @@ const ROWS = [
 
 	// The modes and screens.
 	["page/main/", "work-the-count.js", "slow fuzz check"],
-	["page/main/", "lineup-at-the-plate.js", "cards game"],
-	["page/main/", "player-cards.js", "cards"],
-	["page/main/", "menu.js", "check derby"],
+	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
+	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front
+	["page/main/", "menu.js", "check derby drawn-batter"],
 	["page/main/", "settings.js", "check game derby"],
-	["page/main/", "batting-options.js", "game derby slow"],
+	["page/main/", "hitting-choice.js hitting-setting.js", "check game derby slow oval"],
+	["page/main/", "kept-choice.js", "check game derby slow oval"],   // Hitting, Aim and Controls are each kept by it
+	["page/main/", "aim-choice.js aim-setting.js", "check game derby slow"],   // slow: Work the Count has no Aim row
+	["page/main/", "device-store.js", "cards game derby check"],
+	["page/main/", "batting-options.js", "game derby slow check"],   // check: the pill's labels fit
 	["page/main/", "controls.js", "test check game"],
 	["page/derby/", "", "derby game"],
 	["page/derby/", "cloud.js tail.js flame.js fire.js", "derby game"],
+	["page/derby/", "words.js", "derby check"],   // check: every result fits one line of the card
 	["page/derby/", "mode.js", "derby leaderboard game"],   // it opens the board and draws his place on the last card
+	["page/derby/", "hitter-card.js hitter-card.css step-out.js step-out.css", "derby game leaderboard"],   // leaderboard: the final's buttons
 	["leaderboard/", "", "leaderboard"],
 
 	// The styles: the specs that measure what they lay out.
 	["page/styles/", "base.css", "check cards derby leaderboard"],
 	["page/styles/", "header.css action-button.css", "check"],
-	["page/styles/", "feedback.css", "check cards game derby follow leaderboard"],
-	["page/styles/", "scoreboard.css players-strip.css", "cards derby"],
-	["page/styles/", "field.css", "test derby"],
+	["page/styles/", "feedback.css", "check cards game derby follow leaderboard field-spot"],
+	["page/styles/", "review-tags.css", "field-spot"],
+	["page/styles/", "scoreboard.css players-strip.css", "cards derby field-spot"],
+	["page/styles/", "field.css", "test derby field-spot"],
 	["page/styles/", "dialog.css", "cards leaderboard"],
-	["page/styles/", "cards.css", "cards"],
+	["page/styles/", "cards.css", "cards derby"],   // derby: its hitter's card has the same front
 	["page/styles/", "later-touches.css", "test"],
-	["page/styles/", "camera.css slow-button.css", "test game"],
+	["page/styles/", "camera.css slow-button.css", "test game field-spot"],
 	["page/styles/", "work-the-count.css", "slow cards game"],
 	["page/styles/", "wide-screen.css", "test leaderboard"],
 	["page/styles/", "menu.css menu-signs.css", "check derby"],
@@ -101,10 +120,16 @@ const ROWS = [
 
 	// The tests. shoot.mjs holds many specs, and the build tools can change any line of the page.
 	["", "shoot.mjs build-page.mjs read-text.mjs", BROWSER_SPECS.join(" ")],
-	["", "game-spec.mjs", "game"],
-	["", "derby-rows.mjs", "derby"],
+	["", "hitting-spec.mjs aim-spec.mjs", "check"],
+	["", "game-spec.mjs", "game check"],   // check: the Hitting and Aim rows use its page functions
+	["", "derby-rows.mjs", "derby drawn-batter game check slow oval"],   // the others take its homer taps, page functions and the sweet spot's share
+	["", "derby-hitter-spec.mjs", "derby"],
+	["", "page-call.mjs", "game derby drawn-batter check forgive oval hit"],   // the specs whose files run their page functions through it
 	["", "flame-pics.mjs", "derby"],
 	["", "forgive-proof.mjs", "forgive oval hit check"],
+	["", "field-spot-spec.mjs", "field-spot check"],   // check: the Hitting and Aim rows use its pill check
+	["", "drawn-batter-spec.mjs", "drawn-batter"],
+	["", "results-spec.mjs", "drawn-batter"],   // it runs its page functions through this file's runInPage
 	["", "tap-timing-proof.mjs", "check"],
 	["", "strategy-cases.mjs input-tally.mjs index-v7.html", "strategy"],
 	["leaderboard/", "rivals.mjs", "derby"],   // the derby spec's random taps; the rivals it makes are in rivals.js
@@ -125,9 +150,11 @@ const CAN_REACH = /\.(?:m?js|css|html|json|b64)$/;
 // What cannot, though it looks as if it could. A row for the path itself wins over this.
 const CANNOT_REACH = [
 	/^\./, /^(?:build|run|shots)(?:-[^/]*)?\//, /^(?:artifacts|refs|park-astra|anim)\//,   // scratch, old builds, pictures, the clips' sources
-	/-check\.mjs$/, /^(?:test-all|test-record|spec-table|run-checks|coverage|tl-blocks|version|contact-probe)\.mjs$/,   // the node checks run every time
+	/-check\.mjs$/, /^(?:test-all|test-record|spec-table|run-checks|coverage|tl-blocks|stand-in-page|swing-by-hand|version|contact-probe)\.mjs$/,   // the node checks run every time
+	/^(?:results|cost)-spec\.mjs$/,   // `shoot.mjs results` and `cost` are run by hand, against another copy of the page
 	/^(?:backstop-sheet|leverage-slice)\.mjs$/, /^stats-\w+\.js$/, /^real-2025\.json$/,   // only node checks and `shoot.mjs home` read these
 	/^index(?:-v\d+)?\.html$/,   // built from the files above, which page-check.mjs holds it to; and the old pages
+	/^player\/(?!player\.mjs$)./,   // reaches the page only through player.mjs, which page-check.mjs holds to its sources; and node_modules/
 	/^version\.json$/, /^leaderboard\/people\.json$/,   // the stamp's; what `shoot.mjs rivals` makes rivals.js from
 ];
 

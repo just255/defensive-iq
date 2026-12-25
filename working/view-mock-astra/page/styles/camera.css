@@ -1,15 +1,17 @@
-  /* The camera: a pill on the field that names the view and opens the list. Its tap area is 44 px tall. */
-  .camera { position: relative; pointer-events: auto; }
-  #camera-pill { position: relative; display: flex; align-items: center; gap: 7px; min-height: 30px; border-color: var(--trim); color: var(--ink); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-  #camera-pill::before { content: ""; position: absolute; inset: -8px; }
-  #camera-pill svg { width: 18px; color: var(--amber); }
-  #camera-pill::after {
-    content: ""; width: 6px; height: 6px; margin: -3px 1px 0 2px;
+  /* Field pills name the current choice and open its menu. */
+  .field-picker { position: relative; pointer-events: auto; }
+  .field-pill { position: relative; display: flex; align-items: center; gap: 7px; min-height: 30px; border-color: var(--trim); color: var(--ink); font: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; cursor: pointer; }
+  .field-pill::before { content: ""; position: absolute; inset: -8px; }
+  .field-pill:disabled { cursor: default; opacity: .55; }
+  .field-pill svg { flex: none; width: 18px; color: var(--amber); }
+  .field-pill::after {
+    content: ""; flex: none; width: 6px; height: 6px; margin: -3px 1px 0 2px;
     border: solid var(--amber); border-width: 0 2px 2px 0; transform: rotate(45deg);
   }
-  #camera-pill[aria-expanded=true]::after { margin-top: 3px; transform: rotate(225deg); }
-  .camera-menu {
-    position: absolute; top: calc(100% + 6px); left: 0; width: 176px; padding: 4px;
+  .field-pill[aria-expanded=true]::after { margin-top: 3px; transform: rotate(225deg); }
+  .field-menu {
+    position: absolute; z-index: 1; top: calc(100% + 6px); left: 0; width: 176px; padding: 4px;
+    max-height: calc(100cqh - 36px); overflow: auto;
     border: 1px solid var(--trim); border-radius: 7px; background: #0f1f2af5; box-shadow: 0 8px 22px #020b12b0;
   }
   .camera-menu button {
@@ -18,6 +20,20 @@
   }
   .camera-menu button:disabled { cursor: default; opacity: .5; }
   .camera-menu [aria-pressed="true"] { color: var(--ink); background: var(--enamel); border-color: var(--trim); }
+  .approach-picker { position: static; }
+  .approach-menu { left: auto; right: 0; width: 100%; padding: 9px 10px 10px; font-size: 15px; letter-spacing: 0; text-transform: none; }
+  .approach-menu .label { display: block; margin-bottom: 6px; color: var(--muted); font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
+  .approach-grid { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; }
+  .approach-grid.hit-only { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .approach-grid .head { color: var(--muted); font-size: .7rem; font-weight: 760; letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+  .approach-grid .row-head { color: var(--muted); font-size: .76rem; font-weight: 700; }
+  .approach-grid .chip { min-height: 44px; }
+  @container (max-width: 375px) {
+    .field-header { letter-spacing: 0; }
+    .field-pill { gap: 4px; padding-inline: 6px; font-size: clamp(8px, 3cqw, .64rem); }
+    .field-pill svg { width: 15px; }
+    .field-pill::after { width: 5px; height: 5px; margin-inline: 1px; }
+  }
   #camera-toggle { margin-top: 4px; border-top-color: #c99a5866; border-radius: 0; }
   #adjustments { padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-top: 6px; }
   #adjustments label { display: grid; align-items: center; grid-template-columns: 66px 1fr 60px; gap: 5px; min-height: 36px; font-size: .8rem; }

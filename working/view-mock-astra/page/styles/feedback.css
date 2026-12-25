@@ -1,22 +1,29 @@
-  .pitch-details {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 7px;
-    margin-top: 3px;
-    color: var(--muted);
-    font-size: .72rem;
+  #overlay { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .feedback {
+    padding: 5px 12px;
+    border: 1px solid var(--trim);
+    border-radius: 7px;
+    background: #0b1823d8;
+    backdrop-filter: blur(3px);
+    box-shadow: var(--panel-line);
   }
-  .pitch-details i { width: 7px; height: 7px; border-radius: 50%; background: var(--pitch-color); }
-  .pitch-details strong { color: var(--mint); font-weight: 700; margin-left: auto; }
-  .timing { grid-column: 1 / -1; }
-  .timing-line, .timing-labels { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+  .result-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; }
+  .result { min-width: 0; font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; overflow-wrap: anywhere; }
+  .result-numbers, .launch { display: inline-flex; align-items: center; gap: 9px; }
+  .result-numbers { margin-left: auto; font-size: clamp(.93rem, 3.9vw, 1.16rem); line-height: 1.2; white-space: nowrap; }
+  .result-numbers b { font-weight: 600; }
+  .result-numbers .barrel { font-weight: 800; }
+  .launch svg { flex: none; width: 26px; height: 18px; }
+  #launch-ground { stroke: var(--ink); stroke-opacity: .5; }
+  .timing { display: flex; align-items: center; gap: 9px; margin-top: 4px; white-space: nowrap; }
   .track {
     position: relative;
     flex: 1;
+    min-width: 20px;
     height: 6px;
     border-radius: 4px;
-    background: linear-gradient(90deg, #aa7770, #4e6169 38%, #86c8a1 47% 53%, #4e6169 62%, #7a9aba);
+    /* The green sits at the pitch's best moment: --best is how far that is from the bar's middle. */
+    background: linear-gradient(90deg, #aa7770, #4e6169 calc(38% + var(--best, 0%)), #86c8a1 calc(47% + var(--best, 0%)) calc(53% + var(--best, 0%)), #4e6169 calc(62% + var(--best, 0%)), #aa7770);
   }
   #timing-marker {
     position: absolute;
@@ -28,33 +35,11 @@
     background: #fff8e6;
     box-shadow: 0 0 0 1px #111e29;
   }
-  #timing-error { min-width: 78px; color: var(--ink); font-size: .71rem; text-align: right; }
-  .timing-labels { margin: 0 87px 0 0; color: var(--muted); font-size: .62rem; }
-  .timing-labels span { flex: 1; }
-  .timing-labels span:nth-child(2) { text-align: center; }
-  .timing-labels span:last-child { text-align: right; }
-  #overlay { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
-  .legend, .field-header { z-index: 2; }
-  /* Tall enough for a result, so the field keeps its size when one comes in. */
-  .feedback {
-    position: relative;
-    min-height: 99px;
-    display: grid;
-    align-items: center;
-    margin-top: 8px;
-    padding: 5px 12px;
-    border: 1px solid var(--trim);
-    border-radius: 7px;
-    background: linear-gradient(#1a2d38, #101f2a);
-    box-shadow: var(--panel-line);
-  }
-  .result { font-size: clamp(.93rem, 3.9vw, 1.16rem); font-weight: 780; line-height: 1.2; }
-  .swing-type { margin-top: 2px; color: var(--amber); font-size: .74rem; font-weight: 700; white-space: nowrap; }
-  .park[data-phase="review"] ~ .feedback .swing-type { position: absolute; right: 12px; bottom: 4px; margin: 0; }
-  .park[data-phase="review"] ~ .feedback:has(.swing-type:not([hidden])) .timing-labels { margin-right: 112px; }
-  .guide { margin-top: 4px; color: var(--muted); font-size: .77rem; }
+  #timing-error { font-size: .71rem; }
+  .swing-type { color: var(--amber); font-size: .74rem; font-weight: 700; }
+  .guide { margin-top: 4px; color: var(--muted); }
+  .review-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   @media (max-height: 680px) and (max-aspect-ratio: 5/4) {
-    [data-game="live"] .feedback { min-height: 86px; }
-    [data-game="live"] :is(.batting-picker, .feedback, #action, .strip) { margin-top: 5px; }
+    [data-game="live"] #action { margin-top: 5px; }
   }

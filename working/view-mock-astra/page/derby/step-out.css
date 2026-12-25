@@ -1,0 +1,82 @@
+/* derby: the hitter's sheet before a round and out of the box, the Step out button, and the two buttons after the last out (step-out.js) */
+  #hitter-sheet { color: var(--ink); }
+  #hitter-sheet button { font-family: inherit; cursor: pointer; }
+  #hitter-sheet .box { display: flex; flex-direction: column; gap: 8px; height: 100%; overflow-y: auto; container: sheet / size; }
+  #hitter-sheet :is(.top, .say, .feet) { flex: none; }
+  #hitter-sheet .hitter-card { flex: 1 0 auto; }
+  /* Before the round: the whole screen, over the park. */
+  #hitter-sheet.before { background: #050d14c4; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); }
+  #hitter-sheet.before .box { max-width: 440px; max-height: 860px; margin-inline: auto; }
+  #hitter-sheet.before .top { position: relative; display: grid; justify-items: center; }
+  #hitter-sheet .cast-sign { display: block; width: 236px; height: auto; }
+  #hitter-sheet .back { position: absolute; left: 0; top: 12px; min-width: 48px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink); font-size: .92rem; font-weight: 700; text-align: left; }
+  /* Stepped out: a sheet from the bottom, as Settings is, with the pitcher waiting over it. */
+  #hitter-sheet.out {
+    --corners: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%, 0 12px);
+    inset: auto 0 0; width: min(100%, 530px); height: min(582px, max(100dvh - 180px, min(100dvh - 96px, 540px))); margin-inline: auto; padding: 1.5px 1.5px 0; clip-path: var(--corners); background: var(--trim);
+  }
+  #hitter-sheet.out .box { padding: 9px 11px max(12px, env(safe-area-inset-bottom)); clip-path: var(--corners); background: linear-gradient(#1a2d38, #0e1d27); }
+  #hitter-sheet.out .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px; }
+  #hitter-sheet h1 { font-size: min(1.25rem, 5vw); font-weight: 850; line-height: 1.2; white-space: nowrap; }
+  #hitter-sheet .waits { color: var(--amber); font-size: min(.8rem, 3.2vw); font-weight: 700; white-space: nowrap; }
+  [data-hitter=before] main > :not(.park), [data-hitter=before] .park > :not(#field) { visibility: hidden; }
+  [data-hitter=out] :is(header, .scoreboard:not(.derby-board)) { opacity: .45; }
+  [data-hitter=out] :is(#field-header, .field-spot, #overlay, #review-tags) { visibility: hidden; }
+
+  #hitter-sheet .say { min-height: 18px; color: #d9e8e3; font-size: .83rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
+  #hitter-sheet .note { color: var(--amber); }
+  #hitter-sheet .warn { padding: 7px 10px; border: 1px solid var(--amber); border-radius: 7px; background: #3a2a18; color: var(--ink); }
+  #hitter-sheet .warn b { color: var(--amber); }
+  #hitter-sheet .feet { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  #hitter-sheet .action { min-height: 54px; margin: 0; padding: 0; font-size: 1.25rem; }
+
+  /* Two big buttons side by side, here and after the last out: the second one is what the game suggests. */
+  .action.plain { background: linear-gradient(#21363f, #152630); box-shadow: inset 0 2px 0 #506670, inset 0 -4px 0 #3d545d; color: var(--ink); }
+  #hitter-sheet .action:not(:only-child), [data-game=derby] #change-hitter, [data-game=derby] #change-hitter:not([hidden]) + .action { --bolt: linear-gradient(transparent, transparent); padding: 0; font-size: min(.95rem, 3.85vw); letter-spacing: .03em; }
+  .actions { display: flex; flex-wrap: wrap; column-gap: 8px; }
+  .actions .action { flex: 1 1 0; min-width: 0; }
+  [data-game=derby] #change-hitter:not([hidden]) + .action kbd { display: none; }
+  .carried { flex: 0 0 100%; margin-top: 7px; color: var(--amber); font-size: .84rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
+  .derby-end .not-counted { padding: 9px 0 0; border-top: 1px solid #c99a5866; color: var(--amber); font-size: .86rem; font-weight: 700; text-wrap: balance; }
+
+  @container sheet (max-height: 500px) and (orientation: portrait) {
+    #hitter-sheet .action { min-height: 48px; }
+    #hitter-sheet .warn { padding-block: 5px; }
+  }
+
+  /* On the field: under the zone, in the corner by his thumb. The bar grows once he has asked, but the button does not: a tap on the rest of the bar is a swing. */
+  #step-out { position: absolute; left: 0; bottom: 0; width: 133px; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; pointer-events: auto; }
+  #step-out .bar {
+    position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; gap: 9px; min-width: 100%; padding: 0 15px 0 12px; pointer-events: none;
+    border: 1px solid var(--trim); border-radius: 7px; background: #0b1823e8; box-shadow: var(--panel-line); font-size: 1.05rem; line-height: 1.15; text-align: left; white-space: nowrap;
+  }
+  #step-out b { display: block; font-weight: 800; }
+  #step-out small { display: block; font-size: .84rem; font-weight: 700; }
+  #step-out small:empty { display: none; }
+  #step-out svg { flex: none; width: 25px; height: 25px; color: var(--amber); }
+  #step-out.asked .bar { border-color: #fff3d1; background: var(--gold); box-shadow: none; color: #1d2a2e; }
+  #step-out.asked svg { color: #6f2030; }
+
+  /* A screen wider than it is tall: the sheet stands at the right, and the pitcher waits in the field left of it. */
+  @media (min-aspect-ratio: 5/4) {
+    #hitter-sheet.out { --corners: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); inset: 0 0 0 auto; width: 440px; height: 100dvh; margin: 0; padding: 0 0 0 1.5px; }
+    #hitter-sheet.out .box { padding-right: max(11px, env(safe-area-inset-right)); }
+    #hitter-sheet.out .hitter-card { max-height: 640px; }
+  }
+  /* A phone held sideways: the card beside the names. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 560px) {
+    #hitter-sheet .box { display: grid; grid-template: "card top" auto "card say" auto "card nine" 1fr "card feet" auto / 1.25fr 1fr; gap: 6px 10px; }
+    #hitter-sheet.before .box { max-width: 760px; }
+    #hitter-sheet.out { width: min(64vw, 560px); }
+    #hitter-sheet .hitter-card { grid-area: card; min-height: 0; }
+    #hitter-sheet .top { grid-area: top; }
+    #hitter-sheet .say { grid-area: say; }
+    #hitter-sheet .nine { grid-area: nine; grid-template-columns: repeat(3, 1fr); align-content: start; }
+    #hitter-sheet .nine button { grid-column: auto; }
+    #hitter-sheet .feet { grid-area: feet; grid-auto-flow: row; gap: 6px; }
+    #hitter-sheet .action { min-height: 44px; }
+    #hitter-sheet .cast-sign { width: 180px; }
+    #hitter-sheet .back { top: 4px; }
+    #hitter-sheet.out .top { display: block; margin: 0; }
+  }
+/* end derby step out */

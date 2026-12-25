@@ -1,7 +1,11 @@
 const fastballMs=placeField();
-// Behind the menu nobody has the ball yet: picking a mode starts the game.
+dressPlayer();
+// Behind the menu nobody has the ball yet: picking a mode starts the game. Nobody sees him there either, so his paint comes after the page has loaded.
 if(menu.open) putOnMound(PRACTICE_ARM);
-else newGame();
+else {
+  finishPaint();
+  newGame();
+}
 selectCamera(preset);
 selectLevel();
 if(query.has('ball')) {

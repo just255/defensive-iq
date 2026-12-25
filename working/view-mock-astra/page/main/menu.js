@@ -30,6 +30,8 @@ menuMotion.addEventListener('change', () => {
 });
 function showMenu(open) {
   menu.open = open;
+  // From here on he is seen: what he still waits for is painted before the first picture.
+  if (!open) finishPaint();
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
   // The version and the header controls follow the player into and out of the menu.
@@ -61,6 +63,7 @@ addEventListener('popstate', ({ state }) => {
   if (settings.onHistory(state)) return;
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
+  if (!returning && stepOut.onHistory(state)) return;
   // A step between a game and its own card or board changes nothing in the game.
   if (state?.mode === mode && !menu.open && !returning) return;
   if (returning) {
@@ -92,4 +95,6 @@ for (const sign of document.querySelectorAll('.menu .mode[data-mode]')) sign.onc
     history.replaceState(history.state, '', address);
   }
   showMenu(false);
+  // The derby starts with its hitter: that screen is this step, so Back from it is the menu.
+  if (mode === 'derby') stepOut.show('before');
 };

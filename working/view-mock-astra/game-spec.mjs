@@ -2,6 +2,15 @@
 // `node shoot.mjs game`. The other specs pin one hitter and a practice arm to measure things; this one pins nothing,
 // so a pitch kind, a hitter or a result that breaks the page stops it. New features get a happy path here or in their
 // own spec (the table in NOTES-tests.md).
+import { DERBY_HOMER_TAP, NEW_PICKS, chooseSetting, judgedBy, swingAim } from './derby-rows.mjs';
+import { pageCaller } from './page-call.mjs';
+
+// What Swing Away does under each hitting (a value of the settings sheet's select). `hitOnTap`: a tap picks a hit type beside the
+// swing. `aimUpIn`: how far over the ball each hit type sends the bat, in; Standard keeps the aim and gives a hold its launch, degrees.
+const HITTINGS = {
+  standard: { hitOnTap: false, aimUpIn: { ground: 0, line: 0, fly: 0 }, launch: { ground: 0, line: 17, fly: 28 } },
+  new: { hitOnTap: true, aimUpIn: Object.fromEntries(Object.entries(NEW_PICKS).map(([hit, { aimUpIn }]) => [hit, aimUpIn])) }
+};
 
 // Exhibition on the kit's clock: `pitches` pitches from one pitcher, tapped well, badly or not at all. Returns what was
 // thrown, what came of it and the first thing that was wrong.
@@ -35,7 +44,7 @@ function playExhibition({ id, pitches, random }) {
         const aim = p.crossing.clone(), loose = u() < .3 ? 5 : 1;
         aim.x += g() * loose * .0254; aim.y += (g() * loose - 1) * .0254;
         const pos = screen(aim), reach = proof.inTouchArea(aim);
-        kit.tap(pos.x, pos.y, p.releaseAt + p.stretch * (p.flightMs + Math.min(g() * 14 * loose, proof.LATE_TAP_MS - 1) - proof.CONTACT_POSE_MS));
+        kit.tap(pos.x, pos.y, p.releaseAt + p.stretch * (p.flightMs + Math.min(p.bestMs + g() * 14 * loose, proof.LATE_TAP_MS - 1) - proof.CONTACT_POSE_MS));
         want(!!game.swing === reach, reach ? 'a tap near the ball swings' : 'a tap out of reach does nothing');
       }
       const play = game.play;
@@ -70,25 +79,28 @@ function playExhibition({ id, pitches, random }) {
 }
 
 // The next pitch, down the middle, on the kit's clock: in the windup, or with `thrown`, just let go.
-function middlePitch(thrown, x = 0, y = 0) {
+export function middlePitch(thrown, x = 0, y = 0) {
   if (proof.game.result?.terminal && document.body.dataset.game === 'live') proof.nextAtBat();
   proof.startPitch(); kit.stop();
   const p = Object.assign(proof.game.pitch, { x, y, inZone: true });
   if (thrown) kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
 }
 
-// The last swing: how steeply the bat rose (Tin League's type has its own angle), and the player's aim and timing.
-function swingSeen() {
+// The last swing's selected speed, aim and timing. Standard gives a bat speed only to a swing that touches the ball.
+export function swingSeen() {
   const { swing, phase } = proof.game;
   const label = document.getElementById('swing-type');
-  return { phase, rise: swing?.contact.attack_deg ?? null, aimIn: swing?.aimIn, ms: swing?.timingMs,
+  const target = swing?.contact.geometry?.targetMph ?? swing?.contact.bat_mph ?? null;
+  const speedOffset = target === null ? null : target - proof.TL.Swing.average_mph(proof.BATTER);
+  return { phase, swung: !!swing, choice: swing?.choice, heldMs: swing?.heldMs, speedOffset, aimIn: swing?.aimIn, ms: swing?.timingMs,
     label: label.hidden ? '' : label.textContent, launch: swing?.contact.launch_deg, hit: swing?.contact.contact };
 }
 
-// A press held `held` ms, released on time. A moved finger starts and ends well away from the strike zone.
-function heldSwing(held, moved = false, zeroMiss = false) {
+// A press held `held` ms, released on time. A moved finger starts and ends well away from the strike zone. `aimOf` is swingAim.
+// Gives where the page aimed (`miss`) and where the bat was sent (`aim`), both in off the ball.
+function heldSwing(aimOf, held, moved = false, zeroMiss = false) {
   const { game: { pitch: p }, screen } = proof, at = screen(p.crossing);
-  const time = p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS);
+  const time = p.releaseAt + p.stretch * (p.flightMs + p.bestMs - proof.CONTACT_POSE_MS);
   const realTL = TL, draws = [];
   kit.finger('pointerdown', ...(moved ? [8, 12] : [at.x, at.y]), time - held);
   const onPress = !!proof.game.swing;
@@ -104,27 +116,20 @@ function heldSwing(held, moved = false, zeroMiss = false) {
   } finally {
     globalThis.TL = realTL;
   }
-  const swing = proof.game.swing;
-  let aimError;
-  if (swing) {
-    const { contact, point } = swing, { aimed, shape } = contact.oval;
-    const batOver = -TL.Contact.off_y_for_launch(proof.battingOptions.launch, contact.attack_deg);
-    const clamped = TL.HitOval.clamp_to_reach(new TL.Vec2(point.x, point.y), proof.ZONE);
-    const want = clamped.add(new TL.Vec2(0, batOver * shape.ry).rotated(shape.tilt));
-    aimError = aimed.sub(want).length();
-  }
-  return { onPress, draws, aimError };
+  const swing = proof.game.swing, off = (at, axis) => (at?.[axis] - p.crossing[axis]) / .0254;
+  const aim = aimOf(swing), miss = swing?.point;
+  return { onPress, draws, missXIn: off(miss, 'x'), missYIn: off(miss, 'y'), aimXIn: off(aim, 'x'), aimYIn: off(aim, 'y') };
 }
 
 function tappedSwing() {
   const { game, screen } = proof, p = game.pitch;
   const point = p.crossing.clone(); point.x += 2 * .0254; point.y -= .0254;
-  const at = screen(point), time = p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS);
+  const at = screen(point), time = p.releaseAt + p.stretch * (p.flightMs + p.bestMs - proof.CONTACT_POSE_MS);
   kit.finger('pointerdown', at.x, at.y, time);
   const swing = game.swing;
   kit.finger('pointerup', at.x - 30, at.y - 30, time + 60);
   return { pressed: !!swing, sameSwing: swing === game.swing, aimError: swing?.point.distanceTo(point),
-    locked: document.getElementById('tap-swing-picker').matches(':disabled') };
+    locked: document.getElementById('approach-pill').disabled };
 }
 
 function aimSpread() {
@@ -175,66 +180,87 @@ function sparksSeen() {
   return n;
 }
 
-// Compare the glove flame or the head of the flying glow with that effect removed. Exclude the older tail glows.
-// `onFace` counts changes in the central half-radius, and `behind` measures the farthest change in ball widths.
-function fireDrawn() {
-  const { scene, camera, renderer, baseball, screen, game, THREE } = proof;
-  const fire = scene.getObjectByName('fire'), tail = scene.getObjectByName('fire-tail'), leather = scene.getObjectByName('fire-leather');
-  const effects = [fire, tail, leather].filter(effect => effect.visible);
-  if (!effects.length) return { pixels: 0, onFace: 0, behind: 0 };
-  const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, dpr = renderer.getPixelRatio();
-  const take = () => { renderer.render(scene, camera); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
-  const { instanceCount, attributes: { center, glow } } = tail.geometry;
-  const first = [center, glow].map(attr => attr.array.slice(0, attr.itemSize));
-  if (tail.visible) {
-    for (const attr of [center, glow]) {
-      attr.copyAt(0, attr, instanceCount - 1);
-      attr.needsUpdate = true;
-    }
-    tail.geometry.instanceCount = 1;
+// Draws the overlay with only the fire's glows that `keep` wants by number, and returns how many there were. The page sums them with
+// 'lighter' on a canvas of their own, the oldest first, so the last one is the glow on the ball.
+function fireGlows(keep = () => true) {
+  const { renderer, camera, render } = proof, drawScene = renderer.render, overlay = document.getElementById('overlay');
+  const brush = CanvasRenderingContext2D.prototype, { fill } = brush;
+  let n = 0;
+  renderer.render = () => camera.updateMatrixWorld();
+  brush.fill = function (...args) {
+    if (this.canvas !== overlay && this.globalCompositeOperation === 'lighter' && !keep(n++)) return;
+    fill.apply(this, args);
+  };
+  try { render(); } finally {
+    brush.fill = fill;
+    renderer.render = drawScene;
   }
-  let on, off;
+  return n;
+}
+
+// Compare the flame in the glove, or the glow on the flying ball, with that effect removed. The older glows of the tail are counted
+// (`glows`) and left out of the rest. `front` is how many pixels the leading edge of the ball's disc has on its way across the screen,
+// `onFront` how many of them the fire changes, and `behind` the farthest change in ball widths. `glows` is fireGlows.
+function fireDrawn(glows) {
+  const { scene, camera, renderer, baseball, screen, game, pitchAt, fromTL, RELEASE, THREE } = proof, { phase, pitch, play } = game;
+  const flame = scene.getObjectByName('fire'), canvas = document.getElementById('overlay'), dpr = renderer.getPixelRatio();
+  const gl = renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+  const flameTake = shown => {
+    flame.visible = shown;
+    renderer.render(scene, camera);
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return px;
+  };
+  const glowTake = keep => { glows(keep); return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; };
+  // The camera's shake runs on the page's clock: hold it, so that nothing but the fire differs between two takes.
+  const clock = performance.now, now = performance.now(), changed = [];
+  const compare = (on, off, width, place) => {
+    const ink = (px, i, c) => px[i + c] * px[i + 3] / 255;
+    for (let i = 0; i < on.length; i += 4) {
+      if ([0, 1, 2].reduce((sum, c) => sum + Math.abs(ink(on, i, c) - ink(off, i, c)), 0) >= 24) changed.push(place(i / 4 % width, Math.floor(i / 4 / width)));
+    }
+  };
+  let tail;
+  performance.now = () => now;
   try {
-    on = take();
-    effects.forEach(effect => { effect.visible = false; });
-    off = take();
+    tail = glows();
+    if (flame.visible) compare(flameTake(true), flameTake(false), w, (x, y) => [(x + .5) / dpr, (h - y - .5) / dpr]);
+    flame.visible = phase === 'windup' && changed.length > 0;
+    if (tail) compare(glowTake(i => i === tail - 1), glowTake(() => false), canvas.width, (x, y) => [(x + .5) / dpr, (y + .5) / dpr]);
+    glows();
   } finally {
-    for (const [i, attr] of [center, glow].entries()) {
-      attr.array.set(first[i]);
-      attr.needsUpdate = true;
-    }
-    tail.geometry.instanceCount = instanceCount;
-    effects.forEach(effect => { effect.visible = true; });
+    performance.now = clock;
   }
+  if (!changed.length) return { pixels: 0, glows: tail, front: 0, onFront: 0, behind: 0 };
   const ball = screen(baseball.position), side = screen(baseball.position.clone().addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), .0366));
-  const r = side.x - ball.x, seen = Math.max(r + 1.2, game.phase === 'play' ? 5 : 3);
-  let pixels = 0, onFace = 0, far = 0;
-  for (let i = 0; i < on.length; i += 4) {
-    if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) < 24) continue;
-    const away = Math.hypot((i / 4 % w + .5) / dpr - ball.x, (h - Math.floor(i / 4 / w) - .5) / dpr - ball.y);
-    pixels++; far = Math.max(far, away);
-    if (away < .5 * r) onFace++;
+  const r = side.x - ball.x, seen = Math.max(r + 1.2, phase === 'play' ? 5 : 3);
+  const away = ([x, y]) => Math.hypot(x - ball.x, y - ball.y);
+  let front = 0, onFront = 0;
+  if (phase !== 'windup') {
+    const next = screen(phase === 'play' ? fromTL(play.sample(play.now + .001).ball) : pitchAt(pitch, 1000 * (pitch.clock - RELEASE) + 1));
+    const dx = next.x - ball.x, dy = next.y - ball.y, run = Math.hypot(dx, dy);
+    const leads = at => away(at) < r && (at[0] - ball.x) * dx + (at[1] - ball.y) * dy > .72 * r * run;
+    for (let y = Math.floor((ball.y - r) * dpr); y <= (ball.y + r) * dpr; y++) {
+      for (let x = Math.floor((ball.x - r) * dpr); x <= (ball.x + r) * dpr; x++) if (leads([(x + .5) / dpr, (y + .5) / dpr])) front++;
+    }
+    onFront = changed.filter(leads).length;
   }
-  return { pixels, onFace, behind: +((far - seen) / (2 * seen)).toFixed(2) };
+  return { pixels: changed.length, glows: tail, front, onFront, behind: +((Math.max(...changed.map(away)) - seen) / (2 * seen)).toFixed(2) };
 }
 
 // The homer just tapped (derbyHomer(0)), played from contact to its end: the flash and sparks at contact, the fire on the ball 2 s
 // later (the sparks are out by then), the most sparks on any frame, and on how many frames, all told and from the wall on, the
-// ball burned. `seen` is sparksSeen, `drawn` is fireDrawn.
-function fireThrough(seen, drawn) {
-  const { game, TL, COUNT_PARK } = proof, { pitch, play } = game, fire = { contact: 0, flight: 0, most: 0, burned: 0, wallFrames: 0 }, { render } = proof.renderer;
+// ball burned. `seen` is sparksSeen, `drawn` is fireDrawn and `glows` is fireGlows.
+function fireThrough(seen, drawn, glows) {
+  const { game, TL, COUNT_PARK } = proof, { pitch, play } = game, fire = { contact: 0, flight: 0, most: 0, burned: 0, wallFrames: 0 };
   proof.renderer.render = () => proof.camera.updateMatrixWorld();
   for (let i = 0; i / 30 < play.t_end - play.t_contact; i++) {
     kit.step(kit.playStamp(pitch, play.t_contact, i / 30));
     const n = seen(), { ball } = play.sample(play.now);
     if (i === 0) fire.contact = n;
-    if (i === 60) {
-      const stub = proof.renderer.render;
-      proof.renderer.render = render;
-      fire.flight = drawn().pixels;
-      proof.renderer.render = stub;
-    }
-    if (proof.scene.getObjectByName('fire-tail').visible) fire.burned++;
+    if (i === 60) fire.flight = drawn(glows).pixels;
+    if (glows()) fire.burned++;
     fire.most = Math.max(fire.most, n);
     if (TL.Field.ground_distance(ball) < TL.Launch.wall_at(TL.Field.bearing_of(ball), COUNT_PARK)) continue;
     fire.wallFrames++;
@@ -242,18 +268,16 @@ function fireThrough(seen, drawn) {
   return fire;
 }
 
-// One derby pitch tapped square, stopped `stop` seconds after contact (past the end if it is not given).
+// One derby pitch with the homer fixture, stopped `stop` seconds after contact (past the end if omitted).
 // Returns null when the ball stayed in the park.
-function derbyHomer(stop) {
+function derbyHomer(tap, stop) {
   const { game, screen } = proof;
   proof.startPitch(); kit.stop();
   const p = game.pitch;
   kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
-  const aim = p.crossing.clone(); aim.y -= 1.5 * .0254;
-  const pos = screen(aim), box = field.getBoundingClientRect();
-  const e = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0, clientX: box.left + pos.x, clientY: box.top + pos.y, cancelable: true });
-  Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS) });
-  field.dispatchEvent(e);
+  const aim = p.crossing.clone(); aim.x += tap.dx * .0254; aim.y += tap.dy * .0254;
+  const pos = screen(aim);
+  kit.tap(pos.x, pos.y, p.releaseAt + p.stretch * (p.flightMs + p.bestMs + tap.ms - proof.CONTACT_POSE_MS));
   const { play } = game, length = play ? play.t_end - play.t_contact : 0, homer = play?.scoring === 'home_run';
   let low = Infinity;
   const frame = t => { kit.step(kit.playStamp(p, play.t_contact, t)); low = Math.min(low, proof.camera.position.y); };
@@ -273,7 +297,7 @@ function derbyMiss() {
   const aim = p.crossing.clone(); aim.y += 14 * .0254;
   const pos = screen(aim), box = field.getBoundingClientRect();
   const e = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0, clientX: box.left + pos.x, clientY: box.top + pos.y });
-  Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs - proof.CONTACT_POSE_MS) });
+  Object.defineProperty(e, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs + p.bestMs - proof.CONTACT_POSE_MS) });
   field.dispatchEvent(e);
   kit.step(p.releaseAt + p.stretch * (p.flightMs + 200) + 1);
   proof.derbyMode.cancel();
@@ -288,24 +312,24 @@ function pitchOnItsWay(share) {
 }
 
 // The fire in the wind-up of the next derby pitch, `t` seconds into it: the pixels it changes, and how many it would with nothing in
-// front of it. `drawn` is fireDrawn.
-function fireInWindup(t, drawn) {
+// front of it. `drawn` is fireDrawn and `glows` is fireGlows.
+function fireInWindup(t, drawn, glows) {
   proof.startPitch(); kit.stop();
   kit.step(proof.game.pitch.windupAt + 1000 * t);
-  const { material } = proof.scene.getObjectByName('fire'), shown = drawn().pixels;
+  const { material } = proof.scene.getObjectByName('fire'), shown = drawn(glows).pixels;
   material.depthTest = false;
-  const whole = drawn().pixels;
+  const whole = drawn(glows).pixels;
   material.depthTest = true;
   return { shown, whole };
 }
 
 // How the ball looks in the frame on the screen: the puffs of smoke behind it, the puffs that are not, and how strongly its
-// stitches glow (the one mesh on the ball), and how many tail glows are visible.
+// stitches glow (the one mesh on the ball).
 function ballLook() {
-  const { game, scene, camera, baseball, THREE } = proof, [glow] = baseball.children, smoke = scene.getObjectByName('smoke'), tail = scene.getObjectByName('fire-tail');
+  const { game, scene, camera, baseball, THREE } = proof, [glow] = baseball.children, smoke = scene.getObjectByName('smoke');
   const far = at => at.applyMatrix4(camera.matrixWorldInverse).length(), ball = far(baseball.position.clone()), puffs = { behind: 0, before: 0 };
   if (smoke.visible) for (let i = 0; i < smoke.geometry.drawRange.count; i++) puffs[far(new THREE.Vector3().fromBufferAttribute(smoke.geometry.attributes.position, i)) >= ball ? 'behind' : 'before']++;
-  return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0, tail: tail.visible ? tail.geometry.instanceCount : 0 };
+  return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0 };
 }
 
 export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep, shot, phone }) {
@@ -314,70 +338,125 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     if (!ok) failed.push(name);
   };
   const click = async selector => { await evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()'); await sleep(120); };
-  const run = (fn, ...args) => evaluate('(' + fn + ')(' + args.map(a => JSON.stringify(a)).join() + ')');
+  const run = pageCaller(evaluate);
+  // The page as the owner gets it has Standard hitting. It also aims his taps, so the address asks for taps he aims himself.
+  const goWith = (hitting, address) => go(address + '&aim=tap', { asOwner: hitting === 'standard' });
   await changeSize(...phone);
 
   // ---- Exhibition, against each pitcher and at each level ----
-  const all = {};
   const games = [['holloway', 'mlb'], ['brannigan', 'mlb'], ['mercer', 'mlb'], ['dufresne', 'mlb'], ['serrano', 'mlb'],
     ['brannigan', 'youth'], ['mercer', '13u'], ['serrano', 'hs']];
-  for (const [i, [id, level]] of games.entries()) {
-    // The hitters' lines are read as the page loads, so the last game's are cleared before it.
-    await go(page); await evaluate('localStorage.clear()');
-    await go(testPage + `?mode=live&level=${level}&pitcher=${id}&seed=game-${id}-${level}`);
-    const r = await run(playExhibition, { id, pitches: 170, random: 101 + i });
-    row(`170 pitches of Exhibition against ${id}, ${level}`, !r.bad.length, r.bad.length ? r.bad.slice(0, 3) : { kinds: r.kinds, results: r.results, tally: r.tally });
-    for (const [what, n] of Object.entries(r.results)) all[what] = (all[what] ?? 0) + n;
+  for (const hitting of Object.keys(HITTINGS)) {
+    const all = {};
+    for (const [i, [id, level]] of games.entries()) {
+      // The hitters' lines are read as the page loads, so the last game's are cleared before it.
+      await go(page); await evaluate('localStorage.clear()');
+      await goWith(hitting, testPage + `?mode=live&level=${level}&pitcher=${id}&seed=game-${id}-${level}`);
+      const r = await run(playExhibition, { id, pitches: 170, random: 101 + i });
+      row(`${hitting} hitting: 170 pitches of Exhibition against ${id}, ${level}`, !r.bad.length, r.bad.length ? r.bad.slice(0, 3) : { kinds: r.kinds, results: r.results, tally: r.tally });
+      for (const [what, n] of Object.entries(r.results)) all[what] = (all[what] ?? 0) + n;
+    }
+    row(`${hitting} hitting: strikeouts, walks, hits, homers and outs all happened`, ['strikeout', 'walk', 'hit', 'homer', 'out'].every(what => all[what] > 0), all);
   }
-  row('strikeouts, walks, hits, homers and outs all happened', ['strikeout', 'walk', 'hit', 'homer', 'out'].every(what => all[what] > 0), all);
 
-  // ---- Tap, Hold and release, and the feedback below the field ----
+  // ---- Tap, Hold and release, and the pitch feedback ----
   const controlsPage = testPage + '?mode=live&level=mlb&seed=hold';
   const setting = () => evaluate('document.getElementById("batting-controls").value');
-  const pickers = () => evaluate(`['tap-swing-picker', 'auto-hit-picker'].map(id => {
-    const el = document.getElementById(id);
-    return el.hidden ? '' : el.querySelector('[aria-pressed=true]').textContent;
-  })`);
+  const approach = () => evaluate(`document.getElementById('approach-label').textContent`);
+  // `choice` is the hit, the swing or both, as the menu offers them.
+  const pick = async choice => {
+    await click('#approach-pill');
+    await click('#approach-grid ' + Object.entries(choice).map(([group, value]) => `[data-${group}=${value}]`).join(''));
+  };
   const chooseControls = async value => {
-    await evaluate(`(s=>{s.value='${value}';s.dispatchEvent(new Event('change',{bubbles:true}))})(document.getElementById('batting-controls'))`);
+    await run(chooseSetting, 'batting-controls', value);
     await click('#settings-done');
   };
   const finish = () => evaluate('kit.finish()');
-  const riseIs = (a, b) => a !== null && Math.abs(a - b) < .01;
+  const speedIs = (a, b) => a !== null && Math.abs(a - b) < 1e-9;
+  // What the Approach menu offers, and whether it is on one row.
+  const offered = async () => {
+    await click('#approach-pill');
+    const buttons = await evaluate(`[...document.querySelectorAll('#approach-grid button')].map(button => ({
+      text: button.textContent, top: button.getBoundingClientRect().top }))`);
+    await click('#approach-pill');
+    return { names: buttons.map(({ text }) => text).join('|'), oneRow: buttons.every(({ top }) => top === buttons[0].top) };
+  };
   await changeSize(412, 807, 1);
-  await go(controlsPage);
-  await click('#open-settings');
-  row('Controls defaults to Tap in Settings', await setting() === 'tap' && await evaluate('document.getElementById("settings-sheet").open'));
-  await shot('controls-settings');
-  await click('#settings-done');
-  row('Tap shows the swing picker with Normal selected', (await pickers()).join('|') === 'Normal|');
-  await shot('controls-picker-tap');
-  for (const [label, rise] of [['Contact', 9], ['Normal', 12], ['Power', 16]]) {
-    await click(`#tap-swing-picker [data-value=${label.toLowerCase()}]`);
+  for (const [hitting, { hitOnTap, aimUpIn, launch }] of Object.entries(HITTINGS)) {
+    const says = (name, ok, seen) => row(`${hitting} hitting: ${name}`, ok, seen);
+    const tapLabel = swing => hitOnTap ? `${swing} · Line drive` : swing, tapPick = swing => hitOnTap ? { hit: 'line', swing } : { swing };
+    await evaluate('localStorage.removeItem("count.batting-controls")');
+    await goWith(hitting, controlsPage);
+    await click('#open-settings');
+    says('Controls defaults to Tap in Settings', await setting() === 'tap' && await evaluate('document.getElementById("settings-sheet").open'));
+    await shot(`controls-${hitting}-settings`);
+    await click('#settings-done');
+    says(`Tap starts with ${tapLabel('Normal')} selected`, await approach() === tapLabel('Normal'));
+    await shot(`controls-${hitting}-picker-tap`);
+    if (!hitOnTap) {
+      const swings = await offered();
+      says('Tap offers one row of three swings', swings.names === 'Contact|Normal|Power' && swings.oneRow, swings);
+    }
+    for (const [label, speed] of [['Contact', -1], ['Normal', 1], ['Power', 4]]) {
+      await pick(tapPick(label.toLowerCase()));
+      says(`picking ${label} closes Approach and names the pick`, await approach() === tapLabel(label)
+        && await evaluate('document.getElementById("approach-menu").hidden'));
+      await run(middlePitch, true);
+      const input = await run(tappedSwing), seen = await run(swingSeen), judge = await run(judgedBy);
+      says(`Tap chooses ${label} and swings at the touch on press`, input.pressed && input.sameSwing && input.aimError < 1e-3
+        && input.locked && judge === hitting && speedIs(seen.speedOffset, speed) && seen.choice === label.toLowerCase()
+        && seen.label === '' && Math.abs(seen.ms) < .001, { ...input, ...seen, judge });
+      await finish();
+      says(`the pitch result shows the ${label} tap label`, (await run(swingSeen)).label === label);
+    }
     await run(middlePitch, true);
-    const input = await run(tappedSwing), seen = await run(swingSeen);
-    row(`Tap chooses ${label} and swings at the touch on press`, input.pressed && input.sameSwing && input.aimError < 1e-3
-      && input.locked && riseIs(seen.rise, rise) && seen.label === label && Math.abs(seen.ms) < .001, { ...input, ...seen });
+    says('the next pitch clears the label and keeps the Power pick', (await run(swingSeen)).label === '' && await approach() === tapLabel('Power'));
     await finish();
-    row(`the ${label} tap label stays through the pitch result`, (await run(swingSeen)).label === label);
-  }
-  await run(middlePitch, true);
-  row('the next pitch clears the label and keeps the Power pick', (await run(swingSeen)).label === '' && (await pickers()).join('|') === 'Power|');
-  await finish();
-  await click('#open-settings');
-  await chooseControls('hold');
-  const firstLoad = await evaluate('performance.timeOrigin');
-  await go(controlsPage);
-  row('Hold and release survives a reload and shows the default Line drive pick',
-    await evaluate('performance.timeOrigin') !== firstLoad && await setting() === 'hold' && (await pickers()).join('|') === '|Line drive');
-  await shot('controls-picker-hold');
-  for (const [label, held, rise] of [['Contact', 90, 9], ['Normal', 240, 12], ['Power', 610, 16]]) {
-    await run(middlePitch, true);
-    const input = await run(heldSwing, held), seen = await run(swingSeen);
-    row(`Hold and release chooses ${label} after ${held} ms and swings on release`,
-      !input.onPress && input.aimError < 1e-9 && riseIs(seen.rise, rise) && Math.abs(seen.ms) < .001
-      && seen.label === `${label} · ${held} ms`, { ...seen, aimError: input.aimError });
-    await finish();
+    await click('#open-settings');
+    await chooseControls('hold');
+    says('Hold shows only the hit type from the current approach', await approach() === 'Line drive');
+    const firstLoad = await evaluate('performance.timeOrigin');
+    await goWith(hitting, controlsPage);
+    says('Hold and release survives a reload and shows the default Line drive pick',
+      await evaluate('performance.timeOrigin') !== firstLoad && await setting() === 'hold' && await approach() === 'Line drive');
+    await shot(`controls-${hitting}-picker-hold`);
+    const hits = await offered();
+    says('Hold offers one row of three hit types', hits.names === 'Fly ball|Line drive|Ground ball' && hits.oneRow, hits);
+    for (const [label, held, speed] of [['Contact', 90, -1], ['Normal', 240, 1], ['Power', 610, 4]]) {
+      await run(middlePitch, true);
+      // Standard gives a bat speed only to a swing that touches the ball, so its hold is swung with no aim scatter.
+      const input = await run(heldSwing, swingAim, held, false, hitting === 'standard'), seen = await run(swingSeen), judge = await run(judgedBy);
+      // Let go on time, New's aim is on the ball, and so is Standard's here, whose scatter this row takes out; the bat goes to the Line drive's spot on it.
+      const { missXIn, missYIn, aimXIn, aimYIn } = input;
+      const sent = [missXIn, missYIn, aimXIn, aimYIn - aimUpIn.line].every(off => Math.abs(off) < 1e-6);
+      says(`Hold and release chooses ${label} after ${held} ms and swings on release`,
+        !input.onPress && judge === hitting && sent && speedIs(seen.speedOffset, speed) && Math.abs(seen.ms) < .001
+        && seen.choice === label.toLowerCase() && Math.round(seen.heldMs) === held && seen.label === '', { ...seen, missXIn, missYIn, aimXIn, aimYIn, judge });
+      await finish();
+      says(`the pitch result shows the ${label} hold and its duration`, (await run(swingSeen)).label === `${label} · ${held} ms`);
+    }
+    for (const [hit, want] of Object.entries(aimUpIn)) {
+      await pick({ hit });
+      for (const [x, y] of [[0, 0], [-.998, -.998], [.998, .998]]) {
+        await run(middlePitch, true, x, y);
+        const input = await run(heldSwing, swingAim, 610, true, true), seen = await run(swingSeen);
+        says(`${hit} zero-scatter auto-aim offsets the aim by ${want} in${launch ? ` and launches at ${launch[hit]} degrees` : ''} at ${x}, ${y} regardless of the finger`,
+          !input.onPress && input.draws.length === 2 && Math.abs(input.aimXIn) < 1e-6 && Math.abs(input.aimYIn - want) < 1e-6
+          && Math.abs(seen.ms) < .001 && (!launch || Math.abs(seen.launch - launch[hit]) < 1e-3), { ...input, ...seen });
+        await finish();
+        if (hit === 'fly' && x === 0) {
+          const label = await evaluate(`(()=>{const el=document.getElementById('swing-type'), box=el.getBoundingClientRect();
+            const panel = document.getElementById('feedback').getBoundingClientRect();
+            return { text: el.textContent, inPanel: park.contains(el) && box.top >= panel.top && box.bottom <= panel.bottom
+              && box.left >= panel.left && box.right <= panel.right, lines: box.height / parseFloat(getComputedStyle(el).lineHeight),
+              fits: el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth === innerWidth }; })()`);
+          says('the Power hold label stays on one line inside the field panel through review', label.text === 'Power · 610 ms'
+            && label.inPanel && label.lines < 1.1 && label.fits, label);
+          await shot(`controls-${hitting}-label`);
+        }
+      }
+    }
   }
   const spread = await run(aimSpread);
   for (const { contact, type, mean, sd, want } of spread.rows) {
@@ -387,38 +466,21 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   row('auto-aim draws x then y exactly once and applies the swing share',
     spread.draws.length === 2 && spread.draws.every(([mean]) => mean === 0)
     && Math.abs(spread.dx - .0135) < 1e-10 && Math.abs(spread.dy + .027) < 1e-10, spread.draws);
-  for (const [kind, want] of [['ground', 0], ['line', 17], ['fly', 28]]) {
-    await click(`#auto-hit-picker [data-value=${kind}]`);
-    for (const [x, y] of [[0, 0], [-.998, -.998], [.998, .998]]) {
-      await run(middlePitch, true, x, y);
-      const input = await run(heldSwing, 610, true, true), seen = await run(swingSeen);
-      row(`${kind} zero-miss auto-aim launches near ${want}° at ${x}, ${y} regardless of the finger`, !input.onPress
-        && input.draws.length === 2 && seen.hit && seen.aimIn < .001 && Math.abs(seen.ms) < .001 && Math.abs(seen.launch - want) < 2, seen);
-      await finish();
-      if (kind === 'fly' && x === 0) {
-        const label = await evaluate(`(()=>{const el=document.getElementById('swing-type'), box=el.getBoundingClientRect();
-          return { text: el.textContent, below: box.top >= field.getBoundingClientRect().bottom, lines: box.height / parseFloat(getComputedStyle(el).lineHeight),
-            fits: el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth === innerWidth }; })()`);
-        row('the Power hold label stays on one line below the field through review', label.text === 'Power · 610 ms'
-          && label.below && label.lines < 1.1 && label.fits, label);
-        await shot('controls-label');
-      }
-    }
-  }
   await run(middlePitch, true);
-  row('the next pitch clears the hold label and keeps the Fly ball pick', (await run(swingSeen)).label === '' && (await pickers()).join('|') === '|Fly ball');
+  row('the next pitch clears the hold label and keeps the Fly ball pick', (await run(swingSeen)).label === '' && await approach() === 'Fly ball');
   const through = await run(watchedPress, 'releaseAt', 20, 1500, [320, 1000, 1500]), taken = await run(swingSeen);
-  row('held through is a take', taken.phase === 'review' && taken.rise === null, taken);
+  row('held through is a take', taken.phase === 'review' && !taken.swung, taken);
   row('the ring is drawn while he holds, and gone once the pitch is past', through[0] > 200 && through[1] === 0 && through[2] === 0, through);
   await run(middlePitch, false);
   const early = await run(watchedPress, 'windupAt', 300, 700, [600, 750, 900]), none = await run(swingSeen);
-  row('letting go in the windup is no swing, and the ring fades', none.phase === 'windup' && none.rise === null && early[0] > early[1] && early[1] > 0 && early[2] === 0, { ...none, early });
+  row('letting go in the windup is no swing, and the ring fades', none.phase === 'windup' && !none.swung && early[0] > early[1] && early[1] > 0 && early[2] === 0, { ...none, early });
   await evaluate('kit.step(proof.game.pitch.windupAt+1000*proof.RELEASE+.01)');
-  await run(heldSwing, 300, 0);
+  await run(heldSwing, swingAim, 300);
   const again = await run(swingSeen);
-  row('and he can press again for the same pitch', riseIs(again.rise, 12), again);
-  // The stepped clock is still in flight. Finish the pitch so the cards are available between pitches.
+  row('and he can press again for the same pitch', speedIs(again.speedOffset, 1), again);
+  // Finish the stepped pitch and return to Ready to open the batter's card.
   await finish();
+  await evaluate('proof.nextAtBat()');
 
   // ---- What a refresh keeps, and what it does not (bb-1575) ----
   const saved = () => evaluate('(()=>{const man=Lineup.PLAYERS[0];return {stats:proof.savedStats.line(man.id),contact:man.contact}})()');
@@ -432,16 +494,67 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   await chooseControls('tap');
   await changeSize(...phone);
 
+  // ---- The Approach and glass player cards at the approved phone size ----
+  await go(controlsPage + '&pitcher=mercer');
+  const hint = () => evaluate('!document.getElementById("feedback").hidden && !document.getElementById("guide").hidden');
+  const firstHint = await hint();
+  await click('#action');
+  await evaluate('kit.stop()');
+  const pitchHint = await hint();
+  await evaluate('proof.nextAtBat(true)');
+  row('the batting hint shows until the first Ready press and stays gone at the next Ready',
+    firstHint && !pitchHint && !await hint() && await evaluate('park.dataset.phase') === 'ready');
+  const approachLayout = () => evaluate(`(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    const camera = box('camera-pill'), pill = box('approach-pill'), parkBox = box('park');
+    const strip = document.querySelector('.park .strip').getBoundingClientRect(), menu = document.getElementById('approach-menu');
+    return { viewport: [innerWidth, innerHeight], canvas: [field.clientWidth, field.clientHeight],
+      parkHeight: parkBox.height, inset: [strip.left - parkBox.left, parkBox.right - strip.right, strip.top - Math.max(camera.bottom, pill.bottom)],
+      sameRow: camera.top === pill.top && camera.right < pill.left && pill.right < parkBox.right,
+      expanded: !menu.hidden, pressed: [...menu.querySelectorAll('[aria-pressed=true]')].map(button => [button.dataset.swing, button.dataset.hit]),
+      count: menu.querySelectorAll('button').length, label: document.getElementById('approach-label').textContent };
+  })()`);
+  const closedApproach = await approachLayout();
+  await shot('approach-390x844-closed');
+  await click('#approach-pill');
+  const openApproach = await approachLayout();
+  await shot('approach-390x844-open');
+  row('390 × 844 Approach is on one row with Camera, opens the 3 × 3 grid, and keeps the current pick',
+    closedApproach.viewport.join() === '390,844' && closedApproach.sameRow && openApproach.sameRow
+    && !closedApproach.expanded && openApproach.expanded && openApproach.count === 9
+    && openApproach.label === 'Normal · Line drive' && openApproach.label === closedApproach.label
+    && openApproach.pressed.flat().join() === 'normal,line', { closedApproach, openApproach });
+  row('the glass player strip sits directly under the pills and the dropdown leaves the field size alone',
+    closedApproach.inset.join() === '9,9,8' && Math.abs(closedApproach.parkHeight - 662) < 3
+    && closedApproach.canvas.join() === openApproach.canvas.join(), closedApproach);
+  await click('#approach-grid [data-hit=ground][data-swing=contact]');
+  await run(middlePitch, true);
+  const midPitch = await evaluate(`document.getElementById('approach-pill').disabled`);
+  await finish();
+  row('Approach keeps the pick through the pitch and unlocks in review',
+    midPitch && await approach() === 'Contact · Ground ball' && await evaluate('!document.getElementById("approach-pill").disabled'));
+
   // ---- The controls around the field ----
   await go(page + '?mode=live&level=mlb');
   const open = () => evaluate('!document.getElementById("camera-menu").hidden');
   const shut = await open();
   await click('#camera-pill'); const opened = await open();
+  await click('[data-cam="L"]');
+  const lookGuide = await run(() => {
+    const panel = document.getElementById('feedback'), box = panel.getBoundingClientRect();
+    return park.contains(panel) && !panel.hidden && document.getElementById('result').textContent === 'Explore the park'
+      && document.getElementById('guide').textContent.includes('Drag to look around')
+      && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === field;
+  });
+  row('Look uses the field spot for its guide and lets dragging through', lookGuide);
+  await click('#camera-pill');
   await click('[data-cam="B"]');
   row('the camera pill opens its list, and a pick closes it and names the view', !shut && opened && !await open() && await evaluate('document.getElementById("field-label").textContent') === 'Catcher wide', [shut, opened]);
+  await click('#open-settings');
   await click('#slow');
-  row('Slow x4 turns on', await evaluate('document.getElementById("slow").getAttribute("aria-pressed")') === 'true');
+  row('Slow x4 turns on in Settings', await evaluate('document.querySelector("#settings-sheet[open] #slow").getAttribute("aria-pressed")') === 'true');
   await click('#slow');
+  await click('#settings-done');
   await click('#action');
   row('a pitch starts from the wide view', ['windup', 'flight'].includes(await evaluate('park.dataset.phase')));
   await evaluate('(l=>{l.value="youth";l.dispatchEvent(new Event("change"))})(document.getElementById("level"))');
@@ -453,25 +566,26 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     await evaluate('localStorage.clear();proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
   };
   await derby();
-  const homer = async stop => { for (let i = 0; i < 12; i++) { const r = await run(derbyHomer, stop); if (r) return r; } return null; };
+  const homer = async stop => { for (let i = 0; i < 12; i++) { const r = await run(derbyHomer, DERBY_HOMER_TAP, stop); if (r) return r; } return null; };
   const regular = await (async () => { await derby(); return evaluate('proof.camera.position.y'); })();
   const low = await homer(1); await evaluate('proof.render()');
-  const cold = await run(fireDrawn);
+  const fireNow = () => evaluate('(' + fireDrawn + ')(' + fireGlows + ')');
+  const cold = await fireNow();
   row('the camera drops low as a homer leaves', !!low && low.low < regular - .4 && low.low < .6, { regular, ...low });
   await derby('&streak=5');
   const hot = await homer(1); await evaluate('proof.render()');
-  const burning = await run(fireDrawn);
-  row('a lit ball burns on the screen and a plain one does not', !!hot && burning.pixels > 60 && cold.pixels === 0, { burning, cold });
+  const burning = await fireNow();
+  row('a lit ball burns on the screen and a plain one does not', !!hot && burning.pixels > 60 && cold.pixels === 0 && cold.glows === 0, { burning, cold });
   // The first pitch of the round has to be the homer: an out would end the streak the round starts with.
-  const firstHomer = async extra => { await derby(extra); return await run(derbyHomer, 0) ? evaluate('(' + fireThrough + ')(' + sparksSeen + ',' + fireDrawn + ')') : null; };
+  const firstHomer = async extra => { await derby(extra); return await run(derbyHomer, DERBY_HOMER_TAP, 0) ? evaluate('(' + fireThrough + ')(' + [sparksSeen, fireDrawn, fireGlows].join() + ')') : null; };
   const fifth = await firstHomer('&streak=4');
   row('the fifth homer in a row: fire at contact', !!fifth && fifth.contact > 300, fifth);
   row('the fifth homer in a row: its own ball burns in flight', !!fifth && fifth.flight > 60, fifth);
   // The pitch that can light the ball smokes and its stitches glow (bb-1664); a lit one flies in on fire (bb-1666).
-  const look = async () => ({ ...await run(ballLook), fire: await run(fireDrawn) });
+  const look = async () => ({ ...await run(ballLook), fire: await fireNow() });
   const near = async (share = .9) => { await run(pitchOnItsWay, share); return look(); };
   const plain = seen => seen.behind + seen.before === 0 && seen.glow === 0;
-  const unlit = seen => seen.fire.pixels === 0 && seen.tail === 0;
+  const unlit = seen => seen.fire.pixels === 0 && seen.fire.glows === 0;
   await derby('&streak=4');
   const smoking = await near();
   row('a pitch with four in a row: smoke behind the ball, glowing stitches, no fire', smoking.phase === 'flight' && smoking.behind > 20 && smoking.before === 0 && smoking.glow > .5 && unlit(smoking), smoking);
@@ -479,17 +593,18 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   const left = await run(ballLook);
   row('leaving the derby in the middle of it leaves a plain ball', plain(left), left);
   await derby('&streak=4');
-  const hit = await run(derbyHomer, .1) && await look();
+  const hit = await run(derbyHomer, DERBY_HOMER_TAP, .1) && await look();
   row('its homer: the smoke and the glow end at the bat, and the fire begins', !!hit && hit.phase === 'play' && plain(hit) && hit.fire.pixels > 60, hit);
   await derby('&streak=5');
   const lit = await near();
-  row('a pitch with five in a row: fire, a tail of glows, no smoke', lit.phase === 'flight' && plain(lit) && lit.fire.pixels > 60 && lit.tail > 3, lit);
+  row('a pitch with five in a row: fire, a tail of glows, no smoke', lit.phase === 'flight' && plain(lit) && lit.fire.pixels > 60 && lit.fire.glows > 3, lit);
   await derby('&streak=5');
   const half = await near(.5);
-  // The fire stays close to the ball and leaves it in sight (bb-1677).
-  for (const [where, { fire }] of [['halfway', half], ['near the plate', lit]]) row(`${where} the fire reaches no further than two ball widths behind the ball and leaves its face clear`, fire.pixels > 60 && fire.behind <= 2 && fire.onFace === 0, fire);
+  // The fire stays close to the ball (bb-1677), and the plain ball shows at its front (bb-1714).
+  for (const [where, { fire }] of [['halfway', half], ['near the plate', lit]]) row(`${where} the fire reaches no further than two ball widths behind the ball and leaves its front clear`,
+    fire.pixels > 60 && fire.behind <= 2 && fire.front > 0 && fire.onFront === 0, fire);
   // In the wind-up the mitt, the hands and the body hide the fire while the ball is in the mitt, and it licks out past them (bb-1673).
-  const windup = async t => { await derby('&streak=5'); return evaluate('(' + fireInWindup + ')(' + t + ',' + fireDrawn + ')'); };
+  const windup = async t => { await derby('&streak=5'); return evaluate('(' + fireInWindup + ')(' + [t, fireDrawn, fireGlows].join() + ')'); };
   const gloved = await windup(.45), out = await windup(1.35);
   row('the ball in the glove: some of its fire shows, and most is hidden', gloved.shown > 60 && gloved.shown < .6 * gloved.whole, gloved);
   row('the ball out of the glove: its fire shows', out.shown > 60 && out.shown > .6 * out.whole, out);
@@ -508,16 +623,17 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     // A homer, then an out: a round that ends with something in the book.
     if (i % 3 === 0) await homer(); else await run(derbyMiss);
   }
-  const round = await evaluate('({over:proof.derbyMode.over,feet:proof.derbyMode.round.feet,homers:proof.derbyMode.round.homers,shown:!document.getElementById("derby-end").hidden,strip:document.querySelector(".strip").innerText.replace(/\\s+/g," ")})');
+  const round = await evaluate('({over:proof.derbyMode.over,feet:proof.derbyMode.round.feet,homers:proof.derbyMode.round.homers,shown:!document.getElementById("derby-end").hidden})');
   row('a whole round ends on its final with the feet counted', round.over && round.shown && round.homers > 0 && round.feet > 300 * round.homers, round);
   await go(testPage + '?level=mlb&mode=derby');
-  const strip = await evaluate('document.querySelector(".strip").innerText.replace(/\\s+/g," ")');
+  await evaluate('proof.showReadyCards()');
+  const strip = await evaluate('document.querySelector("#pitcher-card b").innerText');
   row('his record is still there after a refresh', strip.includes(round.feet.toLocaleString('en-US') + ' feet'), strip);
   await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
-  await click('#batter-card'); await click('#cards .shot'); await click('#cards [data-n="0"]');
-  await click('#cards [data-do=send]'); await sleep(250);
-  const sent = await evaluate('({up:proof.order.up,name:document.querySelector("#batter-card b").textContent,open:proof.playerCards.open,outs:proof.derbyMode.round.outs})');
-  row('Send him up puts another hitter in a new round', sent.up === 0 && sent.name === 'Marcus Bell' && !sent.open && sent.outs === 0, sent);
+  await click('#batter-card'); await click('#hitter-sheet [data-n="0"]');
+  await click('#hitter-sheet [data-do=fresh]'); await sleep(250);
+  const sent = await evaluate('({up:proof.order.up,name:document.querySelector("#batter-card b").textContent,open:proof.stepOut.open,outs:proof.derbyMode.round.outs})');
+  row('his name on the field opens the sheet, and Start new round sends another hitter up', sent.up === 0 && sent.name === 'Marcus Bell' && !sent.open && sent.outs === 0, sent);
 
   if (failed.length) throw Error('game failed: ' + failed.join('; '));
 }

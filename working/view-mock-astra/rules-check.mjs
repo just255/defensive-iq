@@ -107,12 +107,13 @@ row("a spot two cells off earns nothing", s.points[1] === 0, s);
 const single = graded({ swing: hit, play: { hit: true, bases: 1 }, situation: 1 }).points[3], homer = graded({ swing: hit, play: { hit: true, bases: 4 }, situation: 1 }).points[3];
 row("in a tie in the ninth a homer is worth more than a single", homer === 20 && single < homer, [single, homer]);
 
-// How much of an aim miss each swing counts, through slowMode's own `pickedSwing`: a batter who manages 1 of it, so the scale
-// handed to the swing is the share itself.
-const picked = (swing) => vm.runInNewContext(`${inner("pickedSwing")}\npickedSwing({ type: "fast", flightMs: 400 })`, { Math, Hold, SLOW: decl("SLOW", { TL }),
-	TL: { HitOval: { aim_share: () => 1 } }, BATTER: {}, TIMING_STRICTNESS: 2, CONTACT_POSE_MS: 50, mound: { arm: { types: ["fast"] } },
+// How much of an aim miss each swing counts at the Standard bat, through slowMode's own `pickedSwing` and the page's `countedShare`: a batter
+// who manages 1 of it, so the scale handed to the swing is the share itself.
+const countedShare = decl("countedShare", { hittingChoice: { isNew: false }, mode: "slow", swingScales: { tap: 1 } });
+const picked = (swing) => vm.runInNewContext(`${inner("pickedSwing")}\npickedSwing({ type: "fast", flightMs: 400, bestMs: 0 })`, { Math, Hold, SLOW: decl("SLOW", { TL }),
+	countedShare, TIMING_STRICTNESS: 2, CONTACT_POSE_MS: 50, mound: { arm: { types: ["fast"] } },
 	picks: { type: "fast", timing: "middle", swing, ball: 0 }, flightOf: () => 400, aimPoint: () => null,
-	swingAt: (pitch, point, ms, scales, { type }) => ({ type, share: scales.tap }) });
+	judgeSwing: (pitch, point, ms, scales, { type }) => ({ type, share: scales.tap }) });
 for (const [swing, share] of [["contact", .75], ["normal", 1], ["power", 1.35]]) {
 	const got = picked(swing);
 	row(`Work the Count's ${swing} swing counts ${share} of an aim miss`, got.type === swing && got.share === share, got);

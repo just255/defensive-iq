@@ -14,41 +14,18 @@ function batAt(ball, contact, bat) {
   };
 }
 
-/** Draw the review bat in its projected frame. All distances passed to place are inches. */
-function drawBat(ctx, place, bat) {
+/** Draw the review bat in its projected frame. All distances passed to place are inches. A shape is the bat's edge as the
+ * camera sees it: its outline, `radius(fraction)` in barrel radii at a station from the knob (0) to the tip (1), and
+ * `across(fraction, height)`, the point that many barrel radii off the bat's line, toward its edge. */
+function drawBat(ctx, place, bat, contactShape) {
   const { lengthIn, sweetToTipIn, barrelRadiusIn, fullFromIn } = bat;
   const heel = sweetToTipIn - lengthIn;
   const along = fraction => heel + fraction * lengthIn;
   const point = (fraction, height) => place(along(fraction), height * barrelRadiusIn);
 
-  // Each station is a fraction of the turned blank. Mirror the upper profile
-  // about the spindle so both ends close with a vertical tangent.
-  const profile = [
-    [0, .62, .001, .77, .008, .78],
-    [.020, .795, .023, .74, .026, .61],
-    [.029, .48, .038, .48, .053, .48],
-    [.14, .48, .29, .455, .35, .455],
-    [.46, .455, .55, .72, .67, .92],
-    [.718, 1, .756, 1, .804, 1],
-    [.886, 1, .943, 1, .967, .985],
-    [.989, .971, 1, .84, 1, 0]
-  ];
-  // The collision uses the full radius over the whole barrel, so the taper ends where that stretch begins.
-  const full = (fullFromIn - heel) / lengthIn, ease = (full - .35) / (.718 - .35);
-  for (const row of profile) {
-    for (const i of [0, 2, 4]) if (row[i] > .35 && row[i] <= .718) row[i] = .35 + (row[i] - .35) * ease;
-  }
-  const outline = new Path2D();
-  outline.moveTo(...point(0, 0));
-  for (const [a, b, c, d, e, f] of profile) {
-    outline.bezierCurveTo(...point(a, b), ...point(c, d), ...point(e, f));
-  }
-  for (let i = profile.length - 1; i >= 0; i--) {
-    const [a, b, c, d] = profile[i];
-    const end = i ? profile[i - 1].slice(4) : [0, 0];
-    outline.bezierCurveTo(...point(c, -d), ...point(a, -b), ...point(end[0], -end[1]));
-  }
-  outline.closePath();
+  const { outline, radius, across } = contactShape ?? legacyBatShape(point, (fullFromIn - heel) / lengthIn);
+  // `share` of the way from the bat's line to its edge.
+  const onHandle = (fraction, share) => across(fraction, share * radius(fraction));
 
   // Canvas gradients run perpendicular to their stops. Use a projected
   // tangent to keep each stop aligned with its station even in a skewed view.
@@ -62,8 +39,8 @@ function drawBat(ctx, place, bat) {
     for (const [offset, color] of stops) paint.addColorStop(offset, color);
     return paint;
   }
-  function crossLight(station, radius, stops) {
-    return wash(point(station, radius), point(station, -radius), point(station + .01, radius), stops);
+  function crossLight(station, at, stops) {
+    return wash(at(station, 1), at(station, -1), at(station + .01, 1), stops);
   }
   function lengthLight(from, to, stops) {
     return wash(place(from, 0), place(to, 0), place(from, barrelRadiusIn), stops);
@@ -73,14 +50,19 @@ function drawBat(ctx, place, bat) {
     ctx.fill(path);
   }
 
-  // Slightly bowed ends make the grip and binding turn around the handle.
+  // Slightly bowed ends make the grip and binding turn around the handle. The sides run past its edge, where the outline
+  // trims them, so no wood shows beside them.
   function binding(from, to, bow) {
     const path = new Path2D();
-    path.moveTo(...point(from, .52));
-    path.lineTo(...point(to, .52));
-    path.bezierCurveTo(...point(to + bow, .31), ...point(to + bow, -.31), ...point(to, -.52));
-    path.lineTo(...point(from, -.52));
-    path.bezierCurveTo(...point(from + bow, -.31), ...point(from + bow, .31), ...point(from, .52));
+    path.moveTo(...onHandle(from, 1));
+    path.lineTo(...across(from, 1));
+    path.lineTo(...across(to, 1));
+    path.lineTo(...onHandle(to, 1));
+    path.bezierCurveTo(...onHandle(to + bow, .6), ...onHandle(to + bow, -.6), ...onHandle(to, -1));
+    path.lineTo(...across(to, -1));
+    path.lineTo(...across(from, -1));
+    path.lineTo(...onHandle(from, -1));
+    path.bezierCurveTo(...onHandle(from + bow, -.6), ...onHandle(from + bow, .6), ...onHandle(from, 1));
     path.closePath();
     return path;
   }
@@ -97,7 +79,7 @@ function drawBat(ctx, place, bat) {
 
   ctx.save();
   try {
-    lay(outline, crossLight(.78, 1, [
+    lay(outline, crossLight(.78, point, [
       [0, '#cb905f'], [.19, '#e6b986'], [.38, '#e1ad79'],
       [.64, '#d49760'], [.83, '#ba8052'], [.97, '#986441'], [1, '#956341']
     ]));
@@ -137,26 +119,69 @@ function drawBat(ctx, place, bat) {
     face.lineTo(...point(1, -1));
     face.lineTo(...point(1, 1));
     face.closePath();
-    lay(face, crossLight(.98, 1, [
+    lay(face, crossLight(.98, point, [
       [0, '#ffecc92b'], [.48, '#d486431a'], [1, '#542b202a']
     ]));
 
-    lay(binding(.035, .371, .006), crossLight(.22, .48, [
+    lay(binding(.035, .371, .006), crossLight(.22, onHandle, [
       [0, '#28394a'], [.23, '#465260'], [.52, '#303e4d'], [1, '#132439']
     ]));
     for (const start of [.063, .121, .179, .237, .295]) {
       const lap = new Path2D();
-      lap.moveTo(...point(start, .47));
-      lap.bezierCurveTo(...point(start + .007, .3), ...point(start + .025, -.26), ...point(start + .026, -.47));
-      lap.bezierCurveTo(...point(start + .021, -.28), ...point(start + .004, .26), ...point(start, .47));
+      lap.moveTo(...onHandle(start, 1));
+      lap.bezierCurveTo(...onHandle(start + .007, .64), ...onHandle(start + .025, -.55), ...onHandle(start + .026, -1));
+      lap.bezierCurveTo(...onHandle(start + .021, -.6), ...onHandle(start + .004, .55), ...onHandle(start, 1));
       lap.closePath();
       lay(lap, '#13243966');
     }
-    lay(binding(.401, .42, .004), crossLight(.41, .49, [
+    lay(binding(.401, .42, .004), crossLight(.41, onHandle, [
       [0, '#e6b971'], [.48, '#f1b75b'], [1, '#a87540']
     ]));
     fiber(.003, .31, .009, .49, .015, .49, .022, .41, .063, '#ffecc94d');
   } finally {
     ctx.restore();
   }
+  return outline;
+}
+
+// The turned profile for the original plate-plane contact model.
+function legacyBatShape(point, full) {
+  const profile = [
+    [0, .62, .001, .77, .008, .78],
+    [.020, .795, .023, .74, .026, .61],
+    [.029, .48, .038, .48, .053, .48],
+    [.14, .48, .29, .455, .35, .455],
+    [.46, .455, .55, .72, .67, .92],
+    [.718, 1, .756, 1, .804, 1],
+    [.886, 1, .943, 1, .967, .985],
+    [.989, .971, 1, .84, 1, 0]
+  ];
+  const ease = (full - .35) / (.718 - .35);
+  for (const row of profile) {
+    for (const i of [0, 2, 4]) if (row[i] > .35 && row[i] <= .718) row[i] = .35 + (row[i] - .35) * ease;
+  }
+  const outline = new Path2D();
+  outline.moveTo(...point(0, 0));
+  for (const [a, b, c, d, e, f] of profile) {
+    outline.bezierCurveTo(...point(a, b), ...point(c, d), ...point(e, f));
+  }
+  for (let i = profile.length - 1; i >= 0; i--) {
+    const [a, b, c, d] = profile[i];
+    const end = i ? profile[i - 1].slice(4) : [0, 0];
+    outline.bezierCurveTo(...point(c, -d), ...point(a, -b), ...point(end[0], -end[1]));
+  }
+  outline.closePath();
+  // The profile's height at a station: halve toward it along the curve that holds it.
+  function radius(fraction) {
+    const i = Math.max(0, profile.findIndex(row => fraction <= row[4])), [a, b, c, d, e, f] = profile[i];
+    const [x, y] = i ? profile[i - 1].slice(4) : [0, 0];
+    const curve = (t, p0, p1, p2, p3) => (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3;
+    let low = 0, high = 1;
+    for (let n = 0; n < 20; n++) {
+      const middle = (low + high) / 2;
+      if (curve(middle, x, a, c, e) < fraction) low = middle; else high = middle;
+    }
+    return curve(low, y, b, d, f);
+  }
+  return { outline, radius, across: point };
 }

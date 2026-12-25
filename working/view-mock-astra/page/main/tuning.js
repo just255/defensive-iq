@@ -70,13 +70,31 @@ const HARD_HIT_MPH = 95;
 // address (?slide=) says otherwise; and the range the address can set. The batter's contact rating says it for a tap's miss, or,
 // for a test, the address (?tap=).
 const START_SCALES = { slide: 1 / 2 };
+// Standard only: an aim the page makes counts his contact rating's share of its miss (TL.HitOval.aim_share) and `restCounts` of the rest,
+// so the same miss costs less where he taps (bb-1983). How big the page's miss is goes by his timing (missForTiming, swing-aim.js). New has
+// one oval for both aims (countedShare). `onTimeCounts` is the part of that miss a perfectly timed swing keeps, so his contact rating still
+// says how near the hit comes to his pick. A starting feel value.
+const AUTO_AIM = { restCounts: .15, onTimeCounts: .25 };
 // The share of a timing miss that counts for a batter whose timing is rated `rating`: all of it at 0, START_SCALES.slide
 // at 50, its square near 99. The contact rating works the same way (TL.HitOval.aim_share).
 const timingShare = rating => START_SCALES.slide ** (rating / 50);
-// How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball goes foul about
-// 18 ms early (on time is already pulled, bb-1607) and is missed by 27 either way (bb-1612). 50% on the slider is Tin's own.
+// How strict the timing slider's 100% is, in Tin's own timing: at 2, a middle pitch tapped on the ball is missed
+// by 27 ms either way (bb-1612). 50% on the slider is Tin's own. Which way the ball goes is no part of it (bat-turn.js).
 const TIMING_STRICTNESS = 2;
+// The share of a timing miss the geometric bat counts, in addition to the slider. It sets how squarely and how hard he hits,
+// not which way: a swing is turned by the whole miss in time (bat-turn.js).
+const GEOMETRIC_TIMING_SCALE = 0.41;
+// Past this much of a timing miss, after the slider, the geometric bat misses: the hands carry it to a ball met at any time (geom/swing-carry.mjs),
+// so without an edge a badly timed swing would always touch. Standard's own edge on a middle four-seam at timing 50 is 52.5; this is as much more as
+// lets a hitter rated 20 still touch a ball 35 ms off.
+const TIMING_EDGE_MS = 53.1;
 const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
+// The owner's starting feel values for geometric reach in inches. These are not measurements.
+const REACH_RANGE = { min: 2, max: 14, step: 0.5, start: 6 };
+const REACH_RATINGS = { base: 50, high: 99, highFactor: 1.5 };
+// The sweet spot inside that reach, as a share of its size (bb-2001): a tap in it counts as one on the ball. It grows with the
+// contact rating as the reach does. A starting feel value: change it for how a tap in it feels, never for a result rate.
+const SWEET_SPOT_SHARE = 1 / 2;
 // The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
 const START_LEVEL = "mlb";
 // === END TUNING CONSTANTS ===

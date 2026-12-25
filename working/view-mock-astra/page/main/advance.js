@@ -8,6 +8,7 @@ function advance() {
   if (preset === "L") return;
   if (game.phase === "ready") startPitch();
   else if (game.phase === "review") {
+    if (stepOut.asked) return;
     if (game.result.terminal) nextAtBat();
     else startPitch();
   }

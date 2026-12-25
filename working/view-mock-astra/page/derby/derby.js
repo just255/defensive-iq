@@ -9,7 +9,10 @@ globalThis.Derby = (() => {
 	const FIRE_EXIT = 1.06;
 	const FEET_PER_M = 1 / 0.3048;
 
-	const start = (streak = 0) => ({ outs: 0, feet: 0, homers: 0, longest: 0, streak, best: streak, streaks: [] });
+	// `changed`: a pitch was thrown to him with a rating other than his own. Such a round is no record and not on the leaderboard.
+	const start = (streak = 0) => ({ outs: 0, feet: 0, homers: 0, longest: 0, streak, best: streak, streaks: [], changed: false });
+	// The round as a pitch is thrown to a man whose ratings are `changed` or his own. Putting them back later does not undo it.
+	const thrown = (round, changed) => ({ ...round, changed: round.changed || changed });
 	const over = (round) => round.outs >= OUTS;
 	const lit = (round) => !over(round) && round.streak >= FIRE_AT;
 	// The round after a swing: a homer of `feet`, or, with none, an out. A pitch taken changes nothing, so it never comes here.
@@ -63,5 +66,5 @@ globalThis.Derby = (() => {
 		};
 	}
 
-	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, over, lit, swing, lights, smokes, firstTouch, book };
+	return { OUTS, FIRE_AT, FIRE_EXIT, FEET_PER_M, start, thrown, over, lit, swing, lights, smokes, firstTouch, book };
 })();

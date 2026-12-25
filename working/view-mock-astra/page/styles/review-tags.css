@@ -1,0 +1,22 @@
+  .review-tags { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .tag-lines { position: absolute; inset: 0; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .tag-outline { stroke: #0c172a; stroke-width: 3.4px; }
+  .tag-ink { stroke: var(--ink); stroke-width: 1.4px; }
+  .review-tag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border: 1px solid #a4c4bb70;
+    border-radius: 5px;
+    background: #0b1823e8;
+    color: var(--ink);
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .review-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--tag-color); }

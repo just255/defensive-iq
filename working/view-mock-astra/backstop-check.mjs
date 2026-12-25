@@ -8,8 +8,8 @@
 // page's. Each sweep prints how many flights or steps it ran.
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { BACKSTOP_SHEET_FT } from "./backstop-sheet.mjs";
+import { readText } from "./read-text.mjs";
 import { argPage, checker, loadTL } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
@@ -294,11 +294,11 @@ function k7NoRetyped(text) {
 	});
 }
 
-// K8: the page's parkHome is park-home.js's, byte for byte.
+// K8: the page's parkHome is park-home.js's, with the same LF line endings as the page builder.
 function k8ParkHome(text) {
 	row("K8 the page's parkHome is park-home.js's", () => {
 		const page = parkHomeText(text);
-		const file = parkHomeText(readFileSync(PARK_HOME_FILE, "utf8"));
+		const file = parkHomeText(readText(PARK_HOME_FILE));
 		const md5 = (s) => createHash("md5").update(s).digest("hex");
 		const [pageLines, fileLines] = [page.split("\n"), file.split("\n")];
 		let detail = `page md5 ${md5(page)} ${pageLines.length} lines, park-home.js md5 ${md5(file)} `
@@ -319,7 +319,7 @@ k3Strip(field, hw);
 k4Sweep(field, hw);
 k9NetHeight(field);
 k6TlPark();
-const pageText = readFileSync(PAGE, "utf8");
+const pageText = readText(PAGE);
 k7NoRetyped(pageText);
 k8ParkHome(pageText);
 

@@ -13,13 +13,13 @@ function startShot(hit) {
   kit.step(release + .01);
   if (!hit) return game.phase === 'flight';
 
-  // Same on-time tap as the derby spec, 1.5 inches under the crossing.
+  // Same on-time tap as the derby spec, 1.5 inches under the crossing. v56 knows no best moment: its best swing is at the crossing.
   const aim = p.crossing.clone();
   aim.y -= 1.5 * .0254;
   const at = screen(aim), box = field.getBoundingClientRect();
   const tap = new PointerEvent('pointerdown', { isPrimary: true, pointerType: 'touch', button: 0,
     clientX: box.left + at.x, clientY: box.top + at.y, cancelable: true });
-  Object.defineProperty(tap, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs - CONTACT_POSE_MS) });
+  Object.defineProperty(tap, 'timeStamp', { value: p.releaseAt + p.stretch * (p.flightMs + (p.bestMs ?? 0) - CONTACT_POSE_MS) });
   field.dispatchEvent(tap);
   const { play } = game;
   if (play?.scoring !== 'home_run') return false;

@@ -1,19 +1,16 @@
 const controlSelect = $('batting-controls');
-const BATTING_CONTROLS_KEY = 'count.batting-controls';
-try {
-  if (deviceStore.getItem(BATTING_CONTROLS_KEY) === 'hold') controlSelect.value = 'hold';
-} catch (error) {
-  console.warn(`Controls could not be read (${error.message})`);
-}
+const keptControls = keptChoice({ key: 'count.batting-controls', name: 'Controls', was: 'were', values: ['tap', 'hold'] });
+controlSelect.value = keptControls.value;
 const holdControls = () => controlSelect.value === 'hold';
 controlSelect.onchange = () => {
-  try {
-    deviceStore.setItem(BATTING_CONTROLS_KEY, controlSelect.value);
-  } catch (error) {
-    console.warn(`Controls were not saved (${error.message})`);
-  }
-  if (mode !== 'slow') updateUI();
+  keptControls.choose(controlSelect.value);
+  repaintPill();
 };
+// After a setting that changes what the approach pill offers, the words for a swing or the Aim row. Work the Count has none of them, and
+// updateUI would rebuild its panel.
+function repaintPill() {
+  if (mode !== 'slow') updateUI();
+}
 
 const settings = (() => {
   const sheet = $('settings-sheet'), slider = $('power-ring-size'), track = $('ring-slider');
@@ -34,16 +31,22 @@ const settings = (() => {
     track.style.setProperty('--ring-fill', share(slider.valueAsNumber / 100));
     drawOverlay();
   }
-  function clearAddressSize(state = history.state) {
+  function clearAddressValue(name, state = history.state) {
     const address = new URL(location.href);
-    if (!address.searchParams.has('ring')) return false;
-    address.searchParams.delete('ring');
+    if (!address.searchParams.has(name)) return false;
+    address.searchParams.delete(name);
     history.replaceState(state, '', address);
     return true;
   }
-  let closing = false, backdropPress = false, editedOverride = false;
+  // The address values that a setting has replaced. The sheet is a step of its own in the history, so the address of the step
+  // under it still has them: they are cleared there on leaving.
+  let closing = false, backdropPress = false, editedAddress = [];
+  function addressEdited(name) {
+    const edited = [...editedAddress, name];
+    if (clearAddressValue(name, { ...history.state, editedAddress: edited })) editedAddress = edited;
+  }
   function show() {
-    editedOverride = !!history.state?.editedRingOverride;
+    editedAddress = history.state?.editedAddress ?? [];
     dropHold();
     sheet.showModal();
     document.body.setAttribute('data-settings', '');
@@ -63,14 +66,15 @@ const settings = (() => {
     if (!sheet.open) return false;
     sheet.close();
     document.body.removeAttribute('data-settings');
-    if (editedOverride) clearAddressSize();
-    closing = backdropPress = editedOverride = false;
+    for (const name of editedAddress) clearAddressValue(name);
+    closing = backdropPress = false;
+    editedAddress = [];
     syncPitchPause();
     if (!menu.open) drawOverlay();
     return true;
   }
   function changed() {
-    if (clearAddressSize({ ...history.state, editedRingOverride: true })) editedOverride = true;
+    addressEdited('ring');
     paint();
   }
   $('open-settings').onclick = () => {
@@ -88,7 +92,7 @@ const settings = (() => {
   }
   sheet.addEventListener('pointerdown', event => { backdropPress = outside(event); });
   sheet.addEventListener('click', event => { if (backdropPress && outside(event)) leave(); });
-  return { get open() { return sheet.open; }, onHistory };
+  return { get open() { return sheet.open; }, onHistory, addressEdited };
 })();
 
 function drawSettingsRing() {

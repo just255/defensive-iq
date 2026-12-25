@@ -1,3 +1,15 @@
+function paintSlowKey(review, pitch, swing) {
+  $('legend').hidden = !review;
+  $('aim-readout').hidden = $('swing-key').hidden = !review || !swing;
+  if (!review) return;
+  $('legend').style.setProperty('--pitch-color', pitch.type.color);
+  if (swing) $('aim-readout').textContent = `Aim ${swing.aimIn.toFixed(1)} in`;
+}
+
+function placeSlowKey(plate, tap) {
+  $('legend').classList.toggle('high', [plate, tap].some(mark => mark && mark.y > viewHeight - 44));
+}
+
 // ---- Work the Count, the slow mode (bb-1578 to bb-1582) ----
 // The same pitch, park and contact physics as Swing Away. The pitch nearly stops on its way in, and the player's picks,
 // not a tap, make the swing.
@@ -10,9 +22,9 @@ const SLOW = {
   // A frame longer than this (the page was in the background) does not use up the player's time, ms.
   longestFrameMs: 60,
   // PLACEHOLDERS: the timing each pick means, ms, and how far the spot on the ball can move the bat, as a share of the
-  // oval's height. A middle pitch met square goes about 29 deg to left early, 13 to left-center on time and 18 to right
-  // late (TL.BattedBall.PULL_ON_TIME).
-  timingMs: { early: -18, middle: 0, late: 35 },
+  // oval's height. A middle pitch comes down 27 deg to left early, up the middle on time and 27 to right late
+  // (TL.BattedBall.timing_spray).
+  timingMs: { early: -30, middle: 0, late: 30 },
   ballReach: .5,
   // What the pitcher throws in a count is counted over this many of his pitches, and this many are drawn.
   scouted: 240, scoutedDots: 60
@@ -27,6 +39,7 @@ const SITUATIONS = [
 const SCORE = { pitch: 25, location: 25, decision: 30, result: 20 }, PARTIAL = .4;
 const slowMode = (() => {
   const deck = $('deck');
+  const ballImage = ballFace.toDataURL();
   const CELL_W = PLATE_W / 3, CELL_H = (ZONE.top - ZONE.bottom) / 3;
   const fresh = () => ({ type: null, cells: new Set(), timing: 'middle', swing: 'normal', ball: 0, touched: false });
   // `stage`: "scout" before each pitch, then "live" through its review. `clock` belongs to the pitch in the air: `ms` its
@@ -70,15 +83,18 @@ const slowMode = (() => {
     return 1000 * path.time_at_z(TL.Field.FRONT_Z);
   }
   // The swing the picks make. `error`: the named pitch sets it, timed for that pitch, or for the middle of his fastest
-  // and slowest with none named. The timing pick turns the ball and the spot on the ball lifts or drops the bat; neither
-  // is a mistake, so neither takes the barrel off the ball along the bat.
+  // and slowest with none named. It counts from this pitch's best moment. The timing pick shifts the swing clock. The spot on the ball lifts or drops the aim.
   function pickedSwing(pitch) {
     const flights = mound.arm.types.map(type => flightOf(pitch, type));
     const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
     const meantMs = SLOW.timingMs[picks.timing], { type, share } = Hold.SWINGS[picks.swing];
-    return { ...swingAt(pitch, aimPoint(), pitch.flightMs + error + meantMs - CONTACT_POSE_MS,
-      { tap: TL.HitOval.aim_share(BATTER) * share, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver: SLOW.ballReach * picks.ball }), error };
+    const point = aimPoint(), batOver = SLOW.ballReach * picks.ball;
+    // Preserve the picker's existing vertical travel in metres: half the rated hitter's oval height radius.
+    const rise = batOver ? batOver * TL.HitOval.of_hitter(TL.HitOval.hitter_of(BATTER)).ry : 0;
+    const aim = rise ? v(point.x, point.y + rise, point.z) : point;
+    return { ...judgeSwing(pitch, point, pitch.flightMs + pitch.bestMs + error + meantMs - CONTACT_POSE_MS,
+      { tap: countedShare(pitch, point, share), slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver }, aim), error };
   }
   // Swing with the picks, or take; the pitch speeds up again either way.
   function decide(swings) {
@@ -146,10 +162,10 @@ const slowMode = (() => {
     return `<p class="tip">${tip}</p><div class="clock"><i></i></div><div class="picks" ${choosing() ? '' : 'inert'}>
       <div class="row kinds">${mound.arm.types.map(type => chip('type', type.kind, type.name, mph(type))).join('')}</div>
       <div class="mid"><div><span class="label aim">Aim on the ball</span><svg class="big-ball" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where to hit the ball" aria-valuemin="-100" aria-valuemax="100">
-        <circle r="46" fill="#fff6df" stroke="#0c172a" stroke-width="2"/><path d="M-33 -32Q-12 0 -33 32M33 -32Q12 0 33 32" fill="none" stroke="#b8442f" stroke-width="3" stroke-dasharray="4 3"/>
+        <image href="${ballImage}" x="-46" y="-46" width="92" height="92"/>
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
         <p class="ball-word"></p></div>
-      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'left-center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
+      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
         <div><span class="label">Swing</span><div class="row">${battingChips('swing', Hold.SWINGS, picks.swing)}</div></div></div></div>
       <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
   }

@@ -1,12 +1,24 @@
 // The leaderboard in the browser: `node shoot.mjs leaderboard`. His place on the card that ends a round, the full board, the
 // ways in and out of it, what is saved, and how both look at four sizes. The rules themselves are in leaderboard-check.mjs.
-const HOMER = { dx: 0, dy: -1.5, ms: 0 }, MISS = { dx: 0, dy: 14, ms: 0 };
+import { DERBY_HOMER_TAP as HOMER } from '../derby-rows.mjs';
+
+const MISS = { dx: 0, dy: 14, ms: 0 };
 const OLD_KEY = 'count-derby', KEY = 'count-derby-rounds';
 // What version 51 kept: the best of each number, over several rounds.
 const V51 = { rounds: 6, feet: 19231, homers: 44, longest: 480, best: 22, streaks: { 22: 1 } };
 const SIZES = [[412, 807, 2], [412, 694, 2], [360, 640, 2], [1280, 900, 1]];
 const PITCH_WAIT_MS = 3000;   // the derby's next pitch comes by itself after 1.5 s
 const TAP_PX = 44;
+
+// The place each of these [feet, homers, longest] shows: one more than the lines ahead of it, by feet, then homers, then longest. Equal lines share one.
+const placesOf = lines => lines.map(one => 1 + lines.filter(other => {
+	const at = other.findIndex((n, i) => n !== one[i]);
+	return at >= 0 && other[at] > one[at];
+}).length);
+// A board row's three numbers; a dash, which is not known, ranks as 0.
+const scoresShown = ({ feet, rest }) => [feet, ...rest].map(text => text === '–' ? 0 : Number(text.replaceAll(',', '')));
+// What the card says, '11th of 13', as [11, 13].
+const placeSaid = text => text.match(/^(\d+)(?:st|nd|rd|th) of (\d+)$/)?.slice(1).map(Number) ?? [];
 
 // Page side: what shows now, read off the screen.
 function reading() {
@@ -92,7 +104,7 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 		await go(testPage + '?level=mlb&mode=slow');
 		await evaluate('localStorage.clear();for(const [k,v] of Object.entries(' + JSON.stringify(store) + '))localStorage.setItem(k,JSON.stringify(v))');
 		await go(testPage + '?level=mlb&seed=shots&' + query);
-		await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
+		await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true);proof.showReadyCards()');
 	};
 	// A whole round: `homers` good taps, then misses.
 	const round = async homers => {
@@ -107,14 +119,16 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	await pressOn('#pitcher-card');
 	let a = await settle(a => a.open), mine = a.rows.filter(r => r.you);
 	// Everyone on the board but him: the computer players, and the real people typed into the page.
-	const computers = await evaluate('Rivals.rows.length'), others = await evaluate('[...Rivals.rows,...Friends.rows].map(({name,feet})=>({name,feet}))'), men = others.length + 1;
+	const computers = await evaluate('Rivals.rows.length'), others = await evaluate('[...Rivals.rows,...Friends.rows].map(({name,feet,homers,longest})=>({name,feet,homers,longest}))'), men = others.length + 1;
 	const oldPlace = 1 + others.filter(r => r.feet > V51.feet).length;
 	const old = r => r.length === 1 && r[0].feet === '19,231' && r[0].rest.join() === '–,–' && r[0].small === 'Earlier round' && r[0].place === oldPlace;
 	row('the strip opens the board, and version 51\'s record is his row with dashes for what is not known', a.open && a.rows.length === men && old(mine), [a.open, mine]);
 	a = await back();
 	row('Back closes it before any round', !a.open && !a.menu && a.phase === 'ready', a);
 	a = await round(0);
-	row('a round with no homer is last of ' + men + ', with the two men ahead of it', a.card && a.place === men + 'th of ' + men && a.near.map(r => r.place).join() === [men - 2, men - 1, men].join() && a.near[2].you && a.near.filter(r => r.you).length === 1, [a.place, a.near]);
+	// Some computer players have no homer either, and share the last place with him.
+	const zeroPlaces = placesOf([...others.map(r => [r.feet, r.homers, r.longest]), [0, 0, 0]]), zeroPlace = zeroPlaces.at(-1), lastThree = zeroPlaces.toSorted((x, y) => x - y).slice(-3);
+	row('a round with no homer is last of ' + men + ', level with any other of no feet, with the two men above it', a.card && placeSaid(a.place).join() === [zeroPlace, men].join() && a.near.map(r => r.place).join() === lastThree.join() && a.near[2].you && a.near.filter(r => r.you).length === 1, [a.place, a.near]);
 	await pressOn('#derby-end [data-board]');
 	a = await settle(a => a.open); mine = a.rows.filter(r => r.you);
 	const kept = [await saved(OLD_KEY), await saved(KEY)];
@@ -126,11 +140,12 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	const ahead = others.filter(r => r.feet > a.feet).sort((x, y) => x.feet - y.feet), after = others.filter(r => r.feet < a.feet).sort((x, y) => y.feet - x.feet);
 	row('the round has homers and no one else has its feet', a.over && a.homers >= 5 && ahead.length > 0 && after.length > 0 && ahead.length + after.length === men - 1, [a.feet, a.homers]);
 	const place = ahead.length + 1;
-	row('the card says where the round ranks', a.card && a.place.match(/^(\d+)(?:st|nd|rd|th) of (\d+)$/)?.slice(1).join() === [place, men].join(), [a.place, place]);
+	row('the card says where the round ranks', a.card && placeSaid(a.place).join() === [place, men].join(), [a.place, place]);
 	row('three rows: the man ahead, him, the man behind', a.near.map(r => r.name).join() === [ahead[0].name, 'You', after[0].name].join() && a.near.map(r => r.you).join() === 'false,true,false' && a.near[1].feet === a.feet.toLocaleString('en-US'), a.near);
 	await pressOn('#derby-end [data-board]');
 	a = await settle(a => a.open); mine = a.rows.filter(r => r.you);
-	row('the card\'s button opens the board: ' + men + ' rows, ' + computers + ' of them computers, best first', a.open && a.rows.length === men && a.rows.filter(r => r.small === 'Computer' && !r.you).length === computers && a.rows.every((r, i) => r.place === i + 1), a.rows);
+	const places = a.rows.map(r => r.place), wantPlaces = placesOf(a.rows.map(scoresShown));
+	row('the card\'s button opens the board: ' + men + ' rows, ' + computers + ' of them computers, best first, equal men level', a.open && a.rows.length === men && a.rows.filter(r => r.small === 'Computer' && !r.you).length === computers && places.join() === wantPlaces.toSorted((x, y) => x - y).join() && places.join() === wantPlaces.join(), [wantPlaces, a.rows]);
 	row('his row is marked, with his hitter and the round\'s numbers', mine.length === 1 && mine[0].name === 'You' && mine[0].small === 'Dante Rivers' && mine[0].place === place && mine[0].feet === played.feet.toLocaleString('en-US') && mine[0].rest.join() === [played.homers, played.longest].join(), mine);
 	const same = b => !b.open && b.card && b.over && b.button === 'Play again' && b.feet === played.feet && b.outs === 10 && b.pitch === played.pitch && b.phase === 'review' && !b.menu;
 	const shut = await run(behind); a = await read();
@@ -153,9 +168,10 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	await evaluate('proof.renderer.render=()=>proof.camera.updateMatrixWorld()');   // the real clock needs its frames on time
 	await pressOn('#action');
 	const before = await settle(a => a.phase === 'review', 15000);
-	await pressOn('#pitcher-card');
+	// The card taps are covered above. Open the same board here to exercise the queue during review.
+	await evaluate('proof.derbyMode.showBoard()');
 	a = await settle(a => a.open);
-	row('the strip opens the board between pitches', a.open && before.feet > 0 && before.outs === 1 && !before.over, [a.open, before]);
+	row('the board opens over an unfinished round in review', a.open && before.feet > 0 && before.outs === 1 && !before.over, [a.open, before]);
 	await sleep(PITCH_WAIT_MS); a = await read();
 	row('no pitch comes while it is open', a.open && a.pitch === before.pitch && a.phase === 'review', a);
 	a = await back();

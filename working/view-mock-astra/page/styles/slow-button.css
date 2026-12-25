@@ -1,4 +1,8 @@
-  #slow { gap: 7px; padding: 0; }
+  [data-menu] #slow, [data-game="slow"] #slow { display: none; }
+  #slow {
+    display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 0; border: 0;
+    color: var(--muted); background: none; font-size: .78rem; font-weight: 660; cursor: pointer;
+  }
   #slow::before { content: ""; width: 31px; height: 18px; border-radius: 15px; background: radial-gradient(circle at 9px, #f0f3e8 6px, transparent 7px) #415764; }
   #slow[aria-pressed=true] { color: var(--mint); }
   #slow[aria-pressed=true]::before { background: radial-gradient(circle at 22px, #16342e 6px, transparent 7px) var(--mint); }

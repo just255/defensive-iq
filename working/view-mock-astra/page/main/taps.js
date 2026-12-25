@@ -16,8 +16,7 @@ function platePoint(event) {
   ray.setFromCamera({x:2*x/width-1,y:1-2*y/height},camera);
   return ray.ray.at(-ray.ray.origin.z/ray.ray.direction.z,v());
 }
-// A ball in play is simulated at once, from the contact; the animation then plays it from the judged contact (the
-// tap plus CONTACT_POSE_MS).
+// Simulate the ball out of the collision immediately. The pitch clock plays it from first touch.
 function startSwing(pitch,swing) {
   game.swing=swing;
   game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
@@ -32,16 +31,13 @@ function lastSwingAt(pitch) {
 function canSwing(pitch,time) {
   return !game.swing && game.phase==='flight' && time>=pitch.releaseAt && time<lastSwingAt(pitch);
 }
-// Tin League's CPU aim scatter (batter_ai.gd): independent misses, drawn x then y, in meters.
-function autoAim(crossing,batter,share,rng) {
-  const sigma=(4.5-2.0*TL.Teams.rating(batter,'contact'))*IN;
-  return v(crossing.x+rng.randfn(0,sigma)*share,crossing.y+rng.randfn(0,sigma)*share,crossing.z);
-}
-function swingFrom(pitch,time,point,choice,{tap,heldMs,launchDeg}) {
-  const swing=swingAt(pitch,point,sinceRelease(pitch,time)/pitch.stretch,
-    {tap,slide:swingScales.slide},{type:Hold.SWINGS[choice].type,launchDeg});
-  startSwing(pitch,{...swing,choice,heldMs});
-  paintSwingType(game.swing);
+// The swing of type `choice` made at `time`: a tap brings its `touch`, a hold its length, `heldMs`. His miss, New's reach and the review's
+// mark all go by `point`; `aim` is where the New bat is sent. Only a swing the page aimed gets the hit's launch.
+function swingFrom(pitch,time,choice,{touch,heldMs}) {
+  const {hit}=battingOptions, tapMs=sinceRelease(pitch,time)/pitch.stretch, {point,aim,pageAimed,share}=swingAim(pitch,choice,hit,tapMs,touch);
+  const swing=judgeSwing(pitch,point,tapMs,{tap:share,slide:swingScales.slide},
+    {type:Hold.SWINGS[choice].type,launchDeg:pageAimed ? hit.launch : undefined,meetMs:hit.meetMs,exitShare:derbyMode.exitShare},aim);
+  startSwing(pitch,{...swing,aim,pageAimed,choice,heldMs});
   drawOverlay();
 }
 // A press on the field is either the swing or the start of the load.
@@ -54,7 +50,7 @@ function handlePointer(event) {
   if(!holdControls()) {
     if(!canSwing(pitch,from)) return;
     const point=platePoint(event);
-    if(inTouchArea(point)) swingFrom(pitch,from,point,mode==='derby' ? 'power' : battingOptions.swing,{tap:swingScales.tap});
+    if(inTouchArea(point)) swingFrom(pitch,from,battingOptions.swing,{touch:point});
     return;
   }
   if(hold?.until===null || from<pitch.windupAt) return;
@@ -88,7 +84,5 @@ function letGo(event) {
   const {pitch,from,until}=hold;
   if(pitchWaiting() || pitch!==game.pitch || !canSwing(pitch,until)) return;
   const heldMs=until-from, choice=Hold.level(heldMs);
-  const rng=TL.PlayCount.Rng(seededRandom(`${seed}|aim|${pitch.number}`));
-  const point=autoAim(pitch.crossing,BATTER,Hold.SWINGS[choice].share,rng);
-  swingFrom(pitch,until,point,choice,{tap:1,heldMs,launchDeg:battingOptions.launch});
+  swingFrom(pitch,until,choice,{heldMs});
 }

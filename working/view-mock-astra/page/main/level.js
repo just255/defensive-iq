@@ -17,7 +17,8 @@ function placeField() {
   terraces.scale.setScalar(parkScale);
   lights.scale.setScalar(parkScale);
   delivery.place();
-  [...fielders,...runners].forEach(player=>player.scale.setScalar(FIELDER_SCALE));
+  // The batter on the bases is as large as he is made; the small players are made to the fielders' scale.
+  [...fielders,...runners.slice(1)].forEach(player=>player.scale.setScalar(FIELDER_SCALE));
   // The batter stands in to the practice arm's fastball down the middle.
   const middle=middleFastball(PRACTICE_ARM);
   hitter.place(middle.crossing,delivery.scale());

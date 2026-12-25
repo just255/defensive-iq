@@ -2,15 +2,26 @@
 //   node build-page.mjs [folder]   (folder: the copy to build, the one this file is in when left out)
 // page/page.html is the page's markup. Where a file's text goes it has a marker, `<!-- part: <path from the folder> -->`;
 // the markers are the one list of the parts, in the page's order. page-check.mjs fails when index.html is anything else.
+// The page's import map has the marker `<!-- modules -->`: there every module the page loads from this folder gets an address
+// with the page's version, so a phone never runs a new page with an old module it kept.
 import { existsSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readText } from "./read-text.mjs";
 
 export const PAGE = "index.html", MARKUP = "page/page.html";
 export const MARKER = /<!-- part: (\S+) -->/g;
+export const MODULES = "<!-- modules -->";
+export const VERSION_FILE = "page/main/version.js", VERSION_LINE = /^const VERSION = (\d+);$/m;   // what `node version.mjs stamp` writes
 const PART = /^(?:\w[\w.-]*\/)*\w[\w.-]*\.(?:js|css|b64)$/;   // a script, a style or data, inside the folder
 const SHOWN = 100;   // characters of a differing line in a message: a data line has 300,000
+
+// The text of `path` and the version on its VERSION line, which it must have.
+export function withVersion(path) {
+	const text = readText(path), line = text.match(VERSION_LINE);
+	if (!line) throw new Error(`${path} has no "const VERSION = <number>;" line`);
+	return { text, version: Number(line[1]) };
+}
 
 // The text of part `file`, without its last line break: the marker's own line has one. `line` is the marker's, for the error.
 function partText(folder, file, line) {
@@ -23,12 +34,15 @@ function partText(folder, file, line) {
 		throw new Error(`${MARKUP} line ${line} names ${file}, which does not exist`, { cause: e });
 	}
 	if (!text.endsWith("\n")) throw new Error(`${file} must end with a line break`);
+	// Joined into the middle of a style, the mark becomes part of the next selector, and the browser drops that rule.
+	if (text.includes("\ufeff")) throw new Error(`${file} holds a byte-order mark: save it as UTF-8 without one`);
 	if (/<\/(?:script|style)/i.test(text)) throw new Error(`${file} would close the page's <script> or <style> element`);
 	return text.slice(0, -1);
 }
 
-// The page in order, as { file, line, text }: each part whole, and the markup between the parts with the line it starts on.
-export function pagePieces(folder) {
+// The markup and the parts in the page's order, as { file, line, text }: each part whole, and the markup between the parts with
+// the line it starts on.
+function markupAndParts(folder) {
 	const markup = readText(join(folder, MARKUP)), pieces = [], used = new Set();
 	let from = 0, line = 1;
 	const addMarkup = (to) => {
@@ -45,6 +59,45 @@ export function pagePieces(folder) {
 		from = marker.index + whole.length;
 	}
 	addMarkup(markup.length);
+	return pieces;
+}
+
+// Every import of a module by its address that the page of `folder` makes, as { by, address, file }: first its parts', then those
+// of the modules they load, and so on. `file` is the path from `folder`. Names like "three" are not files here. Throws, naming
+// the file and who loads it, when one cannot be read.
+export function pageImports(folder) {
+	const LOADS = /(?:\bfrom|\bimport\s*\(?)\s*["'](\.{1,2}\/[^"'?#]+)/g, imports = [], followed = new Set();
+	const follow = (by, text, from) => {
+		for (const [, address] of text.matchAll(LOADS)) {
+			const file = posix.join(from, address);
+			imports.push({ by, address, file });
+			if (followed.has(file)) continue;
+			followed.add(file);
+			let source;
+			try {
+				source = readText(join(folder, file));
+			} catch (e) {
+				throw new Error(`${by} loads ${file}, which could not be read: ${e.message}`, { cause: e });
+			}
+			follow(file, source, posix.dirname(file));
+		}
+	};
+	// A part's code runs in the page, so its addresses start from the page's folder, not from the part's.
+	for (const { file, text } of markupAndParts(folder)) follow(file, text, ".");
+	return imports;
+}
+export const pageModules = (folder) => [...new Set(pageImports(folder).map(({ file }) => file))];
+
+// The page in order, as { file, line, text }: what markupAndParts gives, with the modules' addresses in place of their marker.
+export function pagePieces(folder) {
+	const pieces = markupAndParts(folder), { version } = withVersion(join(folder, VERSION_FILE));
+	const marked = pieces.filter(({ file, text }) => file === MARKUP && text.includes(MODULES));
+	if (marked.length !== 1) throw new Error(`${MARKUP} must have ${MODULES} once, in its import map`);
+	const [{ line, text }] = marked, [before, after, more] = text.split(MODULES), at = line + lineOf(text, before.length) - 1;
+	if (more !== undefined) throw new Error(`${MARKUP} line ${at} has ${MODULES}, and so does a later one`);
+	// All on the marker's own line, so that a line of the markup keeps its number.
+	const addresses = pageModules(folder).map((file) => `, "./${file}": "./${file}?v=${version}"`).join("");
+	pieces.splice(pieces.indexOf(marked[0]), 1, { file: MARKUP, line, text: before }, { file: MARKUP, line: at, text: addresses }, { file: MARKUP, line: at, text: after });
 	return pieces;
 }
 

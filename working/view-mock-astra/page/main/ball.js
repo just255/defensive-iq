@@ -42,3 +42,30 @@ function glowStitches(strength) {
   stitchGlow.material.opacity=strength;
 }
 glowStitches(0);
+
+// Light the same leather map on a camera-facing sphere for the contact view and the aim picker.
+function makeBallFace() {
+  const leather = baseball.material.map.image;
+  const { width, height } = leather, texels = leather.getContext('2d').getImageData(0, 0, width, height).data;
+  const face = document.createElement('canvas'), size = face.width = face.height = 128;
+  const brush = face.getContext('2d'), pixels = brush.createImageData(size, size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const nx = (x + .5) * 2 / size - 1, ny = 1 - (y + .5) * 2 / size;
+    const radius = Math.hypot(nx, ny);
+    if (radius >= 1) continue;
+    const nz = Math.sqrt(1 - radius ** 2);
+    const u = .5 + Math.atan2(nx, nz) / (2 * PI), v = .5 - Math.asin(ny) / PI;
+    const sample = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
+    const light = (.56 + .44 * Math.max(0, -.36 * nx + .43 * ny + .83 * nz)) * (.7 + .3 * Math.min(1, nz * 4));
+    const dest = (y * size + x) * 4;
+    for (let channel = 0; channel < 3; channel++) pixels.data[dest + channel] = texels[sample + channel] * light;
+    pixels.data[dest + 3] = Math.min(255, (1 - radius) * size * 128);
+  }
+  brush.putImageData(pixels, 0, 0);
+  return face;
+}
+
+const ballFace = makeBallFace();
+function drawReviewBall(ctx, { x, y, r }) {
+  ctx.drawImage(ballFace, x - r, y - r, 2 * r, 2 * r);
+}
