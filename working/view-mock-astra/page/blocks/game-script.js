@@ -3,7 +3,8 @@
 //
 // A state: { day, game (GameRules' game), turn: his at-bats so far, given: teammates used since his last one, ball: opponents used in
 // this half, log, trip }. `log` holds every finished at-bat of both teams: { side, slot, before, play, runs (on the board), words, after },
-// and for his own also { scores: each pitch's points, line: Lineup's }. `trip` is his at-bat under way: { balls, strikes, kinds, scores }.
+// and for his own also { scores: each pitch's points, line: Lineup's }. A scripted
+// `play` is GameRules.resolve's without its words, so it has `kind` and `fielder`; his own comes from the field and has neither. `trip` is his at-bat under way: { balls, strikes, kinds, scores }.
 globalThis.GameScript = (() => {
 	"use strict";
 

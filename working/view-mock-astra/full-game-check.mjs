@@ -275,7 +275,7 @@ row("U1 no result loses or makes a man, and a man forced to run is not where he 
 // What a result says for each number of outs and each set of men on, by hand. Most say one thing. Of three it hangs on the moment: a fly out
 // with a man on third and an out to spare is a sacrifice; two are out only with a man on first and an out to spare; a choice needs a man on first.
 const PLACE_WORDS = ["the mound", "the catcher", "first", "second", "third", "short", "left", "center", "right"];
-const ALWAYS = { K: "Strikeout", PO4: "Pop out to second", RO3: "Ground out to first", BB: "Walk", "1B7": "Single to left", "2B9": "Double to right", "3B8": "Triple to center", HR7: "Home run to left", E5: "Safe on an error to third" };
+const ALWAYS = { K: "Strikeout", PO4: "Pop out to second", RO3: "Groundout to first", BB: "Walk", "1B7": "Single to left", "2B9": "Double to right", "3B8": "Triple to center", HR7: "Home run to left", E5: "Safe on an error to third" };
 row("U1b what a result is called, with every number of outs and any men on: the nine places, and a homer is the only homer", () => {
 	const wrong = [], ON_FIRST = [1, 3, 5, 7], ON_THIRD = [4, 5, 6, 7];   // sets of men on, as basesOf numbers them
 	let asked = 0;
@@ -284,12 +284,12 @@ row("U1b what a result is called, with every number of outs and any men on: the 
 		asked += 1;
 		if (got.words !== words || got.homer !== homer) wrong.push(`${token}, ${outs} out, ${text(basesOf(mask))}: "${got.words}", homer ${got.homer}, not "${words}", ${homer}`);
 	};
-	PLACE_WORDS.forEach((place, i) => says(`GO${i + 1}`, 0, 0, `Ground out to ${place}`));
+	PLACE_WORDS.forEach((place, i) => says(`GO${i + 1}`, 0, 0, `Groundout to ${place}`));
 	for (const outs of OUTS) for (let mask = 0; mask < 8; mask++) {
 		for (const [token, words] of Object.entries(ALWAYS)) says(token, outs, mask, words);
-		says("F8", outs, mask, outs < 2 && ON_THIRD.includes(mask) ? "Sacrifice fly to center" : "Fly out to center");
-		says("DP6", outs, mask, outs < 2 && ON_FIRST.includes(mask) ? "Double play" : "Ground out to short");
-		says("FC6", outs, mask, ON_FIRST.includes(mask) ? "Fielder's choice to short" : "Ground out to short");
+		says("F8", outs, mask, outs < 2 && ON_THIRD.includes(mask) ? "Sacrifice fly to center" : "Flyout to center");
+		says("DP6", outs, mask, outs < 2 && ON_FIRST.includes(mask) ? "Double play" : "Groundout to short");
+		says("FC6", outs, mask, ON_FIRST.includes(mask) ? "Fielder's choice to short" : "Groundout to short");
 	}
 	return [asked > 0 && !wrong.length, `${asked} results, ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`];
 });

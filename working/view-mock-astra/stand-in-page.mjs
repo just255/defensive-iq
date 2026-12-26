@@ -11,13 +11,13 @@ import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
-	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "game-save", "result-points", "game-words", "hold", "ring-size"];
+	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "play-timeline", "play-moment", "game-save", "result-points", "game-words", "hold", "ring-size"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
-	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-clock", "main/game-so-far", "main/play-told", "main/play-cards", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
 	"main/hold-ring", "derby/words", "derby/mode", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 
 export class Point {
@@ -77,7 +77,11 @@ class Element {
 	blur() {}
 	scrollIntoView() {}
 	showModal() { this.open = true; }
-	close() { this.open = false; }
+	close() {
+		if (!this.open) return;
+		this.open = false;
+		this.fire("close");
+	}
 	setPointerCapture() {}
 	hasPointerCapture() { return false; }
 	releasePointerCapture() {}
@@ -96,6 +100,7 @@ export const phone = (texts = {}, broken = null) => {
 };
 
 const DEG = 180 / Math.PI;
+const FRAME_MS = 20;   // of the clock of the plays from above
 // What Work the Count's panel says from the moment he may swing.
 const PICK_TIP = "Tap or drag the cells where you think it is going";
 
@@ -105,6 +110,36 @@ export function pressButton(panel, data) {
 	const target = panel.querySelectorAll("button").find(({ dataset }) => Object.entries(data).every(([name, value]) => dataset[name] === value));
 	if (!target) throw new Error(`no button ${JSON.stringify(data)} in ${panel.innerHTML.slice(0, 200)}`);
 	panel.fire("click", { target });
+}
+// The step the plays from above are at: "opening", "his", "sides", "play", "up", "stuck", or undefined when they are not on.
+export const playStep = ({ find }) => find("body").dataset.playStep;
+// Does `go` until one scripted play has counted, his at-bat is open, the game is over or left, its story has run out, or `there`.
+function untilCounted(room, go, there = () => false) {
+	const box = room.find("full-game"), game = room.look("fullGame"), { length } = game.state.log;
+	let tries = 0;
+	do {
+		if (tries++ > 2000) throw new Error(`the full game stands still: ${playStep(room)}, ${length} at-bats`);
+		go();
+	} while (game.on && game.state.log.length === length && !box.hidden && playStep(room) !== "stuck" && !there());
+}
+// The gold button between his at-bats takes no press at first. The clock's first frame is its 0.
+const PRESS_HELD_MS = 400, heldPress = (room, each) => {
+	room.pass(PRESS_HELD_MS + FRAME_MS);
+	pressButton(room.find("full-game"), { do: "step" });
+	each();
+};
+// A press of the full game's button `what`. "step", the gold one: a card and a play are one press each, so it is pressed until one scripted play has counted
+// or his at-bat is open. The rest: one press. `each` is called after every press.
+export function boxMove(room, what, each = () => {}) {
+	if (what === "step") return untilCounted(room, () => heldPress(room, each));
+	pressButton(room.find("full-game"), { do: what });
+	each();
+}
+// The same by waiting, `each` every 100 ms. Never where he is up: nothing comes by itself there.
+export const boxWait = (room, each = () => {}) => untilCounted(room, () => { room.pass(100); each(); });
+// He is up: the cards before "You're up" pressed away.
+export function toHisCard(room, each = () => {}) {
+	if (playStep(room) !== "up") untilCounted(room, () => heldPress(room, each), () => playStep(room) === "up");
 }
 // The day board of the menu: day `day` picked, and its big button pressed. With another day unfinished that brings the question.
 export function playDay({ find }, day) {
@@ -135,6 +170,19 @@ export function daysOn(room) {
 }
 // Whether Work the Count's panel waits for his picks and his swing.
 export const picking = ({ find }) => find("deck").querySelector(".tip").textContent === PICK_TIP;
+// Plays an at-bat of his in Work the Count from its first pitch: three strikes, all taken. The last one's result still stands.
+export function strikeOut(room) {
+	const deck = room.find("deck");
+	for (let pitches = 0; pitches < 3; pitches++) {
+		if (pitches && !deck.innerHTML.includes("arsenal")) pressButton(deck, { do: "step" });
+		pressButton(deck, { do: "step" });
+		room.game.pitch.inZone = true;
+		room.wait(1001);   // the stand-in lets go after 1 s
+		for (let i = 0; i < 400 && !picking(room); i++) room.wait(16);
+		pressButton(deck, { do: "take" });
+		room.finish();
+	}
+}
 // Ends Work the Count's pitch in the air on a ball he put in play, scored by the page's own code. `end` is what became of it: { outs, scored,
 // bases_after } and, for a hit, { hit: true, bases, scoring }. Hit softly unless `exit_mph` says so.
 export function putInPlay({ game, look }, { exit_mph = 80, ...end }) {
@@ -155,10 +203,10 @@ export function landingDeg(room, { contact }) {
 // steps of the tab's history and which of them it is at, in place of `search`.
 export function openPage(folder, search = "", storage = phone(), tab = null) {
 	const index = join(folder, PAGE), page = loadPage(BLOCKS, index), { TL } = page, markup = readText(join(folder, MARKUP));
-	const warnings = [], errors = [], drawn = [], elements = {}, events = {}, documentEvents = {}, nothing = () => {};
+	const warnings = [], errors = [], drawn = [], elements = {}, events = {}, documentEvents = {}, frames = new Map(), nothing = () => {};
 	const find = (id) => elements[id] ??= new Element(id, choicesOf(markup, id)?.map(([value]) => value) ?? null);
 	const steps = tab?.steps ?? [{ state: null, href: `https://count.example/${search}` }];
-	let at = tab?.at ?? 0, now = 1000, touch = null;
+	let at = tab?.at ?? 0, now = 1000, touch = null, asked = 1, calm = false;
 	const fire = (handlers, name, event) => [...handlers[name] ?? []].forEach((handler) => handler(event));
 	const address = (url) => url === "" || url === undefined ? steps[at].href : String(new URL(url, steps[at].href));
 	const history = { get state() { return steps[at].state; }, get length() { return steps.length; },
@@ -176,8 +224,14 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 			const list = events[name] ??= [], listener = once ? (event) => { list.splice(list.indexOf(listener), 1); handler(event); } : handler;
 			list.push(listener);
 		},
-		matchMedia: () => ({ matches: false, addEventListener: nothing }), performance: { now: () => now, timeOrigin: 0 },
-		requestAnimationFrame: () => 1, cancelAnimationFrame: nothing, setTimeout: () => 0, clearTimeout: nothing,
+		matchMedia: (query) => ({ get matches() { return calm && query.includes("reduced-motion"); }, addEventListener: nothing }), performance: { now: () => now, timeOrigin: 0 },
+		// The plays from above run on frames of their own, which room.pass runs. A pitch's never come: room.wait drives it.
+		requestAnimationFrame(call) {
+			if (call.name !== "playFrame") return 1;
+			frames.set(++asked, call);
+			return asked;
+		},
+		cancelAnimationFrame: (id) => frames.delete(id), setTimeout: () => 0, clearTimeout: nothing,
 		makeGeometricBatting,
 		// The shared kit of the pictures' own parts.
 		PI: Math.PI, sin: Math.sin, cos: Math.cos, abs: Math.abs, mix: (a, b, f) => a + (b - a) * f, v: point,
@@ -193,6 +247,9 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		camera: anything, zone: {}, frame: {}, controls: [], follow: {}, ballFace: { toDataURL: () => "" },
 		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
 		whatsNew: { onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
+		// The picture of the plays from above: the moment it was given last, and whether it is open.
+		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, zoomAt: () => 0 },
+		playMen: { draw: nothing }, parkFromAbove: anything,
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
@@ -224,6 +281,26 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 			return game.pitch;
 		},
 		wait(ms) { now += ms; look("animatePitch")(now); },
+		// Lets the plays from above run on for `ms`, a frame every `frameMs`. How many frames wait to run is `framesAsked`: never more than one.
+		pass(ms, frameMs = FRAME_MS) {
+			for (const end = now + ms; now < end;) {
+				now += frameMs;
+				const due = [...frames.values()];
+				frames.clear();
+				for (const call of due) call(now);
+			}
+		},
+		get framesAsked() { return frames.size; },
+		view: standIns.playView,
+		// A click on nothing that takes one, a key, or another event of the document.
+		onDocument(name, event = {}) { fire(documentEvents, name, { type: name, target: new Element(), preventDefault: nothing, stopPropagation: nothing, ...event }); },
+		// The page goes out of sight, or comes back.
+		hide(hidden) {
+			standIns.document.hidden = hidden;
+			room.onDocument("visibilitychange");
+		},
+		// The phone asks for less motion, or no longer does.
+		set calm(on) { calm = on; },
 		// The finger comes up, wherever it is on the page. "pointercancel": the browser takes the press over, for a scroll.
 		release(type = "pointerup") { fire(events, type, { type }); },
 		// Lets the pitch in the air, and what came of it, run to its end.

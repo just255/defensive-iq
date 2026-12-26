@@ -514,7 +514,7 @@
   .deck .score em { font-style: normal; }
   .deck .score b { text-align: right; }
   /* The full game. Everyone plays at one level (R10), and its own screen stands in for the at-bat's panel. `data-game-screen` on the
-     body is "between" his at-bats, "at-bat" or "final"; main/full-game-screen.js writes it. */
+     body is "between" his at-bats (plays-from-above.css), "at-bat" or "final"; main/full-game-screen.js writes it. */
   [data-full-game] .level { display: none; }
   #full-game:not([hidden]) ~ .deck { display: none; }
   :is(#full-game, #game-over-field) .micro { display: block; }
@@ -588,23 +588,6 @@
   #full-game .good { color: var(--mint); }
   /* The words of an undecided play fit the scouting card's one line. */
   [data-full-game] #deck .card .micro { letter-spacing: .05em; }
-  /* Between his at-bats: the card takes what the lines and the buttons leave. */
-  [data-game-screen="between"] #full-game { grid-template-rows: 1fr; }
-  .moment { display: grid; align-content: center; padding-block: 7px; }
-  .moment i { color: var(--muted); font-style: normal; }
-  .moment h2 b { color: var(--mint); }
-  .moment p { min-height: 1.25em; color: #c9d8cf; font-size: .86rem; line-height: 1.25; }
-  .moment p b { color: var(--amber); }
-  .feed { display: grid; grid-template-rows: repeat(3, 26px); padding-block: 6px; }
-  .feed p { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 6px; color: var(--muted); font-size: .86rem; white-space: nowrap; }
-  .feed p:first-child { color: var(--ink); font-size: .95rem; font-weight: 750; }
-  .feed span { overflow: hidden; text-overflow: ellipsis; }
-  .feed b { font-weight: 700; }
-  .feed .good b { color: var(--mint); }
-  .feed i { font-size: .74rem; font-style: normal; }
-  .feed svg { width: 8px; }
-  .link { min-height: 44px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202b; color: var(--ink); font-size: .86rem; font-weight: 700; }
-
   /* The end of the game. */
   [data-game-screen="final"] .park { min-height: 120px; }
   .line { width: 100%; table-layout: fixed; border: 1px solid var(--trim); border-spacing: 0; border-radius: 7px; background: var(--enamel); box-shadow: var(--panel-line); font-size: .86rem; text-align: center; }
@@ -637,20 +620,139 @@
 
   /* Beside the field the panel is narrow: its two signs stand side by side, and have no studs, as the derby's have none. */
   @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
-    [data-game-screen="between"] #full-game { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    [data-game-screen="between"] #full-game > :not(.link, .link + .action) { grid-column: 1 / -1; }
-    #full-game :is(.row .action, .link + .action) { --bolt: linear-gradient(transparent, transparent); margin: 0; padding: 0; font-size: .92rem; white-space: nowrap; }
+    #full-game .row .action { --bolt: linear-gradient(transparent, transparent); margin: 0; padding: 0; font-size: .92rem; white-space: nowrap; }
   }
   /* A phone held sideways: the signs keep a finger's height and stay on the screen, and what is around them is closer together. */
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
     #full-game .action { min-height: 44px; }
-    [data-game-screen="between"] #full-game { gap: 5px; }
-    #full-game > .action { margin: 0; }
-    .feed { grid-template-rows: none; grid-auto-rows: 20px; }
-    /* The words over "Go bat" can take two lines: the oldest line of the game makes room. */
-    .feed:has(+ .action) p:nth-child(3) { display: none; }
+    /* Before his at-bat's pitch the gold button stands under what a homer gives, whole on the screen; what the pitcher throws comes after it. */
+    [data-full-game] #deck .card:has(.arsenal) { order: 1; margin-top: 5px; }
     /* The end of the game is taller than the screen: it scrolls under its signs. */
     #full-game .row { position: sticky; bottom: 0; padding-block: 6px; background: var(--night); }
+  }
+  /* The plays from above, between his at-bats. The picture's rules start with its id, those around it with the screen's name: `data-play-step` on the
+     body is the step's kind (main/plays-from-above.js). */
+  #plays-from-above { position: absolute; inset: 0; z-index: 4; background: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #plays-from-above canvas { touch-action: manipulation; }
+  #plays-from-above h2 { margin: 0; font-weight: 850; line-height: 1.1; }
+  #plays-from-above .micro { display: block; }
+
+  /* What happened: one large line at the foot, as the game's own "You win", under the man's name. */
+  #play-words { position: absolute; inset: auto 0 0; pointer-events: none; }
+  #plays-from-above #play-words > div { padding: 34px 10px 10px; background: linear-gradient(transparent, #07121de6 62%); text-align: center; text-shadow: 0 2px 6px #04101a; white-space: nowrap; }
+  #plays-from-above #play-words span { display: block; min-height: 1.2em; color: #e3ece6; font-size: .78rem; line-height: 1.35; }
+  #plays-from-above #play-words .since { font-weight: 650; }
+  #plays-from-above #play-words h2 { min-height: 1.1em; color: #fffaf0; font-size: min(1.72rem, 6.8vw); letter-spacing: .005em; }
+  #plays-from-above #play-words .told h2 { animation: play-rise .22s cubic-bezier(.2, 1.4, .5, 1); }
+  #plays-from-above #play-words .good h2 { color: var(--mint); }
+  #plays-from-above #play-words .you h2 { color: var(--amber); font-size: 2.1rem; }
+  @keyframes play-rise { from { opacity: 0; transform: translateY(12px) scale(.9); } }
+  /* Which side is his, clear of every ball's way. */
+  #plays-from-above #play-team { position: absolute; bottom: 68px; left: 10px; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
+  #plays-from-above #play-team i { width: 12px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
+
+  /* On a phone held upright the label's end is beside the plate: smaller, so a man who comes home does not run over it. */
+  @media (max-width: 430px) {
+    #plays-from-above #play-team { gap: 4px; min-height: 22px; padding: 2px 6px 2px 5px; font-size: .6875rem; letter-spacing: 0; }
+    #plays-from-above #play-team i { width: 10px; height: 10px; }
+  }
+
+  /* Runs: green for his team, dark for the others. */
+  #plays-from-above .sign { position: absolute; top: 27%; left: 50%; min-width: 62%; padding: 9px 14px 12px; border: 1px solid var(--trim); border-radius: 7px; transform: translateX(-50%); background: #0b1823; box-shadow: var(--panel-line); color: #fff6dc; text-align: center; white-space: nowrap; pointer-events: none; animation: play-sign .32s cubic-bezier(.2, 1.5, .4, 1); }
+  #plays-from-above .sign.good { border: 0; border-radius: 0; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); background: linear-gradient(#b9efcf, #74c498); box-shadow: inset 0 2px 0 #e9fff2, inset 0 -4px 0 #3f8a62; color: #0c2a20; }
+  #plays-from-above .sign h2 { font-size: min(1.5rem, 6vw); letter-spacing: .01em; }
+  #plays-from-above .sign b { display: block; margin-top: 3px; font-size: min(1.5rem, 6vw); font-weight: 850; line-height: 1.1; }
+  #plays-from-above .sign .micro { font-size: .74rem; }
+  @keyframes play-sign { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
+
+  /* A card over the whole picture: a half begins, the day opens, or what his at-bat changed. */
+  #plays-from-above .half { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 0 10px; background: #07121dcf; text-align: center; pointer-events: none; animation: play-fade .2s; }
+  #plays-from-above .half .micro { display: flex; align-items: center; gap: 6px; color: #d7e4e0; font-size: .86rem; }
+  #plays-from-above .half .micro svg { width: 11px; color: var(--amber); }
+  #plays-from-above .half h2 { font-size: 2rem; }
+  #plays-from-above .half.mine h2 { color: var(--amber); }
+  #plays-from-above .half.told { gap: 7px; }
+  #plays-from-above .half.told .micro { font-size: .8rem; text-wrap: balance; }
+  #plays-from-above .half.told h2 { font-size: 1.6rem; text-wrap: balance; }
+  #plays-from-above .half.told h2 b { color: var(--mint); }
+  #plays-from-above .half i { color: var(--muted); font-style: normal; }
+  #plays-from-above .half > p { min-height: 1.35em; color: #c9d8cf; font-size: .95rem; text-wrap: balance; }
+  #plays-from-above .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  #plays-from-above .sides p { display: grid; justify-items: center; width: 138px; padding: 8px 6px 9px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202bd9; }
+  #plays-from-above .sides .his { padding: 7px 5px 8px; border: 2px solid var(--amber); }
+  #plays-from-above .sides .his b::after { content: " · yours"; color: var(--amber); }
+  #plays-from-above .sides canvas { position: static; width: 62px; height: 74px; }
+  #plays-from-above .sides span { color: #c9d8cf; font-size: .8rem; line-height: 1.25; }
+  #plays-from-above .sides b { display: block; color: var(--ink); font-size: .92rem; white-space: nowrap; }
+  @keyframes play-fade { from { opacity: 0; } }
+
+  /* The game so far, over the picture. What its rows share with the short list's is in :where(), so either list's own rules win. */
+  #plays-from-above #play-list { position: absolute; inset: auto 0 0; max-height: 100%; padding: 12px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--trim); background: #10202bf7; touch-action: pan-y; }
+  #plays-from-above #play-list h2 { margin-bottom: 4px; color: var(--muted); font-size: .64rem; font-weight: 760; }
+  :where(#play-list, [data-game-screen="between"] .feed) p { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: left; white-space: nowrap; }
+  #plays-from-above #play-list p { height: 27px; color: #d3dfdc; font-size: .88rem; }
+  :where(#play-list, [data-game-screen="between"] .feed) span { overflow: hidden; text-overflow: ellipsis; }
+  :where(#play-list, [data-game-screen="between"] .feed) b { font-weight: 700; }
+  :where(#play-list, [data-game-screen="between"] .feed) i { font-size: .74rem; font-style: normal; }
+  :where(#play-list, [data-game-screen="between"] .feed) svg { width: 8px; }
+  :where(#play-list, [data-game-screen="between"] .feed) u { text-decoration: none; }
+  #plays-from-above #play-list .you { margin-inline: -8px; padding-inline: 8px; border-radius: 4px; background: #ffc56e1f; }
+  :is(#plays-from-above #play-list, [data-game-screen="between"] #full-game .feed) .you { color: var(--amber); }
+  :where(#play-list, [data-game-screen="between"] .feed) .you span { font-weight: 850; }
+  :where(#play-list, [data-game-screen="between"] .feed) .good b { color: var(--mint); }
+
+  /* For a screen reader alone. */
+  #plays-from-above #play-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Around the picture. The count means nothing while others bat: the script has no pitches. */
+  [data-game-screen="between"]:not([data-play-step="up"]) :is(.count, .lights) { opacity: .32; }
+  [data-game-screen="between"] :is(#field-header, #legend) { display: none; }
+  /* A run on the board: seen from the corner of the eye. */
+  [data-game-screen="between"] .teams strong.pop { opacity: 1; color: #fff6dc; text-shadow: 0 0 14px #fff6dc80; animation: play-pop .9s cubic-bezier(.2, 1.5, .4, 1); }
+  [data-game-screen="between"] .teams strong.good { color: var(--mint); text-shadow: 0 0 14px #9edcb7b0; }
+  @keyframes play-pop { from { transform: scale(1.9); } }
+
+  /* Under it: the list and the buttons. As tall at every step, so the picture never changes its size. */
+  [data-game-screen="between"] #full-game { grid-template-rows: 1fr; align-content: stretch; height: 176px; min-height: 0; }
+  [data-game-screen="between"] .moment { display: grid; align-content: center; padding-block: 2px; }
+  /* Its large line may take two lines: what is around it is closer together then, and the gold button stays in its place. */
+  [data-play-step="up"] #full-game { gap: 5px; }
+  [data-game-screen="between"] .moment h2 { line-height: 1.1; }
+  [data-game-screen="between"] .moment p { color: #c9d8cf; font-size: .86rem; line-height: 1.25; }
+  [data-game-screen="between"] .moment p b { color: var(--amber); }
+  [data-game-screen="between"] .feed { position: relative; display: grid; grid-auto-rows: 24px; align-content: center; min-height: 44px; padding-block: 0; font: inherit; }
+  [data-game-screen="between"] .feed p { color: var(--muted); font-size: .86rem; }
+  [data-game-screen="between"] .feed p:first-child { color: var(--ink); font-size: .95rem; font-weight: 750; }
+  [data-game-screen="between"] .feed small { color: var(--muted); font-size: .86rem; text-align: center; }
+  [data-game-screen="between"] .feed em { position: absolute; top: -1px; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 3px 3px; background: var(--trim); }
+  [data-game-screen="between"] .feed p:nth-of-type(3), [data-play-step="up"] .feed p:nth-of-type(2) { display: none; }
+  [data-game-screen="between"] .link { min-height: 44px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202b; color: var(--ink); font-size: .86rem; font-weight: 700; }
+
+  /* Beside the picture the panel is narrow: its two buttons stand side by side at the foot, and have no studs. */
+  @media (min-aspect-ratio: 5/4) {
+    [data-game-screen="between"] main > #full-game { grid-row: 4 / -1; align-self: end; }
+  }
+  @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
+    [data-game-screen="between"] #full-game { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-game-screen="between"] #full-game > :not(.link, .link + .action) { grid-column: 1 / -1; }
+    [data-game-screen="between"] .link + .action { --bolt: linear-gradient(transparent, transparent); padding: 0; font-size: .92rem; white-space: nowrap; }
+  }
+  /* A phone held sideways: a third line instead of the runs, which the whole list has. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    [data-game-screen="between"] #full-game { gap: 5px; height: 172px; }
+    #plays-from-above .sides { margin-top: 6px; }
+    #plays-from-above .sign { min-width: 44%; }
+    #plays-from-above #play-words > div { padding-bottom: 6px; }
+    #plays-from-above #play-words h2 { font-size: 1.6rem; }
+    #plays-from-above #play-team { bottom: 62px; }
+    #plays-from-above #play-list p { height: 22px; }
+    [data-game-screen="between"] .moment h2 { font-size: .9rem; }
+    [data-game-screen="between"] .moment p { font-size: .77rem; }
+    [data-game-screen="between"]:not([data-play-step="up"]) .feed p:nth-of-type(3) { display: grid; }
+    [data-game-screen="between"] .feed u { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #plays-from-above *, [data-game-screen="between"] .teams strong { animation: none !important; }
   }
   /* The day board (main/day-board.js). Its class names are bare, so every rule starts at #days-modes, the board with Back under it. */
   .menu #days-modes { --slate-sign: linear-gradient(#24394a, #172a37 55%, #11202b); --bad: #ff8f70; --cut: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
@@ -1418,7 +1520,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=70", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=70", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=70", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=70", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=70", "./player/player.mjs": "./player/player.mjs?v=70" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=71", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=71", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=71", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=71", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=71", "./player/player.mjs": "./player/player.mjs?v=71" } }
 </script>
 </head>
 <body>
@@ -1585,6 +1687,15 @@
 
     <canvas id="field" role="img" aria-label=""></canvas>
     <canvas id="overlay" aria-hidden="true"></canvas>
+    <div class="digits" id="plays-from-above" hidden>
+      <canvas aria-hidden="true"></canvas>
+      <div id="play-words" aria-hidden="true"></div>
+      <div id="play-team" aria-hidden="true"></div>
+      <div id="play-sign" aria-hidden="true"></div>
+      <div id="play-card"></div>
+      <div id="play-list" hidden></div>
+      <p id="play-told" role="status"></p>
+    </div>
     <div class="field-labels">
       <div class="field-header micro" id="field-header">
         <div class="field-picker">
@@ -7923,13 +8034,16 @@ globalThis.GameRules = (() => {
 		if (!code) {
 			throw new Error(`unknown result "${token}"`);
 		}
-		return { code, place: PLACES[token.slice(code.length)] ?? "" };
+		const number = token.slice(code.length);
+		return { code, place: PLACES[number] ?? "", fielder: number ? TL.Defense.POSITIONS[number - 1] : "" };
 	}
 
 	// What the result `token` does with `outs` out and `bases` (slots) for the man in slot `batter`; `speedOf(slot)` is a runner's
-	// speed, and a result that asks for one he does not have throws. Gives a play: { outs: made on it, scored: [slots], bases, homer, words }.
+	// speed, and a result that asks for one he does not have throws. Gives a play: { outs: made on it, scored: [slots], bases, homer, words,
+	// kind: what it came to, in GameEndings' words and "strikeout", "pop out", "fly out", "sacrifice fly" and "ground out", fielder: Tin League's
+	// position, "" when the code names none }.
 	function resolve(token, outs, bases, batter, speedOf) {
-		const { code, place } = parse(token), [first, second, third] = bases, on = (slot) => slot !== EMPTY;
+		const { code, place, fielder } = parse(token), [first, second, third] = bases, on = (slot) => slot !== EMPTY;
 		const speed = (slot) => {
 			const rated = speedOf(slot);
 			if (!Number.isFinite(rated)) {
@@ -7950,47 +8064,47 @@ globalThis.GameRules = (() => {
 			}
 		};
 		// The third out ends the half: nobody scores on a scripted out that makes it.
-		const done = (made, words) => outs + made >= OUTS ? { outs: made, scored: [], bases: [...EMPTY_BASES], homer: false, words }
-			: { outs: made, scored, bases: after, homer: code === "HR", words };
+		const done = (made, kind, words) => ({ ...outs + made >= OUTS ? { outs: made, scored: [], bases: [...EMPTY_BASES], homer: false }
+			: { outs: made, scored, bases: after, homer: code === "HR" }, words, kind, fielder });
 		const move = (from3, from2, from1) => { put(third, from3); put(second, from2); put(first, from1); };
 		// Only a man with every base behind him full has to run.
 		const forced = () => {
 			const push2 = on(first) && on(second), push3 = push2 && on(third);
 			move(push3 ? 4 : 3, push2 ? 3 : 2, 2);
 		};
-		const groundOut = () => { forced(); return done(1, to("Ground out")); };
+		const groundOut = () => { forced(); return done(1, "ground out", to("Groundout")); };
 		switch (code) {
-			case "K": move(3, 2, 1); return done(1, "Strikeout");
-			case "PO": move(3, 2, 1); return done(1, to("Pop out"));
+			case "K": move(3, 2, 1); return done(1, "strikeout", "Strikeout");
+			case "PO": move(3, 2, 1); return done(1, "pop out", to("Pop out"));
 			case "F": {
 				const tags = on(third) && outs < OUTS - 1;
 				move(tags ? 4 : 3, 2, 1);
-				return done(1, to(tags ? "Sacrifice fly" : "Fly out"));
+				return tags ? done(1, "sacrifice fly", to("Sacrifice fly")) : done(1, "fly out", to("Flyout"));
 			}
 			case "GO": return groundOut();
-			case "RO": move(4, 3, 2); return done(1, to("Ground out"));
+			case "RO": move(4, 3, 2); return done(1, "ground out", to("Groundout"));
 			case "DP":
 				if (!on(first) || outs === OUTS - 1) {
 					return groundOut();
 				}
 				put(third, 4); put(second, 3);
-				return done(2, "Double play");
+				return done(2, "double play", "Double play");
 			case "FC":
 				if (!on(first)) {
 					return groundOut();
 				}
 				put(third, on(second) ? 4 : 3); put(second, 3); put(batter, 1);
-				return done(1, to("Fielder's choice"));
-			case "BB": forced(); put(batter, 1); return done(0, "Walk");
-			case "E": move(4, 3, 2); put(batter, 1); return done(0, to("Safe on an error"));
+				return done(1, "fielder's choice", to("Fielder's choice"));
+			case "BB": forced(); put(batter, 1); return done(0, "walk", "Walk");
+			case "E": move(4, 3, 2); put(batter, 1); return done(0, "error", to("Safe on an error"));
 			case "1B": {
 				const stops = on(second) && speed(second) < SLOW_BELOW && outs < OUTS - 1;
 				move(4, stops ? 3 : 4, !stops && on(first) && speed(first) >= FAST_FROM ? 3 : 2); put(batter, 1);
-				return done(0, to("Single"));
+				return done(0, "single", to("Single"));
 			}
-			case "2B": move(4, 4, on(first) && (speed(first) >= FAST_FROM || outs === OUTS - 1) ? 4 : 3); put(batter, 2); return done(0, to("Double"));
-			case "3B": move(4, 4, 4); put(batter, 3); return done(0, to("Triple"));
-			case "HR": move(4, 4, 4); put(batter, 4); return done(0, to("Home run"));
+			case "2B": move(4, 4, on(first) && (speed(first) >= FAST_FROM || outs === OUTS - 1) ? 4 : 3); put(batter, 2); return done(0, "double", to("Double"));
+			case "3B": move(4, 4, 4); put(batter, 3); return done(0, "triple", to("Triple"));
+			case "HR": move(4, 4, 4); put(batter, 4); return done(0, "homer", to("Home run"));
 		}
 	}
 
@@ -8325,7 +8439,8 @@ globalThis.GameDays = (() => {
 //
 // A state: { day, game (GameRules' game), turn: his at-bats so far, given: teammates used since his last one, ball: opponents used in
 // this half, log, trip }. `log` holds every finished at-bat of both teams: { side, slot, before, play, runs (on the board), words, after },
-// and for his own also { scores: each pitch's points, line: Lineup's }. `trip` is his at-bat under way: { balls, strikes, kinds, scores }.
+// and for his own also { scores: each pitch's points, line: Lineup's }. A scripted
+// `play` is GameRules.resolve's without its words, so it has `kind` and `fielder`; his own comes from the field and has neither. `trip` is his at-bat under way: { balls, strikes, kinds, scores }.
 globalThis.GameScript = (() => {
 	"use strict";
 
@@ -8376,6 +8491,279 @@ globalThis.GameScript = (() => {
 	}
 
 	return { RanOut, dayOf, start, waits, next, his };
+})();
+</script>
+<script id="play-timeline">
+// One play of the full game's script as a timeline: who runs where, where the ball is, and when each fact becomes true. Pure. Uses tl-play.
+// It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back point: x toward first
+// base's side, y toward center field. Times are ms from the play's start.
+//
+// A timeline: { dur, contact, pitch (when the bat meets the ball, when the pitch leaves the hand), wide: the ball leaves the infield, entry,
+//   ball: [{ t0, t1, from, to, h0, h1 (meters up), peak, kind: "pitch", "ground", "fly", "throw" or "carry" }],
+//   runners: [{ slot, from: his base, 0 for the batter, keys: [{ t, p }], end: when he leaves the picture, null when he stays, out, swings }],
+//   fielders: { position: keys }, all but the catcher, who would stand on the batter,
+//   events: [{ t, what }], in order, by `what`: "leave" { base }, "reach" { base, slot }, "out" { p }, "run" { slot, p }, "gone" { p }: a homer
+//     comes down, "call": from here on words and list may tell the result }.
+// The script has only a result and a fielder. How deep a ball goes, how high, and every time are guesses, told nowhere as facts.
+globalThis.PlayTimeline = (() => {
+	"use strict";
+
+	const { EMPTY, OUTS_PER_HALF, HOME_PLATE } = TL.Regulation, { Defense, Field, PlayCount, Units, Vec3 } = TL;
+	const flat = ({ x, z }) => [x, 0 - z];
+	const at = (meters, degrees) => flat(Field.ground_point(degrees, meters));
+	const BASES = Array.from({ length: HOME_PLATE + 1 }, (_, base) => flat(Field.base_pos(base)));   // 0 and 4 are home
+	const [HOME, FIRST, SECOND] = BASES;
+	const BOX = [-1, .7], OUTSIDE = [.75, .4], SHALLOW = [4, 20];   // the batter's place, where ball four crosses, and what a pop out drifts to
+	// Where a ball comes down, [feet, degrees from center], by the kind of play and who fields it. The wall of the park has the last word.
+	const FLY = { LF: [275, -21], CF: [330, 5], RF: [275, 21] };
+	const LANDS = { "fly out": FLY, "sacrifice fly": FLY,
+		single: { LF: [205, -22], CF: [215, 6], RF: [205, 23] }, double: { LF: [300, -36], CF: [330, 14], RF: [300, 36] },
+		triple: { LF: [330, -34], CF: [350, 16], RF: [330, 36] }, homer: { LF: [400, -27], CF: [432, 5], RF: [400, 27] } };
+	const TAKES = { single: 1, double: 2, triple: 3, homer: HOME_PLATE };   // bases
+	// Meters: how far short of the wall a ball in play stops and a fielder does, and how far past it a homer comes down at least.
+	const BALL_SHORT = 2, MAN_SHORT = 1, HOMER_PAST = 7;
+	const PITCH = 380, CONTACT = 720, PER_BASE = 620, ON_GROUND = PER_BASE + 120, TROT = 440, WALK = 760, THROW = 420;   // ms, the paces by the base
+	// ms from the last movement to the end, how much longer with a run, and how long a result stays to be read, a half's last out longer.
+	const LAST = 420, RUN_MORE = 1000, READ = 900, READ_THIRD = 1200;
+
+	// The point the share `u` of the way from `a` to `b`.
+	const toward = (a, b, u) => a.map((from, i) => from + (b[i] - from) * u);
+	const wallAt = ([x, y], park) => park.radius_at(Field.bearing_of(new Vec3(x, 0, -y)));
+	// `p`, or the point on its bearing `gap` short of the wall when that is nearer.
+	const inside = (p, park, gap) => toward(HOME, p, Math.min(1, (wallAt(p, park) - gap) / Math.hypot(...p)));
+
+	// Where the fielders stand before the pitch, by position, with `bases` and `outs`.
+	function spots(bases, outs, park) {
+		const { C, ...rest } = Defense.place(PlayCount.situation(bases, outs));
+		return Object.fromEntries(Object.entries(rest).map(([position, spot]) => [position, inside(flat(spot), park, MAN_SHORT)]));
+	}
+
+	// The play being built: its parts, and the hands that add to them. Every kind of play below is written with these.
+	function stage(entry, park) {
+		const { before, play, slot: batter } = entry, { kind, fielder } = play, stand = spots(before.bases, before.outs, park);
+		const ends = before.outs + play.outs >= OUTS_PER_HALF, counted = play.scored.slice(0, entry.runs);
+		const ball = [], runners = [], events = [], fielders = Object.fromEntries(Object.entries(stand).map(([who, p]) => [who, [{ t: 0, p }]]));
+		let last = CONTACT;
+		const event = (t, what, more = {}) => events.push({ t, what, ...more });
+		const until = (t) => { last = Math.max(last, t); };
+		const flight = (t0, t1, from, to, more = {}) => ball.push({ t0, t1, from, to, h0: 1, h1: 1.2, peak: 0, kind: "throw", ...more });
+		const send = (who, ...keys) => fielders[who].push(...keys.map(([t, p]) => ({ t, p: inside(p, park, MAN_SHORT) })));
+		const out = (t, p) => { event(t, "out", { p }); until(t); };
+		// The man of slot `slot` goes from base `from` (0: he bats) to base `to`, and is safe. Gives when he is there. A run that does not count
+		// is no event, and neither is a base reached as the half ends.
+		function run(slot, from, to, t0, pace) {
+			const keys = [{ t: t0, p: from ? BASES[from] : BOX }];
+			for (let base = from + 1; base <= to; base++) keys.push({ t: t0 + pace * (base - from), p: BASES[base] });
+			const { t: there } = keys.at(-1), home = to === HOME_PLATE;
+			runners.push({ slot, from, keys, end: home ? there : null, out: false, swings: false });
+			if (from && to !== from) event(t0, "leave", { base: from });
+			if (home && counted.includes(slot)) event(there, "run", { slot, p: HOME });
+			if (!home && to !== from && !ends) event(there, "reach", { base: to, slot });
+			until(there);
+			return there;
+		}
+		// He runs for the next base from `t0`, would be there at `there`, and is out at `t`, at `p`. He is gone at `end`.
+		function retire(slot, from, { t0, there, t, end, p = BASES[from + 1] }) {
+			runners.push({ slot, from, keys: [{ t: t0, p: from ? BASES[from] : BOX }, { t: there, p: BASES[from + 1] }], end, out: true, swings: false });
+			if (from) event(t0, "leave", { base: from });
+			out(t, p);
+		}
+		// The base the script leaves the man of `base` on, home when he scored. After the half's last out it leaves nobody on: he stays where he was.
+		function goes(slot, base) {
+			const to = play.scored.includes(slot) ? HOME_PLATE : play.bases.indexOf(slot) + 1 || (ends ? base : 0);
+			if (!to) throw new Error(`${entry.words}: the man on base ${base} is lost`);
+			return to;
+		}
+		// Every man on base goes where the script has him, but the one of slot `taken`, who is put out.
+		function others(t0, pace, taken = EMPTY) {
+			before.bases.forEach((slot, i) => {
+				if (slot !== EMPTY && slot !== taken) run(slot, i + 1, goes(slot, i + 1), t0, pace);
+			});
+		}
+		// The timeline, once everything is on it. `call`: when the result may be told.
+		function finish(call, wide = false) {
+			const made = events.filter(({ what }) => what === "out").length;
+			if (made !== play.outs) throw new Error(`${entry.words}: ${made} out in the picture, ${play.outs} in the game`);
+			event(call, "call");
+			const told = Math.max(...events.filter(({ what }) => ["call", "out", "run"].includes(what)).map(({ t }) => t));
+			const dur = Math.max(last + LAST + (entry.runs ? RUN_MORE : 0), told + (ends ? READ_THIRD : READ));
+			return { dur, contact: CONTACT, pitch: PITCH, wide, ball, runners, fielders, events: events.sort((a, b) => a.t - b.t), entry };
+		}
+		flight(PITCH, CONTACT, stand.P, kind === "walk" ? OUTSIDE : HOME, { h0: 1.7, h1: .9, kind: "pitch" });
+		return { entry, kind, fielder, before, batter, park, stand, runners, until, flight, send, event, out, run, retire, others, finish };
+	}
+
+	function strikeout({ batter, runners, until, out, others, finish }) {
+		const call = CONTACT + 60;
+		others(CONTACT, WALK);
+		runners.push({ slot: batter, from: 0, keys: [{ t: 0, p: BOX }], end: null, out: true, swings: true });
+		out(call, HOME);
+		until(CONTACT + 180);
+		return finish(call);
+	}
+
+	function walk({ batter, run, others, finish }) {
+		const off = CONTACT + 160;
+		others(off, WALK);
+		run(batter, 0, 1, off, WALK);
+		return finish(CONTACT + 60);
+	}
+
+	// A ball on the ground to an infielder: a ground out, a double play, a fielder's choice or an error.
+	function grounder({ kind, fielder, before, batter, stand, flight, send, run, retire, others, finish }) {
+		const from = toward(stand[fielder], HOME, .1), off = CONTACT + 60, got = CONTACT + 460, thrown = got + 170, atSecond = got + 420;
+		const twice = kind === "double play", taken = twice || kind === "fielder's choice" ? before.bases[0] : EMPTY;
+		flight(CONTACT, got, HOME, from, { kind: "ground", h0: .8, h1: .3 });
+		send(fielder, [off, stand[fielder]], [got, from]);
+		others(off, ON_GROUND, taken);
+		if (taken !== EMPTY) {
+			const cover = ["1B", "2B"].includes(fielder) ? "SS" : "2B";
+			send(cover, [CONTACT + 80, stand[cover]], [atSecond - 60, SECOND]);
+			flight(thrown - 40, atSecond, from, SECOND);
+			retire(taken, 1, { t0: off, there: atSecond + 100, t: atSecond, end: atSecond + 90 });
+		}
+		if (kind === "error") {
+			flight(got, got + 330, from, toward(from, stand.LF, .12), { kind: "ground", h0: .4, h1: .2 });
+			return finish(run(batter, 0, 1, off, ON_GROUND));
+		}
+		if (kind === "fielder's choice") {
+			run(batter, 0, 1, off, PER_BASE + 260);
+			return finish(atSecond);
+		}
+		// The batter at first: the first baseman takes his own ground ball there, any other is thrown.
+		const alone = fielder === "1B" && !twice, start = twice ? atSecond + 120 : thrown, caught = alone ? got + 330 : start + 380;
+		if (alone) {
+			send("1B", [caught, FIRST]);
+			flight(got, caught, from, FIRST, { kind: "carry" });
+		} else {
+			send("1B", fielder === "1B" ? [thrown, from] : [off, stand["1B"]], [caught - 160, FIRST]);
+			flight(start, caught, twice ? SECOND : from, FIRST);
+		}
+		retire(batter, 0, { t0: off, there: caught + 90, t: caught, end: caught + 420 });
+		return finish(caught);
+	}
+
+	// The wish of LANDS for this play, as [meters, degrees]. A ball no fielder of that table goes for cannot be drawn.
+	function wish({ entry, kind, fielder }) {
+		const [feet, degrees] = LANDS[kind][fielder] ?? [];
+		if (feet === undefined) throw new Error(`${entry.words}: no picture of a ${kind} to "${fielder}"`);
+		return [feet / Units.M_TO_FT, degrees];
+	}
+
+	function caughtFly(play) {
+		const { kind, fielder, batter, park, stand, flight, send, retire, others, finish } = play, pop = kind === "pop out";
+		const to = inside(pop ? toward(stand[fielder], SHALLOW, .25) : at(...wish(play)), park, BALL_SHORT), down = CONTACT + (pop ? 1150 : 1300);
+		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 1.8, peak: pop ? 24 : 27 });
+		send(fielder, [CONTACT + 150, stand[fielder]], [down - 120, to]);
+		retire(batter, 0, { t0: CONTACT + 80, there: CONTACT + 1580, t: down, end: down + 200, p: to });
+		others(down + 60, PER_BASE);
+		return finish(down, !pop);
+	}
+
+	function hit(play) {
+		const { kind, fielder, batter, park, stand, until, flight, send, run, others, finish } = play, took = TAKES[kind];
+		const down = CONTACT + (took === 1 ? 640 : 860), off = CONTACT + 60, to = inside(at(...wish(play)), park, BALL_SHORT);
+		const rolls = inside(toward(HOME, to, took === 1 ? 1.098 : 1.1925), park, BALL_SHORT), got = down + (took === 1 ? 380 : 520);
+		const back = took === 3 ? 3 : 2, arrives = Math.max(got + THROW, CONTACT + PER_BASE * took + 180);
+		flight(CONTACT, down, HOME, to, { kind: "fly", h1: .3, peak: took === 1 ? 7 : 17 });
+		flight(down, got, to, rolls, { kind: "ground", h0: .3, h1: .3 });
+		send(fielder, [CONTACT + 120, stand[fielder]], [got, rolls]);
+		if (back === 2) {
+			const cover = fielder === "RF" ? "SS" : "2B";
+			send(cover, [CONTACT + 200, stand[cover]], [got, SECOND]);
+		}
+		flight(arrives - THROW, arrives, rolls, BASES[back], { peak: 3 });
+		until(arrives - 120);
+		others(off, PER_BASE);
+		const there = run(batter, 0, took, off, PER_BASE);
+		return finish(took === 1 ? down : there - 160, true);
+	}
+
+	function homer(play) {
+		const { fielder, batter, park, stand, flight, send, event, run, others, finish } = play, [far, degrees] = wish(play);
+		const to = at(Math.max(far, park.radius_at(degrees) + HOMER_PAST), degrees), down = CONTACT + 1050, off = CONTACT + 420;
+		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 7, peak: 34 });
+		send(fielder, [CONTACT + 200, stand[fielder]], [down - 100, toward(stand[fielder], to, .62)]);
+		event(down, "gone", { p: to });
+		others(off, TROT);
+		run(batter, 0, HOME_PLATE, off, TROT);
+		return finish(down - 150, true);
+	}
+
+	const DRAWN = { strikeout, walk, "ground out": grounder, "double play": grounder, "fielder's choice": grounder, error: grounder,
+		"pop out": caughtFly, "fly out": caughtFly, "sacrifice fly": caughtFly, single: hit, double: hit, triple: hit, homer };
+	const NOBODY_FIELDS = ["strikeout", "walk"];
+
+	// The timeline of `entry`, a scripted at-bat of GameScript's log, in `park`: anything with `radius_at(degrees)`, the wall in meters. Throws
+	// on a play it cannot draw as the game has it.
+	function make(entry, park) {
+		const { kind, fielder } = entry.play;
+		if (!Object.hasOwn(DRAWN, kind)) throw new Error(`${entry.words}: no picture of a "${kind}"`);
+		if (!NOBODY_FIELDS.includes(kind) && (!fielder || fielder === "C")) throw new Error(`${entry.words}: no picture of a ball to "${fielder}"`);
+		return DRAWN[kind](stage(entry, park));
+	}
+
+	return { make, spots, toward, BASES, BOX };
+})();
+</script>
+<script id="play-moment">
+// A timeline of PlayTimeline read at a moment, `t` ms from its start: the board, the tags, a man's place and the ball's. Pure: it decides
+// nothing and keeps nothing, so the same moment always reads the same. Uses tl-play, play-timeline.
+globalThis.PlayMoment = (() => {
+	"use strict";
+
+	const { EMPTY, EMPTY_BASES, OUTS_PER_HALF } = TL.Regulation, along = PlayTimeline.toward;
+	const FLY_EASE = 1.25, HOPS = 3, HOP_M = 1.1;   // how much a fly slows on its way, and how often and how high a ground ball hops
+	const samePlace = (a, b) => a.every((v, i) => v === b[i]);
+	const until = ({ events }, t) => events.filter((event) => event.t <= t);
+
+	// The board: { inning, half, runs, outs, bases }, as it stood before the play and as its events have changed it.
+	function boardAt(play, t) {
+		const { inning, half, runs, outs, bases } = play.entry.before, board = { inning, half, runs: [...runs], outs, bases: [...bases] };
+		for (const { what, base, slot } of until(play, t)) {
+			if (what === "leave") board.bases[base - 1] = EMPTY;
+			if (what === "reach") board.bases[base - 1] = slot;
+			if (what === "run") board.runs[half] += 1;
+			if (what === "out") {
+				board.outs += 1;
+				if (board.outs === OUTS_PER_HALF) board.bases = [...EMPTY_BASES];
+			}
+		}
+		return board;
+	}
+
+	// What is written on the picture, in order: [{ what: "out" or "run", text, p, t: since when }], every out and the last run's "+N", and
+	// { what: "gone", text: "", p, t } for a homer's burst.
+	function tagsAt(play, t) {
+		const events = until(play, t), runs = events.filter(({ what }) => what === "run"), TEXTS = { out: "OUT", run: `+${runs.length}`, gone: "" };
+		return events.filter((event) => event.what in TEXTS && (event.what !== "run" || event === runs.at(-1)))
+			.map(({ what, p, t: since }) => ({ what, text: TEXTS[what], p, t: since }));
+	}
+
+	// Whether words and list may tell the result, and the runs that are home by now.
+	function toldAt(play, t) {
+		const events = until(play, t), count = (kind) => events.filter(({ what }) => what === kind).length;
+		return { told: count("call") > 0, runs: count("run") };
+	}
+
+	// Where a man with `keys` is: { p, moving, toward: the place he goes to, or stands on }.
+	function manAt(keys, t) {
+		const i = keys.findIndex((key) => key.t > t), here = keys.at(i < 0 ? -1 : Math.max(0, i - 1));
+		if (i <= 0) return { p: here.p, moving: false, toward: i < 0 ? here.p : keys[Math.min(1, keys.length - 1)].p };
+		const next = keys[i];
+		return { p: along(here.p, next.p, (t - here.t) / (next.t - here.t)), moving: !samePlace(here.p, next.p), toward: next.p };
+	}
+
+	// Where the ball of `flights` is: { p, h: meters up, kind: the flight's, done: it is at that flight's end }, or null before the pitch.
+	function ballAt(flights, t) {
+		const now = flights.findLast(({ t0 }) => t0 <= t);
+		if (!now) return null;
+		const { t0, t1, from, to, h0, h1, peak, kind } = now, u = Math.min(1, (t - t0) / (t1 - t0));
+		const hop = kind === "ground" ? Math.abs(Math.sin(u * Math.PI * HOPS)) * HOP_M * (1 - u) : 0;
+		return { p: along(from, to, kind === "fly" ? 1 - (1 - u) ** FLY_EASE : u), h: h0 + (h1 - h0) * u + 4 * peak * u * (1 - u) + hop, kind, done: u === 1 };
+	}
+
+	return { boardAt, tagsAt, toldAt, manAt, ballAt };
 })();
 </script>
 <script id="game-save">
@@ -8733,7 +9121,8 @@ globalThis.GameWords = (() => {
 	const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
 	const some = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 	const inning = ({ inning: n, half }) => `${HALVES[half]} of the ${ordinal(n)}`;
-	const score = ({ runs }) => `${GameDays.TEAMS[AWAY].name} ${runs[AWAY]}, ${GameDays.TEAMS[HOME].name} ${runs[HOME]}`;
+	const nameOf = (side) => GameDays.TEAMS[side].name;
+	const score = ({ runs }) => `${nameOf(AWAY)} ${runs[AWAY]}, ${nameOf(HOME)} ${runs[HOME]}`;
 	const outs = ({ outs: n }) => n === 0 ? "nobody out" : `${n} out`;
 	function runners({ bases }) {
 		const on = TL.Bases.occupied(bases).map((base) => BASES[base - 1]);
@@ -8743,11 +9132,12 @@ globalThis.GameWords = (() => {
 
 	// The score with the higher number first.
 	const highFirst = (runs) => `${Math.max(...runs)}–${Math.min(...runs)}`;
-	// How the home side stands: one of `words`, and the score.
-	function stands(runs, { down, tied, up }) {
+	// How the home side stands: one of the words, and then with the score.
+	function stand(runs, { down, tied, up }) {
 		const lead = runs[HOME] - runs[AWAY];
-		return `${lead < 0 ? down : lead > 0 ? up : tied} ${highFirst(runs)}`;
+		return lead < 0 ? down : lead > 0 ? up : tied;
 	}
+	const stands = (runs, words) => `${stand(runs, words)} ${highFirst(runs)}`;
 	const standing = (runs) => stands(runs, { down: "Down", tied: "Tied", up: "Up" });
 	// What a homer of his gives now.
 	function stakes(game) {
@@ -8758,7 +9148,7 @@ globalThis.GameWords = (() => {
 	const turn = (n) => `Your ${ordinal(n)} at-bat`;
 	// Where an unfinished game left him: "Your 3rd at-bat is next", or in it once a pitch of it is over.
 	const nextUp = ({ turn: over, trip }) => trip.scores.length ? `You are in your ${ordinal(over + 1)} at-bat` : `${turn(over + 1)} is next`;
-	const PLACE = `You bat ${ordinal(GameDays.HIM + 1)} for the ${GameDays.TEAMS[HOME].name}`;
+	const PLACE = `You bat ${ordinal(GameDays.HIM + 1)} for the ${nameOf(HOME)}`;
 
 	// ---- One finished at-bat of the log ----
 	const isHis = ({ side, slot }) => side === HOME && slot === GameDays.HIM;
@@ -8769,15 +9159,41 @@ globalThis.GameWords = (() => {
 			words: runs ? `${words} · ${some(runs, "run")}` : words, scored: runs > 0 };
 	}
 	const result = ({ words }) => words.split(/,| — | \(/)[0];
-	// What his at-bat, entry `i`, changed.
+	// The base he stands on after his at-bat, in words, or "" when he is out or the half is over.
+	function standsOn({ before, play }) {
+		const base = play.bases.indexOf(GameDays.HIM);
+		return base < 0 || before.outs + play.outs >= TL.Regulation.OUTS_PER_HALF ? "" : `You’re on ${BASES[base]}`;
+	}
+	// What his at-bat, entry `i`, changed. `on`: where he stands when no run came.
 	function changed(log, i) {
 		const entry = log[i], { before, after, runs } = entry, rest = log.slice(i + 1);
 		const ends = rest.findIndex((one) => isHis(one) || one.before.inning !== before.inning || one.before.half !== before.half);
 		const now = standing(after.runs);
 		return { inning: ordinal(before.inning), result: result(entry), runs: runs ? `${some(runs, "run")} ${runs === 1 ? "scores" : "score"}` : "",
 			then: rest.slice(0, ends < 0 ? rest.length : ends).some(bringsHim),
-			before: standing(before.runs), after: now, change: runs ? now : "No change", better: runs > 0 };
+			before: standing(before.runs), after: now, change: runs ? now : "No change", on: runs ? "" : standsOn(entry), better: runs > 0 };
 	}
+
+	// ---- The plays from above ----
+	// The sign for the runs of an at-bat: { small, large, score, good: his team's }. A new leader, or a tie, is the large line; else who scored is.
+	function runSign(entry) {
+		const { side, runs, before, after } = entry, leads = { down: `${nameOf(AWAY)} lead`, up: `${nameOf(HOME)} lead` };
+		const was = stand(before.runs, { ...leads, tied: "Tied" }), now = stand(after.runs, { ...leads, tied: "Tied" });
+		const scored = !bringsHim(entry) ? `${nameOf(side)} score ${runs}` : runs === 1 ? "You score" : `You and ${runs - 1} more score`;
+		const [small, large] = after.over ? [scored, `${nameOf(side)} win`] : now === was ? [now, scored] : [scored, stand(after.runs, { ...leads, tied: "Tie game" })];
+		return { small, large, score: highFirst(after.runs), good: side === HOME };
+	}
+	// Both teams' runs since his last at-bat, or so far when he has had none. His own at-bat's are not in it.
+	function sinceHis(log) {
+		const last = log.findLastIndex(isHis), runs = [0, 0];
+		for (const { side, runs: more } of log.slice(last + 1)) runs[side] += more;
+		const none = !runs[AWAY] && !runs[HOME];
+		if (last < 0) return none ? "No runs so far" : `So far: ${score({ runs })}`;
+		return none ? "No runs since your last at-bat" : `Since your last at-bat: ${[AWAY, HOME].map((side) => `${nameOf(side)} +${runs[side]}`).join(", ")}`;
+	}
+	// The card between two halves, or before the `first` one: { inning, why, large }.
+	const sidesCard = (game, first) => ({ inning: inning(game), why: first ? "" : `${some(TL.Regulation.OUTS_PER_HALF, "out")} · Sides change`,
+		large: game.half === HOME ? "Your team bats" : `${nameOf(game.half)} bat` });
 
 	// ---- A whole game ----
 	// What starting day `day` costs him while day `unfinished` is not over.
@@ -8823,7 +9239,7 @@ globalThis.GameWords = (() => {
 			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
+	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
 })();
 </script>
 <script id="hold">
@@ -9014,7 +9430,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 70;
+const VERSION = 71;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -9023,6 +9439,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 71, date: '2026-12-26', title: 'The view from above',
+    lines: [
+      ['New', 'Watch the game between your at-bats. Each play is shown on a picture of the park from above'],
+      ['New', 'Press the picture to skip a play. “Skip to my at-bat” is still there'],
+      ['New', 'Press the list of plays to see the whole game so far'],
+      ['Fixed', 'Held sideways, you no longer have to scroll to “Step into the box” in a full game'],
+    ] },
   { build: 70, date: '2026-12-26', title: 'In the clutch',
     lines: [
       ['New', 'All seven days are on one board. Pick a day, see how it went, and play it again'],
@@ -10497,7 +10920,7 @@ async function loadDelivery(player) {
     const at=releaseHand[i].clone().lerp(releaseHand[Math.min(i+1,handFrames)],frame-i);
     return body.localToWorld(at);
   }
-  return {pose,place,move,hips,inHand,gloved,releaseHandAt,scale,duration};
+  return {body,pose,place,move,hips,inHand,gloved,releaseHandAt,scale,duration};
 }
 const delivery = await loadDelivery(uniform(scene));
 
@@ -13097,8 +13520,9 @@ const fullGame = (() => {
     // Of the day on, or of any other: { day }.
     pitcher: (of = state) => Staff.PITCHERS.find(man => man.id === GameScript.dayOf(of).pitcher),
     // Puts the moment on the field. `nextAtBat` also runs behind the menu and on a change of level, so this only reads the state.
-    load() {
-      const { outs, bases } = state.game, { balls, strikes, kinds } = state.trip;
+    // `board` has the outs and the bases: the state's, or those of a play that is being shown.
+    load(board = state.game) {
+      const { outs, bases } = board, { balls, strikes, kinds } = state.trip;
       Object.assign(game, { outs, bases: [...bases], balls, strikes, kinds: [...kinds] });
     },
     leverage(outs, bases, balls, strikes) {
@@ -13148,6 +13572,8 @@ const fullGame = (() => {
       save(state, memory.seen);
       updateUI();
     },
+    // The at-bat the script makes next, as an entry of the log. It does not count yet and nothing is kept: `forward` makes it again.
+    ahead: () => GameScript.next(state).log.at(-1),
     // Fast forward: one scripted at-bat, or all of them up to his next one or the end.
     forward() { reach(GameScript.next(state)); },
     skip() {
@@ -13159,19 +13585,415 @@ const fullGame = (() => {
 // A refresh, or a step forward in the tab's history, comes back to the day it was on. When that day does not start, this step becomes the day
 // board: the menu, which does not exist yet, opens on it.
 if (!fullGame.set(history.state?.day)) history.replaceState({ group: 'days' }, '');
+// ---- The clock of the plays from above ----
+// One loop of frames that can stand still. `start(tick)` asks for one frame; each frame calls tick(ms since the last one: 0 at the first, at most
+// LONGEST_MS), and another is asked for only when it gave true and there is no reason to stand still. After a pause the first step is 0 ms again,
+// so the time that stood still is never made up for.
+const playClock = (() => {
+  const LONGEST_MS = 60;   // a slow frame does not jump over what happens
+  const reasons = new Set();
+  let tick = null, asked = 0, last = null;
+
+  function ask() {
+    if (tick && !asked && !reasons.size) asked = requestAnimationFrame(playFrame);
+  }
+  function pause() {
+    cancelAnimationFrame(asked);
+    asked = 0;
+    last = null;
+  }
+  function playFrame(now) {
+    const ms = last === null ? 0 : Math.min(LONGEST_MS, now - last), mine = tick;
+    asked = 0;
+    last = now;
+    if (mine(ms)) ask();
+    // Nothing more to do, and `mine` has not started the clock anew.
+    else if (!asked) {
+      pause();
+      tick = null;
+    }
+  }
+  return {
+    start(next) {
+      pause();
+      tick = next;
+      ask();
+    },
+    // Stands still for `reason` until that reason is let go.
+    hold(reason) {
+      reasons.add(reason);
+      pause();
+    },
+    release(reason) {
+      reasons.delete(reason);
+      ask();
+    },
+    // Over, with every reason to stand still.
+    stop() {
+      pause();
+      tick = null;
+      reasons.clear();
+    }
+  };
+})();
+// ---- The game so far ----
+// The finished at-bats of a game as rows, the newest first: the few under the picture, and all of them over it. `rows` are entries of
+// GameScript's log, the oldest first.
+const gameSoFar = (() => {
+  const { HOME } = GameRules;
+  const SHORT = 3;   // as many as the short list shows at any size: the styles show fewer where there is less height
+  const RUNS = / · [^·]*$/;   // the end of a row's words that counts its runs
+
+  // What he did in a few words, and the runs, when those words do not already count them ("2-run homer").
+  function hisWords(entry) {
+    const words = GameWords.result(entry), row = GameWords.row(entry).words;
+    return entry.runs && !/\d[ -]runs?\b/.test(words) ? words + row.match(RUNS)[0] : words;
+  }
+  function line(entry) {
+    const { name, words, scored } = GameWords.row(entry), good = scored && entry.side === HOME;
+    // The runs stand apart, so a narrow list can leave them out.
+    const told = entry.scores ? hisWords(entry) : words, marked = scored ? told.replace(RUNS, '<u>$&</u>') : told;
+    return `<p class="${entry.scores ? 'you' : ''} ${good ? 'good' : ''}"><i>${fullGameScreen.inningMark(entry.before)}</i><span>${name}</span><b>${marked}</b></p>`;
+  }
+  const lines = rows => rows.toReversed().map(line).join('');
+
+  return {
+    short: rows => lines(rows.slice(-SHORT)),
+    whole: rows => `<h2 class="micro">The game so far</h2>${lines(rows)}`
+  };
+})();
+// ---- What a screen reader hears of the plays from above ----
+// The one writer of the screen's status line. The picture and the words on it are hidden from a screen reader.
+const playTold = (() => {
+  const status = $('play-told');
+  let last = null;   // the entry told last
+
+  return {
+    // A finished at-bat, once however often this is called: who, what, and the score when runs came in.
+    tell(entry) {
+      if (entry === last) return;
+      last = entry;
+      status.textContent = `${GameWords.row(entry).name}: ${entry.words}${entry.runs ? `. ${GameWords.score(entry.after)}` : ''}`;
+    },
+    // His turn, with `line`, the runs since his last one.
+    up(line) { status.textContent = `You’re up. ${line}`; }
+  };
+})();
+// ---- What is written on and under the plays from above ----
+// Markup from a state: no clock, and no press. `kind` is the step's, as playsFromAbove names them: "opening", "his", "sides", "play", "up", "stuck".
+const playCards = (() => {
+  const { AWAY, HOME } = GameRules;
+  const NOTE = 'This game cannot go on: its story ran out.';
+  // In the list's place before the first result: there is nothing to open yet.
+  const NO_ROWS = '<div class="card feed"><small>Each play is listed here</small></div>';
+  // A man of the sides card: his canvas in device px, and where he stands in it. The styles give its size on the screen.
+  const MAN = { width: 150, height: 180, x: 72, y: 168, tall: 150 };
+
+  // The three lines of a card: [small, large, last].
+  function telling(kind) {
+    const { state, day } = fullGame, { log } = state, { joined, brought, clutch } = fullGameScreen;
+    if (kind === 'up') {
+      const { turn, standing, stakes } = fullGame.words();
+      return [turn, GameWords.moment(state.game), `${standing}. With a homer: <b>${stakes}</b>`];
+    }
+    if (kind === 'opening') return [`Day ${day}`, GameWords.PLACE, `Pitching for the ${GameDays.TEAMS[AWAY].name}: ${fullGame.pitcher().name}`];
+    const changed = GameWords.changed(log, log.length - 1), { before, change, on, better } = changed;
+    // This at-bat is over, so the state's turns count it.
+    return [`${GameWords.turn(state.turn)} · ${changed.result}`, better ? `${before} <i>→</i> <b>${change}</b>` : `${before}. ${on || change}`,
+      joined(brought(changed), clutch(ResultPoints.clutch(log.at(-1))))];
+  }
+
+  // The card over the picture, or nothing.
+  function sides() {
+    const { game, log } = fullGame.state, { inning, why, large } = GameWords.sidesCard(game, !log.length), [mark] = fullGameScreen.inningMark(game).split('</svg>');
+    const man = (side, what, pose) => `<p class="${side === HOME ? 'his' : ''}"><canvas data-team="${side}" data-pose="${pose}" aria-hidden="true"></canvas><span><b>${GameDays.TEAMS[side].name}</b>${what}</span></p>`;
+    return `<div class="half ${game.half === HOME ? 'mine' : ''}"><span class="micro">${mark}</svg>${inning}</span>${why && `<span class="micro">${why}</span>`}<h2>${large}</h2>
+      <div class="sides">${man(game.half, 'at bat', 'bat')}${man(AWAY + HOME - game.half, 'in the field', 'ready')}</div></div>`;
+  }
+  function told(kind) {
+    const [small, large, last] = telling(kind);
+    return `<div class="half told"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>`;
+  }
+  const card = kind => kind === 'sides' ? sides() : kind === 'opening' || kind === 'his' ? told(kind) : '';
+  // Draws the men of the sides card in `box`, where its markup has just been put.
+  function drawMen(box) {
+    for (const sheet of box.querySelectorAll('canvas')) {
+      const { team, pose } = sheet.dataset;
+      Object.assign(sheet, { width: MAN.width, height: MAN.height });
+      playMen.draw(sheet.getContext('2d'), MAN.x, MAN.y, MAN.tall, { team: Number(team), pose, glove: pose === 'ready' });
+    }
+  }
+
+  // The words at the foot of the picture: of a play, its result once it is `told`.
+  function words(entry, isTold) {
+    const good = isTold && entry.runs && entry.side === HOME;
+    return `<div class="${isTold ? 'told' : ''} ${good ? 'good' : ''}"><span class="micro">${GameWords.row(entry).name}</span><h2>${isTold ? entry.words : ''}</h2></div>`;
+  }
+  const upWords = line => `<div class="you"><span class="since">${line}</span><h2>You’re up</h2></div>`;
+  // Which side is his.
+  const team = half => `<i></i>Your team ${half === HOME ? 'bats' : 'fields'}`;
+  // The sign for the runs of `entry`; the score has a line of its own, so the runs beside it are not read as part of it.
+  function runs(entry) {
+    const { small, large, score, good } = GameWords.runSign(entry);
+    return `<div class="sign ${good ? 'good' : ''}"><span class="micro">${small}</span><h2>${large}</h2><b>${score}</b></div>`;
+  }
+
+  // Under the picture: the short list of `rows`, and the buttons.
+  function deck(kind, rows) {
+    const { sign } = fullGameScreen;
+    if (kind === 'stuck') return `<div class="card"><h2>${NOTE}</h2></div>${sign('step', 'Back to the days')}`;
+    const list = rows.length ? `<button class="card feed" data-do="list" aria-label="The game so far">${gameSoFar.short(rows)}<em></em></button>` : NO_ROWS;
+    if (kind !== 'up') return `${list}<button class="link" data-do="skip">Skip to my at-bat</button>${sign('step', 'Skip play')}`;
+    const [small, large, last] = telling(kind);
+    return `<div class="card moment"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>${list}${sign('step', 'Go bat')}`;
+  }
+
+  return { card, drawMen, words, upWords, team, runs, deck };
+})();
+// ---- The plays from above ----
+// The game going by between his at-bats, a step at a time: a card, a play, or "You're up". What comes next is worked out from the game's state
+// alone, so coming back needs nothing kept. A play counts once, when its step ends or is pressed away; left before that, it is shown again.
+//
+// A step: { kind, dur: ms, or Infinity when it waits for him, play: its timeline, from: how far out the picture was as it began, since: the runs on the
+// board as it began, still: with reduced motion, one picture for the whole of it }. `kind`: "opening", "his" (what his at-bat changed), "sides",
+// "play", "up", or "stuck" when the script ran out.
+const playsFromAbove = (() => {
+  const CARD_MS = 2300, SIDES_MS = 1900, LATE_SIDES_MS = 1200, LATE = 4;   // LATE: from this inning on the sides card is shorter
+  const STILL_MS = 1600;
+  const HOLD_MS = 400;   // a press this soon was meant for what stood there before
+  const FRESH_FROM = 300, FRESH_MS = 500;   // when a new side comes on behind its card, and for how long
+  const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list'), SHEET = $('settings-sheet');
+  const { EMPTY } = TL.Regulation, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // `hands`: what start() was given, null when this is not running. `runs` and `painted`: the runs, and the whole board, painted last.
+  let hands = null, step = null, t = 0, opened = false, listOpen = false, runs = null, painted = '';
+
+  // ---- What there is now ----
+  // The kind of the step after `after`, a card of this same state, or with none of the first one.
+  function comes(after) {
+    const { log, game } = fullGame.state, last = log.at(-1);
+    const changed = !last || last.before.half !== game.half || last.before.inning !== game.inning;
+    const cards = [!last && 'opening', last && GameWords.isHis(last) && 'his', changed && 'sides'].filter(Boolean);
+    return cards[cards.indexOf(after) + 1] ?? (GameScript.waits(fullGame.state) === 'his' ? 'up' : 'play');
+  }
+  // Where in the play the picture is.
+  const at = () => step.still ? step.play.dur : t;
+  function boardNow() {
+    const { inning, half, runs: score, outs, bases } = step?.play ? PlayMoment.boardAt(step.play, at()) : fullGame.state.game;
+    return { inning, half, runs: score, outs, bases, since: step?.since ?? score };
+  }
+  function moment() {
+    const { kind, play = null, from, still } = step, { half, outs, bases } = boardNow(), up = kind === 'up';
+    return { play, t: play ? at() : t, bases, outs, batting: half, from, fresh: kind === 'sides' && !still ? clamp((t - FRESH_FROM) / FRESH_MS) : 1,
+      batter: up ? GameDays.HIM : EMPTY, him: up, still };
+  }
+  // What of the play may be told: { told, runs, all: with every run that counts }.
+  function toldNow() {
+    if (!step?.play) return { told: false, runs: 0, all: false };
+    const { told, runs: home } = PlayMoment.toldAt(step.play, at());
+    return { told, runs: home, all: home === step.play.entry.runs };
+  }
+  // The rows of the list: the play that is shown is one of them once it is told.
+  function rows() {
+    const { told, runs: home } = toldNow(), { log } = fullGame.state;
+    return told ? [...log, { ...step.play.entry, runs: home }] : log;
+  }
+
+  // ---- Painting ----
+  function paintBoard() {
+    const board = boardNow(), now = JSON.stringify(board);
+    if (now === painted) return;
+    painted = now;
+    ({ runs } = board);
+    fullGame.load(board);
+    updateUI();
+  }
+  // Under the picture. Before the first frame the first step is not made yet, and its deck is there already.
+  function paintDeck() {
+    const kind = step?.kind ?? comes();
+    document.body.dataset.playStep = kind;
+    fullGameScreen.write(DECK, playCards.deck(kind, rows()));
+  }
+  function paint() {
+    const { write } = fullGameScreen, { kind, play } = step, { told, all } = toldNow(), entry = play?.entry;
+    paintBoard();
+    paintDeck();
+    write($('play-words'), kind === 'up' ? playCards.upWords(GameWords.sinceHis(fullGame.state.log)) : play ? playCards.words(entry, told) : '');
+    write($('play-team'), playCards.team(boardNow().half));
+    write($('play-sign'), all && entry.runs ? playCards.runs(entry) : '');
+    if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
+    if (told && all) playTold.tell(entry);
+    playView.draw(moment());
+  }
+
+  // ---- From step to step ----
+  function durationOf(kind) {
+    if (kind === 'sides') return fullGame.state.game.inning < LATE ? SIDES_MS : LATE_SIDES_MS;
+    return kind === 'opening' || kind === 'his' ? CARD_MS : Infinity;
+  }
+  function go(kind) {
+    const last = step && moment(), still = calm.matches, from = last && !still ? playView.zoomAt(last.play, last.t, last.from) : 0;
+    const next = { kind, dur: durationOf(kind), from, since: runs, still };
+    if (kind === 'play') {
+      const entry = whileItGoes(fullGame.ahead);
+      if (!entry) return;
+      try { next.play = PlayTimeline.make(entry, COUNT_PARK); } catch (error) {
+        // The game never sticks at a play that cannot be drawn: it counts, and the next step comes.
+        console.warn(`A play is not shown: day ${fullGame.day}, ${GameWords.moment(entry.before)}, ${entry.words}: ${error.message}`);
+        return count(entry);
+      }
+      next.dur = still ? STILL_MS : next.play.dur;
+    }
+    step = next;
+    t = 0;
+    if (kind === 'up') playTold.up(GameWords.sinceHis(fullGame.state.log));
+  }
+  // Gives what `work` gives. A script with no result for an at-bat never goes on quietly: then this gives undefined, and the step is "stuck".
+  function whileItGoes(work) {
+    try { return work(); } catch (error) {
+      if (!(error instanceof GameScript.RanOut)) throw error;
+      console.error(`The full game stopped: ${error.message}`);
+      go('stuck');
+    }
+  }
+  // The game moves on by `move`, and then the step `kind` gives comes.
+  function forward(move, kind) {
+    whileItGoes(move);
+    // Another tab has moved the game on, and this one is back in the menu.
+    if (!fullGame.on) return stop();
+    if (step?.kind === 'stuck') return;
+    if (GameScript.waits(fullGame.state) !== 'over') return go(kind());
+    const { ended } = hands;
+    stop();
+    ended();
+  }
+  function count(entry) {
+    playTold.tell(entry);
+    forward(fullGame.forward, () => comes());
+  }
+  // The step is over, or pressed away. On a card that ends the card only.
+  const end = () => step.play ? count(step.play.entry) : go(comes(step.kind));
+
+  // The view opens in the first frame: after a refresh start() runs before the parts that draw exist.
+  function openView() {
+    // The deck has its height by now: the park is taken on a canvas of the new size.
+    resize();
+    playView.open();
+    opened = true;
+  }
+  // Whether nothing on the screen moves any more until he presses something.
+  const rests = () => step.dur === Infinity && t >= HOLD_MS && !playView.zoomAt(null, t, step.from);
+  function tick(ms) {
+    if (!opened) openView();
+    if (!step) go(comes());
+    // Settings, or a hidden page: seen here, let go by the events below.
+    else if (pitchWaiting()) {
+      playClock.hold('page');
+      return true;
+    } else {
+      t += ms;
+      if (t >= step.dur) end();
+    }
+    if (!hands) return false;
+    paint();
+    return !rests();
+  }
+  // After a press: what it changed is there at once, and the clock runs on.
+  function goOn() {
+    if (!hands) return;
+    if (opened) paint();
+    else paintDeck();
+    playClock.start(tick);
+  }
+
+  // ---- The list ----
+  function closeList() {
+    listOpen = false;
+    LIST.hidden = true;
+    playClock.release('list');
+  }
+  function list() {
+    const all = rows();
+    if (!opened || !all.length) return;
+    listOpen = true;
+    playClock.hold('list');
+    fullGameScreen.write(LIST, gameSoFar.whole(all));
+    LIST.hidden = false;
+    LIST.scrollTop = 0;
+  }
+
+  // ---- Presses ----
+  function press() {
+    if (listOpen) return closeList();
+    if (!step) return;
+    if (step.kind === 'stuck') return hands.leave();
+    if (t < HOLD_MS) return;
+    if (step.kind === 'up') {
+      const { bat } = hands;
+      stop();
+      return bat();
+    }
+    end();
+    goOn();
+  }
+  // All plays up to his at-bat, with no picture of them. That turn's sides card is left out too.
+  function skip() {
+    if (!hands || step?.kind === 'up') return;
+    forward(fullGame.skip, () => 'up');
+    goOn();
+  }
+  PICTURE.addEventListener('click', () => { if (step && step.dur !== Infinity) press(); });
+  // While the list is open a press anywhere closes it, and does nothing else.
+  document.addEventListener('click', event => {
+    if (!listOpen) return;
+    event.stopPropagation();
+    event.preventDefault();
+    closeList();
+  }, true);
+  // Nothing under a finger is replaced until it is up: a button replaced under it would never be pressed.
+  for (const part of [PICTURE, DECK]) part.addEventListener('pointerdown', () => { if (hands) playClock.hold('finger'); });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => playClock.release('finger'));
+  const pageBack = () => { if (!pitchWaiting()) playClock.release('page'); };
+  document.addEventListener('visibilitychange', pageBack);
+  SHEET.addEventListener('close', pageBack);
+
+  function start(given) {
+    stop();
+    hands = given;
+    ({ runs } = fullGame.state.game);
+    paintDeck();
+    fullGameScreen.onField(false);
+    playClock.start(tick);
+  }
+  function stop() {
+    if (!hands) return;
+    if (listOpen) closeList();
+    playClock.stop();
+    if (opened) playView.close();
+    hands = step = null;
+    opened = false;
+    painted = '';
+    delete document.body.dataset.playStep;
+  }
+
+  return {
+    // `bat`: he goes to the plate. `ended`: the game is over. `leave`: back to the days.
+    start, stop,
+    // The gold button, the picture and the space bar.
+    press, skip, list,
+    // The board as it is shown now: { inning, half, runs, outs, bases, since: the runs as this step began }, or null when this is not running.
+    get board() { return hands && boardNow(); }
+  };
+})();
 // ---- The full game's screens ----
-// The score over the count, the tag over the field while he picks, the game going by between his at-bats, and its end.
+// The score over the count, the tag over the field while he picks, and the end of the game. Between his at-bats playsFromAbove has the screen.
 // GameWords has the words about the game; `fullGame` has the game.
 const fullGameScreen = (() => {
   const box = $('full-game'), score = $('game-score'), overField = $('game-over-field');
   const { AWAY, HOME, INNINGS } = GameRules;
-  // The lines shown, and how long one stays before the next comes by itself, ms.
-  const LINES = 3, LINE_MS = 1600;
-  // The final screen's buttons come up where "Next batter" was, so a tap meant for the next line could start the day over: for this long
-  // after that screen replaces the lines, a press of either does nothing, ms.
+  // The final screen's buttons come up where "Skip play" was, so a tap meant for the next play could start the day over: for this long
+  // after that screen replaces the plays, a press of either does nothing, ms.
   const FINAL_HOLD_MS = 600;
-  // `note` is what the script could not do (it ran out), told before the way back to the days.
-  let note = '', timer = 0, pressed = false, holding = 0;
+  let holding = 0;
 
   const waits = () => GameScript.waits(fullGame.state);
   const open = () => fullGame.on && !box.hidden;
@@ -13180,21 +14002,21 @@ const fullGameScreen = (() => {
   const capital = text => text[0].toUpperCase() + text.slice(1);
 
   // ---- Pieces ----
+  // Puts `html` into `element` when it is not what was put there last, and says whether it was. What moves as it comes in moves once, and a
+  // button stays the same button.
+  const written = new Map();
+  function write(element, html) {
+    if (written.get(element) === html) return false;
+    written.set(element, html);
+    element.innerHTML = html;
+    return true;
+  }
   // `tone` is "green" for the second of two signs.
   const sign = (action, label, tone = '') => `<button class="action ${tone}" data-do="${action}"><span>${label}</span></button>`;
   // "Bottom of the 7th" as a small triangle and "7th".
   function inningMark(at) {
     const [half, , , inning] = GameWords.inning(at).split(' ');
     return `<svg viewBox="0 0 10 8" role="img" aria-label="${half}"><path d="${at.half === AWAY ? 'M5 .5L9.5 7.5H.5Z' : 'M5 7.5L.5 .5H9.5Z'}" fill="currentColor"/></svg> ${inning}`;
-  }
-  // What he did in a few words, and the runs, when those words do not already count them ("2-run homer").
-  function hisWords(entry) {
-    const words = GameWords.result(entry), row = GameWords.row(entry).words;
-    return entry.runs && !/\d[ -]runs?\b/.test(words) ? words + row.slice(row.lastIndexOf(' · ')) : words;
-  }
-  function line(entry) {
-    const { name, words, scored } = GameWords.row(entry);
-    return `<p class="${scored ? 'good' : ''}"><i>${inningMark(entry.before)}</i><span>${name}</span><b>${entry.scores ? hisWords(entry) : words}</b></p>`;
   }
   // What there is of `parts`, side by side.
   // A line too long for its place breaks before the dot.
@@ -13206,28 +14028,6 @@ const fullGameScreen = (() => {
   }
   // The runs of an at-bat of his, and that a teammate then brought him home.
   const brought = ({ runs, then }) => runs && then ? `${runs}, then you score` : then ? 'Then you score' : runs;
-
-  // ---- Between his at-bats ----
-  // The card's three lines: [small, large, last].
-  function telling() {
-    const { state, day } = fullGame, { log } = state;
-    if (waits() === 'his') {
-      const { turn, standing, stakes } = fullGame.words();
-      return [turn, GameWords.moment(state.game), `${standing}. With a homer: <b>${stakes}</b>`];
-    }
-    const last = log.findLastIndex(({ scores }) => scores);
-    if (last < 0) return [`Day ${day}`, GameWords.PLACE, `Pitching for the ${GameDays.TEAMS[AWAY].name}: ${fullGame.pitcher().name}`];
-    const changed = GameWords.changed(log, last), { before, change, better } = changed;
-    // This at-bat is over, so the state's turns count it.
-    return [`${GameWords.turn(state.turn)} · ${changed.result}`, better ? `${before} <i>→</i> <b>${change}</b>` : `${before}. ${change}`, joined(brought(changed), clutch(ResultPoints.clutch(log[last])))];
-  }
-  function between() {
-    if (note) return `<div class="card"><h2>${note}</h2></div>${sign('days', 'Back to the days')}`;
-    const [small, large, last] = telling(), his = waits() === 'his', tap = his ? '' : 'data-do="step"';
-    return `<div class="card moment" ${tap}><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>
-      <div class="card feed" ${tap}>${fullGame.state.log.slice(-LINES).reverse().map(line).join('')}</div>
-      ${his ? sign('step', 'Go bat') : `<button class="link" data-do="skip">Skip to my at-bat</button>${sign('step', 'Next batter')}`}`;
-  }
 
   // ---- The end of the game ----
   function lineScore() {
@@ -13257,65 +14057,49 @@ const fullGameScreen = (() => {
   }
   const stake = () => `<div class="stake"><span class="micro">With a homer</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
   // The one painter of the score, the tag and the final title, and of the screen's name, which the styles read. `picking`: he picks, and
-  // the ball is not hit yet.
-  function onField(picking) {
-    const { game: now, log } = fullGame.state, screen = screenName();
+  // the ball is not hit yet. `board`: { inning, half, runs, since }, where a side with more runs than in `since` has just scored.
+  function onField(picking, board = playsFromAbove.board ?? fullGame.state.game) {
+    const screen = screenName();
     // The pitch that ended his at-bat is still shown with its own outs, so the inning is that at-bat's too.
-    const shown = screen === 'at-bat' && game.result?.terminal ? log.at(-1).before : now;
+    const shown = screen === 'at-bat' && game.result?.terminal ? fullGame.state.log.at(-1).before : board;
+    const rose = side => board.since && board.runs[side] > board.since[side] ? ` class="pop ${side === HOME ? 'good' : ''}"` : '';
     document.body.dataset.gameScreen = screen;
-    score.innerHTML = GameDays.TEAMS.map(({ name }, side) => `<div class="${side === shown.half ? 'bats' : ''}"><span>${name}${side === HOME ? '<small>Your team</small>' : ''}</span><strong>${now.runs[side]}</strong></div>`).join('')
-      + `<div class="inning">${inningMark(shown)}</div>`;
-    score.setAttribute('aria-label', `${GameWords.score(now)}, ${GameWords.inning(shown)}`);
+    write(score, GameDays.TEAMS.map(({ name }, side) => `<div class="${side === shown.half ? 'bats' : ''}"><span>${name}${side === HOME ? '<small>Your team</small>' : ''}</span><strong${rose(side)}>${board.runs[side]}</strong></div>`).join('')
+      + `<div class="inning">${inningMark(shown)}</div>`);
+    score.setAttribute('aria-label', `${GameWords.score(board)}, ${GameWords.inning(shown)}`);
     overField.innerHTML = screen === 'final' ? won() : picking ? stake() : '';
   }
-  function paint() {
-    box.innerHTML = waits() === 'over' ? final() : between();
-    onField(false);
-  }
 
-  // ---- The game going by ----
-  function stop() {
-    clearTimeout(timer);
-    timer = 0;
-  }
-  // The next line comes by itself, one timer at a time. While Settings is open or the page is hidden it asks again later.
-  function queue() {
-    stop();
-    if (!open() || note || waits() !== 'scripted') return;
-    timer = setTimeout(() => pitchWaiting() ? queue() : forward(fullGame.forward), LINE_MS);
-  }
-  // The scoreboard and the runners as the script has them now. The field stands still here, so it is drawn once.
-  function showMoment() {
-    fullGame.load();
-    placeRunners();
-    updateUI();
-    render();
-  }
+  // ---- From one screen to the next ----
   // The final screen's buttons take a press again.
   function endHold() {
     clearTimeout(holding);
     holding = 0;
   }
-  // A script with no result for an at-bat never goes on quietly.
-  function forward(move) {
-    try { move(); } catch (error) {
-      if (!(error instanceof GameScript.RanOut)) throw error;
-      console.error(`The full game stopped: ${error.message}`);
-      note = 'This game cannot go on: its story ran out.';
-    }
-    // Another tab has moved the game on, and this one is back in the menu.
-    if (!fullGame.on) return;
-    showMoment();
-    paint();
-    queue();
-    if (waits() === 'over') holding = setTimeout(endHold, FINAL_HOLD_MS);
+  function showFinal() {
+    write(box, final());
+    onField(false);
+  }
+  // The game going by has come to the end of the game. The field stands still here, so it is drawn once.
+  function ended() {
+    fullGame.load();
+    placeRunners();
+    updateUI();
+    render();
+    showFinal();
+    holding = setTimeout(endHold, FINAL_HOLD_MS);
+  }
+  // His turn: from the plays to the plate.
+  function bat() {
+    box.hidden = true;
+    nextAtBat();
   }
   function appear() {
-    note = '';
     endHold();
+    playsFromAbove.stop();
     box.hidden = false;
-    paint();
-    queue();
+    if (waits() === 'over') showFinal();
+    else playsFromAbove.start({ bat, ended, leave: ACTIONS.days });
   }
   // After his at-bat, or a day started again: the last pitch leaves the field first.
   function show() {
@@ -13326,15 +14110,9 @@ const fullGameScreen = (() => {
   }
   const ACTIONS = {
     // The gold button between his at-bats, and the space bar. On the final screen only a press starts the day again.
-    step() {
-      if (note) return ACTIONS.days();
-      if (waits() === 'over') return;
-      if (waits() === 'scripted') return forward(fullGame.forward);
-      stop();
-      box.hidden = true;
-      nextAtBat();
-    },
-    skip: () => forward(fullGame.skip),
+    step() { if (waits() !== 'over') playsFromAbove.press(); },
+    skip: () => playsFromAbove.skip(),
+    list: () => playsFromAbove.list(),
     again() {
       if (!fullGame.drop() || !startMode('slow', fullGame.day)) return toDays();
       show();
@@ -13346,26 +14124,19 @@ const fullGameScreen = (() => {
     const target = event.target.closest('[data-do]');
     if (target && !holding) ACTIONS[target.dataset.do]();
   });
-  // A new line replaces the buttons, and a button replaced under a finger is never pressed: none comes until the finger is up.
-  box.addEventListener('pointerdown', () => { pressed = true; stop(); });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => {
-    if (!pressed) return;
-    pressed = false;
-    queue();
-  });
 
   return {
     get open() { return open(); },
     get name() { return screenName(); },
     show, onField,
-    // The day board's too (main/day-board.js).
-    sign, capital, clutch,
+    // The day board's too (main/day-board.js), and the plays' from above.
+    sign, capital, clutch, inningMark, joined, brought, write,
     // Into the game or back to the menu: the screen stands over the at-bat while a full game is on, but not when he comes back to an at-bat
     // of his under way. The field is the caller's: at the page's start the parts that draw it do not exist yet.
     follow() {
       const playing = fullGame.on && !menu.open;
       if (playing && !fullGame.batting) return appear();
-      stop();
+      playsFromAbove.stop();
       box.hidden = true;
       if (playing) onField(false);
       else delete document.body.dataset.gameScreen;
@@ -15035,6 +15806,395 @@ function selectCamera(key) {
   $('fill').value=close ? 54 : 24;
   cameraSettings();
 }
+// ---- The park from above ----
+// A picture of the park that stands in the scene now, seen from high over it, and where a point of the field lies on it. The game's own camera has
+// no part in it. Points are PlayTimeline's, [x, y] in meters. "Picture px" are those of the whole picture this camera could take, WIDTH by HEIGHT;
+// only the part a box can show is taken. playView draws the plays on it.
+const parkFromAbove = (() => {
+  const WIDTH = 3000, HEIGHT = 1900;
+  // What has to be seen, [left, top, right, bottom] in picture px: the whole field, and the infield alone. ROOM is what stays free round it, CSS px:
+  // the words stand at the bottom. FOOT is what a man at the plate has under him before they begin, for the ring he stands in.
+  const FRAMES = { far: [745, 300, 2255, 1640], near: [1160, 1010, 1840, 1660] }, ROOM = { top: 6, bottom: 66, side: 4 }, FOOT = 14;
+  // The picture is taken in TILES by TILES pieces, each as large as the field's canvas, so the near frame is sharp too.
+  const TILES = 2;
+  const above = new THREE.PerspectiveCamera(40, WIDTH / HEIGHT, 1, 900);
+  above.position.set(0, 250, 8);
+  above.lookAt(0, 0, -60);
+  above.updateMatrixWorld();
+  const picture = document.createElement('canvas');
+  let part = null;   // the part that was taken, { x, y, width, height } in picture px; null: none
+
+  // The crop that shows frame `which` in a box of `width` by `height` CSS px: { x, y } its corner in picture px, `k` CSS px to a picture px.
+  function frameOf(which, width, height) {
+    const [left, top, right, bottom] = FRAMES[which], wide = width - 2 * ROOM.side, tall = height - ROOM.top - ROOM.bottom;
+    const k = Math.max(Math.min(wide / (right - left), tall / (bottom - top)), width / WIDTH, height / HEIGHT);
+    // The frame's near edge stands on the free room; what is left over shows more of the park beyond the wall. In a low box the plate's ring stands
+    // on it instead, and the crop ends below HEIGHT, which this camera can show as well.
+    const [, plate] = toImage(PlayTimeline.BASES[0]), free = (height - ROOM.bottom) / k;
+    return { k, x: clamp((left + right) / 2 - width / 2 / k, 0, WIDTH - width / k), y: Math.max(clamp(bottom - free, 0, HEIGHT - height / k), plate + FOOT / k - free) };
+  }
+
+  // Where the field point `p`, `h` m up, lies: [x, y] in picture px.
+  function toImage([x, y], h = 0) {
+    const at = fromTL({ x, y: h, z: -y }).project(above);
+    return [(at.x + 1) / 2 * WIDTH, (1 - at.y) / 2 * HEIGHT];
+  }
+
+  // Runs `work` with the men, the ball and the zone out of the scene, and puts each back as it was.
+  function onEmptyField(work) {
+    const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners], seen = things.map(({ visible }) => visible);
+    try {
+      for (const thing of things) thing.visible = false;
+      batterShadow();
+      work();
+    } finally {
+      things.forEach((thing, i) => { thing.visible = seen[i]; });
+      batterShadow();
+    }
+  }
+
+  // Takes the park for a box of `width` by `height` CSS px, on the game's own canvas, which has its own picture back before the browser shows
+  // anything. With the graphics memory gone there is nothing to take it from: the last one stays, and webglcontextrestored is when to ask again.
+  function take(width, height) {
+    if (renderer.getContext().isContextLost()) {
+      console.warn('The park from above was not taken: the graphics memory is gone');
+      return;
+    }
+    const crops = ['far', 'near'].map((which) => frameOf(which, width, height)), x = Math.min(...crops.map((crop) => crop.x)), y = Math.min(...crops.map((crop) => crop.y));
+    part = { x, y, width: Math.max(...crops.map((crop) => crop.x + width / crop.k)) - x, height: Math.max(...crops.map((crop) => crop.y + height / crop.k)) - y };
+    picture.width = TILES * canvas.width;
+    picture.height = TILES * canvas.height;
+    const brush = picture.getContext('2d'), wide = part.width / TILES, tall = part.height / TILES;
+    try {
+      onEmptyField(() => {
+        for (let column = 0; column < TILES; column++) for (let row = 0; row < TILES; row++) {
+          above.setViewOffset(WIDTH, HEIGHT, x + column * wide, y + row * tall, wide, tall);
+          renderer.render(scene, above);
+          brush.drawImage(canvas, column * canvas.width, row * canvas.height);
+        }
+      });
+    } finally {
+      above.clearViewOffset();
+      render();
+    }
+  }
+
+  // Forgets the picture and frees its memory.
+  function drop() {
+    part = null;
+    picture.width = picture.height = 0;
+  }
+
+  // Paints the crop { x, y, k } of the picture over the whole box of `g`, `width` by `height` CSS px. Without a picture it stays clear.
+  function paintOn(g, { x, y, k }, width, height) {
+    g.clearRect(0, 0, width, height);
+    if (!part) return;
+    const across = picture.width / part.width, down = picture.height / part.height;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(picture, (x - part.x) * across, (y - part.y) * down, width / k * across, height / k * down, 0, 0, width, height);
+  }
+
+  return { take, drop, paintOn, frameOf, toImage };
+})();
+// ---- The small men ----
+// The people of the plays from above, drawn small: a cap, a shirt in the team's color, light trousers.
+const playMen = (() => {
+  // By side, as GameRules.AWAY and HOME.
+  const KITS = [{ shirt: '#fff2d5', cap: '#2b9488', sock: '#0c4547' }, { shirt: '#b2384a', cap: '#1b3358', sock: '#1b3358' }];
+  const INK = '#0a1620', TROUSERS = '#f3e7cb', SHOE = '#101d27', SKIN = '#e59a65', BAT = '#d99a52', GLOVE = '#a05428';
+  const HIP = .43, NECK = .74;   // every length here is a share of the man's height
+
+  // His limbs as thick lines, in the order they are drawn: [{ color, width, points }], from his feet, x to the right and y up.
+  function limbsOf({ team, pose, side, phase, swing, glove }) {
+    const kit = KITS[team], limbs = [], run = pose === 'run', stride = sin(phase * PI), lean = run ? .07 * side : 0;
+    const limb = (color, width, ...points) => limbs.push({ color, width, points });
+    const leg = (out, reach, lift) => {
+      const knee = [out * .5 + reach * .55, .23 + lift * .5], foot = [out + reach, .035 + lift], ankle = [foot[0], foot[1] + .1];
+      limb(TROUSERS, .135, [out * .4, HIP], knee, ankle);
+      limb(kit.sock, .115, [(knee[0] + ankle[0]) / 2, (knee[1] + ankle[1]) / 2], [foot[0], foot[1] + .05]);
+      limb(SHOE, .1, [foot[0] - .01, foot[1]], [foot[0] + .07 * side, foot[1]]);
+    };
+    const arm = (shoulder, elbow, hand) => {
+      limb(kit.shirt, .11, shoulder, elbow);
+      limb(SKIN, .085, elbow, hand);
+    };
+    if (run) {
+      leg(-.03, -stride * .2 * side, Math.max(0, stride) * .13);
+      leg(.03, stride * .2 * side, Math.max(0, -stride) * .13);
+    } else for (const out of pose === 'ready' ? [-.17, .17] : [-.12, .12]) leg(out, 0, 0);
+    limb(kit.shirt, .3, [lean * .4, HIP + .08], [lean * .9, NECK - .1]);
+    if (run) for (const out of [-1, 1]) {
+      const reach = stride * -out;
+      arm([lean + out * .13, NECK - .05], [lean + out * .16 + reach * .06, .54], [lean + out * .1 + reach * .17 * side, .52]);
+    } else if (pose === 'bat' || pose === 'swing') {
+      const turn = pose === 'swing' ? swing : 0, angle = 2 - turn * 2.3, hands = [.13 * side + turn * .1, .66 - turn * .1];
+      arm([-.1, NECK - .06], [.02 * side, .6], hands);
+      arm([.12, NECK - .06], [.2 * side, .58], hands);
+      limb(BAT, .055, hands, [hands[0] + cos(angle) * .46 * side, hands[1] + sin(angle) * .46]);
+    } else {
+      for (const out of [-1, 1]) arm([out * .14, NECK - .05], [out * .22, .56], [out * .13, .43]);
+      if (glove) limb(GLOVE, .15, [.13, .42], [.14, .4]);
+    }
+    return { limbs, lean };
+  }
+
+  // Draws a man of `team` on `g`, his feet at (x, y), `size` tall. `pose`: "run", "ready" (a fielder), "bat", "swing" (`swing` 0 to 1) or "stand".
+  // `side`: -1 faces left, 1 right. `phase`: strides so far.
+  function draw(g, x, y, size, { team, pose, side = 1, phase = 0, swing = 0, glove = false, alpha = 1 }) {
+    const { limbs, lean } = limbsOf({ team, pose, side, phase, swing, glove }), head = [x + lean * 1.5 * size, y - .86 * size], r = .115 * size;
+    const edge = Math.max(1.6, .07 * size), brim = r * 1.75;
+    const line = ({ points, width }, color, more) => shape(g, points.map(([px, py]) => [x + px * size, y - py * size]), null, color, width * size + more);
+    g.save();
+    g.globalAlpha = alpha;
+    g.lineCap = g.lineJoin = 'round';
+    // His outline first, whole, then his colors over it.
+    for (const limb of limbs) line(limb, INK, edge);
+    ellipse(g, ...head, r + edge / 2, r + edge / 2, INK);
+    for (const limb of limbs) line(limb, limb.color, 0);
+    ellipse(g, ...head, r, r, SKIN);
+    g.fillStyle = KITS[team].cap;
+    g.beginPath();
+    g.arc(head[0], head[1] - r * .1, r * 1.08, PI, 0);
+    g.fill();
+    g.fillRect(Math.min(head[0], head[0] + side * brim), head[1] - r * .28, brim, r * .36);
+    g.restore();
+  }
+
+  return { draw, INK };
+})();
+// ---- A play seen from above ----
+// Draws one moment of a play on the park from above: bases, small men, ball and tags. It decides nothing: the play is a PlayTimeline's, read by
+// PlayMoment, and the same moment always gives the same picture.
+//
+// A moment: { play: a timeline, or null between two plays; t: ms from its start; bases, outs: the board's now; batting: the side at bat;
+//   from: how far out the picture was as the play began, 0 the infield, 1 the whole field (zoomAt of the moment before);
+//   fresh: 0 to 1, how far a new side has come on, 1 when left out; batter: whose turn it is, his slot or EMPTY, with no play on;
+//   him: the player himself bats; still: one picture that stands for the whole play, the ball's way in full, nothing on its way in or out }.
+const playView = (() => {
+  const { AWAY, HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES, BOX } = PlayTimeline, [PLATE] = BASES, { INK } = playMen;
+  const screen = $('plays-from-above'), sheet = screen.querySelector('canvas'), g = sheet.getContext('2d');
+  const palette = getComputedStyle(document.documentElement), [AMBER, MINT] = ['--amber', '--mint'].map((name) => palette.getPropertyValue(name).trim());
+  const CORAL = '#ff8f7d', CREAM = '#fff6dc', SHADE = '#04101a';
+  const ZOOM_OUT_MS = 420, ZOOM_BACK_MS = 600, GONE_MS = 220, BURST_MS = 900;   // GONE_MS: a man who is out or home fades
+  const RUNNER = 27, FIELDER = 22, RING = .46, FLAT = .62;   // px tall with the whole field in view; his ring as a share of that; a circle on the grass
+  const RISE = .5;   // of a ball's height is added on the picture: from so high up it would hardly show
+  const GLOW = 3.2;   // px round the ball
+  const DENSEST = 3;   // device px to a CSS px, at most
+  const ease = (u) => THREE.MathUtils.smoothstep(u, 0, 1);
+  let width = 0, height = 0, last = null;
+
+  // How far out the picture is at `t` of `play`, when it was `from` as the play began: out as a ball leaves the infield, in again for the next man.
+  const zoomAt = (play, t, from) => Math.max(play?.wide ? ease((t - play.contact) / ZOOM_OUT_MS) : 0, from * (1 - ease(t / ZOOM_BACK_MS)));
+
+  // The part of the park in view at `zoom`, 0 to 1, and what lies where on it: { crop, grown: how much larger than the whole field, place(p, h) }.
+  function lensAt(zoom) {
+    const [near, far] = ['near', 'far'].map((which) => parkFromAbove.frameOf(which, width, height)), k = mix(near.k, far.k, zoom);
+    // The bottom's middle goes straight from one to the other, so the picture does not swing.
+    const crop = { k, x: mix(near.x + width / 2 / near.k, far.x + width / 2 / far.k, zoom) - width / 2 / k, y: mix(near.y + height / near.k, far.y + height / far.k, zoom) - height / k };
+    const flat = (p, h) => parkFromAbove.toImage(p, h).map((at, i) => (at - [crop.x, crop.y][i]) * k);
+    const perMeter = flat([1, 30])[0] - flat([0, 30])[0];
+    const place = (p, h = 0) => { const [x, y] = flat(p, h); return { x, y: y - Math.max(0, h - 1.5) * perMeter * RISE }; };
+    return { crop, grown: k / far.k, place };
+  }
+
+  // The ball of PlayMoment.ballAt on the picture, larger the higher it is. Its glow never leaves the top edge.
+  function ballOn({ place }, { p, h }) {
+    const r = 3.4 + Math.min(4.5, Math.max(0, h - 2) * .16), { x, y } = place(p, h);
+    return { x, y: Math.max(r + GLOW, y), r };
+  }
+
+  function drawBases({ place, grown }, bases) {
+    const r = 3.4 * grown ** .6;
+    bases.forEach((slot, i) => {
+      const { x, y } = place(BASES[i + 1]), on = slot !== EMPTY;
+      shape(g, [[x, y - r], [x + r, y], [x, y + r], [x - r, y], [x, y - r]], on ? AMBER : '#fff8e6', `${SHADE}99`);
+      if (on) ellipse(g, x, y, 11, 11 * FLAT, `${AMBER}55`);
+    });
+  }
+
+  // The fielders of the moment, each with `out`: the side of the field he belongs to, -1 left, 1 right.
+  function fieldersOf({ play, t, bases, outs, batting }) {
+    const men = play ? Object.values(play.fielders) : Object.values(PlayTimeline.spots(bases, outs, COUNT_PARK)).map((p) => [{ t: 0, p }]);
+    return men.map((keys) => {
+      const { p, moving, toward } = PlayMoment.manAt(keys, t);
+      return { p, team: AWAY + HOME - batting, pose: moving ? 'run' : 'ready', side: Math.sign(toward[0] - p[0]) || 1, glove: true, phase: t / 130, alpha: 1,
+        out: Math.sign(keys[0].p[0]) || 1, tall: FIELDER };
+    });
+  }
+
+  // The batter and the men on base, but for those who have been gone for GONE_MS.
+  function runnersOf({ play, t, bases, batting, batter = EMPTY, him = false }) {
+    const stands = (p, from) => ({ from, keys: [{ t: 0, p }], end: null, out: false, swings: false });
+    const men = play ? play.runners : bases.flatMap((slot, i) => slot === EMPTY ? [] : [stands(BASES[i + 1], i + 1)]).concat(batter === EMPTY ? [] : [stands(BOX, 0)]);
+    const swing = play && play.entry.play.kind !== 'walk' ? ease((t - play.contact + 70) / 130) : 0;
+    return men.filter(({ end }) => end === null || t - end <= GONE_MS).map(({ from, keys, end, out, swings }) => {
+      const { p, moving, toward } = PlayMoment.manAt(keys, t), bats = !from && (!play || swings || t < keys[0].t), over = end !== null && t > end;
+      return { p, team: batting, pose: bats ? swing ? 'swing' : 'bat' : moving && !(out && over) ? 'run' : 'stand', swing, side: bats ? 1 : Math.sign(toward[0] - p[0]) || -1,
+        phase: t / 115, alpha: over ? 1 - ease((t - end) / GONE_MS) : 1, runner: true, you: him && !from, tall: RUNNER };
+    });
+  }
+
+  // How far to the side a fielder steps for the runners `near` him: closer than half a figure he stands that far outside of the runner. He begins to
+  // step at twice that, and steps back as a runner fades, so that he never jumps.
+  function stepAside({ at, out }, near) {
+    const steps = near.map(({ at: his, size, alpha }) => {
+      const gap = size / 2, far = Math.hypot(at.x - his.x, at.y - his.y) / gap;
+      return Math.max(0, gap - out * (at.x - his.x)) * ease(2 - far) * alpha;
+    });
+    return out * Math.max(0, ...steps);
+  }
+
+  // Every man of the moment where he is drawn, the ones farther off first.
+  function menOn({ place, grown }, moment) {
+    const { fresh = 1 } = moment, put = (man) => ({ ...man, at: place(man.p), size: man.tall * grown ** .5 });
+    const runners = runnersOf(moment).map(put), fielders = fieldersOf(moment).map(put);
+    for (const man of fielders) man.at.x += stepAside(man, runners);
+    return [...fielders, ...runners].map((man) => ({ ...man, alpha: man.alpha * fresh })).sort((a, b) => b.p[1] - a.p[1]);
+  }
+
+  // The men's shadows, and a ring round every runner, under everything that stands up.
+  function drawFeet({ at: { x, y }, size, alpha, runner, you }) {
+    g.globalAlpha = alpha;
+    ellipse(g, x + size * .06, y, size * .34, size * .34 * FLAT, `${SHADE}70`);
+    if (runner) ellipse(g, x, y, size * RING, size * RING * FLAT, null, you ? '#ffe0a6' : AMBER, you ? 3 : 1.8);
+    g.globalAlpha = 1;
+  }
+
+  // The way of the ball since it was hit, thin at its start, and its shadow's under a fly. Once it is down it fades, but not in a still.
+  function drawWay(lens, play, t, still) {
+    const hit = play.ball.find(({ t0 }) => t0 >= play.contact);
+    if (!hit || t < hit.t0) return;
+    const STEPS = 40, until = Math.min(t, hit.t1), fade = still ? 1 : 1 - .75 * ease((t - hit.t1 - 250) / 500);
+    const way = Array.from({ length: STEPS + 1 }, (_, i) => PlayMoment.ballAt([hit], mix(hit.t0, until, i / STEPS)));
+    g.save();
+    g.lineCap = 'round';
+    if (hit.kind === 'fly') {
+      g.globalAlpha = fade;
+      g.setLineDash([1, 5]);
+      shape(g, way.map(({ p }) => { const { x, y } = lens.place(p); return [x, y]; }), null, `${SHADE}88`, 2);
+      g.setLineDash([]);
+    }
+    const points = way.map((ball) => { const { x, y } = ballOn(lens, ball); return [x, y]; });
+    for (let i = 1; i <= STEPS; i++) {
+      g.globalAlpha = fade * (.25 + .75 * i / points.length);
+      shape(g, [points[i - 1], points[i]], null, CREAM, 1.4 + 2.6 * i / points.length);
+    }
+    g.restore();
+  }
+
+  function drawBall(lens, play, t) {
+    const ball = PlayMoment.ballAt(play.ball, t);
+    // In a glove it is not seen, nor is a pitch that has been hit or caught.
+    if (!ball || ball.kind === 'carry' || (ball.kind === 'pitch' && t > play.contact + 40)) return;
+    const { x, y, r } = ballOn(lens, ball), ground = lens.place(ball.p);
+    ellipse(g, ground.x, ground.y, r, r * FLAT, `${SHADE}90`);
+    for (const [more, color] of [[GLOW, '#fff3d13d'], [1, INK], [0, '#fffdf2']]) ellipse(g, x, y, r + more, r + more, color);
+  }
+
+  // Sparks where a homer came down, `age` ms ago.
+  function drawBurst({ x, y }, age) {
+    const u = age / BURST_MS, SPARKS = 18, WIDE = 3.4;
+    if (u > 1) return;
+    g.save();
+    g.globalAlpha = 1 - u;
+    for (let i = 0; i < SPARKS; i++) {
+      const angle = i / SPARKS * 2 * PI + (i % 3) * .2, off = (14 + (i % 4) * 9) * (1 - (1 - u) ** 3);
+      g.fillStyle = i % 2 ? '#fff3d1' : AMBER;
+      g.fillRect(x + cos(angle) * off - WIDE / 2, y + sin(angle) * off * .8 + 14 * u * u - WIDE / 2, WIDE, WIDE);
+    }
+    g.restore();
+  }
+
+  // A small sign with its foot at (x, y), kept in the picture. It pops in during its first ms, by its `age`.
+  function drawTag(text, { x, y }, color, age = Infinity) {
+    const size = 15 * (age < 160 ? .6 + .55 * ease(age / 160) : 1.15 - .15 * ease((age - 160) / 140)), CUT = 4;
+    g.save();
+    g.font = `850 ${size}px system-ui, "Segoe UI", sans-serif`;
+    const w = g.measureText(text).width + size * 1.1, h = size * 1.55, left = clamp(x - w / 2, 5, width - w - 5), top = clamp(y - h, 6, height - h - 6), right = left + w, foot = top + h;
+    const corners = [[left + CUT, top], [right - CUT, top], [right, top + CUT], [right, foot - CUT], [right - CUT, foot], [left + CUT, foot], [left, foot - CUT], [left, top + CUT], [left + CUT, top]];
+    shape(g, corners, '#0b1823f2', color, 1.6);
+    g.fillStyle = color;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, left + w / 2, top + h / 2 + .5);
+    g.restore();
+  }
+
+  // The OUT and +N tags: an out is good when the rival makes it, a run when his team does.
+  function drawTags({ place, grown }, tags, { t, batting, still }) {
+    const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
+    for (const { what, text, p, t: since } of tags) {
+      const { x, y } = place(p), up = what === 'run' ? 12 : RUNNER * grown ** .5 + 5;
+      drawTag(text, { x, y: y - up }, COLORS[what], still ? undefined : t - since);
+    }
+  }
+
+  function paint(moment) {
+    const { play, t, from, still = false } = moment, lens = lensAt(still ? Number(!!play?.wide) : zoomAt(play, t, from)), men = menOn(lens, moment);
+    parkFromAbove.paintOn(g, lens.crop, width, height);
+    drawBases(lens, moment.bases);
+    men.forEach(drawFeet);
+    if (play) drawWay(lens, play, t, still);
+    for (const man of men) playMen.draw(g, man.at.x, man.at.y, man.size, man);
+    if (play) {
+      const tags = PlayMoment.tagsAt(play, t), gone = tags.find(({ what }) => what === 'gone');
+      if (gone) drawBurst(ballOn(lens, PlayMoment.ballAt(play.ball, gone.t)), t - gone.t);
+      else drawBall(lens, play, t);
+      drawTags(lens, tags.filter((tag) => tag !== gone), { ...moment, still });
+    }
+    const you = !play && men.find((man) => man.you);
+    if (you) drawTag('YOU', { x: you.at.x, y: you.at.y - you.size - 6 }, AMBER);
+  }
+
+  // Draws `moment`, which stays on the screen, at whatever size, until the next one.
+  function draw(moment) {
+    last = moment;
+    if (width) paint(moment);
+  }
+
+  // Takes the park that is in the scene now, and draws the last moment on it again. Nothing while the view is closed.
+  function retake() {
+    if (screen.hidden || !width) return;
+    parkFromAbove.take(width, height);
+    if (last) paint(last);
+  }
+
+  // Fits the drawing to its box. A box that is hidden has no size; the observer tells when it has one again.
+  function fit() {
+    ({ width, height } = sheet.getBoundingClientRect());
+    const dense = Math.min(DENSEST, devicePixelRatio);
+    sheet.width = Math.round(width * dense);
+    sheet.height = Math.round(height * dense);
+    g.setTransform(dense, 0, 0, dense, 0, 0);
+    retake();
+  }
+
+  // Made when the view first opens, after the page's own observer of the field, so on a turn the field's canvas has its new size before this takes the
+  // park on it. It calls at once when it starts to watch: open() has fitted by then.
+  let watch = null;
+  function onBox() {
+    const box = sheet.getBoundingClientRect();
+    if (box.width !== width || box.height !== height) fit();
+  }
+
+  function open() {
+    screen.hidden = false;
+    fit();
+    watch ??= new ResizeObserver(onBox);
+    watch.observe(sheet);
+  }
+
+  function close() {
+    watch?.disconnect();
+    screen.hidden = true;
+    last = null;
+    parkFromAbove.drop();
+  }
+
+  canvas.addEventListener('webglcontextrestored', retake);
+
+  return { open, close, retake, draw, zoomAt };
+})();
 // The level being played: the picker's, or the full game's one level. The picker itself is never changed.
 function levelInForce() {
   return fullGame.on ? fullGame.level : $('level').value;

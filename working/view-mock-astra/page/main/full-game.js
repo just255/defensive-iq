@@ -130,8 +130,9 @@ const fullGame = (() => {
     // Of the day on, or of any other: { day }.
     pitcher: (of = state) => Staff.PITCHERS.find(man => man.id === GameScript.dayOf(of).pitcher),
     // Puts the moment on the field. `nextAtBat` also runs behind the menu and on a change of level, so this only reads the state.
-    load() {
-      const { outs, bases } = state.game, { balls, strikes, kinds } = state.trip;
+    // `board` has the outs and the bases: the state's, or those of a play that is being shown.
+    load(board = state.game) {
+      const { outs, bases } = board, { balls, strikes, kinds } = state.trip;
       Object.assign(game, { outs, bases: [...bases], balls, strikes, kinds: [...kinds] });
     },
     leverage(outs, bases, balls, strikes) {
@@ -181,6 +182,8 @@ const fullGame = (() => {
       save(state, memory.seen);
       updateUI();
     },
+    // The at-bat the script makes next, as an entry of the log. It does not count yet and nothing is kept: `forward` makes it again.
+    ahead: () => GameScript.next(state).log.at(-1),
     // Fast forward: one scripted at-bat, or all of them up to his next one or the end.
     forward() { reach(GameScript.next(state)); },
     skip() {

@@ -18,13 +18,16 @@ globalThis.GameRules = (() => {
 		if (!code) {
 			throw new Error(`unknown result "${token}"`);
 		}
-		return { code, place: PLACES[token.slice(code.length)] ?? "" };
+		const number = token.slice(code.length);
+		return { code, place: PLACES[number] ?? "", fielder: number ? TL.Defense.POSITIONS[number - 1] : "" };
 	}
 
 	// What the result `token` does with `outs` out and `bases` (slots) for the man in slot `batter`; `speedOf(slot)` is a runner's
-	// speed, and a result that asks for one he does not have throws. Gives a play: { outs: made on it, scored: [slots], bases, homer, words }.
+	// speed, and a result that asks for one he does not have throws. Gives a play: { outs: made on it, scored: [slots], bases, homer, words,
+	// kind: what it came to, in GameEndings' words and "strikeout", "pop out", "fly out", "sacrifice fly" and "ground out", fielder: Tin League's
+	// position, "" when the code names none }.
 	function resolve(token, outs, bases, batter, speedOf) {
-		const { code, place } = parse(token), [first, second, third] = bases, on = (slot) => slot !== EMPTY;
+		const { code, place, fielder } = parse(token), [first, second, third] = bases, on = (slot) => slot !== EMPTY;
 		const speed = (slot) => {
 			const rated = speedOf(slot);
 			if (!Number.isFinite(rated)) {
@@ -45,47 +48,47 @@ globalThis.GameRules = (() => {
 			}
 		};
 		// The third out ends the half: nobody scores on a scripted out that makes it.
-		const done = (made, words) => outs + made >= OUTS ? { outs: made, scored: [], bases: [...EMPTY_BASES], homer: false, words }
-			: { outs: made, scored, bases: after, homer: code === "HR", words };
+		const done = (made, kind, words) => ({ ...outs + made >= OUTS ? { outs: made, scored: [], bases: [...EMPTY_BASES], homer: false }
+			: { outs: made, scored, bases: after, homer: code === "HR" }, words, kind, fielder });
 		const move = (from3, from2, from1) => { put(third, from3); put(second, from2); put(first, from1); };
 		// Only a man with every base behind him full has to run.
 		const forced = () => {
 			const push2 = on(first) && on(second), push3 = push2 && on(third);
 			move(push3 ? 4 : 3, push2 ? 3 : 2, 2);
 		};
-		const groundOut = () => { forced(); return done(1, to("Ground out")); };
+		const groundOut = () => { forced(); return done(1, "ground out", to("Groundout")); };
 		switch (code) {
-			case "K": move(3, 2, 1); return done(1, "Strikeout");
-			case "PO": move(3, 2, 1); return done(1, to("Pop out"));
+			case "K": move(3, 2, 1); return done(1, "strikeout", "Strikeout");
+			case "PO": move(3, 2, 1); return done(1, "pop out", to("Pop out"));
 			case "F": {
 				const tags = on(third) && outs < OUTS - 1;
 				move(tags ? 4 : 3, 2, 1);
-				return done(1, to(tags ? "Sacrifice fly" : "Fly out"));
+				return tags ? done(1, "sacrifice fly", to("Sacrifice fly")) : done(1, "fly out", to("Flyout"));
 			}
 			case "GO": return groundOut();
-			case "RO": move(4, 3, 2); return done(1, to("Ground out"));
+			case "RO": move(4, 3, 2); return done(1, "ground out", to("Groundout"));
 			case "DP":
 				if (!on(first) || outs === OUTS - 1) {
 					return groundOut();
 				}
 				put(third, 4); put(second, 3);
-				return done(2, "Double play");
+				return done(2, "double play", "Double play");
 			case "FC":
 				if (!on(first)) {
 					return groundOut();
 				}
 				put(third, on(second) ? 4 : 3); put(second, 3); put(batter, 1);
-				return done(1, to("Fielder's choice"));
-			case "BB": forced(); put(batter, 1); return done(0, "Walk");
-			case "E": move(4, 3, 2); put(batter, 1); return done(0, to("Safe on an error"));
+				return done(1, "fielder's choice", to("Fielder's choice"));
+			case "BB": forced(); put(batter, 1); return done(0, "walk", "Walk");
+			case "E": move(4, 3, 2); put(batter, 1); return done(0, "error", to("Safe on an error"));
 			case "1B": {
 				const stops = on(second) && speed(second) < SLOW_BELOW && outs < OUTS - 1;
 				move(4, stops ? 3 : 4, !stops && on(first) && speed(first) >= FAST_FROM ? 3 : 2); put(batter, 1);
-				return done(0, to("Single"));
+				return done(0, "single", to("Single"));
 			}
-			case "2B": move(4, 4, on(first) && (speed(first) >= FAST_FROM || outs === OUTS - 1) ? 4 : 3); put(batter, 2); return done(0, to("Double"));
-			case "3B": move(4, 4, 4); put(batter, 3); return done(0, to("Triple"));
-			case "HR": move(4, 4, 4); put(batter, 4); return done(0, to("Home run"));
+			case "2B": move(4, 4, on(first) && (speed(first) >= FAST_FROM || outs === OUTS - 1) ? 4 : 3); put(batter, 2); return done(0, "double", to("Double"));
+			case "3B": move(4, 4, 4); put(batter, 3); return done(0, "triple", to("Triple"));
+			case "HR": move(4, 4, 4); put(batter, 4); return done(0, "homer", to("Home run"));
 		}
 	}
 

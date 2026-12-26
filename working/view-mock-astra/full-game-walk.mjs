@@ -62,13 +62,15 @@ function finish({ inning, runs }) {
 }
 
 // Walks day `number` of `page` (loadPage's context). Gives { situations, endings, games, most: his most at-bats, last: the last inning,
-// kinds, moments: [{ inning, outs, bases, diff: home minus away }], each once }. Throws on the first broken rule.
-export function walkDay({ GameDays, GameEndings, GameScript }, number) {
+// kinds, moments: [{ inning, outs, bases, diff: home minus away }], each once }. Throws on the first broken rule. `each` is given every
+// entry of the log that is audited, his own too.
+export function walkDay({ GameDays, GameEndings, GameScript }, number, each = () => {}) {
 	const day = GameDays.DAYS.find((one) => one.day === number), gamesFrom = new Map(), kinds = new Set(), moments = new Map();
 	let situations = 0, endings = 0, most = 0, last = 0;
 	const audited = (state) => {
 		const entry = state.log.at(-1);
 		audit(entry);
+		each(entry);
 		if (entry.side === AWAY && (entry.after.half === HOME || entry.after.over)) auditInning(day, state.log);
 		return state;
 	};

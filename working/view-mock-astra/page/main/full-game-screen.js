@@ -1,16 +1,13 @@
 // ---- The full game's screens ----
-// The score over the count, the tag over the field while he picks, the game going by between his at-bats, and its end.
+// The score over the count, the tag over the field while he picks, and the end of the game. Between his at-bats playsFromAbove has the screen.
 // GameWords has the words about the game; `fullGame` has the game.
 const fullGameScreen = (() => {
   const box = $('full-game'), score = $('game-score'), overField = $('game-over-field');
   const { AWAY, HOME, INNINGS } = GameRules;
-  // The lines shown, and how long one stays before the next comes by itself, ms.
-  const LINES = 3, LINE_MS = 1600;
-  // The final screen's buttons come up where "Next batter" was, so a tap meant for the next line could start the day over: for this long
-  // after that screen replaces the lines, a press of either does nothing, ms.
+  // The final screen's buttons come up where "Skip play" was, so a tap meant for the next play could start the day over: for this long
+  // after that screen replaces the plays, a press of either does nothing, ms.
   const FINAL_HOLD_MS = 600;
-  // `note` is what the script could not do (it ran out), told before the way back to the days.
-  let note = '', timer = 0, pressed = false, holding = 0;
+  let holding = 0;
 
   const waits = () => GameScript.waits(fullGame.state);
   const open = () => fullGame.on && !box.hidden;
@@ -19,21 +16,21 @@ const fullGameScreen = (() => {
   const capital = text => text[0].toUpperCase() + text.slice(1);
 
   // ---- Pieces ----
+  // Puts `html` into `element` when it is not what was put there last, and says whether it was. What moves as it comes in moves once, and a
+  // button stays the same button.
+  const written = new Map();
+  function write(element, html) {
+    if (written.get(element) === html) return false;
+    written.set(element, html);
+    element.innerHTML = html;
+    return true;
+  }
   // `tone` is "green" for the second of two signs.
   const sign = (action, label, tone = '') => `<button class="action ${tone}" data-do="${action}"><span>${label}</span></button>`;
   // "Bottom of the 7th" as a small triangle and "7th".
   function inningMark(at) {
     const [half, , , inning] = GameWords.inning(at).split(' ');
     return `<svg viewBox="0 0 10 8" role="img" aria-label="${half}"><path d="${at.half === AWAY ? 'M5 .5L9.5 7.5H.5Z' : 'M5 7.5L.5 .5H9.5Z'}" fill="currentColor"/></svg> ${inning}`;
-  }
-  // What he did in a few words, and the runs, when those words do not already count them ("2-run homer").
-  function hisWords(entry) {
-    const words = GameWords.result(entry), row = GameWords.row(entry).words;
-    return entry.runs && !/\d[ -]runs?\b/.test(words) ? words + row.slice(row.lastIndexOf(' · ')) : words;
-  }
-  function line(entry) {
-    const { name, words, scored } = GameWords.row(entry);
-    return `<p class="${scored ? 'good' : ''}"><i>${inningMark(entry.before)}</i><span>${name}</span><b>${entry.scores ? hisWords(entry) : words}</b></p>`;
   }
   // What there is of `parts`, side by side.
   // A line too long for its place breaks before the dot.
@@ -45,28 +42,6 @@ const fullGameScreen = (() => {
   }
   // The runs of an at-bat of his, and that a teammate then brought him home.
   const brought = ({ runs, then }) => runs && then ? `${runs}, then you score` : then ? 'Then you score' : runs;
-
-  // ---- Between his at-bats ----
-  // The card's three lines: [small, large, last].
-  function telling() {
-    const { state, day } = fullGame, { log } = state;
-    if (waits() === 'his') {
-      const { turn, standing, stakes } = fullGame.words();
-      return [turn, GameWords.moment(state.game), `${standing}. With a homer: <b>${stakes}</b>`];
-    }
-    const last = log.findLastIndex(({ scores }) => scores);
-    if (last < 0) return [`Day ${day}`, GameWords.PLACE, `Pitching for the ${GameDays.TEAMS[AWAY].name}: ${fullGame.pitcher().name}`];
-    const changed = GameWords.changed(log, last), { before, change, better } = changed;
-    // This at-bat is over, so the state's turns count it.
-    return [`${GameWords.turn(state.turn)} · ${changed.result}`, better ? `${before} <i>→</i> <b>${change}</b>` : `${before}. ${change}`, joined(brought(changed), clutch(ResultPoints.clutch(log[last])))];
-  }
-  function between() {
-    if (note) return `<div class="card"><h2>${note}</h2></div>${sign('days', 'Back to the days')}`;
-    const [small, large, last] = telling(), his = waits() === 'his', tap = his ? '' : 'data-do="step"';
-    return `<div class="card moment" ${tap}><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>
-      <div class="card feed" ${tap}>${fullGame.state.log.slice(-LINES).reverse().map(line).join('')}</div>
-      ${his ? sign('step', 'Go bat') : `<button class="link" data-do="skip">Skip to my at-bat</button>${sign('step', 'Next batter')}`}`;
-  }
 
   // ---- The end of the game ----
   function lineScore() {
@@ -96,65 +71,49 @@ const fullGameScreen = (() => {
   }
   const stake = () => `<div class="stake"><span class="micro">With a homer</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
   // The one painter of the score, the tag and the final title, and of the screen's name, which the styles read. `picking`: he picks, and
-  // the ball is not hit yet.
-  function onField(picking) {
-    const { game: now, log } = fullGame.state, screen = screenName();
+  // the ball is not hit yet. `board`: { inning, half, runs, since }, where a side with more runs than in `since` has just scored.
+  function onField(picking, board = playsFromAbove.board ?? fullGame.state.game) {
+    const screen = screenName();
     // The pitch that ended his at-bat is still shown with its own outs, so the inning is that at-bat's too.
-    const shown = screen === 'at-bat' && game.result?.terminal ? log.at(-1).before : now;
+    const shown = screen === 'at-bat' && game.result?.terminal ? fullGame.state.log.at(-1).before : board;
+    const rose = side => board.since && board.runs[side] > board.since[side] ? ` class="pop ${side === HOME ? 'good' : ''}"` : '';
     document.body.dataset.gameScreen = screen;
-    score.innerHTML = GameDays.TEAMS.map(({ name }, side) => `<div class="${side === shown.half ? 'bats' : ''}"><span>${name}${side === HOME ? '<small>Your team</small>' : ''}</span><strong>${now.runs[side]}</strong></div>`).join('')
-      + `<div class="inning">${inningMark(shown)}</div>`;
-    score.setAttribute('aria-label', `${GameWords.score(now)}, ${GameWords.inning(shown)}`);
+    write(score, GameDays.TEAMS.map(({ name }, side) => `<div class="${side === shown.half ? 'bats' : ''}"><span>${name}${side === HOME ? '<small>Your team</small>' : ''}</span><strong${rose(side)}>${board.runs[side]}</strong></div>`).join('')
+      + `<div class="inning">${inningMark(shown)}</div>`);
+    score.setAttribute('aria-label', `${GameWords.score(board)}, ${GameWords.inning(shown)}`);
     overField.innerHTML = screen === 'final' ? won() : picking ? stake() : '';
   }
-  function paint() {
-    box.innerHTML = waits() === 'over' ? final() : between();
-    onField(false);
-  }
 
-  // ---- The game going by ----
-  function stop() {
-    clearTimeout(timer);
-    timer = 0;
-  }
-  // The next line comes by itself, one timer at a time. While Settings is open or the page is hidden it asks again later.
-  function queue() {
-    stop();
-    if (!open() || note || waits() !== 'scripted') return;
-    timer = setTimeout(() => pitchWaiting() ? queue() : forward(fullGame.forward), LINE_MS);
-  }
-  // The scoreboard and the runners as the script has them now. The field stands still here, so it is drawn once.
-  function showMoment() {
-    fullGame.load();
-    placeRunners();
-    updateUI();
-    render();
-  }
+  // ---- From one screen to the next ----
   // The final screen's buttons take a press again.
   function endHold() {
     clearTimeout(holding);
     holding = 0;
   }
-  // A script with no result for an at-bat never goes on quietly.
-  function forward(move) {
-    try { move(); } catch (error) {
-      if (!(error instanceof GameScript.RanOut)) throw error;
-      console.error(`The full game stopped: ${error.message}`);
-      note = 'This game cannot go on: its story ran out.';
-    }
-    // Another tab has moved the game on, and this one is back in the menu.
-    if (!fullGame.on) return;
-    showMoment();
-    paint();
-    queue();
-    if (waits() === 'over') holding = setTimeout(endHold, FINAL_HOLD_MS);
+  function showFinal() {
+    write(box, final());
+    onField(false);
+  }
+  // The game going by has come to the end of the game. The field stands still here, so it is drawn once.
+  function ended() {
+    fullGame.load();
+    placeRunners();
+    updateUI();
+    render();
+    showFinal();
+    holding = setTimeout(endHold, FINAL_HOLD_MS);
+  }
+  // His turn: from the plays to the plate.
+  function bat() {
+    box.hidden = true;
+    nextAtBat();
   }
   function appear() {
-    note = '';
     endHold();
+    playsFromAbove.stop();
     box.hidden = false;
-    paint();
-    queue();
+    if (waits() === 'over') showFinal();
+    else playsFromAbove.start({ bat, ended, leave: ACTIONS.days });
   }
   // After his at-bat, or a day started again: the last pitch leaves the field first.
   function show() {
@@ -165,15 +124,9 @@ const fullGameScreen = (() => {
   }
   const ACTIONS = {
     // The gold button between his at-bats, and the space bar. On the final screen only a press starts the day again.
-    step() {
-      if (note) return ACTIONS.days();
-      if (waits() === 'over') return;
-      if (waits() === 'scripted') return forward(fullGame.forward);
-      stop();
-      box.hidden = true;
-      nextAtBat();
-    },
-    skip: () => forward(fullGame.skip),
+    step() { if (waits() !== 'over') playsFromAbove.press(); },
+    skip: () => playsFromAbove.skip(),
+    list: () => playsFromAbove.list(),
     again() {
       if (!fullGame.drop() || !startMode('slow', fullGame.day)) return toDays();
       show();
@@ -185,26 +138,19 @@ const fullGameScreen = (() => {
     const target = event.target.closest('[data-do]');
     if (target && !holding) ACTIONS[target.dataset.do]();
   });
-  // A new line replaces the buttons, and a button replaced under a finger is never pressed: none comes until the finger is up.
-  box.addEventListener('pointerdown', () => { pressed = true; stop(); });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => {
-    if (!pressed) return;
-    pressed = false;
-    queue();
-  });
 
   return {
     get open() { return open(); },
     get name() { return screenName(); },
     show, onField,
-    // The day board's too (main/day-board.js).
-    sign, capital, clutch,
+    // The day board's too (main/day-board.js), and the plays' from above.
+    sign, capital, clutch, inningMark, joined, brought, write,
     // Into the game or back to the menu: the screen stands over the at-bat while a full game is on, but not when he comes back to an at-bat
     // of his under way. The field is the caller's: at the page's start the parts that draw it do not exist yet.
     follow() {
       const playing = fullGame.on && !menu.open;
       if (playing && !fullGame.batting) return appear();
-      stop();
+      playsFromAbove.stop();
       box.hidden = true;
       if (playing) onField(false);
       else delete document.body.dataset.gameScreen;

@@ -3,7 +3,7 @@
 // by this check from the game's own outs, bases and runs, never by asking GameWords. The rules and the scripts are full-game-check.mjs's.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, daysOn, openPage, playDay, pressButton } from "./stand-in-page.mjs";
+import { boardOf, boxMove, boxWait, daysOn, openPage, playDay, pressButton, toHisCard } from "./stand-in-page.mjs";
 import { readText } from "./read-text.mjs";
 import { checker } from "./tl-blocks.mjs";
 
@@ -57,6 +57,9 @@ const RESULTS = [
 ];
 const HITS = { "1B": { bases: 1, scoring: "" }, "2B": { bases: 2, scoring: "" }, HR: { bases: 4, scoring: "home_run" } };
 const isHis = ({ side, slot }) => side === HOME && slot === HIS_SLOT;
+// Where he stands after an at-bat of his that brought no run in, by its first word; "" when he is out.
+const ON = { Walk: "You’re on first", Single: "You’re on first", Double: "You’re on second" };
+const standsOn = (short, runs) => runs ? "" : ON[short.split(" ")[0]] ?? "";
 const TH = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 const OUT = ["nobody out", "1 out", "2 out"];
 const MEN = ["nobody on", "a runner on first", "a runner on second", "runners on first and second", "a runner on third", "runners on first and third", "runners on second and third", "bases full"];
@@ -149,7 +152,7 @@ row("G17 what each at-bat of his changed: the score just before and just after, 
 			drives[then] += 1; changes += runs > 0;
 			holds(wrong, `day ${day}, at-bat ${n}`, GameWords.result(entry), result);
 			holds(wrong, `day ${day}, at-bat ${n}`, GameWords.changed(log, i), { inning: TH[before.inning], result, runs: scoring(entry), then,
-				before: stand(before.runs), after: stand(after.runs), change: runs ? stand(after.runs) : "No change", better: runs > 0 });
+				before: stand(before.runs), after: stand(after.runs), change: runs ? stand(after.runs) : "No change", on: standsOn(result, runs), better: runs > 0 });
 		});
 	}
 	return verdict(drives.true > 0 && drives.false > 0 && changes > 0, `${drives.true} driven in by a teammate, ${drives.false} not, ${changes} changed the score`, wrong);
@@ -248,7 +251,7 @@ function openScreens(seen = () => {}) {
 	const at = { ...room, box, deck,
 		get state() { return look("fullGame.state"); },
 		get waits() { return look("GameScript.waits(fullGame.state)"); },
-		boxDo: (what) => press(box, { do: what }), deckDo: (what) => press(deck, { do: what }),
+		boxDo: (what) => boxMove(room, what, () => seen(at)), boxWait: () => boxWait(room, () => seen(at)), hisCard: () => toHisCard(room, () => seen(at)), deckDo: (what) => press(deck, { do: what }),
 		// From the day's start: an unfinished game is given up first. Going on with one is game-save-check.mjs's.
 		enter(day) {
 			if (!look("menu.open")) look("toMenu")();
@@ -298,18 +301,21 @@ function batOnPage(at, n, panel = () => {}) {
 	at.deckDo("step");
 	return { short: token === "HR" ? words : short, points };
 }
-// Day `day` on the page, his results from the list's place `first` on. `move` is "step", a line at a time, or "skip". `line` is called after each
-// move and on opening after his at-bat, `up` when he is up, `panel` as in batOnPage. Gives what batOnPage gave, an at-bat each.
+// Day `day` on the page, his results from the list's place `first` on. `move` is "step", a play at a time, "wait", the same without a press, or "skip".
+// `line` is called after each move and on opening after his at-bat, with the first frame of what comes shown, `up` when he is up, `panel` as in batOnPage. Gives what batOnPage gave, an at-bat each.
 function playOnPage(at, day, first, { move = "step", line = () => {}, up = () => {}, panel } = {}) {
 	const his = [];
+	const shown = () => { at.pass(20); line(his); };
 	at.enter(day);
-	line(his);
+	shown();
 	while (at.waits !== "over") {
 		if (at.waits === "his") {
+			at.hisCard();
 			up(his.length + 1);
 			his.push(batOnPage(at, first + his.length, panel));
-		} else at.boxDo(move);
-		line(his);
+		} else if (move === "wait") at.boxWait();
+		else at.boxDo(move);
+		shown();
 	}
 	return his;
 }
@@ -318,16 +324,17 @@ const STARTS = [0, 2, 4];   // places in RESULTS
 // An inning's mark as words: "Top 3rd".
 const marks = (html) => html.replace(/<svg[^>]*aria-label="(\w+)".*?<\/svg>/g, "$1");
 const plain = (html) => marks(html).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-const SCORE = /<span>(\w+)<\/span><strong>(\d+)<\/strong><\/div><div class="(\w*)"><span>(\w+)<small>Your team<\/small><\/span><strong>(\d+)<\/strong><\/div><div class="inning">(\w+ \w+)<\/div>/;
+const SCORE = /<span>(\w+)<\/span><strong[^>]*>(\d+)<\/strong><\/div><div class="(\w*)"><span>(\w+)<small>Your team<\/small><\/span><strong[^>]*>(\d+)<\/strong><\/div><div class="inning">(\w+ \w+)<\/div>/;
 // The score over the count must say which team is his, have `runs` and stand in the inning and half of `game`.
 function holdsScore(wrong, where, at, { inning, half }, runs) {
 	const found = marks(at.find("game-score").innerHTML).match(SCORE)?.slice(1);
 	holds(wrong, `${where}, the score`, found, ["Lanterns", `${runs[AWAY]}`, half === HOME ? "bats" : "", "Herons", `${runs[HOME]}`, `${half === HOME ? "Bottom" : "Top"} ${TH[inning]}`]);
 	holds(wrong, `${where}, the score read out`, at.find("game-score").getAttribute("aria-label"), `Lanterns ${runs[AWAY]}, Herons ${runs[HOME]}, ${half === HOME ? "Bottom" : "Top"} of the ${TH[inning]}`);
 }
-row("T17 the scoreboard and the score follow the game: every line, every Skip and on opening after his at-bat, all seven days", () => {
+row("T17 the scoreboard and the score follow the game: every play, every Skip and on opening after his at-bat, all seven days", () => {
 	const at = openScreens(), wrong = [], moves = { step: 0, skip: 0 };
-	let ended = 0, turned = 0, drawn = null;   // the men on base when the page last drew them
+	let ended = 0, turned = 0, drawn = null, drawnAtBat = null;   // the men on base when the page last drew them, and at his at-bat
+	at.watch = (when) => { if (when === "scouts") drawnAtBat = drawn; };
 	// As in the page, placing the fielders draws the runners too.
 	at.look("(draw) => { placeRunners = placeFielders = draw; }")(() => { drawn = [...at.game.bases]; });
 	for (const move of Object.keys(moves)) for (const { day } of DAYS) playOnPage(at, day, day, { move,
@@ -338,7 +345,8 @@ row("T17 the scoreboard and the score follow the game: every line, every Skip an
 			holds(wrong, `${where}, count and outs`, [at.find("count").textContent, at.find("outs").textContent], [`${trip.balls}–${trip.strikes}`, out]);
 			holds(wrong, `${where}, the scoreboard`, at.find("scoreboard").getAttribute("aria-label"),
 				`${trip.balls} balls, ${trip.strikes} strikes, ${out}, ${on.length ? `${on.length > 1 ? "runners" : "runner"} on ${on.join(" and ")}` : "bases empty"}`);
-			holds(wrong, `${where}, the men drawn on the bases`, drawn, bases);
+			// Between his at-bats the men are in the picture from above.
+			holds(wrong, `${where}, the men drawn on the bases`, at.waits === "over" ? drawn : at.view.moment.bases, bases);
 			holdsScore(wrong, where, at, game, runs);
 			holds(wrong, `${where}, the screen`, at.look("document").body.dataset.gameScreen, at.waits === "over" ? "final" : "between");
 		},
@@ -346,10 +354,11 @@ row("T17 the scoreboard and the score follow the game: every line, every Skip an
 		panel() {
 			const { log, game } = at.state, { before } = log.at(-1);
 			ended += 1; turned += game.half !== before.half;
+			holds(wrong, `day ${day}, ${move}, the men drawn on the bases at his at-bat`, drawnAtBat, before.bases);
 			holdsScore(wrong, `day ${day}, ${move}, his at-bat over`, at, before, game.runs);
 			if (!plain(at.deck.innerHTML).endsWith("Go on")) wrong.push(`day ${day}: the button after his at-bat: ${plain(at.deck.innerHTML).slice(-20)}`);
 		} });
-	return verdict(moves.step > 0 && moves.skip > 0 && turned > 0, `${moves.step} moves a line at a time, ${moves.skip} with Skip, ${ended} at-bats of his ended, ${turned} of them the half`, wrong);
+	return verdict(moves.step > 0 && moves.skip > 0 && turned > 0, `${moves.step} moves a play at a time, ${moves.skip} with Skip, ${ended} at-bats of his ended, ${turned} of them the half`, wrong);
 });
 row("T17 left between his at-bats, during one and from the final screen: the menu, Exhibition and Practice have no name of a full game's screen, which hides their scoreboard", () => {
 	const at = openScreens(), wrong = [], name = () => at.look("document").body.dataset.gameScreen;
@@ -372,7 +381,7 @@ row("G17 on the screens, at every at-bat of his: the card and the scouting panel
 		playOnPage(at, day, first, { up(n) {
 			const now = at.state.game, { words } = homerOf(now), standing = stand(now.runs), where = `day ${day}, list from ${first}, at-bat ${n}`;
 			atBats += 1; withMen += menOn(now) > 0;
-			holds(wrong, `${where}, the card`, plain(at.box.innerHTML.split('<div class="card feed"')[0]), `Your ${TH[n]} at-bat${momentOf(now)}${standing}. With a homer: ${words}`);
+			holds(wrong, `${where}, the card`, plain(at.box.innerHTML.split('<button class="card feed"')[0]), `Your ${TH[n]} at-bat${momentOf(now)}${standing}. With a homer: ${words}`);
 			// The scouting panel before each pitch, the tag while he picks, and nothing over the field at any other time.
 			at.watch = (when) => {
 				met[when] = (met[when] ?? 0) + 1;
@@ -383,20 +392,28 @@ row("G17 on the screens, at every at-bat of his: the card and the scouting panel
 	}
 	return verdict(withMen > 0 && met.play > 0, `${atBats} at-bats, ${withMen} with men on; ${Object.entries(met).map(([when, n]) => `${when} ${n}`).join(", ")}`, wrong);
 });
-row("G17 on the card between his at-bats: the day before the first, then what his last one changed, with its clutch points when there are some", () => {
-	const at = openScreens(), wrong = [], met = { first: 0, changed: 0, "no change": 0, "then you score": 0, clutch: 0, "a run and no clutch": 0 };
+row("G17 on the card between his at-bats: the day before the first, then what his last one changed, with its clutch points when there are some; and the sign of a mate's at-bat that brings him home says so", () => {
+	const at = openScreens(), wrong = [], met = { first: 0, changed: 0, "on base": 0, "no change": 0, "you score": 0, clutch: 0, "a run and no clutch": 0 };
 	for (const { day, pitcher } of DAYS) for (const first of STARTS) playOnPage(at, day, first, { line(his) {
-		if (at.waits !== "scripted") return;
-		const { log } = at.state, i = log.findLastIndex(isHis), card = plain(at.box.innerHTML.split('<div class="card feed"')[0]), where = `day ${day}, list from ${first}, after ${log.length}`;
+		if (at.waits === "over") return;
+		const { log } = at.state, i = log.findLastIndex(isHis), card = plain(at.find("play-card").innerHTML), where = `day ${day}, list from ${first}, after ${log.length}`, next = at.waits === "scripted" && at.look("fullGame").ahead();
+		if (next && next.side === HOME && next.play.scored.slice(0, next.runs).includes(HIS_SLOT)) {
+			let sign = "";
+			met["you score"] += 1;
+			boxWait(at, () => { sign = at.find("play-sign").innerHTML || sign; });
+			if (!/You(?: and \d more)? score/.test(plain(sign))) wrong.push(`${where}, the sign: ${plain(sign)}`);
+		}
+		// The card comes once, before the first play after it.
+		if (log.length !== i + 1) return;
 		if (i < 0) {
 			met.first += 1;
 			holds(wrong, where, card, `Day ${day}You bat 9th for the HeronsPitching for the Lanterns: ${at.look("Staff").PITCHERS.find(({ id }) => id === pitcher).name}`);
 			return;
 		}
-		const { before, after, runs } = log[i], then = drivenIn(log, i), scored = scoring(log[i]), clutch = clutchOf(log[i]);
+		const { before, after, runs } = log[i], scored = scoring(log[i]), clutch = clutchOf(log[i]), { short } = his.at(-1), on = standsOn(short, runs);
 		met.clutch += clutch > 0; met["a run and no clutch"] += runs > 0 && !clutch;
-		met[runs ? "changed" : "no change"] += 1; met["then you score"] += then;
-		holds(wrong, where, card, `Your ${TH[his.length]} at-bat · ${his.at(-1).short}${stand(before.runs)}${runs ? ` → ${stand(after.runs)}` : ". No change"}${then ? scored ? `${scored}, then you score` : "Then you score" : scored}${clutch ? ` · ${clutchWords(clutch)}` : ""}`);
+		met[runs ? "changed" : on ? "on base" : "no change"] += 1;
+		holds(wrong, where, card, `Your ${TH[his.length]} at-bat · ${short}${stand(before.runs)}${runs ? ` → ${stand(after.runs)}` : `. ${on || "No change"}`}${scored}${clutch ? ` · ${clutchWords(clutch)}` : ""}`);
 	} });
 	return verdict(Object.values(met).every((n) => n > 0), Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", "), wrong);
 });
@@ -443,12 +460,13 @@ row("G17 no line of the game going by names its runs twice, all seven days", () 
 });
 
 // ---- R5: it plays by itself ----
-const LINE = 1600;   // how long a line stays, ms
+// That it does, stands still when it must, and ends alike by waiting, pressing and skipping: plays-from-above-check.mjs, T5 and T6.
+// The page's one timer is the final screen's hold.
 // The check's own clock in place of the page's timers.
 function clockOf(at) {
 	const waiting = new Map();
 	let now = 0, last = 0;
-	const clock = { get running() { return waiting.size; }, most: 0,
+	const clock = {
 		pass(ms) {
 			const end = now + ms;
 			for (;;) {
@@ -462,77 +480,10 @@ function clockOf(at) {
 		} };
 	at.look("(set, clear) => { setTimeout = set; clearTimeout = clear; }")((act, ms) => {
 		waiting.set(++last, { act, at: now + ms });
-		clock.most = Math.max(clock.most, waiting.size);
 		return last;
 	}, (id) => waiting.delete(id));
 	return clock;
 }
-row(`R5 the game goes by itself: a line each ${LINE} ms, a tap adds one and starts the wait again, and nothing moves in Settings, on a hidden page or under a finger`, () => {
-	const at = openScreens(), clock = clockOf(at), wrong = [];
-	const added = (what, act, want) => { const { length } = at.state.log; act(); holds(wrong, what, at.state.log.length - length, want); };
-	const wait = (what, ms, want) => added(what, () => clock.pass(ms), want);
-	at.enter(1);
-	wait("just before the first", LINE - 1, 0);
-	wait("the first", 1, 1);
-	wait("three more", 3 * LINE, 3);
-	for (const [what, tap] of [["Next batter", () => at.boxDo("step")], ["the space bar", at.look("advance")]]) {
-		wait(`${what}, before`, 500, 0);
-		added(what, tap, 1);
-		wait(`${what}, the wait again`, LINE - 1, 0);
-		wait(`${what}, its end`, 1, 1);
-	}
-	for (const part of ["moment", "feed"]) {
-		const [, action] = at.box.innerHTML.match(new RegExp(`class="card ${part}" data-do="(\\w+)"`)) ?? [];
-		added(`a tap on "${part}"`, () => at.box.fire("click", { target: { closest: () => ({ dataset: { do: action } }) } }), 1);
-	}
-	wait("before Settings", 500, 0);
-	at.press("open-settings");
-	wait("Settings open", 7 * LINE, 0);
-	at.press("settings-done");
-	wait("Settings closed", LINE, 1);
-	at.look("document").hidden = true;
-	wait("the page hidden", 7 * LINE, 0);
-	at.look("document").hidden = false;
-	wait("the page back", LINE, 1);
-	at.box.fire("pointerdown");
-	wait("a finger down", 7 * LINE, 0);
-	at.release();
-	wait("the finger up", LINE, 1);
-	at.box.fire("pointerdown");
-	wait("a finger down again", 7 * LINE, 0);
-	at.release("pointercancel");
-	wait("the press turned into a scroll", LINE, 1);
-	at.look("toMenu")();
-	holds(wrong, "timers in the menu", clock.running, 0);
-	holds(wrong, "timers at once, at most", clock.most, 1);
-	return verdict(clock.most > 0, `at most ${clock.most} timer at once`, wrong);
-});
-row("R5 waiting ends where Skip does, all seven days, and no timer is left when he is up, at the end or when the script runs out", () => {
-	const [waits, skips] = [openScreens(), openScreens()], clock = clockOf(waits), wrong = [];
-	let stops = 0;
-	const compare = (day) => {
-		stops += 1;
-		clock.pass(400 * LINE);
-		if (!same(waits.state, skips.state)) wrong.push(`day ${day}: ${waits.state.log.length} at-bats by waiting, ${skips.state.log.length} by Skip`);
-		holds(wrong, `day ${day}, the screen`, waits.box.innerHTML, skips.box.innerHTML);
-		holds(wrong, `day ${day}, timers left`, clock.running, 0);
-	};
-	for (const { day } of DAYS) {
-		let n = 0;
-		for (const at of [waits, skips]) at.enter(day);
-		while (skips.waits !== "over") {
-			if (skips.waits === "scripted") { skips.boxDo("skip"); compare(day); }
-			else { for (const at of [waits, skips]) batOnPage(at, day + n); n += 1; }
-		}
-		compare(day);
-	}
-	waits.look("GameDays.DAYS")[2].home.length = 0;
-	waits.enter(3);
-	clock.pass(400 * LINE);
-	holds(wrong, "the script ran out", [waits.errors.length, clock.running, plain(waits.box.innerHTML)], [1, 0, "This game cannot go on: its story ran out.Back to the days"]);
-	return verdict(stops > DAYS.length, `${stops} stops`, wrong);
-});
-
 // ---- P6, R14, and the day board ----
 // The page's own Update button on the open page `at`, with a newer version waiting. `opened` is every address it has gone to.
 async function updateButton(at) {
@@ -579,16 +530,16 @@ row("P6 the space bar on the final screen changes nothing, and Play again starts
 	}
 	return verdict(true, `${DAYS.length} days`, wrong);
 });
-row("P6b a tap meant for the next line does not start the day over: 100 and 590 ms after the final screen replaces the lines a press does nothing, 610 ms after it does", () => {
-	const wrong = [], met = { "Next batter": 0, Skip: 0, waiting: 0, "his own at-bat": 0 };
-	const LAST = { "Next batter": (at) => at.boxDo("step"), Skip: (at) => at.boxDo("skip"), waiting: (at, clock) => clock.pass(LINE) };
+row("P6b a tap meant for the next play does not start the day over: 100 and 590 ms after the final screen replaces the plays a press does nothing, 610 ms after it does", () => {
+	const wrong = [], met = { "Skip play": 0, Skip: 0, waiting: 0, "his own at-bat": 0 };
+	const LAST = { "Skip play": (at) => at.boxDo("step"), Skip: (at) => at.boxDo("skip"), waiting: (at) => at.boxWait() };
 	for (const [way, go] of Object.entries(LAST)) for (const { day } of DAYS) {
 		const at = openScreens(), clock = clockOf(at);
 		let n = 0, scripted = false;
 		at.enter(day);
 		while (at.waits !== "over") {
 			scripted = at.waits === "scripted";
-			if (scripted) go(at, clock); else batOnPage(at, day + n++);
+			if (scripted) go(at); else batOnPage(at, day + n++);
 		}
 		const { state } = at;
 		if (scripted) {
@@ -609,7 +560,7 @@ row("P6b a tap meant for the next line does not start the day over: 100 and 590 
 		at.boxDo("again");
 		holds(wrong, `day ${day}, ${scripted ? `${way}, "again" at 610 ms` : "his at-bat ended it, at once"}`, [at.state.day, at.state.log.length, at.waits], [day, 0, "scripted"]);
 	}
-	return verdict(met["Next batter"] > 0 && met.Skip > 0 && met.waiting > 0, Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", "), wrong);
+	return verdict(met["Skip play"] > 0 && met.Skip > 0 && met.waiting > 0, Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", "), wrong);
 });
 row("R14 after an undecided play the scouting panel says so, until the next pitch is thrown", () => {
 	const at = openScreens(), wrong = [], SAID = "Play not decided. Same count, new pitch.", card = () => plain(at.deck.innerHTML.split('<div class="card">')[1] ?? "");
@@ -661,6 +612,12 @@ const NEVER = ["of 162", "lineup", "friend", "average", "season", "record"], nev
 row(`G18 the full game never says ${NEVER.map((word) => `"${word}"`).join(", ")}`, () => {
 	const wrong = [];
 	let texts = 0;
+	// The words of the plays from above, asked for every at-bat of the same games. What they have to be is plays-from-above-check.mjs's T8.
+	for (const { log } of games) log.forEach((entry, i) => {
+		if (entry.runs) GameWords.runSign(entry);
+		GameWords.sinceHis(log.slice(0, i));
+		GameWords.sidesCard(entry.before, !i);
+	});
 	for (const [name, all] of Object.entries(said)) {
 		if (!all.length) wrong.push(`${name} was never asked`);
 		for (const told of new Set(all.map((one) => text(one)))) {
@@ -678,13 +635,15 @@ const screens = { texts: new Set(), buttons: new Set() };
 row(`G18 no screen of the full game says ${NEVER.map((word) => `"${word}"`).join(", ")}`, () => {
 	const wrong = [], { texts, buttons } = screens;
 	const at = openScreens(({ box, deck, find }) => {
-		for (const part of [box, deck, find("day-tabs"), find("day-detail"), find("game-score"), find("game-over-field")]) {
+		for (const part of [box, deck, ...["day-tabs", "day-detail", "game-score", "game-over-field", "play-words", "play-team", "play-sign", "play-card"].map((id) => find(id))]) {
 			texts.add(plain(part.innerHTML));
 			for (const { textContent } of part.querySelectorAll("button")) buttons.add(textContent.replace(/\s+/g, " "));
 		}
 		texts.add(find("game-score").getAttribute("aria-label") ?? "");
+		texts.add(find("play-told").textContent);
 	});
-	for (const { day } of DAYS) for (const first of STARTS) playOnPage(at, day, first);
+	// Waited through once, for the words and the signs that come while a play goes on.
+	for (const { day } of DAYS) for (const first of STARTS) playOnPage(at, day, first, { move: first === STARTS[0] ? "wait" : "step" });
 	for (const told of texts) {
 		const found = neverSaid(told);
 		if (found.length) wrong.push(`${found}: ${told.slice(0, 160)}`);

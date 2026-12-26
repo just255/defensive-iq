@@ -85,6 +85,6 @@ async function loadDelivery(player) {
     const at=releaseHand[i].clone().lerp(releaseHand[Math.min(i+1,handFrames)],frame-i);
     return body.localToWorld(at);
   }
-  return {pose,place,move,hips,inHand,gloved,releaseHandAt,scale,duration};
+  return {body,pose,place,move,hips,inHand,gloved,releaseHandAt,scale,duration};
 }
 const delivery = await loadDelivery(uniform(scene));

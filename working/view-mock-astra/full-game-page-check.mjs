@@ -4,7 +4,7 @@
 // folder: the page to check, this file's when left out. at-bats: G9 plays until this many with men on, under each hitting.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AIM_KEY, HITTING_KEY, IN, openPage, phone, picking, playDay, pressAt, pressButton, putInPlay, seat } from "./stand-in-page.mjs";
+import { AIM_KEY, HITTING_KEY, IN, boxMove, openPage, phone, picking, playDay, pressAt, pressButton, putInPlay, seat } from "./stand-in-page.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? dirname(fileURLToPath(import.meta.url)), WITH_MEN = Number(process.argv[3] ?? 120);
@@ -26,12 +26,12 @@ function open(search = "", storage = undefined) {
 		get state() { return room.look("fullGame.state"); },
 		get waits() { return room.look("GameScript.waits(fullGame.state)"); },
 		// The buttons of the panel under the field, and of the full game's screen.
-		deckDo: (what) => pressButton(deck, { do: what }), boxDo: (what) => pressButton(box, { do: what }),
+		deckDo: (what) => pressButton(deck, { do: what }), boxDo: (what) => boxMove(room, what),
 		choosePick: (pick, value) => pressButton(deck, { pick, value }),
-		// The lines of the game going by, the oldest first; on the screen the newest is.
+		// The rows of the short list, the oldest first; on the screen the newest is.
 		get lines() {
 			return [...box.innerHTML.matchAll(/<p[^>]*><i><svg[^>]*aria-label="(\w+)".*?<\/svg> (\w+)<\/i><span>(.*?)<\/span><b>(.*?)<\/b><\/p>/g)]
-				.map(([, half, inning, name, did]) => ({ half, inning, name, did })).reverse();
+				.map(([, half, inning, name, did]) => ({ half, inning, name, did: did.replace(/<[^>]*>/g, "") })).reverse();
 		},
 		get buttons() { return box.querySelectorAll("button").map(({ dataset }) => dataset.do); } };
 }
@@ -146,7 +146,8 @@ row("R4 each day has its own pitcher on the mound, whoever the address asks for,
 		const at = open(search);
 		DAYS.forEach((day, i) => {
 			at.enter(day);
-			const { id, name } = at.look("mound.arm.man"), named = at.box.innerHTML.includes(`: ${name}</p>`);
+			at.pass(20);   // the first frame brings the card
+			const { id, name } = at.look("mound.arm.man"), named = at.find("play-card").innerHTML.includes(`: ${name}</p>`);
 			if (id !== ON_THE_MOUND[i] || !named) wrong.push(`day ${day}${search}: ${id}, want ${ON_THE_MOUND[i]}${named ? "" : ", and the card names another"}`);
 		});
 	}
@@ -578,7 +579,7 @@ function tells(at, line, { side, slot, before, words, runs, scores }) {
 	return line.half === (side === AWAY ? "Top" : "Bottom") && new RegExp(`^${before.inning}(?:st|nd|rd|th)$`).test(line.inning) && line.name === man.match(/\S+$/)[0]
 		&& told && same(more, runs && !/^\d-run/.test(did) ? [`${runs} run${runs > 1 ? "s" : ""}`] : []);
 }
-row("G5 whole days a tap at a time: each tap adds one at-bat and shows it, and every at-bat of both teams is shown", () => {
+row("G5 whole days a tap at a time: each tap that ends a play adds one at-bat and shows it, and every at-bat of both teams is shown", () => {
 	const at = open(), wrong = [];
 	let taps = 0, total = 0;
 	for (const day of DAYS) {
@@ -607,7 +608,7 @@ row("G5 whole days a tap at a time: each tap adds one at-bat and shows it, and e
 	}
 	return [taps > 0 && !wrong.length, `${taps} taps, ${total} at-bats shown, ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`];
 });
-row("G5 Skip ends where the taps do, with the last three lines showing", () => {
+row("G5 Skip ends where the taps do, with the last three at-bats in the short list", () => {
 	const [taps, skips] = [open(), open()], wrong = [];
 	let skipped = 0;
 	for (const day of DAYS) {
@@ -624,7 +625,7 @@ row("G5 Skip ends where the taps do, with the last three lines showing", () => {
 	}
 	return [skipped > 0 && !wrong.length, `${skipped} skips, ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`];
 });
-row("T16 the page painted again after every line, all seven days: no error, and nobody scouts while he is not up", () => {
+row("T16 the page painted again after every play, all seven days: no error, and nobody scouts while he is not up", () => {
 	const at = open(), wrong = [];
 	let painted = 0, scouted = 0;
 	const again = (day) => {
@@ -654,22 +655,24 @@ row("U7 day 3 cut to four times through the order: it says so, and its one butto
 			else at.boxDo(way);
 		}
 		const heading = box.innerHTML.match(/<h2>(.*?)<\/h2>/)?.[1], { buttons, lines } = at, logged = at.errors.slice(errors);
-		if (!same(buttons, ["days"])) return `by ${way}: "${heading}", buttons ${buttons}, ${logged.length} errors`;
-		at.boxDo("days");
+		if (!same(buttons, ["step"])) return `by ${way}: "${heading}", buttons ${buttons}, ${logged.length} errors`;
+		at.boxDo("step");
 		const out = !look("fullGame.on") && look("menu").open && box.hidden;
 		return heading === "This game cannot go on: its story ran out." && !lines.length && logged.length === 1 && /stopped.*day 3/.test(logged[0]) && out ? "" : `by ${way}: "${heading}", ${text(logged)}, out ${out}`;
 	});
 	return [told.every((one) => one === ""), told.filter(Boolean).join("; ") || at.errors[0]];
 });
 row("T22 after a day's story ran out, the next day he picks opens with its own card, and nothing of that message", () => {
-	const at = open(), { look, box } = at, heading = () => box.innerHTML.match(/<h2>(.*?)<\/h2>/)?.[1];
+	const at = open(), { look, box, find } = at, heading = (part) => part.innerHTML.match(/<h2>(.*?)<\/h2>/)?.[1];
 	look("GameDays.DAYS")[2].home.length = 0;
 	at.enter(3);
 	at.boxDo("skip");
-	const said = heading();
-	at.boxDo("days");
+	const said = heading(box);
+	at.boxDo("step");
 	at.enter(4);
-	return [said === "This game cannot go on: its story ran out." && heading() === "You bat 9th for the Herons" && same(at.buttons, ["skip", "step"]), `first "${said}", then "${heading()}" with the buttons ${at.buttons}`];
+	at.pass(20);   // the first frame brings the card
+	const card = heading(find("play-card"));
+	return [said === "This game cannot go on: its story ran out." && card === "You bat 9th for the Herons" && !heading(box) && same(at.buttons, ["skip", "step"]), `first "${said}", then "${card}" with the buttons ${at.buttons}`];
 });
 
 console.log(failures.length ? `FULL GAME PAGE: FAIL ${failures.length} of ${passed() + failures.length}` : `FULL GAME PAGE: PASS ${passed()}`);

@@ -3,7 +3,7 @@
 
 // The browser specs: `node shoot.mjs <spec>`, one Chrome at a time. The one list of them.
 export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
-	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall", "field-spot", "full-game", "drawn-batter", "news"];
+	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news"];
 
 // The files every mode runs through (the page's state, the loop, the renderer, the play) would reach every spec. They get the
 // three that between them play every mode, in under 3 minutes: `check` goes in and out of the modes by the menu and holds the
@@ -63,6 +63,7 @@ const ROWS = [
 	["page/blocks/", "hold.js", "slow game derby"],   // slow: Work the Count chooses from its swings
 	["page/blocks/", "ring-size.js", "check game"],
 	["page/blocks/", "game-rules.js game-endings.js game-days.js game-script.js game-save.js game-words.js result-points.js", "slow cards game full-game"],
+	["page/blocks/", "play-timeline.js play-moment.js", "full-game plays-from-above"],
 
 	// What is drawn over the field, and the panels.
 	["page/main/", "panels.js", `${EVERY_MODE} cards field-spot news`],   // news: when the update button shows
@@ -85,7 +86,9 @@ const ROWS = [
 	// The modes and screens.
 	["page/main/", "work-the-count.js", "slow fuzz check"],
 	["page/main/", "full-game.js full-game-screen.js", "slow cards game full-game"],
+	["page/main/", "play-clock.js game-so-far.js play-told.js play-cards.js plays-from-above.js", "full-game plays-from-above"],
 	["page/main/", "day-board.js", "full-game"],
+	["page/main/", "park-from-above.js play-men.js play-view.js", "full-game plays-from-above"],
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
 	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front
 	["page/main/", "menu.js", "check derby drawn-batter news"],
@@ -116,6 +119,7 @@ const ROWS = [
 	["page/styles/", "camera.css slow-button.css", "test game field-spot"],
 	["page/styles/", "work-the-count.css full-game.css", "slow cards game full-game"],
 	["page/styles/", "day-board.css", "full-game"],
+	["page/styles/", "plays-from-above.css", "full-game plays-from-above"],
 	["page/styles/", "wide-screen.css", "test leaderboard news"],
 	["page/styles/", "menu.css menu-signs.css", "check derby"],
 	["page/styles/", "settings.css", "check"],
@@ -132,12 +136,13 @@ const ROWS = [
 	["", "game-spec.mjs", "game check"],   // check: the Hitting and Aim rows use its page functions
 	["", "derby-rows.mjs", "derby drawn-batter game check slow oval"],   // the others take its homer taps, page functions and the sweet spot's share
 	["", "derby-hitter-spec.mjs", "derby"],
-	["", "page-call.mjs", "game derby drawn-batter check forgive oval hit full-game"],   // the specs whose files run their page functions through it
+	["", "page-call.mjs", "game derby drawn-batter check forgive oval hit full-game plays-from-above"],   // the specs whose files run their page functions through it
 	["", "flame-pics.mjs", "derby"],
 	["", "forgive-proof.mjs", "forgive oval hit check"],
 	["", "field-spot-spec.mjs", "field-spot check"],   // check: the Hitting and Aim rows use its pill check
-	["", "full-game-spec.mjs", "full-game"],
-	["", "tl-blocks.mjs", "full-game"],   // the spec builds its saved games with the page's blocks, which this loads
+	["", "full-game-spec.mjs", "full-game plays-from-above"],   // plays-from-above starts from its saved games
+	["", "plays-from-above-spec.mjs full-game-walk.mjs", "plays-from-above"],   // the walk gives it the scripted homers
+	["", "tl-blocks.mjs", "full-game plays-from-above"],   // the specs build their games with the page's blocks, which this loads
 	["", "drawn-batter-spec.mjs", "drawn-batter"],
 	["", "news-spec.mjs", "news check"],   // check: every spec's pages take the key of the version seen from it
 	["", "results-spec.mjs", "drawn-batter news"],   // it runs its page functions through this file's runInPage
@@ -161,10 +166,10 @@ const CAN_REACH = /\.(?:m?js|css|html|json|b64)$/;
 // What cannot, though it looks as if it could. A row for the path itself wins over this.
 const CANNOT_REACH = [
 	/^\./, /^(?:build|run|shots)(?:-[^/]*)?\//, /^(?:artifacts|refs|park-astra|anim)\//,   // scratch, old builds, pictures, the clips' sources
-	/-check\.mjs$/, /^(?:test-all|test-record|spec-table|run-checks|coverage|stand-in-page|swing-by-hand|version|contact-probe|which-chip|drawing-chip-test)\.mjs$/,   // the node checks run every time
+	/-check\.mjs$/, /^(?:test-all|test-record|spec-table|run-checks|coverage|stand-in-page|wrong-versions|swing-by-hand|version|contact-probe|which-chip|drawing-chip-test)\.mjs$/,   // the node checks run every time
 	/^(?:results|cost)-spec\.mjs$/,   // `shoot.mjs results` and `cost` are run by hand, against another copy of the page
 	/^(?:backstop-sheet|leverage-slice)\.mjs$/, /^stats-\w+\.js$/, /^real-2025\.json$/,   // only node checks and `shoot.mjs home` read these
-	/^full-game-(?:walk\.mjs|cases\.json)$/,   // only node checks read these
+	/^full-game-cases\.json$/,   // only node checks read these
 	/^index(?:-v\d+)?\.html$/,   // built from the files above, which page-check.mjs holds it to; and the old pages
 	/^player\/(?!player\.mjs$)./,   // reaches the page only through player.mjs, which page-check.mjs holds to its sources; and node_modules/
 	/^version\.json$/, /^leaderboard\/people\.json$/,   // the stamp's; what `shoot.mjs rivals` makes rivals.js from

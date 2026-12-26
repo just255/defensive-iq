@@ -1,0 +1,712 @@
+// node plays-from-above-check.mjs [page]: the full game's plays from above without a browser: their words (page/blocks/game-words.js), the next play
+// looked at before it counts (page/main/full-game.js), and the screen that shows them (page/main/plays-from-above.js). What is drawn is
+// plays-from-above-spec.mjs's. Each row is also run on wrong versions, which it must refuse. The first word of a row is its case's id.
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { boxMove, boxWait, openPage, phone, playDay, playStep, pressButton, strikeOut, toHisCard } from "./stand-in-page.mjs";
+import { argPage, checker, loadPage } from "./tl-blocks.mjs";
+import { brokenBlock, withPage } from "./wrong-versions.mjs";
+
+const PAGE = argPage(), { row, passed, failures } = checker(), text = JSON.stringify;
+const FOLDER = PAGE instanceof URL ? dirname(fileURLToPath(PAGE)) : dirname(PAGE);
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "game-words"];
+const RIVAL = 0, HIS_TEAM = 1, HIM = 8, MATE = 3;
+
+// ---- T8: the words ----
+// The at-bat of `side` that brings the men `home` in, from the score `from`. `over`: it ends the game. `spare`: men who cross the plate too late to count.
+function scores(side, from, home, { over = false, spare = [] } = {}) {
+	const to = from.map((runs, i) => runs + (i === side ? home.length : 0));
+	return { side, slot: MATE, runs: home.length, before: { runs: from }, after: { runs: to, over }, play: { scored: [...home, ...spare] } };
+}
+const at = (side, slot, runs) => ({ side, slot, runs }), HIS_OWN = at(HIS_TEAM, HIM, 2);
+const SIGNS = [
+	["the rival takes the lead", scores(RIVAL, [1, 1], [1, 2]), ["Lanterns score 2", "Lanterns lead", "3–1", false]],
+	["the rival ties", scores(RIVAL, [1, 2], [1]), ["Lanterns score 1", "Tie game", "2–2", false]],
+	["the rival adds", scores(RIVAL, [3, 1], [1]), ["Lanterns lead", "Lanterns score 1", "4–1", false]],
+	["the rival comes nearer", scores(RIVAL, [0, 3], [1]), ["Herons lead", "Lanterns score 1", "3–1", false]],
+	["his team takes the lead", scores(HIS_TEAM, [3, 1], [1, 2, 3]), ["Herons score 3", "Herons lead", "4–3", true]],
+	["his team ties", scores(HIS_TEAM, [2, 1], [1]), ["Herons score 1", "Tie game", "2–2", true]],
+	["his team adds", scores(HIS_TEAM, [1, 2], [1, 2]), ["Herons lead", "Herons score 2", "4–1", true]],
+	["he scores alone, and it leads", scores(HIS_TEAM, [0, 0], [HIM]), ["You score", "Herons lead", "1–0", true]],
+	["he scores alone, and it adds", scores(HIS_TEAM, [0, 1], [HIM]), ["Herons lead", "You score", "2–0", true]],
+	["he and 1 more", scores(HIS_TEAM, [5, 1], [HIM, 1]), ["Lanterns lead", "You and 1 more score", "5–3", true]],
+	["he and 2 more", scores(HIS_TEAM, [2, 1], [HIM, 1, 2]), ["You and 2 more score", "Herons lead", "4–2", true]],
+	["the rival's 9th man", scores(RIVAL, [0, 0], [HIM]), ["Lanterns score 1", "Lanterns lead", "1–0", false]],
+	["a walk-off", scores(HIS_TEAM, [4, 4], [1], { over: true }), ["Herons score 1", "Herons win", "5–4", true]],
+	["a walk-off by him", scores(HIS_TEAM, [4, 4], [HIM], { over: true }), ["You score", "Herons win", "5–4", true]],
+	["he is home too late to count", scores(HIS_TEAM, [4, 4], [1], { over: true, spare: [HIM] }), ["Herons score 1", "Herons win", "5–4", true]],
+];
+const SINCE = [
+	["before his first at-bat", [at(RIVAL, 1, 2), at(HIS_TEAM, 1, 0)], "So far: Lanterns 2, Herons 0"],
+	["no runs before his first at-bat", [at(RIVAL, 1, 0)], "No runs so far"],
+	["both teams since", [at(RIVAL, 1, 4), HIS_OWN, at(HIS_TEAM, 1, 3), at(RIVAL, HIM, 1), at(RIVAL, 1, 1)], "Since your last at-bat: Lanterns +2, Herons +3"],
+	["one team since", [HIS_OWN, at(HIS_TEAM, 1, 1)], "Since your last at-bat: Lanterns +0, Herons +1"],
+	["no runs since", [at(RIVAL, 1, 4), HIS_OWN, at(RIVAL, 1, 0)], "No runs since your last at-bat"],
+];
+const CARDS = [
+	["the first sides card", [{ inning: 1, half: RIVAL }, true], { inning: "Top of the 1st", why: "", large: "Lanterns bat" }],
+	["a later one, his team bats", [{ inning: 4, half: HIS_TEAM }, false], { inning: "Bottom of the 4th", why: "3 outs · Sides change", large: "Your team bats" }],
+	["a later one, the rival bats", [{ inning: 5, half: RIVAL }, false], { inning: "Top of the 5th", why: "3 outs · Sides change", large: "Lanterns bat" }],
+];
+function wrongWords({ GameWords }) {
+	const seen = [
+		...SIGNS.map(([what, entry, want]) => { const { small, large, score, good } = GameWords.runSign(entry); return [what, [small, large, score, good], want]; }),
+		...SINCE.map(([what, log, want]) => [what, GameWords.sinceHis(log), want]),
+		...CARDS.map(([what, asked, want]) => [what, GameWords.sidesCard(...asked), want]),
+	];
+	return seen.filter(([, got, want]) => text(got) !== text(want)).map(([what, got, want]) => `${what}: ${text(got)}, not ${text(want)}`);
+}
+// [ok, detail] of a row: nothing `wrong`, and each of `caught`, [name, what a wrong version got wrong], has something.
+const held = (tried, wrong, caught) => [tried > 0 && !wrong.length && caught.every(([, found]) => found.length), [`${tried} tried, ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`,
+	...caught.map(([what, found]) => found.length ? `caught "${what}": ${found.length} wrong, first ${found[0]}` : `MISSED "${what}"`)].join("; ")];
+row("T8 the run sign, the line of the runs since his last at-bat and the sides card, word for word", () => {
+	const wrong = (...edits) => wrongWords(brokenBlock(BLOCKS, PAGE, "game-words", edits));
+	return held(SIGNS.length + SINCE.length + CARDS.length, wrongWords(loadPage(BLOCKS, PAGE)), [
+		["the mock's 'You are down' and 'You are up'", wrong(["{ down: `${nameOf(AWAY)} lead`, up: `${nameOf(HOME)} lead` }", '{ down: "You are down", up: "You are up" }'])],
+		["his own at-bat's runs are in the line", wrong(["log.slice(last + 1)", "log.slice(Math.max(0, last))"])],
+	]);
+});
+
+// ---- The page, with day 1 on ----
+const DAYS = [1, 2, 3, 4, 5, 6, 7];
+// A page of `folder` between his at-bats of day `day`, from its start.
+function openDay(folder, day = 1) {
+	const storage = phone(), room = openPage(folder, "?mode=slow&seed=plays", storage);
+	if (!room.look("menu").open) room.look("toMenu")();
+	playDay(room, day);
+	return { room, storage, box: room.find("full-game"), full: room.look("fullGame"), kept: () => text(storage.texts), kind: () => playStep(room) };
+}
+const waits = ({ room, full }) => room.look("GameScript").waits(full.state);
+
+// Every scripted play of the day looked at by ahead(), and a board of it put on the field, before it counts.
+function lookAhead(folder) {
+	const at = openDay(folder), { room, box, full } = at, { PlayTimeline, PlayMoment, COUNT_PARK } = Object.fromEntries(["PlayTimeline", "PlayMoment", "COUNT_PARK"].map((name) => [name, room.look(name)]));
+	const wrong = [];
+	let tried = 0;
+	while (waits(at) !== "over") {
+		if (waits(at) === "his") {
+			room.look("playsFromAbove").skip();
+			room.pass(1000);
+			pressButton(box, { do: "step" });
+			strikeOut(room);
+			if (waits(at) !== "over") pressButton(room.find("deck"), { do: "step" });
+			continue;
+		}
+		const { state } = full, was = [text(state), at.kept()], entry = full.ahead(), play = PlayTimeline.make(entry, COUNT_PARK), board = PlayMoment.boardAt(play, play.dur);
+		full.load(board);
+		const { outs, bases } = room.game, say = (what) => wrong.push(`play ${tried} (${entry.words}): ${what}`);
+		tried += 1;
+		if (full.state !== state || text(state) !== was[0]) say("the state changed");
+		if (at.kept() !== was[1]) say("the saved text changed");
+		if (text([outs, bases]) !== text([board.outs, board.bases])) say("the board is not on the field");
+		if (wrong.length) break;   // a wrong version may never come to the end
+		full.forward();
+		if (text(full.state.log.at(-1)) !== text(entry)) say("another play counted than ahead() gave");
+	}
+	return { tried, wrong };
+}
+row("U3 ahead() and load(board) change neither the state nor what is saved, at every play of day 1", () => {
+	const { tried, wrong } = lookAhead(FOLDER), broken = (old, now) => withPage(FOLDER, "page/main/full-game.js", old, now, (folder) => lookAhead(folder).wrong);
+	return held(tried, wrong, [
+		["ahead() that saves", broken("ahead: () => GameScript.next(state).log.at(-1),", "ahead() { reach(GameScript.next(state)); return state.log.at(-1); },")],
+		["load(board) that writes the state", broken("const { outs, bases } = board, {", "state = { ...state, game: { ...state.game, ...board } };\n      const { outs, bases } = board, {")],
+	]);
+});
+
+// ---- What the page shows, read from its own elements ----
+const words = (html) => html.replace(/<svg[^>]*aria-label="(\w+)".*?<\/svg>/g, "$1").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+const rowsIn = (html) => [...html.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(([, one]) => words(one));
+const scoreOn = ({ room }) => [...room.find("game-score").innerHTML.matchAll(/<strong[^>]*>(\d+)<\/strong>/g)].map(([, runs]) => Number(runs));
+const saidOn = ({ room }) => words(room.find("play-words").innerHTML.match(/<h2>(.*?)<\/h2>/)?.[1] ?? "");
+const seenOn = (at) => ({ runs: scoreOn(at), outs: at.room.game.outs, bases: [...at.room.game.bases], words: saidOn(at), first: rowsIn(at.box.innerHTML)[0] ?? "", sign: at.room.find("play-sign").innerHTML !== "" });
+const nameOf = ({ room }, { side, slot }) => room.look("GameDays").TEAMS[side].men[slot].name.match(/\S+$/)[0];
+const TH = ["", "1st", "2nd", "3rd", ...Array.from({ length: 20 }, (_, i) => `${i + 4}th`)], OUTS = 3, NOBODY = [-1, -1, -1];
+// The row the list has to have for `entry` with `runs` home. His own result is there in short: up to its first comma, dash or bracket.
+function rowOf(at, entry, runs = entry.runs) {
+	const { before, scores } = entry, did = scores ? entry.words.split(/,| — | \(/)[0] : entry.words;
+	return `${before.half === HIS_TEAM ? "Bottom" : "Top"} ${TH[before.inning]} ${nameOf(at, entry)} ${did}${runs ? ` · ${runs} run${runs > 1 ? "s" : ""}` : ""}`;
+}
+
+// ---- His card when he reached base ----
+// [what, his play on the field from the bases empty and `out` out, the runs it brought, the end of the card's large line].
+const REACHED = [
+	["a walk", { outs: 0, bases: [HIM, -1, -1] }, 0, "You’re on first"],
+	["a single, a man on third", { outs: 0, bases: [HIM, -1, MATE] }, 0, "You’re on first"],
+	["a double", { outs: 0, bases: [-1, HIM, -1] }, 0, "You’re on second"],
+	["a triple", { outs: 0, bases: [-1, -1, HIM] }, 0, "You’re on third"],
+	["another man out on his play", { outs: 1, bases: [HIM, -1, -1] }, 0, "You’re on first"],
+	["another man out on his play, the third out", { outs: 1, bases: [HIM, -1, -1], out: 2 }, 0, "No change"],
+	["an out", { outs: 1, bases: [-1, -1, -1] }, 0, "No change"],
+	["an out, a man on second", { outs: 1, bases: [-1, MATE, -1] }, 0, "No change"],
+	["a double that brings a run", { outs: 0, bases: [-1, HIM, -1] }, 1, "Up 3–1"],
+];
+function wrongCards(folder) {
+	const { look } = openPage(folder, "?mode=slow&seed=plays"), playCards = look("playCards"), fullGame = look("fullGame"), wrong = [];
+	fullGame.set(1);
+	for (const [what, { outs, bases, out = 0 }, runs, want] of REACHED) {
+		const before = { inning: 4, half: HIS_TEAM, outs: out, bases: [-1, -1, -1], runs: [1, 2] }, play = { outs, bases, scored: Array(runs).fill(MATE), homer: false };
+		fullGame.state.log.splice(0, Infinity, { side: HIS_TEAM, slot: HIM, before, play, runs, words: "Any", after: { ...before, runs: [1, 2 + runs] }, scores: [50] });
+		const seen = words(playCards.card("his").match(/<h2>(.*?)<\/h2>/)[1]), line = runs ? `Up 2–1 → ${want}` : `Up 2–1. ${want}`;
+		if (seen !== line) wrong.push(`${what}: "${seen}", not "${line}"`);
+	}
+	return wrong;
+}
+row("his card names the base he stands on when no run came, also with another man put out; an out, or the end of the half, changes nothing", () => {
+	const broken = (file, old, now) => withPage(FOLDER, file, old, now, wrongCards);
+	return held(REACHED.length, wrongCards(FOLDER), [
+		["the old words", broken("page/main/play-cards.js", "${on || change}", "${change}")],
+		["a base after the third out", broken("index.html", "base < 0 || before.outs + play.outs >= TL.Regulation.OUTS_PER_HALF", "base < 0")],
+	]);
+});
+
+// ---- Through a day ----
+// His at-bat, from "You're up" or a card before it to what comes after it: three strikes, all taken.
+function hisAtBat(at) {
+	boxMove(at.room, "step");
+	strikeOut(at.room);
+	pressButton(at.room.find("deck"), { do: "step" });
+}
+// To the end of the day, `go` at every scripted at-bat. Stops when `go` gives false.
+function toTheEnd(at, go) {
+	for (let turns = 0; waits(at) !== "over"; turns++) {
+		if (turns > 3000) throw new Error(`the day does not end: ${at.kind()}`);
+		if (waits(at) === "his") hisAtBat(at);
+		else if (go(at) === false) return;
+	}
+}
+const step = ({ room }) => pressButton(room.find("full-game"), { do: "step" });
+// Past the cards to the start of the next play: it is shown, at its 0 ms. Gives whether a press brought it: then the clock's first frame is its 0.
+function toPlay(at) {
+	let cards = 0;
+	if (!at.room.view.isOpen) at.room.pass(10, 10);   // the first frame brings the first step
+	for (; at.kind() !== "play"; cards++) {
+		if (cards > 5) throw new Error(`no play comes: ${at.kind()}`);
+		at.room.pass(420);
+		step(at);
+	}
+	return cards > 0;
+}
+// The play on the screen, and `to(t)`, which lets the clock run on to exactly that moment of it, or to its end. The clock's first frame after a press is its 0.
+function playOf({ room }) {
+	const { play } = room.view.moment, left = (t) => t - room.view.moment.t;
+	return { play, entry: play.entry, to(t) {
+		while (room.framesAsked && room.view.moment.play === play && left(t) > 1e-6) {
+			const ms = Math.min(50, left(t));
+			room.pass(ms, ms);
+		}
+	} };
+}
+const shownEntry = ({ room }) => room.view.moment?.play?.entry ?? null;
+
+// ---- T4: nothing is told early ----
+// The board and the words of `entry` once `events` have happened, by this check's own count of them.
+function wanted(at, entry, events) {
+	const { before } = entry, runs = [...before.runs], count = (kind) => events.filter(({ what }) => what === kind).length, { log } = at.full.state;
+	let bases = [...before.bases];
+	for (const { what, base, slot } of events) {
+		if (what === "leave") bases[base - 1] = -1;
+		if (what === "reach") bases[base - 1] = slot;
+	}
+	const outs = before.outs + count("out"), told = count("call") > 0, home = count("run");
+	if (outs === OUTS) bases = NOBODY;
+	runs[entry.side] += home;
+	return { runs, outs, bases, words: told ? entry.words : "", first: told ? rowOf(at, entry, home) : log.length ? rowOf(at, log.at(-1)) : "", sign: entry.runs > 0 && home === entry.runs };
+}
+const NEAR = .01;   // ms before and after an event
+function nothingEarly(folder, days = DAYS) {
+	const wrong = [], met = { plays: 0, events: 0, "+N": 0, "third outs": 0 };
+	for (const day of days) {
+		const at = openDay(folder, day);
+		toTheEnd(at, () => {
+			toPlay(at);
+			const { play, entry, to } = playOf(at), say = (what) => wrong.push(`day ${day}, ${at.full.state.log.length} (${entry.words}): ${what}`);
+			const holds = (when, events) => { const seen = text(seenOn(at)), want = text(wanted(at, entry, events)); if (seen !== want) say(`${when}: ${seen}, not ${want}`); };
+			met.plays += 1; met["+N"] += entry.runs > 1; met["third outs"] += entry.before.outs + entry.play.outs === OUTS;
+			if (entry.before.runs[entry.side] + entry.runs !== entry.after.runs[entry.side]) say("the runs do not add up");
+			holds("at its start", []);
+			for (const time of new Set(play.events.map(({ t }) => t))) {
+				met.events += 1;
+				to(time - NEAR);
+				holds(`before ${time}`, play.events.filter(({ t }) => t < time));
+				to(time + NEAR);
+				holds(`after ${time}`, play.events.filter(({ t }) => t <= time));
+			}
+			step(at);
+			return !wrong.length;   // a wrong version is known by its first
+		});
+		if (wrong.length) break;
+	}
+	return { met, wrong };
+}
+row("T4 every play of all seven days: just before each event the score, outs, bases, short list, words and sign do not show it, just after they do, and the list's runs grow with each +N", () => {
+	const { met, wrong } = nothingEarly(FOLDER), broken = (old, now) => withPage(FOLDER, "page/main/plays-from-above.js", old, now, (folder) => nothingEarly(folder).wrong);
+	const [ok, told] = held(met.plays, wrong, [
+		["the score is painted from the state after", broken("return { inning, half, runs: score, outs, bases, since: step?.since ?? score };", "return { inning, half, runs: step?.play ? step.play.entry.after.runs : score, outs, bases, since: step?.since ?? score };")],
+		["the row has all its runs at once", broken("{ ...step.play.entry, runs: home }", "{ ...step.play.entry }")],
+	]);
+	return [ok && Object.values(met).every((n) => n > 0), `${Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", ")}; ${told}`];
+});
+
+// ---- T5: holds, presses and pauses, on one clock ----
+const READ_MS = 900, READ_THIRD_MS = 1200, STILL_MS = 1600, CARD_MS = 2300, SIDES_MS = 1900, LATE_SIDES_MS = 1200, LATE = 4;
+// How long each result stays: from the later of its words and its last mark on the board, both seen on the page, to the next step. A single and a run stay
+// longer, for the men and the ball still on their way and the run's sign; the rest have to be met at exactly their time too.
+function readTimes(folder) {
+	const wrong = [], exact = { "an out": 0, "a strikeout": 0, "a third out": 0 }, longer = { "a single": 0, "a rival run": 0 };
+	for (const day of [1, 2, 3]) {
+		const at = openDay(folder, day), { full } = at, marks = () => text([saidOn(at), scoreOn(at), at.room.game.outs]);
+		toTheEnd(at, () => {
+			toPlay(at);
+			const { play, entry, to } = playOf(at), third = entry.before.outs + entry.play.outs === OUTS, must = third ? READ_THIRD_MS : READ_MS, { length } = full.state.log;
+			let last = 0, was = marks();
+			for (const { t } of play.events) {
+				to(t + NEAR);
+				if (marks() !== was) last = t;
+				was = marks();
+			}
+			longer["a rival run"] += entry.runs > 0 && entry.side === RIVAL; longer["a single"] += entry.words.startsWith("Single");
+			to(last + must - 1);
+			if (full.state.log.length !== length) wrong.push(`day ${day}, ${length} (${entry.words}): gone ${must - 1} ms after its result`);
+			else {
+				to(last + must + NEAR);
+				const kind = third ? "a third out" : entry.words.startsWith("Strikeout") ? "a strikeout" : entry.play.outs ? "an out" : null;
+				if (full.state.log.length === length) step(at);
+				else if (kind) exact[kind] += 1;
+			}
+			return wrong.length < 3;
+		});
+	}
+	for (const [kind, n] of Object.entries({ ...exact, ...longer })) if (!n) wrong.push(`${kind} never seen at its time`);
+	return { tried: Object.values({ ...exact, ...longer }).reduce((sum, n) => sum + n, 0), wrong };
+}
+
+// A click on the page: the document's own handler has it first, and may keep it.
+function click({ room }, reach) {
+	let kept = false;
+	room.onDocument("click", { stopPropagation() { kept = true; } });
+	if (!kept) reach();
+}
+const picture = ({ room }) => room.find("plays-from-above");
+const WAYS = { "the button": (at) => click(at, () => step(at)), "the picture": (at) => click(at, () => picture(at).fire("click")), "the space bar": ({ room }) => room.look("advance")() };
+// A new page of day 1 at a step of `kind`, at its 0 ms. "late sides" is the sides card from the 4th inning on. All but the opening card have an at-bat before them.
+function atStep(folder, kind) {
+	const at = openDay(folder), { room, full } = at;
+	const there = () => at.kind() === kind.replace("late ", "") && (kind === "opening" || full.state.log.length > 0) && (kind !== "late sides" || full.state.game.inning >= LATE);
+	room.pass(10, 10);
+	for (let n = 0; !there(); n++) {
+		if (n > 400) throw new Error(`no "${kind}" comes`);
+		if (at.kind() === "up") {
+			hisAtBat(at);
+			room.pass(10, 10);
+		} else {
+			room.pass(420);
+			step(at);
+		}
+	}
+	return at;
+}
+// Runs the step that has just begun on to its moment `ms`. After a press the clock's first frame is its 0. "You're up" stands still after its hold.
+function runTo({ room, kind }, ms) {
+	if (room.view.moment.t !== 0) throw new Error("the step has begun");
+	for (let frames = 0; room.view.moment.t < ms; frames++) {
+		if (!room.framesAsked && kind() === "up") return;
+		if (frames > ms) throw new Error("the clock stands still");
+		const by = Math.min(10, ms - room.view.moment.t);
+		room.pass(by, by);
+	}
+}
+const placeOf = ({ box, full, kind }) => text([box.hidden ? "his at-bat" : kind(), full.state.log.length]);
+function presses(folder) {
+	const wrong = [];
+	let tried = 0;
+	const holds = (what, seen, want) => { tried += 1; if (seen !== want) wrong.push(`${what}: ${seen}, not ${want}`); };
+	for (const kind of ["play", "opening", "his", "sides", "up"]) for (const [way, press] of Object.entries(WAYS)) for (const ms of [390, 410]) {
+		const at = atStep(folder, kind), before = placeOf(at), { length } = at.full.state.log, what = `${kind}, ${way} at ${ms} ms`;
+		runTo(at, ms);
+		press(at);
+		if (ms === 390 || kind === "up" && way === "the picture") holds(what, placeOf(at), before);
+		else if (kind === "up") holds(what, placeOf(at), text(["his at-bat", length]));
+		else if (kind !== "play") holds(what, placeOf(at) !== before && at.full.state.log.length === length, true);
+		else {
+			holds(what, at.full.state.log.length, length + 1);
+			// The second of two quick taps finds a step that has just begun.
+			const next = placeOf(at);
+			at.room.pass(60);
+			press(at);
+			holds(`two quick taps by ${way}`, placeOf(at), next);
+		}
+	}
+	const at = atStep(folder, "play");
+	boxMove(at.room, "skip");
+	holds("Skip to my at-bat at 0 ms", text([at.kind(), waits(at)]), text(["up", "his"]));
+	return { tried, wrong };
+}
+// How long each card stays, by itself.
+function cardTimes(folder) {
+	const wrong = [], TIMES = { opening: CARD_MS, his: CARD_MS, sides: SIDES_MS, "late sides": LATE_SIDES_MS };
+	for (const [kind, ms] of Object.entries(TIMES)) {
+		const at = atStep(folder, kind), before = at.kind();
+		runTo(at, ms - 1);
+		if (at.kind() !== before) wrong.push(`${kind}: gone before ${ms} ms`);
+		at.room.pass(1, 1);
+		if (at.kind() === before) wrong.push(`${kind}: still there at ${ms} ms`);
+	}
+	return { tried: Object.keys(TIMES).length, wrong };
+}
+// Everything that could move, as text.
+const stands = (at) => { const { play, ...moment } = at.room.view.moment; return text([moment, seenOn(at), placeOf(at)]); };
+function pauses(folder) {
+	const wrong = [], lift = ({ room }) => room.release();
+	const STOPS = {
+		Settings: [({ room }) => room.press("open-settings"), ({ room }) => room.press("settings-done")],
+		"a hidden page": [({ room }) => room.hide(true), ({ room }) => room.hide(false)],
+		"a finger on the picture": [(at) => picture(at).fire("pointerdown"), lift],
+		"a finger on the buttons": [({ box }) => box.fire("pointerdown"), lift],
+		"a press turned into a scroll": [(at) => picture(at).fire("pointerdown"), ({ room }) => room.release("pointercancel")],
+	};
+	for (const [way, press] of Object.entries(WAYS)) STOPS[`the list, closed by ${way}`] = [(at) => click(at, () => boxMove(at.room, "list")), press];
+	for (const [what, [stop, go]] of Object.entries(STOPS)) {
+		const at = atStep(folder, "play"), { room } = at, say = (told) => wrong.push(`${what}: ${told}`), list = room.find("play-list"), listed = what.startsWith("the list");
+		runTo(at, 900);
+		const before = stands(at), { t } = room.view.moment;
+		stop(at);
+		if (listed && (list.hidden || !rowsIn(list.innerHTML).length)) say("it does not open");
+		room.pass(8000);
+		if (stands(at) !== before) say(`it moved to ${stands(at).slice(0, 120)}`);
+		if (room.framesAsked) say("a frame is asked for");
+		go(at);
+		if (listed && !list.hidden) say("it does not close");
+		if (stands(at) !== before) say("the way back did more than that");
+		room.pass(10, 10);
+		if (room.view.moment.t !== t) say(`it goes on from ${room.view.moment.t} ms, not ${t}`);
+		room.pass(10, 10);
+		if (room.view.moment.t !== t + 10) say(`10 ms later it is at ${room.view.moment.t}, not ${t + 10}`);
+	}
+	return { tried: Object.keys(STOPS).length, wrong };
+}
+// With reduced motion a play is one still picture with everything told. The setting holds from the next play on.
+function stillPlays(folder) {
+	const wrong = [], at = atStep(folder, "play"), { room, full } = at;
+	let tried = 0;
+	runTo(at, 500);
+	room.calm = true;
+	room.pass(100);
+	if (room.view.moment.still || room.view.moment.t !== 600) wrong.push("the setting changes the play it is made in");
+	step(at);
+	room.pass(1, 1);
+	toTheEnd(at, () => {
+		if (toPlay(at)) room.pass(1, 1);
+		const entry = shownEntry(at), { length } = full.state.log, say = (what) => wrong.push(`${length} (${entry.words}): ${what}`), third = entry.before.outs + entry.play.outs === OUTS;
+		const want = { runs: entry.after.runs, outs: entry.before.outs + entry.play.outs, bases: third ? NOBODY : entry.play.bases, words: entry.words, first: rowOf(at, entry), sign: entry.runs > 0 };
+		tried += 1;
+		if (!room.view.moment.still || text(seenOn(at)) !== text(want)) say(`at its start ${text(seenOn(at))}, not ${text(want)}`);
+		const still = stands(at), pass = (ms) => { for (let left = ms; left > 0; left -= 41) room.pass(Math.min(41, left), Math.min(41, left)); };
+		pass(STILL_MS - 1);
+		if (stands(at) !== still) say(`it changed before ${STILL_MS} ms`);
+		pass(1);
+		if (full.state.log.length !== length + 1) say(`it does not end at ${STILL_MS} ms`);
+		return !wrong.length;
+	});
+	return { tried, wrong };
+}
+row("T5 how long a result and a card stay, when a press counts, what stops the clock, and reduced motion", () => {
+	const PARTS = { "results' times": readTimes, presses, "cards' times": cardTimes, pauses, "still plays": stillPlays }, IN = "page/main/";
+	const seen = Object.entries(PARTS).map(([what, part]) => [what, part(FOLDER)]), broken = (file, old, now, part) => withPage(FOLDER, file, old, now, (folder) => part(folder).wrong);
+	const [ok, told] = held(seen.reduce((sum, [, { tried }]) => sum + tried, 0), seen.flatMap(([, { wrong }]) => wrong), [
+		["the mock's 420 ms", broken("index.html", "READ = 900, READ_THIRD = 1200", "READ = 420, READ_THIRD = 420", readTimes)],
+		["no hold", broken(`${IN}plays-from-above.js`, "const HOLD_MS = 400;", "const HOLD_MS = 0;", presses)],
+		["a clock that never stands still", broken(`${IN}play-clock.js`, "reasons.add(reason);", "", pauses)],
+	]);
+	return [ok && seen.every(([, { tried }]) => tried > 0), `${seen.map(([what, { tried }]) => `${what} ${tried}`).join(", ")}; ${told}`];
+});
+
+// One frame that comes seconds after the last one. A browser runs none while the page is hidden, so none runs here either: the first comes when it is back.
+const SLOW_MS = 5000, MOST_MS = 60;
+function slowFrame(folder) {
+	const wrong = [], GAPS = { "a phone that hangs": () => {}, "a hidden page with no frame": ({ room }) => { room.hide(true); room.hide(false); } };
+	for (const [what, gap] of Object.entries(GAPS)) {
+		const at = atStep(folder, "play"), { room } = at, before = placeOf(at);
+		runTo(at, 900);
+		const { t } = room.view.moment;
+		gap(at);
+		room.pass(SLOW_MS, SLOW_MS);
+		const by = room.view.moment.t - t;
+		if (placeOf(at) !== before) wrong.push(`${what}: one frame after ${SLOW_MS} ms ends the play`);
+		else if (!(by > 0 && by <= MOST_MS)) wrong.push(`${what}: one frame after ${SLOW_MS} ms moves the play on by ${by} ms`);
+	}
+	return { tried: Object.keys(GAPS).length, wrong };
+}
+row("T5 one frame that comes seconds late, on a slow phone or after a hidden page, moves the play on by 60 ms at most", () => {
+	const { tried, wrong } = slowFrame(FOLDER);
+	return held(tried, wrong, [["no limit on a slow frame", withPage(FOLDER, "page/main/play-clock.js", "Math.min(LONGEST_MS, now - last)", "now - last", (folder) => slowFrame(folder).wrong)]]);
+});
+
+// ---- T6: three ways through a day, one result ----
+const GOES = { waiting: ({ room }) => boxWait(room), "Skip play": ({ room }) => boxMove(room, "step"), "Skip to my at-bat": ({ room }) => boxMove(room, "skip") };
+function threeWays(folder, days = DAYS) {
+	const wrong = [];
+	let tried = 0, most = 0;
+	for (const day of days) {
+		const ends = Object.entries(GOES).map(([way, go]) => {
+			const at = openDay(folder, day), { room } = at, { pass } = room, say = (what) => wrong.push(`day ${day}, ${way}: ${what}`), stops = [];
+			room.pass = (...given) => { pass(...given); most = Math.max(most, room.framesAsked); };
+			// Left in the middle of a play first: nothing runs on in the menu.
+			toPlay(at);
+			room.pass(600);
+			room.look("toMenu")();
+			if (room.framesAsked) say("a frame is asked for in the menu");
+			playDay(room, day);
+			toTheEnd(at, () => {
+				go(at);
+				if (waits(at) !== "his") return;
+				stops.push(text(at.full.state));
+				toHisCard(room);
+				room.pass(1500);
+				if (at.kind() !== "up" || room.framesAsked) say(`"You're up" is ${at.kind()}, with ${room.framesAsked} frames asked for`);
+			});
+			room.pass(1000);
+			if (room.framesAsked) say("a frame is asked for at the end");
+			if (room.errors.length + room.warnings.length) say([...room.errors, ...room.warnings][0]);
+			tried += 1;
+			return [way, text([stops, at.full.state, at.box.innerHTML, at.kept()])];
+		});
+		for (const [way, end] of ends) if (end !== ends[0][1]) wrong.push(`day ${day}: ${way} ends otherwise than waiting`);
+		if (wrong.length) break;
+	}
+	if (most !== 1) wrong.push(`${most} frames asked for at once`);
+	return { tried, wrong };
+}
+row("T6 all seven days by waiting, by Skip play and by Skip to my at-bat: the same game at each at-bat of his, the same final screen and saved text, one frame asked for at most, and none in the menu, at \"You're up\", at the end or when the script runs out", () => {
+	const { tried, wrong } = threeWays(FOLDER), out = openDay(FOLDER, 2), { room } = out;
+	room.look("toMenu")();
+	room.look("GameDays").DAYS[2].home.length = 0;
+	playDay(room, 3);
+	for (let n = 0; n < 100 && out.kind() !== "stuck"; n++) boxWait(room);
+	room.pass(1000);
+	if (out.kind() !== "stuck" || room.framesAsked || room.errors.length !== 1) wrong.push(`the script ran out: ${out.kind()}, ${room.framesAsked} frames, ${room.errors.length} errors`);
+	return held(tried, wrong, [["the clock runs on in the menu", withPage(FOLDER, "page/main/plays-from-above.js", "    playClock.stop();\n", "", (folder) => threeWays(folder, [1]).wrong)]]);
+});
+
+// ---- T7: leaving and coming back ----
+// The ways to leave the page `at` and come back to day `day`. After a refresh `at` is the new page.
+const LEAVES = {
+	"the logo": (at, day) => { at.room.look("toMenu")(); playDay(at.room, day); },
+	Back: (at, day) => { at.room.look("history").back(); playDay(at.room, day); },
+	"a refresh": (at) => { const room = at.room.refresh(); Object.assign(at, { room, box: room.find("full-game"), full: room.look("fullGame"), kind: () => playStep(room) }); },
+};
+// When he leaves a play: before the bat meets the ball, while a man runs, and with everything told.
+const WHENS = { "in the pitch": () => 500, "in mid-run": ({ runners, contact }) => (runners[0]?.keys[0].t ?? contact) + 200, "on its sign": ({ events }) => events.at(-1).t + 300 };
+function leaving(folder) {
+	const wrong = [], met = { "with a card": 0, "with no card": 0, "the last play": 0, "on a run's sign": 0 };
+	const ways = Object.entries(LEAVES).flatMap(([way, leave]) => Object.entries(WHENS).map(([when, timeOf]) => ({ way, leave, when, timeOf })));
+	let tried = 0;
+	for (const day of [1, 2]) {
+		const unbroken = openDay(FOLDER, day);   // the right page's, for a wrong version too
+		toTheEnd(unbroken, () => boxMove(unbroken.room, "step"));
+		const { log } = unbroken.full.state, end = text([unbroken.full.state, unbroken.kept()]);
+		const at = openDay(folder, day);
+		toTheEnd(at, () => {
+			const { length } = at.full.state.log, last = length === log.length - 1, kept = at.kept();
+			at.room.pass(10, 10);
+			const card = at.kind();
+			for (const { way, leave, when, timeOf } of last ? ways : [ways[tried % ways.length]]) {
+				const say = (what) => wrong.push(`day ${day}, ${length}, ${way} ${when}: ${what}`);
+				toPlay(at);
+				const { play, entry, to } = playOf(at);
+				tried += 1; met["the last play"] += last; met[card === "play" ? "with no card" : "with a card"] += 1; met["on a run's sign"] += when === "on its sign" && entry.runs > 0;
+				to(timeOf(play));
+				if (shownEntry(at) !== entry) say("the play is over before he leaves");
+				leave(at, day);
+				if (at.full.state?.log.length !== length || at.kept() !== kept) say(`${at.full.state?.log.length} at-bats count, not ${length}, or the save has changed`);
+				at.room.pass(10, 10);
+				if (at.kind() !== card) say(`he comes back to "${at.kind()}", not "${card}"`);
+				if (wrong.length) return false;
+				toPlay(at);
+				if (text(shownEntry(at)) !== text(entry) || at.room.view.moment.t !== 0) say("another play than the one he left, or not from its start");
+			}
+			// Pressed away it counts once, and the next step is another.
+			const was = shownEntry(at);
+			at.room.pass(420);
+			step(at);
+			if (at.full.state.log.length !== length + 1) wrong.push(`day ${day}, ${length}: pressed away, ${at.full.state.log.length - length} at-bats count`);
+			else if (waits(at) !== "over" && shownEntry(at) === was) wrong.push(`day ${day}, ${length}: pressed away and counted, it is still there`);
+			return !wrong.length;
+		});
+		if (wrong.length) return { tried, wrong };
+		if (text([at.full.state, at.kept()]) !== end) wrong.push(`day ${day} ends otherwise than unbroken`);
+	}
+	for (const [what, n] of Object.entries(met)) if (!n) wrong.push(`never ${what}`);
+	return { tried, wrong };
+}
+// Another tab moves the game on while this one is at a moment of a play.
+function otherTab(folder) {
+	const wrong = [];
+	for (const [when, timeOf] of Object.entries(WHENS)) {
+		const at = openDay(folder), { room, full, storage } = at, say = (what) => wrong.push(`another tab, ${when}: ${what}`);
+		for (let n = 0; n < 4; n++) boxMove(room, "step");
+		toPlay(at);
+		const { play, to } = playOf(at), other = openPage(folder, "?mode=slow&seed=plays", storage);
+		to(timeOf(play));
+		if (!other.look("menu").open) other.look("toMenu")();
+		playDay(other, 1);
+		for (let n = 0; n < 2; n++) boxMove(other, "step");
+		const newer = text(other.look("fullGame").state), kept = at.kept();
+		room.pass(6000);
+		if (full.on || !room.look("menu").open || room.framesAsked) say("this one is not back in the menu");
+		if (at.kept() !== kept) say("it wrote over the newer game");
+		playDay(room, 1);
+		if (text(full.state) !== newer) say("he does not go on with the newer game");
+		toPlay(at);
+		if (text(shownEntry(at)) !== text(full.ahead()) || room.view.moment.t !== 0) say("not the play that comes next, from its start");
+	}
+	return { tried: Object.keys(WHENS).length, wrong };
+}
+row("T7 left in the pitch, in mid-run, on the sign and in the last play of a day, by the logo, Back and a refresh, or moved on by another tab: the same play again from its start, its card first when it had one, and nothing lost or counted twice", () => {
+	const parts = [leaving(FOLDER), otherTab(FOLDER)], broken = (old, now) => withPage(FOLDER, "page/main/plays-from-above.js", old, now, (folder) => leaving(folder).wrong);
+	return held(parts.reduce((sum, { tried }) => sum + tried, 0), parts.flatMap(({ wrong }) => wrong), [
+		["it counts as it begins", broken("next.dur = still ? STILL_MS : next.play.dur;", "next.dur = still ? STILL_MS : next.play.dur;\n      fullGame.forward();")],
+		["a press counts it, and the clock again", broken("    end();\n    goOn();", "    if (step.play) fullGame.forward();\n    else end();\n    goOn();")],
+	]);
+});
+
+// ---- T8: which side is his ----
+const TEAM_LINE = { [RIVAL]: "Your team fields", [HIS_TEAM]: "Your team bats" };
+// Day 1: the line at each step that follows an at-bat, at the start and the end of each play, and at each "You're up".
+function teamLine(folder) {
+	const wrong = [], met = { [RIVAL]: 0, [HIS_TEAM]: 0 }, at = openDay(folder), { room, full } = at;
+	const holds = (side, when) => {
+		const seen = words(room.find("play-team").innerHTML);
+		met[side] += 1;
+		if (seen !== TEAM_LINE[side]) wrong.push(`${full.state.log.length}, ${when}: "${seen}", not "${TEAM_LINE[side]}"`);
+	};
+	toTheEnd(at, () => {
+		room.pass(10, 10);
+		holds(full.state.game.half, at.kind());
+		toPlay(at);
+		const { play, entry, to } = playOf(at);
+		holds(entry.side, `${entry.words} at its start`);
+		to(play.dur - 1);
+		holds(entry.side, `${entry.words} at its end`);
+		step(at);
+		if (waits(at) === "his") {
+			toHisCard(room);
+			holds(HIS_TEAM, at.kind());
+		}
+		return !wrong.length;
+	});
+	if (!wrong.length) for (const [side, n] of Object.entries(met)) if (!n) wrong.push(`never "${TEAM_LINE[side]}"`);
+	return { tried: met[RIVAL] + met[HIS_TEAM], wrong };
+}
+row('T8 "Your team bats" shows while his team bats and "Your team fields" while it fields, in both halves of every inning of day 1', () => {
+	const { tried, wrong } = teamLine(FOLDER);
+	return held(tried, wrong, [["the two lines swapped", withPage(FOLDER, "page/main/play-cards.js", "half === HOME ? 'bats' : 'fields'", "half === HOME ? 'fields' : 'bats'", (folder) => teamLine(folder).wrong)]]);
+});
+
+// ---- U4: the whole list ----
+function wholeList(folder) {
+	const wrong = [];
+	let tried = 0;
+	for (const day of DAYS) {
+		const at = openDay(folder, day), { room, full } = at, list = room.find("play-list");
+		toTheEnd(at, () => {
+			boxMove(room, "step");
+			if (waits(at) === "over") return true;
+			boxMove(room, "list");
+			const seen = rowsIn(list.innerHTML), { log } = full.state;
+			tried += 1;
+			if (list.hidden || text(seen) !== text(log.map((entry) => rowOf(at, entry)).reverse())) wrong.push(`day ${day}, after ${log.length}: ${seen.length} rows, the first ${seen[0]}`);
+			WAYS["the picture"](at);
+			return !wrong.length;
+		});
+		if (wrong.length) break;
+	}
+	return { tried, wrong };
+}
+row("U4 the opened list has every at-bat of the game so far, the newest first, after every play of all seven days", () => {
+	const { tried, wrong } = wholeList(FOLDER);
+	return held(tried, wrong, [["11 rows", withPage(FOLDER, "page/main/game-so-far.js", "</h2>${lines(rows)}`", "</h2>${lines(rows.slice(-11))}`", (folder) => wholeList(folder).wrong)]]);
+});
+
+// ---- The list before the first result ----
+const NOTHING_YET = "Each play is listed here";
+// The list's place of day 1 at every frame up to the second result: the line until the first is told, and then rows. Pressed, the line opens nothing.
+function emptyList(folder) {
+	const wrong = [], at = openDay(folder), { room, box, full } = at, met = { line: 0, rows: 0 };
+	const place = () => words(box.innerHTML), say = (what) => wrong.push(`${full.state.log.length} at-bats, ${at.kind()}: ${what}`);
+	const look = () => {
+		const told = full.state.log.length > 0 || saidOn(at) !== "", rows = rowsIn(box.innerHTML).length;
+		met[told ? "rows" : "line"] += 1;
+		if (told ? !rows || box.innerHTML.includes(NOTHING_YET) : rows || !place().includes(NOTHING_YET) || box.innerHTML.includes('data-do="list"')) say(`told ${told}, ${rows} rows, "${place()}"`);
+	};
+	look();
+	while (full.state.log.length < 2 && !wrong.length) {
+		room.pass(50);
+		look();
+	}
+	return { tried: met.line && met.rows, wrong };
+}
+row("before the first result of a game the list's place has one line that is no row and no button, and it goes with the first result", () => {
+	const { tried, wrong } = emptyList(FOLDER);
+	return held(tried, wrong, [
+		["an empty button", withPage(FOLDER, "page/main/play-cards.js", "rows.length ? `<button", "rows ? `<button", (folder) => emptyList(folder).wrong)],
+		["the line stays", withPage(FOLDER, "page/main/play-cards.js", "rows.length ? `<button", "rows.length > 1 ? `<button", (folder) => emptyList(folder).wrong)],
+	]);
+});
+
+// ---- U5: what a screen reader hears ----
+function heard(folder) {
+	const wrong = [];
+	let tried = 0;
+	for (const day of DAYS) for (const [way, go] of Object.entries(GOES)) {
+		const at = openDay(folder, day), { room, full } = at, told = [], where = `day ${day}, ${way}`;
+		// Each line as it is written, with the at-bats that count then and the score on the board.
+		Object.defineProperty(room.find("play-told"), "textContent", { get: () => told.at(-1)?.line ?? "", set(line) { told.push({ line, after: full.state.log.length, runs: scoreOn(at) }); } });
+		toTheEnd(at, () => {
+			go(at);
+			room.look("updateUI")();
+			return told.length < 500;
+		});
+		const said = told.filter(({ line }) => !line.startsWith("You’re up. ")), mates = full.state.log.map((entry, i) => ({ entry, i })).filter(({ entry }) => !entry.scores);
+		const lineOf = (entry) => `${nameOf(at, entry)}: ${entry.words}${entry.runs ? `. Lanterns ${entry.after.runs[0]}, Herons ${entry.after.runs[1]}` : ""}`;
+		tried += said.length;
+		if (way === "Skip to my at-bat") {
+			if (said.length) wrong.push(`${where}: "${said[0].line}" is told`);
+			continue;
+		}
+		if (said.length !== mates.length) wrong.push(`${where}: ${said.length} lines for ${mates.length} at-bats`);
+		// By waiting its last run is on the board first. At a skip it comes with the press, before the board.
+		const bad = mates.find(({ entry, i }, n) => said[n]?.line !== lineOf(entry) || said[n].after !== i || way === "waiting" && text(said[n].runs) !== text(entry.after.runs));
+		if (bad) wrong.push(`${where}, ${bad.i}: not "${lineOf(bad.entry)}" once, at its time`);
+		if (wrong.length) return { tried, wrong };
+	}
+	return { tried, wrong };
+}
+row("U5 a screen reader hears each result once, not before its last run, and at a press that skips it; painting again tells nothing again", () => {
+	const { tried, wrong } = heard(FOLDER);
+	return held(tried, wrong, [["told at each paint", withPage(FOLDER, "page/main/play-told.js", "if (entry === last) return;", "", (folder) => heard(folder).wrong)]]);
+});
+
+// ---- The screen itself, once through ----
+// Day 1 up to the first "You're up", with `go` at every step before it: what stands then.
+function toHisTurn(folder, go) {
+	const at = openDay(folder), { room, full } = at;
+	let steps = 0, most = 0;
+	for (; at.kind() !== "up"; steps++) {
+		if (steps > 5000) throw new Error(`"You're up" never comes: ${at.kind()}`);
+		go(at);
+		most = Math.max(most, room.framesAsked);
+	}
+	room.pass(1000);
+	return { seen: { state: text(full.state), kept: at.kept() }, plays: full.state.log.length, steps, most, asked: room.framesAsked, open: room.view.isOpen, errors: [...room.errors, ...room.warnings] };
+}
+row("the first at-bats of day 1 waited through and pressed through come to the same game, and no frame is asked for in the end", () => {
+	const wait = ({ room }) => room.pass(100), press = ({ room, box }) => { room.pass(420); if (box.innerHTML.includes("Skip play")) pressButton(box, { do: "step" }); };
+	const good = ({ most, asked, open, errors }) => most === 1 && asked === 0 && open && !errors.length, waited = toHisTurn(FOLDER, wait), pressed = toHisTurn(FOLDER, press);
+	const told = ({ plays, steps, most, asked, errors }) => `${plays} plays in ${steps} steps, ${most} frame at most, ${asked} in the end, ${errors.length} complaints${errors.length ? `, first ${errors[0]}` : ""}`;
+	const restless = withPage(FOLDER, "page/main/plays-from-above.js", "return !rests();", "return true;", (folder) => toHisTurn(folder, press));
+	return [text(waited.seen) === text(pressed.seen) && waited.plays > 0 && good(waited) && good(pressed) && !good(restless),
+		`waited: ${told(waited)}; pressed: ${told(pressed)}; ${good(restless) ? "MISSED" : "caught"} "the clock never rests": ${told(restless)}`];
+});
+
+console.log(failures.length ? `PLAYS FROM ABOVE: FAIL ${failures.length} of ${passed() + failures.length}` : `PLAYS FROM ABOVE: PASS ${passed()}`);
+process.exitCode = failures.length ? 1 : 0;

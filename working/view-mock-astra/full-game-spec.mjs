@@ -153,12 +153,30 @@ const watchSigns = () => [...document.querySelectorAll('button, select, input, a
 const savedText = () => localStorage.getItem(GameSave.KEY);
 // The phone keeps this game: the page finds it when it is loaded again.
 const keepGame = game => GameSave.open(localStorage).keep(game);
-// The next line comes by itself after a moment. A press stops that, and with no timer to be had at its end none comes until the next line.
-function holdLines() {
-  const box = document.getElementById('full-game'), later = window.setTimeout;
-  window.setTimeout = () => 0;
-  for (const type of ['pointerdown', 'pointerup']) box.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1 }));
-  window.setTimeout = later;
+// What is on between his at-bats stands for `ms` of its own clock, a slow frame counted for no more than FRAME_MS, and then that clock is held.
+function holdPlays(ms) {
+  const FRAME_MS = 50;
+  return new Promise(done => {
+    let stood = 0, last = null;
+    const frame = now => {
+      stood += last === null ? 0 : Math.min(FRAME_MS, now - last);
+      last = now;
+      if (stood < ms) return requestAnimationFrame(frame);
+      proof.playClock.hold('check');
+      done(true);
+    };
+    requestAnimationFrame(frame);
+  });
+}
+const viewIsOpen = () => !document.getElementById('plays-from-above').hidden;
+// Takes the park from above once more, after noteDrawing: { taken: the pictures it took, him, shadow, zone: whether any of them had it, covered: the
+// view stands over the middle of the field }.
+function parkTaken() {
+  const { left, top, width, height } = document.getElementById('field').getBoundingClientRect(), over = document.elementFromPoint(left + width / 2, top + height / 2);
+  parksDrawn.length = 0;
+  proof.playView.retake();
+  const has = what => parksDrawn.some(drawn => drawn[what]);
+  return { taken: parksDrawn.length, him: has('him'), shadow: has('shadow'), zone: has('zone'), covered: !!over?.closest('#plays-from-above') };
 }
 // Writes down every click of the full game's box: what it landed on, and when.
 function noteClicks() {
@@ -312,12 +330,31 @@ const placesOf = signs => [...document.querySelectorAll(signs)].map((sign, _, [f
   const { left, width, top } = sign.getBoundingClientRect();
   return { left, width, under: top - first.getBoundingClientRect().top };
 });
+// Puts the tallest words the card of "You're up" can have on it: every inning, out and base, with one digit of runs and two. Gives how many it
+// tried, the words, and how far they push the gold button out of its panel, px.
+function tallestMoment() {
+  const deck = document.getElementById('full-game'), [, large, last] = deck.querySelector('.moment').children, button = deck.querySelector('.action'), { game } = proof.fullGame.state, all = [];
+  const put = ([moment, stakes]) => { large.textContent = moment; last.innerHTML = stakes; };
+  const out = () => button.getBoundingClientRect().bottom - deck.getBoundingClientRect().bottom;
+  for (const inning of [6, 12]) for (const outs of [0, 1, 2]) for (let men = 0; men < 8; men++) for (const runs of [[3, 2], [12, 10], [10, 10], [10, 12]]) {
+    const now = { ...game, inning, outs, runs, bases: [1, 2, 4].map((bit, slot) => men & bit ? slot : -1) };
+    const words = [GameWords.moment(now), `${GameWords.standing(runs)}. With a homer: <b>${GameWords.stakes(now)}</b>`];
+    put(words);
+    all.push({ words, high: large.parentElement.scrollHeight, over: out() });
+  }
+  const tallest = all.reduce((a, b) => (b.over - a.over || b.high - a.high || b.words.join().length - a.words.join().length) > 0 ? b : a);
+  put(tallest.words);
+  return { tried: all.length, words: `${large.textContent} / ${last.textContent}`, over: Math.round(10 * tallest.over) / 10 };
+}
 // From here on `lastDrawn` tells what the last picture of the field had: him, at the plate or on his way, the shadow under his feet, and the zone.
+// `parksDrawn` tells it of every picture another camera took: the park from above.
 function noteDrawing() {
-  const { renderer, hitter, runners, turf, zone, game } = proof, { render } = renderer, NOWHERE = 1000;   // m, where the page puts a shadow away
+  const { renderer, camera, hitter, runners, turf, zone, game } = proof, { render } = renderer, NOWHERE = 1000;   // m, where the page puts a shadow away
   window.lastDrawn = null;
+  window.parksDrawn = [];
   renderer.render = (...args) => {
-    window.lastDrawn = { him: hitter.body.visible || runners[0].visible, shadow: turf.uniforms.leadFoot.value.x < NOWHERE, zone: zone.visible, phase: game.phase };
+    const drawn = { him: hitter.body.visible || runners[0].visible, shadow: turf.uniforms.leadFoot.value.x < NOWHERE, zone: zone.visible, phase: game.phase };
+    if (args[1] === camera) window.lastDrawn = drawn; else parksDrawn.push(drawn);
     return render.apply(renderer, args);
   };
 }
@@ -330,6 +367,7 @@ const SHORT = [390, 664], FIELD_LOW = 320;
 const SIDEWAYS = [844, 340];
 // The day board only: narrower phones, upright and sideways, and one turned sideways with the board on it, as the menu's first signs are not whole there.
 const NARROW = [[360, 740], [800, 330]], TURNED = [667, 331];
+const DESKTOP = [1372, 840];
 // The least room between a team's name and its runs on the day board, px.
 const RUNS_PX = 5;
 // The most runs a side of the scores the tag is tried with, and the least room between a sign's words and its studs, px.
@@ -353,6 +391,9 @@ const finished = (day, runs, line = HIS_LINE, clutch = 0) => {
 const WON_DAY = finished(1, [5, 10], LONGEST_LINE, 12), LOST_DAY = finished(5, [10, 8]);
 // What a pick may take in a full game, ms, and how far a clock of 16 ms frames may read off it.
 const MLB_MS = 25000, SLACK_MS = 100;
+// How long a step between his at-bats stands before it is held, ms: longer than it takes no press (HOLD_MS in main/plays-from-above.js), and
+// shorter than its shortest card.
+const STOOD_MS = 500;
 const FULL_GAME = '[data-group=days]', COUNT = '[data-group=count]', SWING_AWAY = '[data-group=swing]', LOGO = '#to-menu', NEXT = '#full-game .action[data-do=step]', STEP_IN = '#deck [data-do=step]';
 // The day board: a day's tab, the picked day's button, and the question's two answers.
 const TABS = '#day-tabs', TAB = day => `${TABS} [data-day="${day}"]`, PLAY = '#day-detail [data-do=play]', ERASE = '#day-detail [data-do=start]', GO_ON = '#day-detail [data-do=resume]', BACK = '#days-modes [data-back]';
@@ -389,8 +430,19 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   }
   const onScreen = selector => [...document.querySelectorAll(selector)].some(each => each.getClientRects().length > 0);
   const screenIs = name => document.body.dataset.gameScreen === name && !document.body.hasAttribute('data-menu');
-  // The final screen's buttons wake up a moment after it comes, so "Play again" is pressed until it takes.
-  const playAgain = () => until(async () => { if (!await run(screenIs, 'final')) return true; const again = await run(buttonAt, '#full-game [data-do=again]'); if (again) await touch(again); return false; }, '"Play again" never took a press');
+  // Between his at-bats and on the final screen a button takes no press in its first moment, so it is pressed until `then` is true.
+  const pressUntil = (selector, then, ...args) => until(async () => {
+    if (await run(then, ...args)) return true;
+    const at = await run(buttonAt, selector);
+    if (at?.covered) throw Error(`${selector} is covered by ${at.covered}`);
+    if (at) await touch(at);
+    return run(then, ...args);
+  }, `${selector} never took a press`);
+  const playAgain = () => pressUntil('#full-game [data-do=again]', () => document.body.dataset.gameScreen !== 'final');
+  // The gold button on to his at-bat: what comes before "You're up" is pressed away.
+  const goBat = () => pressUntil(NEXT, screenIs, 'at-bat');
+  const toStep = kind => pressUntil(NEXT, kind => document.body.dataset.playStep === kind, kind);
+  const morePlayed = before => proof.fullGame.state.log.length > before;
   const inFlight = () => ['windup', 'flight'].includes(proof.game.phase);
   // From a full game it leads back to the day board.
   const logo = () => tap(LOGO, () => document.body.hasAttribute('data-menu') && !history.state?.mode);
@@ -479,8 +531,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await tap(STEP_IN, () => ['between', 'final'].includes(document.body.dataset.gameScreen));
     if (await run(screenIs, 'between')) await tap('#full-game [data-do=skip]', screenIs, 'final');
     const [away, home] = await evaluate('proof.fullGame.state.game.runs');
-    // The final screen's buttons wake up a moment after it comes.
-    await until(async () => { const at = await run(buttonAt, '#full-game [data-do=days]'); if (at) await touch(at); return run(onScreen, PLAY); }, '"Another day" did not go back to the days');
+    await pressUntil('#full-game [data-do=days]', onScreen, PLAY);
     const after = await words(), want = `Day ${day}, Lost ${away}–${home}`;
     return [before.startsWith(`Day ${day}, Won `) && home < away && after === want, `before "${before}", after "${after}", the game just ended ${away}–${home}`];
   });
@@ -497,7 +548,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       const inGame = { picker: await run(pickerNow), level: (await run(gameNow)).level };
       await noWatch('between his at-bats');
       await tap('#full-game [data-do=skip]', selector => /Go bat/.test(document.querySelector(selector)?.textContent), NEXT);
-      await tap(NEXT, screenIs, 'at-bat');
+      await goBat();
       await stepIn(true);
       const ms = await run(stepPitch, 'shut');
       await run(stepPitch, 'over');
@@ -525,7 +576,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   const told = ({ played, game }) => `${played} at-bats, ${game.runs.join('–')}, ${game.outs} out, bases ${game.bases}`;
   await row('G15a', `a refresh with the pitch in the air after a take at 0-0 goes on there, and the taken strike counts (${saves.unfinished.said})`, async () => {
     await openOn(saves.unfinished);
-    await tap(NEXT, screenIs, 'at-bat');
+    await goBat();
     await stepIn(true);
     await take();
     const { before, after, goesOn } = await reloaded(), { balls, strikes, scores } = after.trip;
@@ -535,7 +586,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   });
   await row('G15b', `a refresh in fast forward goes on there (${saves.changed.said})`, async () => {
     await openOn(saves.changed);
-    await tap(NEXT, played => proof.fullGame.state.log.length > played, saves.changed.game.played);
+    await pressUntil(NEXT, morePlayed, saves.changed.game.played);
     const { before, after, goesOn } = await reloaded();
     return [goesOn && before.played > saves.changed.game.played && after.screen === 'between', `before: ${told(before)}; after: ${told(after)}, screen ${after.screen}`];
   });
@@ -608,7 +659,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await playDay(5, onScreen, ERASE);
     await look('the question');
     await tap(GO_ON, screenIs, 'between');
-    await tap(NEXT, screenIs, 'at-bat');
+    await goBat();
     await look('at the plate');
     for (const save of [saves.win, saves.loss]) { await openOn(save); await look(`the final screen of day ${save.day}`); }
     return [!found.length && Math.min(...looks) > 100, found.length ? found.join('; ') : `${looks.length} looks, at least ${Math.min(...looks)} texts each`];
@@ -639,7 +690,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     group: [...document.querySelectorAll('.menu .modes')].filter(each => each.getClientRects().length).map(each => each.id).join(), step: history.state?.group ?? null });
   const LEFT = { settings: false, menu: true };
   for (const [from, note, group, before, enter] of [
-    ['a full game', true, 'days', 'count', async () => { await openDays(); await playDay(3, screenIs, 'between'); await tap(NEXT, screenIs, 'at-bat'); }],
+    ['a full game', true, 'days', 'count', async () => { await openDays(); await playDay(3, screenIs, 'between'); await goBat(); }],
     ['Practice', false, 'count', null, async () => { await tap(COUNT, onScreen, FULL_GAME); await tap('#count-modes [data-mode=slow]', () => !document.body.hasAttribute('data-menu')); }]
   ]) await row(`LEAVE ${from}`, `one press of "Leave game" in Settings leaves ${from} for the signs it was started from, and the phone's Back goes on from there (no key: the menu must open; no pitch is thrown)`, async () => {
     await open('', saves.unfinished);
@@ -656,16 +707,14 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   });
 
   // ---- The end under quick fingers ----
-  await row('P6b', `two quick taps on "Next batter" as the game ends do not start the day over (${saves.ending.said})`, async () => {
+  await row('P6b', `two quick taps on "Skip play" as the game ends do not start the day over (${saves.ending.said})`, async () => {
     const { day, lines, game: { played } } = saves.ending, last = played + lines - 1;
     await openOn(saves.ending);
-    await run(holdLines);
-    for (let now = (await run(gameNow)).played; now < last; now = (await run(gameNow)).played) {
-      await tap(NEXT, before => proof.fullGame.state.log.length > before, now);
-      await run(holdLines);
-    }
+    await pressUntil(NEXT, morePlayed, last - 1);
+    await toStep('play');
+    await run(holdPlays, STOOD_MS);
     await run(noteClicks);
-    // "Play again" comes up under the right half of "Next batter".
+    // "Play again" comes up under the right half of "Skip play".
     const at = await find(NEXT, .75);
     await Promise.all([touch(at), touch(at)]);
     await until(() => evaluate('clicksSeen.length>1'), 'Two taps did not make two clicks');
@@ -674,7 +723,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     // And later a tap there does start it over, so it was the wait that held the second one.
     await playAgain();
     const { played: anew } = await run(gameNow);
-    return [stays && first.on === 'Next batter' && second.on === 'Play again' && anew < played, `the taps landed on "${first.on}" and, ${gap} ms later, on "${second.on}"; then screen ${end.screen}, ${end.played} at-bats; a later "Play again" left ${anew}`];
+    return [stays && first.on === 'Skip play' && second.on === 'Play again' && anew < played, `the taps landed on "${first.on}" and, ${gap} ms later, on "${second.on}"; then screen ${end.screen}, ${end.played} at-bats; a later "Play again" left ${anew}`];
   });
 
   // ---- The browser's Forward ----
@@ -697,6 +746,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await tap(`#camera-menu [data-cam=${key}]`, wanted => document.getElementById('camera-menu').hidden && document.querySelector(`[data-cam=${wanted}]`).getAttribute('aria-pressed') === 'true', key);
   };
   // Looks at the last picture at each named moment: `wrong` has those that had him, or his shadow, when they should not, or lacked him.
+  // Between his at-bats the field is covered, and `seeAbove` looks at the picture of the park that stands over it.
   function lookout() {
     const moments = [], wrong = [];
     return { moments, wrong, async see(moment, him) {
@@ -704,6 +754,11 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       moments.push(moment);
       if (!drawn) wrong.push(`${moment}: nothing was drawn`);
       else if (drawn.him !== him || drawn.shadow !== him) wrong.push(`${moment}: he is ${drawn.him ? '' : 'not '}drawn, his shadow is ${drawn.shadow ? '' : 'not '}`);
+    }, async seeAbove(moment) {
+      await until(() => run(viewIsOpen), 'The plays from above did not open');
+      const park = await run(parkTaken);
+      moments.push(moment);
+      if (!park.taken || !park.covered || park.him || park.shadow) wrong.push(`${moment}: ${JSON.stringify(park)}`);
     } };
   }
   // One pitch of his at the plate, taken in the zone, from the scouting card on.
@@ -719,12 +774,12 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   }
   for (const [key, view] of [['A', 'close'], ['B', 'wide']]) {
     await row(`BATTER ${view}`, `the ${view} camera: he and his shadow are drawn from "Go bat" to the score of the pitch, and at no other time of a full game`, async () => {
-      const { moments, wrong, see } = lookout();
+      const { moments, wrong, see, seeAbove } = lookout();
       await openOn(saves.unfinished);
       await run(noteDrawing);
+      await seeAbove('before "Go bat"');
+      await goBat();
       await camera(key);
-      await see('before "Go bat"', false);
-      await tap(NEXT, screenIs, 'at-bat');
       await seePitch(see, 'after "Go bat"');
       await tap(STEP_IN, onScreen, '.arsenal');
       await see('stepped out', true);
@@ -734,19 +789,18 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       await camera(key);
       await seePitch(see, 'his last at-bat');
       await tap(STEP_IN, () => ['between', 'final'].includes(document.body.dataset.gameScreen));
-      await run(holdLines);
-      await see('after his last at-bat', false);
       if (await run(screenIs, 'between')) {
+        await seeAbove('after his last at-bat');
         await tap('#full-game [data-do=skip]', screenIs, 'final');
-        await see('the final screen', false);
       }
+      await see('the final screen', false);
       await playAgain();
-      await see('the day played again', false);
+      await seeAbove('the day played again');
       return [!wrong.length, wrong.length ? wrong.join('; ') : `${moments.length} moments looked at: ${moments.join('; ')}`];
     });
   }
   await row('BATTER Practice', 'in Practice he and his shadow are drawn at every moment, between pitches and at-bats too, also right after a full game was left (no key: the menu must open)', async () => {
-    const { moments, wrong, see } = lookout(), practice = () => tap('#count-modes [data-mode=slow]', () => !document.body.hasAttribute('data-menu'));
+    const { moments, wrong, see, seeAbove } = lookout(), practice = () => tap('#count-modes [data-mode=slow]', () => !document.body.hasAttribute('data-menu'));
     const seeOn = async what => { await tap(STEP_IN, onScreen, '.arsenal'); await see(`Practice, ${what}`, true); };
     await open('');
     await run(noteDrawing);
@@ -757,7 +811,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await logo();
     await tap(FULL_GAME, onScreen, PLAY);
     await playDay(1, screenIs, 'between');
-    await see('the full game between', false);
+    await seeAbove('the full game between');
     await logo();
     await back(onScreen, FULL_GAME);
     await practice();
@@ -769,18 +823,20 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await seeOn('the next at-bat');
     return [!wrong.length, wrong.length ? wrong.join('; ') : `${moments.length} moments looked at`];
   });
-  await row('ZONE', `no strike zone on the final screen, right after the last line and after a refresh; between his at-bats it is there (${saves.ending.said})`, async () => {
-    await openOn(saves.ending);
-    await run(holdLines);
+  await row('ZONE', `no strike zone in the park's picture between his at-bats nor on the final screen, right after the last play and after a refresh; at his at-bat it is there (${saves.unfinished.said}; ${saves.ending.said})`, async () => {
+    await openOn(saves.unfinished);
     await run(noteDrawing);
-    await tap(NEXT, played => proof.fullGame.state.log.length > played, saves.ending.game.played);
-    await run(holdLines);
-    const between = await evaluate('window.lastDrawn.zone');
+    await goBat();
+    const atBat = await evaluate('window.lastDrawn?.zone');
+    await openOn(saves.ending);
+    await run(noteDrawing);
+    await until(() => run(viewIsOpen), 'The plays from above did not open');
+    const park = await run(parkTaken);
     await tap('#full-game [data-do=skip]', screenIs, 'final');
     const last = await evaluate('window.lastDrawn.zone');
     await reload();
     const again = await evaluate('proof.zone.visible'), { screen } = await run(gameNow);
-    return [between && !last && !again && screen === 'final', `drawn between ${between}, on the final screen ${last}, there after a refresh ${again}, screen ${screen}`];
+    return [atBat && park.taken > 0 && park.covered && !park.zone && !last && !again && screen === 'final', `drawn at his at-bat ${atBat}, over the field between ${JSON.stringify(park)}, on the final screen ${last}, there after a refresh ${again}, screen ${screen}`];
   });
 
   // ---- The tag over the field ----
@@ -788,7 +844,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     const said = [], faults = [];
     await changeSize(width, height, 2);
     await openOn(saves.unfinished);
-    await tap(NEXT, screenIs, 'at-bat');
+    await goBat();
     await stepIn(true);
     for (const key of ['A', 'B']) {
       await camera(key);
@@ -802,20 +858,58 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   });
   await changeSize(...phone);
 
-  // The day board after another tab has moved the game on: the older tab, on another day, finds it with its next line.
+  // ---- The card before his at-bat ----
+  for (const [width, height] of [...SIZES, SHORT, SIDEWAYS, ...NARROW]) await row(`UP ${width}x${height}`, `"You're up" with the tallest words of its card: they are whole, and "Go bat" stays in its panel and on the screen`, async () => {
+    await changeSize(width, height, 2);
+    await openOn(saves.unfinished);
+    await toStep('up');
+    const { tried, words, over } = await run(tallestMoment), { faults, figures } = await run(measureScreen, { width, height, press: PRESS_PX, chip: PICK_PX, of: '#full-game *' });
+    if (over > 0) faults.push(`"Go bat" is ${over} px out of its panel`);
+    await shot(`full-game-${width}x${height}-up-tallest`);
+    return [!faults.length, `${faults.length ? `${faults.join('; ')}. ` : ''}${tried} moments, tallest "${words}", ${JSON.stringify(figures)}`];
+  });
+  await changeSize(...phone);
+
+  // ---- The scouting card ----
+  // A phone held sideways has no room for all of it: there the gold button comes before what the pitcher throws. Everywhere else it is the last.
+  const scouting = () => ({ scrolled: scrollY, high: innerHeight, parts: [...document.querySelectorAll('#deck > *')].map(part => {
+    const { top, bottom } = part.getBoundingClientRect();
+    return { what: part.matches('.action') ? 'button' : part.querySelector('.arsenal') ? 'pitches' : 'moment', top, bottom, words: part.textContent.replace(/\s+/g, ' ').trim() };
+  }).sort((a, b) => a.top - b.top) });
+  const SHORT_ORDER = ['moment', 'button', 'pitches'], LONG_ORDER = ['moment', 'pitches', 'button'];
+  for (const [where, [width, height], order, full] of [['', SIDEWAYS, SHORT_ORDER, true], ['', NARROW[1], SHORT_ORDER, true], ['', TURNED, SHORT_ORDER, true], ['', SIZES[1], LONG_ORDER, true], ['', DESKTOP, LONG_ORDER, true], [' Practice', SIDEWAYS, LONG_ORDER, false]])
+    await row(`SCOUT ${width}x${height}${where}`, order === SHORT_ORDER ? '"Step into the box" stands right under the card that says what a homer gives, whole on the screen before he scrolls, and the pitches come after it' : 'the scouting card as it was: the moment, the pitches, the button', async () => {
+      await changeSize(width, height, 2);
+      if (full) { await openOn(saves.unfinished); await goBat(); } else await open('?mode=slow&seed=full-game');
+      await until(() => run(onScreen, '.arsenal'), 'The scouting card did not come up');
+      await run(stillness);
+      const { scrolled, high, parts } = await run(scouting), seen = parts.map(({ what }) => what), button = parts.find(({ what }) => what === 'button'), faults = [];
+      if (!same(seen, order)) faults.push(`the order is ${seen}`);
+      if (parts.some(({ top }, i) => i && top < parts[i - 1].bottom)) faults.push('one part lies over another');
+      if (full && !parts[0].words.includes('With a homer')) faults.push(`the first card says "${parts[0].words}"`);
+      if (order === SHORT_ORDER) {
+        const { covered } = await run(buttonAt, STEP_IN);
+        if (scrolled || button.top < 0 || button.bottom > high) faults.push('the button is not whole on the screen');
+        if (covered) faults.push(`the button is covered by ${covered}`);
+      }
+      await shot(`full-game-${width}x${height}-scout${full ? '' : '-practice'}`);
+      return [!faults.length, `${faults.length ? `${faults.join('; ')}. ` : ''}${parts.map(({ what, top, bottom }) => `${what} ${Math.round(top)} to ${Math.round(bottom)}`).join(', ')} of ${high} px`];
+    });
+  await changeSize(...phone);
+
+  // The day board after another tab has moved the game on: the older tab, on another day, finds it with its next play.
   async function movedOn() {
     await open('');
     await openDays();
     await playDay(1, screenIs, 'between');
-    await run(holdLines);
     await run(keepGame, saves.unfinished.game);
-    await tap(NEXT, () => document.body.hasAttribute('data-menu') && !!document.getElementById('day-problem').getClientRects().length);
+    await pressUntil(NEXT, () => document.body.hasAttribute('data-menu') && !!document.getElementById('day-problem').getClientRects().length);
     const { problem } = await board();
     return problem === MOVED ? [] : [`the line says "${problem}"`];
   }
   // Settings over a full game at the plate, or over Practice.
   const settingsOver = async full => {
-    if (full) { await openOn(saves.unfinished); await tap(NEXT, screenIs, 'at-bat'); } else await open('?mode=slow&seed=full-game');
+    if (full) { await openOn(saves.unfinished); await goBat(); } else await open('?mode=slow&seed=full-game');
     await tap('#open-settings', onScreen, '#leave-game');
     if (!full) return;
     // Under Settings the scoreboard's two rows are as dim as each other.
@@ -825,7 +919,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   for (const [width, height] of [...SIZES, SIDEWAYS]) await row(`TEAMS ${width}x${height}`, `the scoreboard says which team is his, and with ${MOST_RUNS} runs each every word has room`, async () => {
     await changeSize(width, height, 2);
     await openOn(saves.changed);
-    await run(holdLines);
+    await run(holdPlays, STOOD_MS);
     const teams = await run(measureTeams, MOST_RUNS), least = Math.min(...teams.flatMap(({ gaps }) => gaps));
     return [same(teams.map(({ words }) => words.toLowerCase()), ['lanterns', 'herons your team']) && least >= TEAM_PX, JSON.stringify(teams)];
   });
@@ -852,12 +946,12 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       await shot(`full-game-${size}-${name}`);
       return [!faults.length, `${faults.length ? `${faults.join('; ')}. ` : ''}${JSON.stringify(figures)}`];
     });
-    const heldOn = async save => { await openOn(save); await run(holdLines); };
+    const heldOn = async save => { await openOn(save); await run(holdPlays, STOOD_MS); };
     await changeSize(width, height, 2);
     await screen('pair', 'the menu\'s pair, Full game and Practice (no key: the menu must open)', async () => { await open(''); await tap(COUNT, onScreen, FULL_GAME); });
-    await screen('before-him', 'the game going by before his first at-bat', async () => { await open(seed); await standOn(1); await run(holdLines); });
+    await screen('before-him', 'the game going by before his first at-bat', async () => { await open(seed); await standOn(1); await run(holdPlays, STOOD_MS); });
     await screen('after-change', `the game going by after an at-bat that changed it (${saves.changed.said})`, () => heldOn(saves.changed));
-    await screen('plate-close', `at the plate with men on, the close camera (${saves.unfinished.said})`, async () => { await openOn(saves.unfinished); await tap(NEXT, screenIs, 'at-bat'); await noWatch('the scouting card'); await stepIn(true); }, true);
+    await screen('plate-close', `at the plate with men on, the close camera (${saves.unfinished.said})`, async () => { await openOn(saves.unfinished); await goBat(); await noWatch('the scouting card'); await stepIn(true); }, true);
     await screen('plate-wide', 'at the plate, the wide camera', () => camera('B'), true);
     for (const [name, save] of [['final-win', saves.win], ['final-loss', saves.loss], ['final-long', saves.tallest], ['final-longest-line', saves.longest]]) await screen(name, `the final screen: ${save.what} (${save.said})`, async () => {
       await openOn(save);
@@ -959,8 +1053,8 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       return same(own, pair) ? [] : [`the pair stands at ${JSON.stringify(own)}, Swing Away's at ${JSON.stringify(pair)}`];
     });
     for (const full of [true, false]) await side(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'} is whole`, { of: '#settings-sheet *', buttons: SHEET_BUTTONS }, () => settingsOver(full));
-    await side('between', `"Skip to my at-bat" and "Next batter" (${saves.changed.said})`, { ...BOX, buttons: 2 }, async () => { await openOn(saves.changed); await run(holdLines); });
-    await side('go-bat', `"Go bat" (${saves.unfinished.said})`, { ...BOX, buttons: 1 }, () => openOn(saves.unfinished));
+    await side('between', `the short list, "Skip to my at-bat" and "Skip play" (${saves.changed.said})`, { ...BOX, buttons: 3 }, async () => { await openOn(saves.changed); await run(holdPlays, STOOD_MS); });
+    await side('go-bat', `the short list and "Go bat" (${saves.unfinished.said})`, { ...BOX, buttons: 2 }, async () => { await openOn(saves.unfinished); await toStep('up'); });
     await side('final-loss', `the final screen of a loss (${saves.loss.said})`, { ...BOX, buttons: 2 }, () => openOn(saves.loss));
     await side('final', `the final screen's two signs: ${saves.tallest.what} (${saves.tallest.said})`, { ...BOX, buttons: 2 }, () => openOn(saves.tallest));
   }

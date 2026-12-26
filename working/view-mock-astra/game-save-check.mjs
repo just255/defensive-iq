@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
 import { readText } from "./read-text.mjs";
-import { openPage, boardOf, daysOn, phone, picking, playDay, pressButton, putInPlay } from "./stand-in-page.mjs";
+import { openPage, boardOf, boxMove, daysOn, phone, picking, playDay, pressButton, putInPlay, toHisCard } from "./stand-in-page.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? dirname(fileURLToPath(import.meta.url));
@@ -181,7 +181,7 @@ function sideBySide(hitting, days, met, spoil = false) {
 		for (let moves = 0; waits() !== "over"; moves++) {
 			if (moves > 200) throw new Error("the game does not end");
 			const his = waits() === "his";
-			both(({ find }) => pressButton(find("full-game"), { do: his ? "step" : "skip" }));
+			both((room) => boxMove(room, his ? "step" : "skip"));
 			compare("between his at-bats");
 			if (!his) continue;
 			for (let pitches = 0; pitches === 0 || !ahead.game.result.terminal; pitches++) {
@@ -225,7 +225,7 @@ const KEY = "count-full-game", AWAY = 0, HOME = 1;
 const GAME_LOST = "Your unfinished game could not be read. Pick a day to start again.", GAME_OLD = "Your unfinished game is from an older version. Pick a day to start again.";
 const DAYS_LOST = "Your finished days could not be read.", NOT_SAVING = "This phone is not saving your games. You can still play.";
 const fullOf = ({ look }) => look("fullGame"), waitsOf = ({ look }) => look("GameScript.waits(fullGame.state)");
-const boxDo = ({ find }, what) => pressButton(find("full-game"), { do: what }), deckDo = ({ find }, what) => pressButton(find("deck"), { do: what });
+const deckDo = ({ find }, what) => pressButton(find("deck"), { do: what });
 const scouts = ({ find }) => find("full-game").hidden && find("deck").innerHTML.includes("arsenal");
 const logo = ({ look }) => look("toMenu")();
 // The day board: a day picked and played, or a press on an answer of its question, and what it says. `on`: the day on it and its button.
@@ -238,9 +238,10 @@ const enter = (room, day) => { if (!room.look("menu").open) logo(room); listDo(r
 // All that must be the same after a reload, between two pitches or two at-bats, by name.
 function standing({ look, game, find }) {
 	const full = look("fullGame"), { balls, strikes, outs, bases, kinds } = game, box = find("full-game");
+	// A run that has just come in pops once, and not again after he comes back: that is left out of the score.
 	return { "the state": whole(full.state), "the field": whole({ balls, strikes, outs, bases, kinds }), "the memory's rows": whole(full.memory.seen), "the pitch number": whole(full.number),
 		"the finished days": whole(full.finished), "the situation": whole(full.situation()), "the screen": look("document.body.dataset.gameScreen") ?? "none", "the panel": find("deck").innerHTML,
-		"the game's screen": box.hidden ? "hidden" : box.innerHTML, "the score": find("game-score").innerHTML, "over the field": find("game-over-field").innerHTML };
+		"the game's screen": box.hidden ? "hidden" : box.innerHTML, "the score": find("game-score").innerHTML.replace(/ class="pop[^"]*"/g, ""), "over the field": find("game-over-field").innerHTML };
 }
 
 // ---- G15: come back at any moment ----
@@ -264,8 +265,11 @@ function interrupted(back, { hitting = "old", seed = "reload", days = DAYS, hand
 			// Before the first pitch of an at-bat he comes back to the screen before it.
 			if (scouts(plain) && !full.state.trip.scores.length) {
 				if (waitsOf(pages[0]) !== "his" || pages[0].find("full-game").hidden) wrong("he does not come back to the screen before his at-bat");
-				boxDo(pages[0], "step");
+				boxMove(pages[0], "step");
 			}
+			// Back between his at-bats he sees the cards of that moment again, "You're up" after them. A Skip before the first frame puts the outs on the
+			// field in that frame.
+			if (waitsOf(plain) === "his" && !plain.find("full-game").hidden) both((room) => { toHisCard(room); room.pass(20); });
 			const apart = difference(standing(pages[0]), standing(plain));
 			if (apart) wrong(`after he came back ${apart}`);
 		}
@@ -308,11 +312,11 @@ function interrupted(back, { hitting = "old", seed = "reload", days = DAYS, hand
 			if (waitsOf(plain) === "scripted") {
 				const turn = lines++ % 9;
 				if (turn === 4) comeBack("in fast forward");
-				both((room) => boxDo(room, turn === 7 ? "skip" : "step"));
+				both((room) => boxMove(room, turn === 7 ? "skip" : "step"));
 				if (turn === 7 && waitsOf(plain) === "his") comeBack("just after Skip");
 				continue;
 			}
-			both((room) => boxDo(room, "step"));
+			both((room) => boxMove(room, "step"));
 			while (scouts(plain)) onePitch();
 		}
 		if (!byList) comeBack("on the final screen");
@@ -351,8 +355,8 @@ function farCorner({ look, game }) {
 row("G15 with no seed in the address each reload draws a new one: the bad pitch stays, and the next one is another", told(() => {
 	let room = openPage(FOLDER, "?mode=slow&contact=new");
 	enter(room, 3);
-	boxDo(room, "skip");
-	boxDo(room, "step");
+	boxMove(room, "skip");
+	boxMove(room, "step");
 	let checked = 0;
 	const places = new Set(), seeds = new Set();
 	for (const what of ["take", "swing", "take"]) {
@@ -391,7 +395,7 @@ row("G15 with no seed in the address each reload draws a new one: the bad pitch 
 function playOut(room, { hands = TAKEN, strikes = false, move = "skip", air = () => {}, swung = () => {}, each = () => {}, until = () => false } = {}) {
 	for (let moves = 0; waitsOf(room) !== "over" && !until(room); moves++) {
 		if (moves > 1000) throw new Error("the game does not end");
-		if (!room.find("full-game").hidden) boxDo(room, waitsOf(room) === "his" ? "step" : move);
+		if (!room.find("full-game").hidden) boxMove(room, waitsOf(room) === "his" ? "step" : move);
 		else {
 			const hand = typeof hands === "function" ? hands(room) : hands[moves % hands.length];
 			deckDo(room, "step");
@@ -576,7 +580,7 @@ row("U6 a grand slam of his and a triple play, loaded again: the game goes on wi
 		// The first at-bat of his, striking out before it, that the scripts bring to such a moment.
 		const day = DAYS.find((one) => { enter(room, one); playOut(room, { strikes: true, hands: [{ act: "take" }], until: comesUp }); return comesUp(room); });
 		if (!day) throw new Wrong(`no day brings him up for ${what}`);
-		boxDo(room, "step");
+		boxMove(room, "step");
 		deckDo(room, "step");
 		room.wait(RELEASE_MS);
 		putInPlay(room, endOf(fullOf(room).state.game.bases));
@@ -702,18 +706,18 @@ row("U9 another day asks before an unfinished one is lost: \"Go on\" opens that 
 	must("the list with a day he has seen no pitch of", listOf(room).rows, DAYS.map((day) => `Day ${day}`));
 	// Untouched, though its first lines have gone by.
 	enter(room, 5);
-	boxDo(room, "step");
+	boxMove(room, "step");
 	leave();
 	enter(room, 5);
 	must("an untouched game goes on", fullOf(room).state.log.length, 1);
-	boxDo(room, "skip");
-	boxDo(room, "step");
+	boxMove(room, "skip");
+	boxMove(room, "step");
 	deckDo(room, "step");
 	leave();
 	enter(room, 6);
 	must("day 6 over an untouched day 5, its first pitch not thrown yet: unasked", [fullOf(room).day, room.look("menu").open], [6, false]);
-	boxDo(room, "skip");
-	boxDo(room, "step");
+	boxMove(room, "skip");
+	boxMove(room, "step");
 	deckDo(room, "step");
 	room.wait(RELEASE_MS);
 	leave();
@@ -912,7 +916,7 @@ function tabOnGame(store, day) {
 }
 row("T23 the older tab goes on after another has: at the release, the swing, the end of his time, the end of a take, an undecided play, a line and Skip nothing is written, and he is on the list with its line", told(() => {
 	// The older tab up to the moment, then what it does once the newer one has moved the game on.
-	const inTheAir = (room) => { deckDo(room, "step"); room.wait(RELEASE_MS); }, atBat = (room) => { boxDo(room, "skip"); boxDo(room, "step"); };
+	const inTheAir = (room) => { deckDo(room, "step"); room.wait(RELEASE_MS); }, atBat = (room) => { boxMove(room, "skip"); boxMove(room, "step"); };
 	const run = (room) => { for (let i = 0; i < 4000 && !room.look("menu.open") && room.game.phase !== "review"; i++) room.wait(FRAME_MS); };
 	const swings = (room) => { slowDown(room); pick(room, HANDS[0]); act(room, { act: "swing" }); };
 	const MOMENTS_LEFT = {
@@ -921,8 +925,8 @@ row("T23 the older tab goes on after another has: at the release, the swing, the
 		"when his time runs out": [(room) => { atBat(room); inTheAir(room); slowDown(room); pick(room, HANDS[0]); }, run],
 		"at the end of a take": [(room) => { atBat(room); inTheAir(room); slowDown(room); act(room, { act: "take" }); }, run],
 		"when a play is undecided": [(room) => { atBat(room); inTheAir(room); swings(room); Object.assign(room.game, { play: { ...room.game.play, ruling: "error" } }); }, (room) => room.look("finishPitch")()],
-		"at a line": [() => {}, (room) => boxDo(room, "step")],
-		"at Skip": [() => {}, (room) => boxDo(room, "skip")],
+		"at a line": [() => {}, (room) => boxMove(room, "step")],
+		"at Skip": [() => {}, (room) => boxMove(room, "skip")],
 	};
 	for (const [when, [reach, act]] of Object.entries(MOMENTS_LEFT)) {
 		const store = phone(), old = tabOnGame(store, 3);
@@ -952,7 +956,7 @@ row("T23 both tabs in turn on one day, to its end: each goes on from where the o
 			if (room.look("menu.open")) enter(room, 3);
 		} else {
 			// It still shows the game as it left it: the first thing he does there leads to the list.
-			boxDo(room, "step");
+			boxMove(room, "step");
 			if (!room.look("menu.open")) { deckDo(room, "step"); room.wait(RELEASE_MS); }
 			must(`turn ${turns}: on the list`, room.look("menu.open"), true);
 			room.arrive();
@@ -976,7 +980,7 @@ row("T24 a day that does not start, by a sign, by \"Go on\", from the question, 
 		"Go on": [(room) => { enter(room, 3); playOut(room, { until: midAtBat }); room.leave(); }, 5, (room) => listDo(room, { day: "3" })],
 		"the question": [(room) => { enter(room, 3); playOut(room, { until: midAtBat }); room.leave(); listDo(room, { day: "2" }); must("the question", listOf(room).heading, "Day 3 is not finished"); }, 3, (room) => listDo(room, { do: "start" })],
 		"Forward": [(room) => { enter(room, 2); room.history.back(); room.arrive(); }, 5, (room) => { room.history.forward(); room.arrive(); }],
-		"Play again": [(room) => { enter(room, 2); playOut(room); }, 5, (room) => boxDo(room, "again")],
+		"Play again": [(room) => { enter(room, 2); playOut(room); }, 5, (room) => boxMove(room, "again")],
 	};
 	for (const [way, [reach, day, start]] of Object.entries(WAYS)) {
 		const store = phone(), old = tabOf(store);

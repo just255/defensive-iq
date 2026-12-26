@@ -1,0 +1,124 @@
+  /* The plays from above, between his at-bats. The picture's rules start with its id, those around it with the screen's name: `data-play-step` on the
+     body is the step's kind (main/plays-from-above.js). */
+  #plays-from-above { position: absolute; inset: 0; z-index: 4; background: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #plays-from-above canvas { touch-action: manipulation; }
+  #plays-from-above h2 { margin: 0; font-weight: 850; line-height: 1.1; }
+  #plays-from-above .micro { display: block; }
+
+  /* What happened: one large line at the foot, as the game's own "You win", under the man's name. */
+  #play-words { position: absolute; inset: auto 0 0; pointer-events: none; }
+  #plays-from-above #play-words > div { padding: 34px 10px 10px; background: linear-gradient(transparent, #07121de6 62%); text-align: center; text-shadow: 0 2px 6px #04101a; white-space: nowrap; }
+  #plays-from-above #play-words span { display: block; min-height: 1.2em; color: #e3ece6; font-size: .78rem; line-height: 1.35; }
+  #plays-from-above #play-words .since { font-weight: 650; }
+  #plays-from-above #play-words h2 { min-height: 1.1em; color: #fffaf0; font-size: min(1.72rem, 6.8vw); letter-spacing: .005em; }
+  #plays-from-above #play-words .told h2 { animation: play-rise .22s cubic-bezier(.2, 1.4, .5, 1); }
+  #plays-from-above #play-words .good h2 { color: var(--mint); }
+  #plays-from-above #play-words .you h2 { color: var(--amber); font-size: 2.1rem; }
+  @keyframes play-rise { from { opacity: 0; transform: translateY(12px) scale(.9); } }
+  /* Which side is his, clear of every ball's way. */
+  #plays-from-above #play-team { position: absolute; bottom: 68px; left: 10px; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
+  #plays-from-above #play-team i { width: 12px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
+
+  /* On a phone held upright the label's end is beside the plate: smaller, so a man who comes home does not run over it. */
+  @media (max-width: 430px) {
+    #plays-from-above #play-team { gap: 4px; min-height: 22px; padding: 2px 6px 2px 5px; font-size: .6875rem; letter-spacing: 0; }
+    #plays-from-above #play-team i { width: 10px; height: 10px; }
+  }
+
+  /* Runs: green for his team, dark for the others. */
+  #plays-from-above .sign { position: absolute; top: 27%; left: 50%; min-width: 62%; padding: 9px 14px 12px; border: 1px solid var(--trim); border-radius: 7px; transform: translateX(-50%); background: #0b1823; box-shadow: var(--panel-line); color: #fff6dc; text-align: center; white-space: nowrap; pointer-events: none; animation: play-sign .32s cubic-bezier(.2, 1.5, .4, 1); }
+  #plays-from-above .sign.good { border: 0; border-radius: 0; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); background: linear-gradient(#b9efcf, #74c498); box-shadow: inset 0 2px 0 #e9fff2, inset 0 -4px 0 #3f8a62; color: #0c2a20; }
+  #plays-from-above .sign h2 { font-size: min(1.5rem, 6vw); letter-spacing: .01em; }
+  #plays-from-above .sign b { display: block; margin-top: 3px; font-size: min(1.5rem, 6vw); font-weight: 850; line-height: 1.1; }
+  #plays-from-above .sign .micro { font-size: .74rem; }
+  @keyframes play-sign { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
+
+  /* A card over the whole picture: a half begins, the day opens, or what his at-bat changed. */
+  #plays-from-above .half { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 0 10px; background: #07121dcf; text-align: center; pointer-events: none; animation: play-fade .2s; }
+  #plays-from-above .half .micro { display: flex; align-items: center; gap: 6px; color: #d7e4e0; font-size: .86rem; }
+  #plays-from-above .half .micro svg { width: 11px; color: var(--amber); }
+  #plays-from-above .half h2 { font-size: 2rem; }
+  #plays-from-above .half.mine h2 { color: var(--amber); }
+  #plays-from-above .half.told { gap: 7px; }
+  #plays-from-above .half.told .micro { font-size: .8rem; text-wrap: balance; }
+  #plays-from-above .half.told h2 { font-size: 1.6rem; text-wrap: balance; }
+  #plays-from-above .half.told h2 b { color: var(--mint); }
+  #plays-from-above .half i { color: var(--muted); font-style: normal; }
+  #plays-from-above .half > p { min-height: 1.35em; color: #c9d8cf; font-size: .95rem; text-wrap: balance; }
+  #plays-from-above .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  #plays-from-above .sides p { display: grid; justify-items: center; width: 138px; padding: 8px 6px 9px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202bd9; }
+  #plays-from-above .sides .his { padding: 7px 5px 8px; border: 2px solid var(--amber); }
+  #plays-from-above .sides .his b::after { content: " · yours"; color: var(--amber); }
+  #plays-from-above .sides canvas { position: static; width: 62px; height: 74px; }
+  #plays-from-above .sides span { color: #c9d8cf; font-size: .8rem; line-height: 1.25; }
+  #plays-from-above .sides b { display: block; color: var(--ink); font-size: .92rem; white-space: nowrap; }
+  @keyframes play-fade { from { opacity: 0; } }
+
+  /* The game so far, over the picture. What its rows share with the short list's is in :where(), so either list's own rules win. */
+  #plays-from-above #play-list { position: absolute; inset: auto 0 0; max-height: 100%; padding: 12px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--trim); background: #10202bf7; touch-action: pan-y; }
+  #plays-from-above #play-list h2 { margin-bottom: 4px; color: var(--muted); font-size: .64rem; font-weight: 760; }
+  :where(#play-list, [data-game-screen="between"] .feed) p { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: left; white-space: nowrap; }
+  #plays-from-above #play-list p { height: 27px; color: #d3dfdc; font-size: .88rem; }
+  :where(#play-list, [data-game-screen="between"] .feed) span { overflow: hidden; text-overflow: ellipsis; }
+  :where(#play-list, [data-game-screen="between"] .feed) b { font-weight: 700; }
+  :where(#play-list, [data-game-screen="between"] .feed) i { font-size: .74rem; font-style: normal; }
+  :where(#play-list, [data-game-screen="between"] .feed) svg { width: 8px; }
+  :where(#play-list, [data-game-screen="between"] .feed) u { text-decoration: none; }
+  #plays-from-above #play-list .you { margin-inline: -8px; padding-inline: 8px; border-radius: 4px; background: #ffc56e1f; }
+  :is(#plays-from-above #play-list, [data-game-screen="between"] #full-game .feed) .you { color: var(--amber); }
+  :where(#play-list, [data-game-screen="between"] .feed) .you span { font-weight: 850; }
+  :where(#play-list, [data-game-screen="between"] .feed) .good b { color: var(--mint); }
+
+  /* For a screen reader alone. */
+  #plays-from-above #play-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Around the picture. The count means nothing while others bat: the script has no pitches. */
+  [data-game-screen="between"]:not([data-play-step="up"]) :is(.count, .lights) { opacity: .32; }
+  [data-game-screen="between"] :is(#field-header, #legend) { display: none; }
+  /* A run on the board: seen from the corner of the eye. */
+  [data-game-screen="between"] .teams strong.pop { opacity: 1; color: #fff6dc; text-shadow: 0 0 14px #fff6dc80; animation: play-pop .9s cubic-bezier(.2, 1.5, .4, 1); }
+  [data-game-screen="between"] .teams strong.good { color: var(--mint); text-shadow: 0 0 14px #9edcb7b0; }
+  @keyframes play-pop { from { transform: scale(1.9); } }
+
+  /* Under it: the list and the buttons. As tall at every step, so the picture never changes its size. */
+  [data-game-screen="between"] #full-game { grid-template-rows: 1fr; align-content: stretch; height: 176px; min-height: 0; }
+  [data-game-screen="between"] .moment { display: grid; align-content: center; padding-block: 2px; }
+  /* Its large line may take two lines: what is around it is closer together then, and the gold button stays in its place. */
+  [data-play-step="up"] #full-game { gap: 5px; }
+  [data-game-screen="between"] .moment h2 { line-height: 1.1; }
+  [data-game-screen="between"] .moment p { color: #c9d8cf; font-size: .86rem; line-height: 1.25; }
+  [data-game-screen="between"] .moment p b { color: var(--amber); }
+  [data-game-screen="between"] .feed { position: relative; display: grid; grid-auto-rows: 24px; align-content: center; min-height: 44px; padding-block: 0; font: inherit; }
+  [data-game-screen="between"] .feed p { color: var(--muted); font-size: .86rem; }
+  [data-game-screen="between"] .feed p:first-child { color: var(--ink); font-size: .95rem; font-weight: 750; }
+  [data-game-screen="between"] .feed small { color: var(--muted); font-size: .86rem; text-align: center; }
+  [data-game-screen="between"] .feed em { position: absolute; top: -1px; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 3px 3px; background: var(--trim); }
+  [data-game-screen="between"] .feed p:nth-of-type(3), [data-play-step="up"] .feed p:nth-of-type(2) { display: none; }
+  [data-game-screen="between"] .link { min-height: 44px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202b; color: var(--ink); font-size: .86rem; font-weight: 700; }
+
+  /* Beside the picture the panel is narrow: its two buttons stand side by side at the foot, and have no studs. */
+  @media (min-aspect-ratio: 5/4) {
+    [data-game-screen="between"] main > #full-game { grid-row: 4 / -1; align-self: end; }
+  }
+  @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
+    [data-game-screen="between"] #full-game { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-game-screen="between"] #full-game > :not(.link, .link + .action) { grid-column: 1 / -1; }
+    [data-game-screen="between"] .link + .action { --bolt: linear-gradient(transparent, transparent); padding: 0; font-size: .92rem; white-space: nowrap; }
+  }
+  /* A phone held sideways: a third line instead of the runs, which the whole list has. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    [data-game-screen="between"] #full-game { gap: 5px; height: 172px; }
+    #plays-from-above .sides { margin-top: 6px; }
+    #plays-from-above .sign { min-width: 44%; }
+    #plays-from-above #play-words > div { padding-bottom: 6px; }
+    #plays-from-above #play-words h2 { font-size: 1.6rem; }
+    #plays-from-above #play-team { bottom: 62px; }
+    #plays-from-above #play-list p { height: 22px; }
+    [data-game-screen="between"] .moment h2 { font-size: .9rem; }
+    [data-game-screen="between"] .moment p { font-size: .77rem; }
+    [data-game-screen="between"]:not([data-play-step="up"]) .feed p:nth-of-type(3) { display: grid; }
+    [data-game-screen="between"] .feed u { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #plays-from-above *, [data-game-screen="between"] .teams strong { animation: none !important; }
+  }

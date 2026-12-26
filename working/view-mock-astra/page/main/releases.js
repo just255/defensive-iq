@@ -3,6 +3,13 @@
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 71, date: '2026-12-26', title: 'The view from above',
+    lines: [
+      ['New', 'Watch the game between your at-bats. Each play is shown on a picture of the park from above'],
+      ['New', 'Press the picture to skip a play. “Skip to my at-bat” is still there'],
+      ['New', 'Press the list of plays to see the whole game so far'],
+      ['Fixed', 'Held sideways, you no longer have to scroll to “Step into the box” in a full game'],
+    ] },
   { build: 70, date: '2026-12-26', title: 'In the clutch',
     lines: [
       ['New', 'All seven days are on one board. Pick a day, see how it went, and play it again'],

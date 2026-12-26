@@ -7,7 +7,8 @@ globalThis.GameWords = (() => {
 	const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
 	const some = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 	const inning = ({ inning: n, half }) => `${HALVES[half]} of the ${ordinal(n)}`;
-	const score = ({ runs }) => `${GameDays.TEAMS[AWAY].name} ${runs[AWAY]}, ${GameDays.TEAMS[HOME].name} ${runs[HOME]}`;
+	const nameOf = (side) => GameDays.TEAMS[side].name;
+	const score = ({ runs }) => `${nameOf(AWAY)} ${runs[AWAY]}, ${nameOf(HOME)} ${runs[HOME]}`;
 	const outs = ({ outs: n }) => n === 0 ? "nobody out" : `${n} out`;
 	function runners({ bases }) {
 		const on = TL.Bases.occupied(bases).map((base) => BASES[base - 1]);
@@ -17,11 +18,12 @@ globalThis.GameWords = (() => {
 
 	// The score with the higher number first.
 	const highFirst = (runs) => `${Math.max(...runs)}–${Math.min(...runs)}`;
-	// How the home side stands: one of `words`, and the score.
-	function stands(runs, { down, tied, up }) {
+	// How the home side stands: one of the words, and then with the score.
+	function stand(runs, { down, tied, up }) {
 		const lead = runs[HOME] - runs[AWAY];
-		return `${lead < 0 ? down : lead > 0 ? up : tied} ${highFirst(runs)}`;
+		return lead < 0 ? down : lead > 0 ? up : tied;
 	}
+	const stands = (runs, words) => `${stand(runs, words)} ${highFirst(runs)}`;
 	const standing = (runs) => stands(runs, { down: "Down", tied: "Tied", up: "Up" });
 	// What a homer of his gives now.
 	function stakes(game) {
@@ -32,7 +34,7 @@ globalThis.GameWords = (() => {
 	const turn = (n) => `Your ${ordinal(n)} at-bat`;
 	// Where an unfinished game left him: "Your 3rd at-bat is next", or in it once a pitch of it is over.
 	const nextUp = ({ turn: over, trip }) => trip.scores.length ? `You are in your ${ordinal(over + 1)} at-bat` : `${turn(over + 1)} is next`;
-	const PLACE = `You bat ${ordinal(GameDays.HIM + 1)} for the ${GameDays.TEAMS[HOME].name}`;
+	const PLACE = `You bat ${ordinal(GameDays.HIM + 1)} for the ${nameOf(HOME)}`;
 
 	// ---- One finished at-bat of the log ----
 	const isHis = ({ side, slot }) => side === HOME && slot === GameDays.HIM;
@@ -43,15 +45,41 @@ globalThis.GameWords = (() => {
 			words: runs ? `${words} · ${some(runs, "run")}` : words, scored: runs > 0 };
 	}
 	const result = ({ words }) => words.split(/,| — | \(/)[0];
-	// What his at-bat, entry `i`, changed.
+	// The base he stands on after his at-bat, in words, or "" when he is out or the half is over.
+	function standsOn({ before, play }) {
+		const base = play.bases.indexOf(GameDays.HIM);
+		return base < 0 || before.outs + play.outs >= TL.Regulation.OUTS_PER_HALF ? "" : `You’re on ${BASES[base]}`;
+	}
+	// What his at-bat, entry `i`, changed. `on`: where he stands when no run came.
 	function changed(log, i) {
 		const entry = log[i], { before, after, runs } = entry, rest = log.slice(i + 1);
 		const ends = rest.findIndex((one) => isHis(one) || one.before.inning !== before.inning || one.before.half !== before.half);
 		const now = standing(after.runs);
 		return { inning: ordinal(before.inning), result: result(entry), runs: runs ? `${some(runs, "run")} ${runs === 1 ? "scores" : "score"}` : "",
 			then: rest.slice(0, ends < 0 ? rest.length : ends).some(bringsHim),
-			before: standing(before.runs), after: now, change: runs ? now : "No change", better: runs > 0 };
+			before: standing(before.runs), after: now, change: runs ? now : "No change", on: runs ? "" : standsOn(entry), better: runs > 0 };
 	}
+
+	// ---- The plays from above ----
+	// The sign for the runs of an at-bat: { small, large, score, good: his team's }. A new leader, or a tie, is the large line; else who scored is.
+	function runSign(entry) {
+		const { side, runs, before, after } = entry, leads = { down: `${nameOf(AWAY)} lead`, up: `${nameOf(HOME)} lead` };
+		const was = stand(before.runs, { ...leads, tied: "Tied" }), now = stand(after.runs, { ...leads, tied: "Tied" });
+		const scored = !bringsHim(entry) ? `${nameOf(side)} score ${runs}` : runs === 1 ? "You score" : `You and ${runs - 1} more score`;
+		const [small, large] = after.over ? [scored, `${nameOf(side)} win`] : now === was ? [now, scored] : [scored, stand(after.runs, { ...leads, tied: "Tie game" })];
+		return { small, large, score: highFirst(after.runs), good: side === HOME };
+	}
+	// Both teams' runs since his last at-bat, or so far when he has had none. His own at-bat's are not in it.
+	function sinceHis(log) {
+		const last = log.findLastIndex(isHis), runs = [0, 0];
+		for (const { side, runs: more } of log.slice(last + 1)) runs[side] += more;
+		const none = !runs[AWAY] && !runs[HOME];
+		if (last < 0) return none ? "No runs so far" : `So far: ${score({ runs })}`;
+		return none ? "No runs since your last at-bat" : `Since your last at-bat: ${[AWAY, HOME].map((side) => `${nameOf(side)} +${runs[side]}`).join(", ")}`;
+	}
+	// The card between two halves, or before the `first` one: { inning, why, large }.
+	const sidesCard = (game, first) => ({ inning: inning(game), why: first ? "" : `${some(TL.Regulation.OUTS_PER_HALF, "out")} · Sides change`,
+		large: game.half === HOME ? "Your team bats" : `${nameOf(game.half)} bat` });
 
 	// ---- A whole game ----
 	// What starting day `day` costs him while day `unfinished` is not over.
@@ -97,5 +125,5 @@ globalThis.GameWords = (() => {
 			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
+	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
 })();
