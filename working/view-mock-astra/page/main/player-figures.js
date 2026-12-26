@@ -27,8 +27,12 @@ function dressPlayer() {
   poseBatter(game.pitch?.clock ?? 0);
 }
 
-// Paints now what still waits for its turn on both of them.
+// Paints now what still waits for its turn on both of them, and readies what is first seen in the middle of a play: the runner and the landing ring.
 function finishPaint() {
   hitter.drawn.finishPaint();
   onTheBases.finishPaint();
+  for (const part of [onTheBases.group, landingRing]) {
+    renderer.compile(part, camera, scene);
+    part.traverse(({ material }) => { for (const { map } of [material ?? []].flat()) if (map) renderer.initTexture(map); });
+  }
 }

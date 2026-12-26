@@ -1659,7 +1659,7 @@ function resultLines() {
 }
 
 // The four axis endpoints of each painted path are the projections of the rotated ellipse. With `cut`, the orange ring and the solid yellow one are
-// that ellipse only as far as 6 and 2 in off the plate and the zone: each of its 72 places nearer than that is drawn, no point is past it, and
+// that ellipse only as far as 6 and 2 in off the plate and the zone: each of its 72 places nearer than that and on the canvas is drawn, no point is past it, and
 // every point is on the ellipse or on that end.
 function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide,cut=false}) {
   const {game,screen,camera,THREE,ZONE,render}=proof;
@@ -1677,17 +1677,18 @@ function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide,cut=fal
     const eye=camera.position, ray=new THREE.Vector3(2*x/view.width-1,1-2*y/view.height,.5).unproject(camera).sub(eye);
     return ray.multiplyScalar(-eye.z/ray.z).add(eye);
   };
-  // A cut ring: how many places of the whole ellipse are past the end and how many nearer ones are not drawn; and of its points, how far the
+  // A cut ring, in as many strokes as the canvas's edges leave of it: how many places of the whole ellipse are past the end and how many nearer ones on the canvas are not drawn; and of its points, how far the
   // farthest is, in off, and how far one is from both the ellipse and the end, in. Chords stand in for the curves, so a point may be .02 in from them.
   const cutRing=([color,rx,ry,,endIn])=>{
-    const {points}=log.find(p=>p.paint==='stroke'&&p.color===color&&!p.dash.length&&p.points.length>2)??{};
-    if(!points) return null;
+    const points=log.filter(p=>p.paint==='stroke'&&p.color===color&&!p.dash.length&&p.points.length>1).flatMap(p=>p.points);
+    if(!points.length) return null;
     const ellipse=Array.from({length:72},(_,i)=>{
       const along=slide+rx*Math.cos(i*Math.PI/36), across=ry*Math.sin(i*Math.PI/36);
       return [at.x+dx+along*cs-across*sn,at.y+dy+along*sn+across*cs];
     });
     const near=ellipse.filter(([x,y])=>offIn(x,y)<=endIn);
-    const missing=near.filter(([x,y])=>{const p=screen(new THREE.Vector3(x,y,0));return !points.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<.05)}).length;
+    const shown=near.map(([x,y])=>screen(new THREE.Vector3(x,y,0))).filter(p=>p.x>=0&&p.x<=view.width&&p.y>=0&&p.y<=view.height);
+    const missing=shown.filter(p=>!points.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<.05)).length;
     const places=points.map(placeAt), offs=places.map(({x,y})=>offIn(x,y));
     const toSide=([ax,ay],[bx,by],{x,y})=>{
       const sx=bx-ax, sy=by-ay, f=Math.min(Math.max(((x-ax)*sx+(y-ay)*sy)/(sx*sx+sy*sy),0),1);
@@ -1695,7 +1696,7 @@ function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide,cut=fal
     };
     const stray=Math.max(...places.map((p,i)=>Math.min(Math.abs(offs[i]-endIn),...ellipse.map((a,j)=>toSide(a,ellipse[(j+1)%72],p)))));
     const farthest=Math.max(...offs), past=72-near.length;
-    return {color,points:points.length,past,missing,farthest,stray,pass:past>0&&near.length>0&&!missing&&farthest<=endIn+.001&&stray<.02};
+    return {color,points:points.length,past,missing,farthest,stray,pass:past>0&&shown.length>0&&!missing&&farthest<=endIn+.001&&stray<.02};
   };
   const cuts=cut ? rings.filter(ring=>ring[4]).map(cutRing) : [];
   const errors=rings.filter(ring=>!cut||!ring[4]).map(([color,rx,ry,dashed])=>{

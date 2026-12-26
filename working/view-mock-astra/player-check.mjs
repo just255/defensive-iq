@@ -464,9 +464,11 @@ async function pageBatter() {
 	const three = pathToFileURL(createRequire(join(FOLDER, 'player/package.json')).resolve('three')), beside = (path) => import(new URL(path, three).href);   // the same three.js as the module's
 	const THREE = await beside('three.module.js'), { GLTFLoader } = await beside('../examples/jsm/loaders/GLTFLoader.js'), partOf = (name) => readText(join(FOLDER, 'page', name));
 	const { TL } = loadPage([], join(FOLDER, 'index.html'), ['page/blocks/tl-physics.js']), clamp = pageDecl(join(FOLDER, 'page/main/helpers.js'), 'clamp'), clipText = partOf('data/cmu-swing.glb.b64').trim();
-	// What the page has beside these files, as far as they ask for it. `made` notes each figure asked for, `ran` each one that runs, and `asked` how the page asks for a canvas.
-	const made = [], ran = [], asked = [], runners = [new THREE.Group()], place = () => ({ value: { set() {} } }), game = { phase: 'ready', pitch: null, swing: null }, document = { body: { dataset: {} }, createElement: () => ({ ...standIn(0, 0), getContext(kind, how) { asked.push(how); return standIn(0, 0).getContext(); } }) };
+	// What the page has beside these files, as far as they ask for it. `made` notes each figure asked for, `ran` each one that runs, and `asked` how the page asks for a canvas,
+	// and `readied` what it has the graphics card ready. The page's landing ring has no texture; this one has, to show that a ring's would be readied too.
+	const made = [], ran = [], asked = [], readied = { compiled: [], textures: [] }, landingRing = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: new THREE.Texture() })), runners = [new THREE.Group()], place = () => ({ value: { set() {} } }), game = { phase: 'ready', pitch: null, swing: null }, document = { body: { dataset: {} }, createElement: () => ({ ...standIn(0, 0), getContext(kind, how) { asked.push(how); return standIn(0, 0).getContext(); } }) };
 	const given = { THREE, GLTFLoader, TL, clamp, $: () => ({ textContent: clipText }), scene: new THREE.Scene(), game, document, readSave, atPlate, onBases, runners, turf: { uniforms: { leadFoot: place(), rearFoot: place(), batterScale: {} } }, LATE_TAP_MS: 100,
+		renderer: { compile: (part) => readied.compiled.push(part), initTexture: (texture) => readied.textures.push(texture) }, camera: new THREE.PerspectiveCamera(), landingRing,
 		makeSwingFigure(wanted) { if (made.fails) throw new Error('no figure'); made.push(wanted); return built.makeSwingFigure(wanted); },
 		makeRunnerFigure(wanted) { const figure = built.makeRunnerFigure(wanted); ran.push({ ...wanted, figure }); return figure; } };
 	runners[0].visible = false;
@@ -474,7 +476,7 @@ async function pageBatter() {
 	const { hitter, dressPlayer, finishPaint, poseBatter, moments, easeS } = await work(...Object.values(given));
 	hitter.place(new THREE.Vector3(...BALL), SIZE);
 	const { body, pose, batLine, duration } = hitter, [{ clipReader }, { clipRest }] = await Promise.all(['clip-pose', 'clip-rest'].map((name) => import(pathToFileURL(join(FOLDER, `player/src/motion/${name}.mjs`)).href)));   // the module keeps these to itself
-	return { THREE, clipReader, hiddenRest: clipReader(clipRest(clipText))(), hitter, easeS, page: { dressPlayer, finishPaint, poseBatter, game, document, made, ran, runners, asked }, driver: Object.freeze({ body, pose, batLine, clipText, moments: Object.freeze(moments), duration }) };
+	return { THREE, clipReader, hiddenRest: clipReader(clipRest(clipText))(), hitter, easeS, page: { dressPlayer, finishPaint, poseBatter, game, document, made, ran, runners, asked, readied, landingRing }, driver: Object.freeze({ body, pose, batLine, clipText, moments: Object.freeze(moments), duration }) };
 }
 const batter = built.error ? built : await pageBatter().catch((error) => ({ error }));
 
@@ -1017,6 +1019,21 @@ function withStorage(text, work) {
 	try { work(); } finally { console.warn = warn; Object.defineProperty(globalThis, 'localStorage', was); }
 	return warned;
 }
+// He stays on the bases for the next row: the page takes him off as it dresses the next one.
+const readiesFirstSeen = () => withClock(() => {
+	const { hitter, page: { dressPlayer, finishPaint, ran, readied, landingRing } } = batter;
+	leaveBody();
+	withStorage(null, dressPlayer);
+	const { group } = ran.at(-1).figure, before = readied.compiled.length + readied.textures.length;
+	finishPaint();
+	const wanted = [];
+	for (const part of [group, landingRing]) part.traverse(({ material }) => [material ?? []].flat().forEach((one) => wanted.push(...Object.values(one).filter((value) => value?.isTexture))));
+	const textures = new Set(wanted), missed = [...textures].filter((texture) => !readied.textures.includes(texture)).length, worn = hitter.drawn;
+	hitter.wear(null);
+	worn.remove();
+	return { looked: textures.size, found: [...expected('readied before finishPaint()', before, 0), ...expected('the runner is compiled', readied.compiled.includes(group), true), ...expected('the landing ring is compiled', readied.compiled.includes(landingRing), true),
+		...expected('textures of the runner and the ring', textures.size > 1 && textures.has(landingRing.material.map), true), ...expected('textures not readied', missed, 0)] };
+});
 const PLATE = { hat: 'helmet', catcher: 'off', glove: 'none' };   // whatever his save says
 const DRESSED = [
 	['no save', null, 'no save', DEFAULT], ['a good save', JSON.stringify(SAVE), 'save', { ...LOOK, ...PLATE }],
@@ -1543,6 +1560,7 @@ const SWING_ROWS = [
 	['the page\'s pose() shows what he wears last, with the lift eased as the bones are', poseShows],
 	['through a swing of the page\'s own he holds the drawn bat along the hidden one, and goes back without a jump', wornSwing],
 	['the shadows of his shoes do not flip in a swing or on the way back, and point as the shoes do', shadowTurns],
+	['T7 finishPaint() compiles the runner and the landing ring and readies each of their textures', readiesFirstSeen],
 	['C14 the page dresses him from any save or none, frees what he wore, and never during a pitch', pageDresses],
 ];
 const { check, row, failures } = checker();

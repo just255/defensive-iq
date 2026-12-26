@@ -13,10 +13,52 @@ function screenRadius(point,r) {
 function ahead(point) {
   return point.clone().applyMatrix4(camera.matrixWorldInverse).z<0;
 }
-// A dashed screen line through 3D points, broken where a point is behind the camera.
+// Which part of the line from `a` to `b` is on the canvas, or at most EDGE_PX outside it: [from, to] as shares of its length, or null.
+const EDGE_PX=8;
+function partInView([ax,ay],[bx,by]) {
+  let from=0, to=1;
+  for(const [at,step,size] of [[ax,bx-ax,viewWidth],[ay,by-ay,viewHeight]]) {
+    const low=-EDGE_PX-at, high=size+EDGE_PX-at;
+    if(step===0) {
+      if(low>0 || high<0) return null;
+      continue;
+    }
+    from=Math.max(from,Math.min(low/step,high/step));
+    to=Math.min(to,Math.max(low/step,high/step));
+  }
+  return from<to ? [from,to] : null;
+}
+// Strokes only what shows of a screen line, its dashes where the whole line would have them. A point just ahead of the camera lands millions of
+// pixels away, and a dashed line out to there stops the picture for up to a quarter second while the browser lays out every dash.
+function strokeInView(run,color,width) {
+  const pattern=ctx.getLineDash().reduce((sum,part)=>sum+part,0);
+  let shown=[], start=0, gone=0;
+  const flush=()=>{
+    ctx.lineDashOffset=pattern && start%pattern;
+    if(shown.length>1) shape(ctx,shown,null,color,width);
+    shown=[];
+  };
+  for(let i=1;i<run.length;i++) {
+    const a=run[i-1], b=run[i], length=Math.hypot(b[0]-a[0],b[1]-a[1]), part=partInView(a,b);
+    const at=share=>[mix(a[0],b[0],share),mix(a[1],b[1],share)];
+    if(part) {
+      const [from,to]=part;
+      if(!shown.length) {
+        start=gone+from*length;
+        shown.push(at(from));
+      }
+      shown.push(at(to));
+      if(to<1) flush();
+    }
+    gone+=length;
+  }
+  flush();
+  ctx.lineDashOffset=0;
+}
+// A screen line through 3D points in the canvas's dashes, broken where a point is behind the camera.
 function trail(points,color,width) {
   let run=[];
-  const flush=()=>{if(run.length>1)shape(ctx,run,null,color,width);run=[];};
+  const flush=()=>{strokeInView(run,color,width);run=[];};
   for(const p of points) {
     if(!ahead(p)) {flush();continue;}
     const {x,y}=screen(p);

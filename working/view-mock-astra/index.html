@@ -1520,7 +1520,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=71", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=71", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=71", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=71", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=71", "./player/player.mjs": "./player/player.mjs?v=71" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=72", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=72", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=72", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=72", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=72", "./player/player.mjs": "./player/player.mjs?v=72" } }
 </script>
 </head>
 <body>
@@ -9430,7 +9430,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 71;
+const VERSION = 72;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -9439,6 +9439,10 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 72, date: '2026-12-26', title: 'Smooth after contact',
+    lines: [
+      ['Fixed', 'The picture no longer freezes for a moment while the camera follows your hit'],
+    ] },
   { build: 71, date: '2026-12-26', title: 'The view from above',
     lines: [
       ['New', 'Watch the game between your at-bats. Each play is shown on a picture of the park from above'],
@@ -11839,10 +11843,14 @@ function dressPlayer() {
   poseBatter(game.pitch?.clock ?? 0);
 }
 
-// Paints now what still waits for its turn on both of them.
+// Paints now what still waits for its turn on both of them, and readies what is first seen in the middle of a play: the runner and the landing ring.
 function finishPaint() {
   hitter.drawn.finishPaint();
   onTheBases.finishPaint();
+  for (const part of [onTheBases.group, landingRing]) {
+    renderer.compile(part, camera, scene);
+    part.traverse(({ material }) => { for (const { map } of [material ?? []].flat()) if (map) renderer.initTexture(map); });
+  }
 }
 
 // ==== The ball follow (SHEET-6): Tin League's live camera "O", the original game's chase of the batted ball ====
@@ -12591,10 +12599,52 @@ function screenRadius(point,r) {
 function ahead(point) {
   return point.clone().applyMatrix4(camera.matrixWorldInverse).z<0;
 }
-// A dashed screen line through 3D points, broken where a point is behind the camera.
+// Which part of the line from `a` to `b` is on the canvas, or at most EDGE_PX outside it: [from, to] as shares of its length, or null.
+const EDGE_PX=8;
+function partInView([ax,ay],[bx,by]) {
+  let from=0, to=1;
+  for(const [at,step,size] of [[ax,bx-ax,viewWidth],[ay,by-ay,viewHeight]]) {
+    const low=-EDGE_PX-at, high=size+EDGE_PX-at;
+    if(step===0) {
+      if(low>0 || high<0) return null;
+      continue;
+    }
+    from=Math.max(from,Math.min(low/step,high/step));
+    to=Math.min(to,Math.max(low/step,high/step));
+  }
+  return from<to ? [from,to] : null;
+}
+// Strokes only what shows of a screen line, its dashes where the whole line would have them. A point just ahead of the camera lands millions of
+// pixels away, and a dashed line out to there stops the picture for up to a quarter second while the browser lays out every dash.
+function strokeInView(run,color,width) {
+  const pattern=ctx.getLineDash().reduce((sum,part)=>sum+part,0);
+  let shown=[], start=0, gone=0;
+  const flush=()=>{
+    ctx.lineDashOffset=pattern && start%pattern;
+    if(shown.length>1) shape(ctx,shown,null,color,width);
+    shown=[];
+  };
+  for(let i=1;i<run.length;i++) {
+    const a=run[i-1], b=run[i], length=Math.hypot(b[0]-a[0],b[1]-a[1]), part=partInView(a,b);
+    const at=share=>[mix(a[0],b[0],share),mix(a[1],b[1],share)];
+    if(part) {
+      const [from,to]=part;
+      if(!shown.length) {
+        start=gone+from*length;
+        shown.push(at(from));
+      }
+      shown.push(at(to));
+      if(to<1) flush();
+    }
+    gone+=length;
+  }
+  flush();
+  ctx.lineDashOffset=0;
+}
+// A screen line through 3D points in the canvas's dashes, broken where a point is behind the camera.
 function trail(points,color,width) {
   let run=[];
-  const flush=()=>{if(run.length>1)shape(ctx,run,null,color,width);run=[];};
+  const flush=()=>{strokeInView(run,color,width);run=[];};
   for(const p of points) {
     if(!ahead(p)) {flush();continue;}
     const {x,y}=screen(p);
