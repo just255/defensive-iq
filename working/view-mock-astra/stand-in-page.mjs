@@ -10,14 +10,14 @@ import { makeGeometricBatting } from "./geom/batting.mjs";
 import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
-const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
 	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "game-save", "result-points", "game-words", "hold", "ring-size"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
-	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/full-game-screen", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
 	"main/hold-ring", "derby/words", "derby/mode", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 
 export class Point {
@@ -105,6 +105,33 @@ export function pressButton(panel, data) {
 	const target = panel.querySelectorAll("button").find(({ dataset }) => Object.entries(data).every(([name, value]) => dataset[name] === value));
 	if (!target) throw new Error(`no button ${JSON.stringify(data)} in ${panel.innerHTML.slice(0, 200)}`);
 	panel.fire("click", { target });
+}
+// The day board of the menu: day `day` picked, and its big button pressed. With another day unfinished that brings the question.
+export function playDay({ find }, day) {
+	pressButton(find("day-tabs"), { day: String(day) });
+	pressButton(find("day-detail"), { do: "play" });
+}
+const wordsIn = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+// What the board shows now: { tabs: [day, word, label, look], picked: the pressed ones, title, pitcher, runs, stands, his, note, button }, the texts as they are read.
+export function boardOf({ find }) {
+	const html = find("day-detail").innerHTML, tabs = find("day-tabs").querySelectorAll("button"), part = (pattern) => wordsIn(html.match(pattern)?.[1] ?? "");
+	return { tabs: tabs.map(({ dataset, attributes, textContent }) => [Number(dataset.day), wordsIn(textContent).replace(/^Day \d ?/, ""), attributes["aria-label"], dataset.look]),
+		picked: tabs.filter(({ attributes }) => attributes["aria-pressed"] === "true").map(({ dataset }) => Number(dataset.day)),
+		title: part(/<h3>(.*?)<\/h3>/), pitcher: part(/<\/h3>(.*?)<\/div>/s), runs: [...html.matchAll(/<strong>([^<]*)<\/strong><\/p>/g)].map(([, n]) => n).join("–"),
+		stands: part(/<div class="stands">(.*?)<\/div>/), his: part(/<div class="his">(.*?)<\/div>/s), note: part(/<div class="play"><small>(.*?)<\/small>/),
+		button: find("day-detail").querySelectorAll("button").map(({ textContent }) => textContent).join(" | ") };
+}
+// Every day as the board tells it once it is picked: "Day 1", "Day 2 Won 3–4", "Day 3 Inning 6 3–1 · Go on". The day that was on the board is on it again after.
+export function daysOn(room) {
+	const { tabs, picked: [was] } = boardOf(room), pick = (day) => pressButton(room.find("day-tabs"), { day: String(day) });
+	const told = tabs.map(([day]) => {
+		pick(day);
+		const { title, stands, runs, button } = boardOf(room);
+		if (stands === "Not played") return title;
+		return `${title} ${stands.replace("Final ", "")} ${runs}${button === "Play again" ? "" : ` · ${button}`}`;
+	});
+	if (was) pick(was);
+	return told;
 }
 // Whether Work the Count's panel waits for his picks and his swing.
 export const picking = ({ find }) => find("deck").querySelector(".tip").textContent === PICK_TIP;

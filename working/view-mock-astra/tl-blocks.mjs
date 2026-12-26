@@ -204,3 +204,17 @@ export function checker() {
 	}
 	return { check, row, passed: () => passed, failures };
 }
+
+// A phone that several tabs share, holding one saved text: `texts` are the ones saved in turn, `full` makes saving fail and `shut` reading.
+export const sharedPhone = (text = null) => ({
+	text, full: false, shut: false, texts: [],
+	getItem() {
+		if (this.shut) throw new Error("shut");
+		return this.text;
+	},
+	setItem(_, value) {
+		if (this.full) throw new Error("full");
+		this.text = value;
+		this.texts.push(value);
+	},
+});

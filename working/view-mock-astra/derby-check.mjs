@@ -1,7 +1,7 @@
 // node derby-check.mjs [page]: Home Run Derby's rules, records and first-touch rule (v52).
-import { argPage, loadPage, mulberry32 } from "./tl-blocks.mjs";
+import { argPage, loadPage, mulberry32, sharedPhone } from "./tl-blocks.mjs";
 
-const { Derby, TL } = loadPage(["tl-physics", "tl-play", "derby"], argPage());
+const { Derby, TL } = loadPage(["tl-physics", "tl-play", "shared-save", "derby"], argPage());
 let failed = 0;
 function row(name, ok, seen = "") {
 	failed += ok ? 0 : 1;
@@ -39,6 +39,70 @@ const broken = Derby.book({ getItem: () => "{nonsense", setItem() { throw Error(
 broken.add(play([400, ...homers(10, 0)]));
 console.warn = warn;
 row("a spoiled or full store says so and the round still counts", warned === 2 && broken.records.feet === 400, [warned, broken.records]);
+
+// Two tabs open on one phone: each reads the records at its own load.
+const textOf = (rounds, feet, homers, longest, best, streaks) => JSON.stringify({ rounds, feet, homers, longest, best, streaks });
+const done = (feet, homers, longest, best, streaks) => ({ ...Derby.start(), outs: Derby.OUTS, feet, homers, longest, best, streaks });
+const holds = (name, seen, want) => row(name, JSON.stringify(seen) === JSON.stringify(want), { seen, want });
+// Runs `run` and gives what it warned about.
+function told(run) {
+	const said = [];
+	console.warn = (words) => { said.push(words); };
+	try { run(); } finally { console.warn = warn; }
+	return said;
+}
+const GOOD = done(900, 3, 450, 2, [2, 1]), FAIR = done(500, 2, 420, 1, [1, 1]), LONG = done(470, 1, 470, 1, [1]);
+{
+	const phone = sharedPhone(), a = Derby.book(phone), b = Derby.book(phone);
+	b.add(GOOD);
+	b.add(FAIR);
+	const beaten = a.add(LONG);
+	holds("two tabs: the higher records stay, every round and streak is counted, and only what the phone's records lose is broken", [phone.text, a.records.feet, beaten],
+		[textOf(3, 900, 3, 470, 2, { 1: 4, 2: 1 }), 900, ["longest"]]);
+}
+{
+	const phone = sharedPhone(textOf(1, 100, 1, 100, 1, { 1: 1 })), a = Derby.book(phone), b = Derby.book(phone);
+	let waiting;
+	const said = told(() => {
+		phone.full = true;
+		a.add(GOOD);
+		a.add(FAIR);
+		waiting = a.records.rounds;
+		phone.full = false;
+	});
+	b.add(LONG);
+	a.add(FAIR);
+	const room = phone.text;
+	a.add(FAIR);
+	holds("a full phone, then room again: the rounds that waited are counted with the newest records, once", [said.length, waiting, room, phone.text],
+		[2, 3, textOf(5, 900, 3, 470, 2, { 1: 7, 2: 1 }), textOf(6, 900, 3, 470, 2, { 1: 9, 2: 1 })]);
+}
+{
+	const phone = sharedPhone(textOf(1, 900, 3, 450, 2, { 1: 1, 2: 1 })), book = Derby.book(phone);
+	phone.text = null;
+	book.add(LONG);
+	holds("records cleared while the page is open: the page's own are written", phone.text, textOf(2, 900, 3, 470, 2, { 1: 2, 2: 1 }));
+}
+for (const [what, text, warnings] of [["broken text", "{oops", 1], ["records of another shape", '{"version":2,"best":[]}', 0]]) {
+	const phone = sharedPhone(textOf(1, 900, 3, 450, 2, { 1: 1, 2: 1 })), book = Derby.book(phone);
+	phone.text = text;
+	const said = told(() => book.add(LONG));
+	holds(`${what} arriving while the page is open: the next round writes what the page holds over it`, [phone.text, said.length], [textOf(2, 900, 3, 470, 2, { 1: 2, 2: 1 }), warnings]);
+}
+{
+	const phone = sharedPhone(textOf(1, 900, 3, 450, 2, { 1: 1, 2: 1 })), book = Derby.book(phone), newest = textOf(2, 950, 4, 450, 2, { 1: 2, 2: 1 });
+	phone.text = newest;
+	phone.shut = true;
+	const said = told(() => book.add(LONG)), left = phone.text;
+	phone.shut = false;
+	book.add(LONG);
+	holds("records that cannot be reached are not written over, and the round waits", [said.length, left, phone.text], [1, newest, textOf(4, 950, 4, 470, 2, { 1: 4, 2: 1 })]);
+}
+{
+	const phone = sharedPhone(), book = Derby.book(phone);
+	for (const round of [FAIR, LONG, GOOD]) book.add(round);
+	holds("one tab writes its records at each round", phone.texts, [textOf(1, 500, 2, 420, 1, { 1: 2 }), textOf(2, 500, 2, 470, 1, { 1: 3 }), textOf(3, 900, 3, 470, 2, { 1: 4, 2: 1 })]);
+}
 
 // firstTouch (bb-1652): when a ball in play is first caught or down, on a grid of balls of every kind. The sim's own AIR phase,
 // not our rule, says when the air ends, so the rule is tested against another reading.

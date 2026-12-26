@@ -4,7 +4,7 @@
 // folder: the page to check, this file's when left out. at-bats: G9 plays until this many with men on, under each hitting.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AIM_KEY, HITTING_KEY, IN, openPage, phone, picking, pressAt, pressButton, putInPlay, seat } from "./stand-in-page.mjs";
+import { AIM_KEY, HITTING_KEY, IN, openPage, phone, picking, playDay, pressAt, pressButton, putInPlay, seat } from "./stand-in-page.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? dirname(fileURLToPath(import.meta.url)), WITH_MEN = Number(process.argv[3] ?? 120);
@@ -17,11 +17,11 @@ const on = (bases) => bases.filter((slot) => slot !== EMPTY);
 function open(search = "", storage = undefined) {
 	const room = openPage(FOLDER, `?mode=slow&seed=full-game${search}`, storage), deck = room.find("deck"), box = room.find("full-game");
 	return { ...room, room, deck, box,
-		// By the day list of the menu, from the day's start: an unfinished game is given up first. Going on with one is game-save-check.mjs's.
+		// By the day board of the menu, from the day's start: an unfinished game is given up first. Going on with one is game-save-check.mjs's.
 		enter(day) {
 			if (!room.look("menu").open) room.look("toMenu")();
 			room.look("fullGame").drop();
-			pressButton(room.find("day-list"), { day: String(day) });
+			playDay(room, day);
 		},
 		get state() { return room.look("fullGame.state"); },
 		get waits() { return room.look("GameScript.waits(fullGame.state)"); },

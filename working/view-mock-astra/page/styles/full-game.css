@@ -4,7 +4,7 @@
   #full-game:not([hidden]) ~ .deck { display: none; }
   :is(#full-game, #game-over-field) .micro { display: block; }
   /* The menu's green sign, as Take. */
-  #count-modes [data-mode], :is(#full-game, #day-list) .green {
+  #count-modes [data-mode], #full-game .green {
     --face: var(--green-sign);
     box-shadow: var(--green-sign-line);
     color: var(--ink);
@@ -106,6 +106,8 @@
   .big { flex: none; text-align: right; }
   .big strong { color: var(--amber); font-size: 2.2rem; font-weight: 850; line-height: 1; }
   .big small { color: var(--muted); font-size: .9rem; }
+  .clutch { color: var(--amber); font-weight: 750; white-space: nowrap; }
+  .big .clutch { display: block; margin-top: 2px; font-size: .92rem; }
   .measures { grid-column: 1 / -1; color: var(--muted); font-size: .77rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
   .changes > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 44px; border-top: 1px solid var(--line); line-height: 1.2; }
   .changes > div:first-of-type { margin-top: 5px; }
@@ -113,25 +115,10 @@
   .changes b { display: block; font-size: .94rem; }
   .changes small { display: block; color: var(--muted); font-size: .77rem; font-weight: 600; }
   .changes strong { font-size: .9rem; text-align: right; white-space: nowrap; }
-  :is(#full-game, #day-list) .row .action { gap: 0; padding: 0 26px; font-size: .92rem; white-space: nowrap; }
+  #full-game .row .action { gap: 0; padding: 0 26px; font-size: .92rem; white-space: nowrap; }
 
-  /* The menu: Full game or Practice, a pair as every pair of the menu, then the days. The list scrolls inside its card when the screen is too low for it. */
+  /* The menu: Full game or Practice, a pair as every pair of the menu. */
   #count-modes .action { min-height: 64px; margin: 0; }
-  .menu #days-modes { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); width: min(100%, 500px); min-height: 0; }
-  #days-modes .card { margin: 0; overflow: auto; }
-  #days-modes h2 { margin-bottom: 4px; font-size: 1.1rem; }
-  #day-list [data-day] { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 46px; padding: 0 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 1rem; cursor: pointer; }
-  #day-list [data-day]:focus-visible { outline-offset: -2px; }
-  #day-list [data-day] span { font-size: .92rem; font-weight: 700; }
-  #day-list .good { color: var(--mint); }
-  #day-list .going { color: var(--amber); }
-  /* What went wrong with the save, and the question before an unfinished day is lost. */
-  #day-list p { margin: 6px 0 12px; font-size: 1rem; line-height: 1.35; }
-  /* It stays over the list, which may open scrolled to the unfinished day. Pinned, its top padding covers the card's own edge. */
-  #day-list .problem { position: sticky; top: -9px; margin: 0; padding-block: 9px 10px; background: #1a2d38; color: var(--amber); font-size: .92rem; }
-  #day-list .row { display: grid; gap: 8px; }
-  /* The words stay clear of the studs. */
-  #day-list .row .action { margin: 0; font-size: .84rem; letter-spacing: .04em; }
 
   /* Beside the field the panel is narrow: its two signs stand side by side, and have no studs, as the derby's have none. */
   @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
@@ -141,7 +128,7 @@
   }
   /* A phone held sideways: the signs keep a finger's height and stay on the screen, and what is around them is closer together. */
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
-    :is(#full-game, #day-list) .action { min-height: 44px; }
+    #full-game .action { min-height: 44px; }
     [data-game-screen="between"] #full-game { gap: 5px; }
     #full-game > .action { margin: 0; }
     .feed { grid-template-rows: none; grid-auto-rows: 20px; }
@@ -149,9 +136,4 @@
     .feed:has(+ .action) p:nth-child(3) { display: none; }
     /* The end of the game is taller than the screen: it scrolls under its signs. */
     #full-game .row { position: sticky; bottom: 0; padding-block: 6px; background: var(--night); }
-    .menu #days-modes { gap: 4px; }
-    #days-modes h2 { margin: 0; }
-    #day-list p { margin: 2px 0 8px; line-height: 1.2; }
-    #day-list .problem { top: -5px; margin: 0; padding-block: 5px; }
-    #day-list .row { grid-template-columns: 1fr 1fr; gap: 6px; }
   }

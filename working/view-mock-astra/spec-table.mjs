@@ -59,6 +59,7 @@ const ROWS = [
 	["page/blocks/", "tl-pitching.js", "strategy fuzz game"],
 	["page/blocks/", "staff.js", "strategy fuzz cards game"],
 	["page/blocks/", "lineup.js", "cards game"],
+	["page/blocks/", "shared-save.js", "cards game derby leaderboard"],   // the hitters' numbers, the derby's record and rounds
 	["page/blocks/", "hold.js", "slow game derby"],   // slow: Work the Count chooses from its swings
 	["page/blocks/", "ring-size.js", "check game"],
 	["page/blocks/", "game-rules.js game-endings.js game-days.js game-script.js game-save.js game-words.js result-points.js", "slow cards game full-game"],
@@ -84,6 +85,7 @@ const ROWS = [
 	// The modes and screens.
 	["page/main/", "work-the-count.js", "slow fuzz check"],
 	["page/main/", "full-game.js full-game-screen.js", "slow cards game full-game"],
+	["page/main/", "day-board.js", "full-game"],
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
 	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front
 	["page/main/", "menu.js", "check derby drawn-batter news"],
@@ -113,6 +115,7 @@ const ROWS = [
 	["page/styles/", "later-touches.css", "test"],
 	["page/styles/", "camera.css slow-button.css", "test game field-spot"],
 	["page/styles/", "work-the-count.css full-game.css", "slow cards game full-game"],
+	["page/styles/", "day-board.css", "full-game"],
 	["page/styles/", "wide-screen.css", "test leaderboard news"],
 	["page/styles/", "menu.css menu-signs.css", "check derby"],
 	["page/styles/", "settings.css", "check"],

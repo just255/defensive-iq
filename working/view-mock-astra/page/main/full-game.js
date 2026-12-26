@@ -35,8 +35,9 @@ const fullGame = (() => {
   const hisOf = log => log.filter(GameWords.isHis);
   // What a finished day keeps, as `book.finish` takes it.
   function resultOf({ day, log, game: ended }) {
+    const his = hisOf(log);
     return { day, latest: GameWords.final(ended).won ? 'won' : 'lost', runs: ended.runs,
-      line: GameWords.hisLine(log), score: ResultPoints.day(hisOf(log).map(({ scores }) => scores)), hitting: hittingChoice.value };
+      line: GameWords.hisLine(log), score: ResultPoints.day(his.map(({ scores }) => scores)), hitting: hittingChoice.value, clutch: ResultPoints.dayClutch(his) };
   }
   // The one way the game is saved: `now` is the state a reload comes back to, `rows` the pitcher's memory with it. A game that is over is
   // finished too, but not one that a pitch still in the air would end: he may yet swing at it. False when another tab has moved the game on:
@@ -48,7 +49,7 @@ const fullGame = (() => {
     if (now === state && now.game.over) book.finish(resultOf(now));
     return true;
   }
-  // Saves while he plays. A game that another tab has moved on is left for the list of days: what called this then finds `on` false.
+  // Saves while he plays. A game that another tab has moved on is left for the day board: what called this then finds `on` false.
   function save(now, rows) {
     if (!keep(now, rows)) toMenu();
   }
@@ -78,7 +79,7 @@ const fullGame = (() => {
     get state() { return state; },
     get memory() { return memory; },
     get number() { return number; },
-    // The finished days, by day, as GameSave has them, and what the list of days says went wrong with the save.
+    // The finished days, by day, as GameSave has them, and what the day board says went wrong with the save.
     get finished() { return book.days; },
     get problem() { return book.problem; },
     // The saved game's state when it is one he would lose: he has seen a pitch in it and it is not over. Else null.
@@ -101,7 +102,7 @@ const fullGame = (() => {
     level: LEVEL,
     // Goes on with the saved game when it is day `day`'s, a finished one too, and else plays that day from its start. With no day, leaves the
     // full game. False when the day did not start, because it would cost him another day's unfinished game or one of another tab: no full game
-    // is on then, and the caller shows the list of days.
+    // is on then, and the caller shows the day board.
     set(day) {
       const moved = book.read();
       settle();
@@ -126,7 +127,8 @@ const fullGame = (() => {
       undecided = false;
       return ++number;
     },
-    pitcher: () => Staff.PITCHERS.find(man => man.id === GameScript.dayOf(state).pitcher),
+    // Of the day on, or of any other: { day }.
+    pitcher: (of = state) => Staff.PITCHERS.find(man => man.id === GameScript.dayOf(of).pitcher),
     // Puts the moment on the field. `nextAtBat` also runs behind the menu and on a change of level, so this only reads the state.
     load() {
       const { outs, bases } = state.game, { balls, strikes, kinds } = state.trip;
@@ -187,6 +189,6 @@ const fullGame = (() => {
     }
   };
 })();
-// A refresh, or a step forward in the tab's history, comes back to the day it was on. When that day does not start, this step becomes the list
-// of days: the menu, which does not exist yet, opens on it.
+// A refresh, or a step forward in the tab's history, comes back to the day it was on. When that day does not start, this step becomes the day
+// board: the menu, which does not exist yet, opens on it.
 if (!fullGame.set(history.state?.day)) history.replaceState({ group: 'days' }, '');

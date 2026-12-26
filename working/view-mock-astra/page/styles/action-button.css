@@ -1,7 +1,6 @@
   /* The next-pitch button: a gold sign with cut corners and two bolts, as the menu's signs. */
   .action {
     --face: var(--gold);
-    --bolt: radial-gradient(circle, #6b4a2a 0 1.5px, #b98b50 2px 4px, #7a5630 4.5px 5px, transparent 5.5px);
     position: relative;
     width: 100%;
     min-height: 50px;

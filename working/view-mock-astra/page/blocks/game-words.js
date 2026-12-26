@@ -30,6 +30,9 @@ globalThis.GameWords = (() => {
 		return stands(after.runs, { down: "you’re down", tied: "you tie it", up: after.over ? "you win" : "you lead" });
 	}
 	const turn = (n) => `Your ${ordinal(n)} at-bat`;
+	// Where an unfinished game left him: "Your 3rd at-bat is next", or in it once a pitch of it is over.
+	const nextUp = ({ turn: over, trip }) => trip.scores.length ? `You are in your ${ordinal(over + 1)} at-bat` : `${turn(over + 1)} is next`;
+	const PLACE = `You bat ${ordinal(GameDays.HIM + 1)} for the ${GameDays.TEAMS[HOME].name}`;
 
 	// ---- One finished at-bat of the log ----
 	const isHis = ({ side, slot }) => side === HOME && slot === GameDays.HIM;
@@ -57,8 +60,10 @@ globalThis.GameWords = (() => {
 		const won = runs[HOME] > runs[AWAY];
 		return { title: `You ${won ? "win" : "lose"}, ${highFirst(runs)}`, won, innings };
 	}
-	// What his day score is made of: a pitch's points are SCORE in main/work-the-count.js.
-	const MEASURES = "Day score: how well you read and played each pitch";
+	// What his day score is made of, a pitch's points being SCORE in main/work-the-count.js, and what earns clutch points (ResultPoints).
+	const MEASURES = "Day score: how well you read and played each pitch. Clutch: runs that tie it, take the lead or keep it close. More late in the game.";
+	// Clutch points, an at-bat's or a day's. Nothing is said of none.
+	const clutch = (points) => points > 0 ? `+${points} clutch` : "";
 	// Each side's runs by inning, null for one it did not bat in.
 	function lineScore(log, { inning: last }) {
 		return GameDays.TEAMS.map(({ name }, side) => {
@@ -79,14 +84,18 @@ globalThis.GameWords = (() => {
 		}
 		return { ...sum, r: log.filter(bringsHim).length };
 	}
-	// His whole day. The extra-base hits, the best first, and how many kinds of them are told.
+	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
 	const LONG_HITS = [["hr", "homer"], ["t", "triple"], ["d", "double"]], TOLD = 2;
+	function hits(sum) {
+		const long = LONG_HITS.filter(([stat]) => sum[stat]).slice(0, TOLD).map(([stat, name]) => sum[stat] === 1 ? name : some(sum[stat], name));
+		return [`${sum.h} for ${sum.ab}`, ...long].join(", ");
+	}
+	// His whole day.
 	function day(log) {
 		const sum = hisLine(log);
-		const long = LONG_HITS.filter(([stat]) => sum[stat]).slice(0, TOLD).map(([stat, name]) => sum[stat] === 1 ? name : some(sum[stat], name));
-		return { line: [`${sum.h} for ${sum.ab}`, ...long].join(", "),
+		return { line: hits(sum),
 			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, isHis, row, result, changed, erases, final, MEASURES, lineScore, hisLine, day };
+	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
 })();

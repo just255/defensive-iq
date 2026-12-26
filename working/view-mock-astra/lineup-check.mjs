@@ -1,7 +1,7 @@
 // node lineup-check.mjs [page]: the lineup's numbers, the saved book, and who runs in a play (v49).
-import { argPage, loadPage, mulberry32 } from "./tl-blocks.mjs";
+import { argPage, loadPage, mulberry32, sharedPhone as phone } from "./tl-blocks.mjs";
 
-const { Lineup, TL } = loadPage(["tl-physics", "tl-play", "lineup"], argPage());
+const { Lineup, TL } = loadPage(["tl-physics", "tl-play", "shared-save", "lineup"], argPage());
 const { PLAYERS, credit, rates, three, blank, book } = Lineup;
 let failed = 0;
 function row(name, ok, seen) {
@@ -63,6 +63,108 @@ row("a full phone keeps the numbers until the page closes", quiet(() => {
 	full.add("bell", credit({ walk: true }));
 	return full.line("bell").bb === 1 && full.problem.includes("full");
 }), "");
+
+// Two pages open on one phone: each reads the book at its own load.
+// A book's text as the phone keeps it, from the numbers that are not 0.
+const textOf = (players) => JSON.stringify({ version: 1, players: Object.fromEntries(Object.entries(players).map(([id, line]) => [id, { ab: 0, h: 0, d: 0, t: 0, hr: 0, r: 0, rbi: 0, bb: 0, so: 0, sf: 0, ...line }])) });
+const holds = (name, seen, want) => row(name, same(seen, want), `${JSON.stringify(seen)}, want ${JSON.stringify(want)}`);
+const SINGLE = { ab: 1, h: 1 }, OUT = { ab: 1, so: 1 }, WALK = { bb: 1 };
+{
+	const storage = phone(), a = book(storage), b = book(storage);
+	b.add("bell", SINGLE);
+	b.add("bell", SINGLE);
+	a.add("rivers", OUT);
+	holds("two tabs, two hitters: both keep their results", [storage.text, only(a.line("bell")), a.problem], [textOf({ bell: { ab: 2, h: 2 }, rivers: OUT }), { ab: 2, h: 2 }, null]);
+}
+{
+	const storage = phone(textOf({ bell: WALK })), a = book(storage), b = book(storage);
+	b.add("bell", SINGLE);
+	a.add("bell", OUT);
+	b.add("bell", SINGLE);
+	holds("two tabs, one hitter: his line is the sum, and today each tab's own", [storage.text, only(b.line("bell")), only(a.today("bell")), only(b.today("bell"))],
+		[textOf({ bell: { ab: 3, h: 2, bb: 1, so: 1 } }), { ab: 3, h: 2, bb: 1, so: 1 }, OUT, { ab: 2, h: 2 }]);
+}
+{
+	const storage = phone(textOf({ bell: WALK, vargas: WALK })), a = book(storage), b = book(storage);
+	b.add("bell", SINGLE);
+	b.add("vargas", SINGLE);
+	a.reset("bell");
+	const cleared = storage.text;
+	b.add("bell", OUT);
+	holds("a reset clears him in the newest numbers, leaves the others as they are now, and holds in the other tab", [cleared, storage.text, only(b.line("bell"))],
+		[textOf({ vargas: { ab: 1, h: 1, bb: 1 } }), textOf({ vargas: { ab: 1, h: 1, bb: 1 }, bell: OUT }), OUT]);
+}
+quiet(() => {
+	const storage = phone(textOf({ bell: WALK })), a = book(storage), b = book(storage);
+	storage.full = true;
+	a.add("bell", SINGLE);
+	a.add("vargas", OUT);
+	const waiting = only(a.line("bell"));
+	storage.full = false;
+	b.add("bell", OUT);
+	a.add("rivers", WALK);
+	const room = storage.text;
+	a.add("rivers", WALK);
+	holds("a full phone, then room again: what waited is added to the newest numbers, once", [waiting, room, storage.text],
+		[{ ab: 1, h: 1, bb: 1 }, textOf({ bell: { ab: 2, h: 1, bb: 1, so: 1 }, vargas: OUT, rivers: WALK }), textOf({ bell: { ab: 2, h: 1, bb: 1, so: 1 }, vargas: OUT, rivers: { bb: 2 } })]);
+});
+quiet(() => {
+	const storage = phone(textOf({ bell: WALK, vargas: WALK })), kept = book(storage);
+	storage.full = true;
+	kept.add("bell", SINGLE);
+	kept.add("vargas", OUT);
+	kept.reset("bell");
+	kept.add("bell", OUT);
+	storage.full = false;
+	kept.add("vargas", OUT);
+	const room = storage.text;
+	book(storage).add("bell", SINGLE);
+	kept.add("vargas", OUT);
+	holds("a reset on a full phone counts at the next write that works, once, and the others keep what waited", [room, storage.text],
+		[textOf({ vargas: { ab: 2, bb: 1, so: 2 }, bell: OUT }), textOf({ vargas: { ab: 3, bb: 1, so: 3 }, bell: { ab: 2, h: 1, so: 1 } })]);
+});
+{
+	const storage = phone(textOf({ bell: WALK })), kept = book(storage);
+	kept.add("vargas", SINGLE);
+	storage.text = null;
+	kept.add("vargas", OUT);
+	holds("numbers cleared while the page is open: the page's own are written", [storage.text, kept.problem], [textOf({ bell: WALK, vargas: { ab: 2, h: 1, so: 1 } }), null]);
+}
+for (const [what, text] of [["broken text", "{oops"], ["a newer version's", '{"version":2,"players":{}}']]) quiet(() => {
+	const storage = phone(textOf({ bell: WALK })), kept = book(storage);
+	storage.text = text;
+	kept.add("bell", SINGLE);
+	kept.add("bell", SINGLE);
+	const left = storage.text, said = kept.problem?.startsWith("the saved ones could not be read"), goesOn = only(kept.line("bell"));
+	storage.text = textOf({ bell: OUT, vargas: OUT });
+	kept.add("rivers", WALK);
+	kept.add("rivers", WALK);
+	holds(`${what} arriving while the page is open is left alone and said, and what was made then is added once it can be read`, [left, said, goesOn, storage.text],
+		[text, true, { ab: 2, h: 2, bb: 1 }, textOf({ bell: { ab: 3, h: 2, so: 1 }, vargas: OUT, rivers: { bb: 2 } })]);
+});
+quiet(() => {
+	const storage = phone(textOf({ bell: WALK, vargas: WALK })), kept = book(storage);
+	storage.text = "{oops";
+	kept.add("vargas", OUT);
+	storage.full = true;
+	kept.reset("bell");
+	storage.full = false;
+	kept.add("vargas", OUT);
+	const over = storage.text;
+	storage.text = "{oops again";
+	kept.add("vargas", OUT);
+	holds("only a reset writes over broken text, and only over the text it was made on", [over, storage.text], [textOf({ vargas: { ab: 2, bb: 1, so: 2 } }), "{oops again"]);
+});
+{
+	const storage = phone(), kept = book(storage);
+	kept.add("bell", SINGLE);
+	kept.add("vargas", WALK);
+	kept.add("bell", { r: 1 });
+	kept.reset("bell");
+	kept.add("bell", OUT);
+	holds("one tab writes at each change, his line in its place and a cleared one last, and a reset clears today's too", [...storage.texts, kept.problem, only(kept.today("bell"))], [textOf({ bell: SINGLE }), textOf({ bell: SINGLE, vargas: WALK }),
+		textOf({ bell: { ab: 1, h: 1, r: 1 }, vargas: WALK }), textOf({ vargas: WALK }), textOf({ vargas: WALK, bell: OUT }), null, OUT]);
+}
 
 // ---- The order ----
 row("nine hitters, each with his own id, number and position", PLAYERS.length === 9 && ["id", "no", "pos"].every((key) => new Set(PLAYERS.map((p) => p[key])).size === 9), "");

@@ -1,4 +1,4 @@
-// Browser rows for the full game: its days, the question about an unfinished one, a refresh at any moment, the level and the time it
+// Browser rows for the full game: its day board, the question about an unfinished one, a refresh at any moment, the level and the time it
 // gives, the end of the game under quick fingers, and what every screen of it measures. `node shoot.mjs full-game` runs them;
 // `--only=G3a,SIDE-pair` runs some of them, a row named by its id with "-" for each space.
 // The full-game checks and game-save-check.mjs hold its rules, its words and its save in node.
@@ -18,7 +18,7 @@ const LINES_LEFT = 4, TALLEST = { atBats: 5, innings: 10 };
 const PITCHES_THROWN = 40;
 
 export function savedGames(pageFile) {
-  const { GameDays, GameRules, GameSave, GameScript, GameWords, Lineup, Staff } = loadPage(BLOCKS, pageFile);
+  const { GameDays, GameRules, GameSave, GameScript, GameWords, Lineup, ResultPoints, Staff } = loadPage(BLOCKS, pageFile);
   const { HOME, AWAY, INNINGS } = GameRules, { HIM } = GameDays, kind = Object.keys(Staff.KINDS)[0];
   const hits = ['1B', '2B', '3B', 'HR'], atBatsOf = ({ log }) => log.filter(GameWords.isHis);
   const lead = ({ game: { runs } }) => runs[HOME] - runs[AWAY], waits = state => GameScript.waits(state);
@@ -72,6 +72,8 @@ export function savedGames(pageFile) {
   const last = find('his last at-bat, and a strikeout in it loses the game', others.filter(day => first([day], overWith(true))), state => waits(state) === 'his' && lostWith(endOf(bats(state, 'K'))));
   const win = find('a finished win, on the day of that last at-bat', [last.state.day], overWith(true));
   const goingBy = state => waits(state) === 'scripted' && atBatsOf(state).length > 0 && GameWords.isHis(state.log.at(-1)) && state.log.at(-1).runs > 0;
+  // An at-bat of his with runs, clutch points and a teammate who then brings him home: the longest line of "How you changed the game".
+  const hasLongest = ({ log }) => log.some((entry, i) => GameWords.isHis(entry) && ResultPoints.clutch(entry) > 0 && GameWords.changed(log, i).then);
   const found = {
     unfinished,
     atBat: inTrip(unfinished, 1, 1),
@@ -80,7 +82,9 @@ export function savedGames(pageFile) {
     tallest: find(`a final of ${TALLEST.innings} innings with ${TALLEST.atBats} at-bats of his`, days,
       state => state.game.over && state.game.inning === TALLEST.innings && atBatsOf(state).length === TALLEST.atBats,
       state => state.game.over && state.game.inning >= TALLEST.innings && atBatsOf(state).length >= TALLEST.atBats - 1),
-    changed: find('the game going by after an at-bat of his that changed it', others, state => goingBy(state) && on(state.game), goingBy),
+    extra: find('a day under way in extra innings', days, state => waits(state) === 'his' && state.game.inning > INNINGS),
+    longest: find('a final screen with the longest line', days, state => state.game.over && hasLongest(state)),
+    changed: find('the game going by after an at-bat of his that changed it', others, state => goingBy(state) && on(state.game) && ResultPoints.clutch(state.log.at(-1)) > 0, goingBy),
     ending: find(`${LINES_LEFT} or more at-bats from an end without him`, others, state => endOf(state)?.lines >= LINES_LEFT),
     lastAtBat: inTrip(last, 0, 2)
   };
@@ -122,12 +126,25 @@ function gameNow() {
 }
 // The game as it stood after `played` at-bats.
 const gameAfter = played => { const { log, game } = proof.fullGame.state; return log.length < played ? null : log[played]?.before ?? game; };
-// The list of days: each day's words, and whether it can be pressed where it stands.
-const dayList = () => [...document.querySelectorAll('#day-list [data-day]')].map(button => {
-  const box = button.getBoundingClientRect();
-  return { day: Number(button.dataset.day), words: button.textContent.replace(/\s+/g, ' ').trim(),
-    open: !button.disabled && button.getClientRects().length > 0 && button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) };
-});
+// The day board: its heading, each tab as it is read out and whether it can be pressed where it stands, and what is told of the picked day.
+const boardNow = () => {
+  const words = each => each.textContent.replace(/\s+/g, ' ').trim(), detail = document.getElementById('day-detail');
+  return { heading: document.getElementById('days-heading').textContent, problem: document.getElementById('day-problem').textContent, told: words(detail),
+    runs: [...detail.querySelectorAll('.runs strong')].map(words).join('–'), buttons: [...detail.querySelectorAll('button')].map(words),
+    tabs: [...document.querySelectorAll('#day-tabs [data-day]')].map(tab => {
+      const box = tab.getBoundingClientRect();
+      return { day: Number(tab.dataset.day), label: tab.getAttribute('aria-label'), picked: tab.getAttribute('aria-pressed') === 'true', focused: tab === document.activeElement, wide: box.width,
+        open: !tab.disabled && tab.getClientRects().length > 0 && tab.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)) };
+    }) };
+};
+// The names of the days that any text or label of the page has, on the screen or not.
+function dayNames() {
+  const all = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT), said = [document.title];
+  while (all.nextNode()) if (!all.currentNode.parentElement.closest('script, style')) said.push(all.currentNode.data);
+  for (const name of ['aria-label', 'title', 'alt', 'aria-description']) for (const each of document.querySelectorAll(`[${name}]`)) said.push(each.getAttribute(name));
+  const text = said.join('\n').toLowerCase();
+  return { texts: said.length, names: GameDays.DAYS.map(({ kind }) => kind).filter(kind => text.includes(kind.toLowerCase())) };
+}
 // The level picker of the header: its words, or null when it is not on the screen.
 const pickerNow = () => { const picker = document.getElementById('level'); return picker.getClientRects().length ? picker.selectedOptions[0].textContent.trim() : null; };
 // Every control on the screen that says "Watch".
@@ -311,19 +328,34 @@ const SIZES = [[390, 844], [412, 807]];
 const SHORT = [390, 664], FIELD_LOW = 320;
 // A phone held sideways, with its browser's bars on.
 const SIDEWAYS = [844, 340];
+// The day board only: narrower phones, upright and sideways, and one turned sideways with the board on it, as the menu's first signs are not whole there.
+const NARROW = [[360, 740], [800, 330]], TURNED = [667, 331];
+// The least room between a team's name and its runs on the day board, px.
+const RUNS_PX = 5;
 // The most runs a side of the scores the tag is tried with, and the least room between a sign's words and its studs, px.
 const MOST_RUNS = 19, STUD_PX = 6;
 // The least room around the words and the runs of a team over the count, px.
 const TEAM_PX = 1;
+// The least width of a day's tab, held upright, and the least room between the question's two answers, px.
+const TAB_PX = 44, ANSWERS_PX = 16;
 const MOVED = 'This game went on in another tab. Here it is as your phone has it now.';
 // The least height of a button, CSS px, and of the picks at the plate: they are Practice's own, 40 px in work-the-count.css.
 const PRESS_PX = 44, PICK_PX = 40;
 // Settings' own in Work the Count: Controls, Hitting, What's New, Leave game, Reset and Done.
 const SHEET_BUTTONS = 6;
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
+// Finished days as the phone keeps them. The first has the longest line of his.
+const LONGEST_LINE = { ab: 5, h: 3, d: 2, t: 0, hr: 2, r: 2, rbi: 4, bb: 0, so: 1, sf: 0 }, HIS_LINE = { ...LONGEST_LINE, ab: 4, h: 1, d: 0, hr: 0 };
+const finished = (day, runs, line = HIS_LINE, clutch = 0) => {
+  const latest = runs[1] > runs[0] ? 'won' : 'lost';
+  return [day, { day, latest, first: latest, runs, line, score: 68, clutch, hitting: 'standard', version: 1 }];
+};
+const WON_DAY = finished(1, [5, 10], LONGEST_LINE, 12), LOST_DAY = finished(5, [10, 8]);
 // What a pick may take in a full game, ms, and how far a clock of 16 ms frames may read off it.
 const MLB_MS = 25000, SLACK_MS = 100;
 const FULL_GAME = '[data-group=days]', COUNT = '[data-group=count]', SWING_AWAY = '[data-group=swing]', LOGO = '#to-menu', NEXT = '#full-game .action[data-do=step]', STEP_IN = '#deck [data-do=step]';
+// The day board: a day's tab, the picked day's button, and the question's two answers.
+const TABS = '#day-tabs', TAB = day => `${TABS} [data-day="${day}"]`, PLAY = '#day-detail [data-do=play]', ERASE = '#day-detail [data-do=start]', GO_ON = '#day-detail [data-do=resume]', BACK = '#days-modes [data-back]';
 
 export async function fullGameSpec({ go, refresh, evaluate, call, until, changeSize, shot, testPage, phone, pageFile, kitInstall, pageErrors }) {
   const failed = [], run = pageCaller(evaluate), saves = savedGames(pageFile), seed = '?seed=full-game', errorsBefore = pageErrors();
@@ -360,9 +392,12 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   // The final screen's buttons wake up a moment after it comes, so "Play again" is pressed until it takes.
   const playAgain = () => until(async () => { if (!await run(screenIs, 'final')) return true; const again = await run(buttonAt, '#full-game [data-do=again]'); if (again) await touch(again); return false; }, '"Play again" never took a press');
   const inFlight = () => ['windup', 'flight'].includes(proof.game.phase);
-  // From a full game it leads back to the list of days.
+  // From a full game it leads back to the day board.
   const logo = () => tap(LOGO, () => document.body.hasAttribute('data-menu') && !history.state?.mode);
-  const openDays = async () => { await tap(COUNT, onScreen, FULL_GAME); await tap(FULL_GAME, onScreen, '#day-list'); };
+  const openDays = async () => { await tap(COUNT, onScreen, FULL_GAME); await tap(FULL_GAME, onScreen, PLAY); };
+  const pick = day => tap(TAB(day), tab => document.querySelector(tab).getAttribute('aria-pressed') === 'true', TAB(day));
+  const playDay = async (day, then = () => !document.body.hasAttribute('data-menu'), ...args) => { await pick(day); await tap(PLAY, then, ...args); };
+  const board = () => run(boardNow), labelOf = async day => (await board()).tabs.find(tab => tab.day === day).label;
   const back = async (then, ...args) => { await evaluate('history.back()'); await until(() => run(then, ...args), 'Back did nothing'); };
 
   // ---- The pages ----
@@ -387,7 +422,14 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await refresh();
     await evaluate(kitInstall);
   }
-  // The tab's history as the list of days leaves it, on `day`.
+  // The day board on a phone that keeps these finished days and this unfinished game, saved by the page of `version`.
+  async function boardWith(days, { game = null, version = 1 } = {}) {
+    await open('');
+    await run((days, game, version) => localStorage.setItem(GameSave.KEY, JSON.stringify({ version, days, game })), Object.fromEntries(days), game, version);
+    await reload();
+    await openDays();
+  }
+  // The tab's history as the day board leaves it, on `day`.
   async function standOn(day) {
     await run(on => { history.pushState({ group: 'days' }, ''); history.pushState({ mode: 'slow', day: on }, ''); }, day);
     await reload();
@@ -412,10 +454,10 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await open('');
     await openDays();
     await noWatch('the days');
-    const list = await run(dayList), shut = list.filter(({ open }) => !open).map(({ day }) => day);
-    if (!same(list.map(({ day }) => day), DAYS) || shut.length) return [false, `the list has days ${list.map(({ day }) => day)}, and ${shut.length ? `day ${shut} cannot be pressed` : 'all can be pressed'}`];
+    const { tabs: list } = await board(), shut = list.filter(({ open }) => !open).map(({ day }) => day);
+    if (!same(list.map(({ day }) => day), DAYS) || shut.length) return [false, `the board has days ${list.map(({ day }) => day)}, and ${shut.length ? `day ${shut} cannot be pressed` : 'all can be pressed'}`];
     for (const day of [4, ...DAYS.filter(each => each !== 4)]) {
-      await tap(`#day-list [data-day="${day}"]`, () => !document.body.hasAttribute('data-menu'));
+      await playDay(day);
       const now = await run(gameNow);
       opened.push(now.on && now.day);
       await logo();
@@ -423,7 +465,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     return [same(opened, [4, 1, 2, 3, 5, 6, 7]), `pressed 4, then the others; opened ${opened}`];
   });
   await row('G3b', `a finished day played again to another result shows the newer one (${saves.lastAtBat.what})`, async () => {
-    const { day } = saves.win, words = async () => (await run(dayList)).find(each => each.day === day).words;
+    const { day } = saves.win, words = async () => { await pick(day); return `${await labelOf(day)} ${(await board()).runs}`; };
     await open('', saves.win);
     await openDays();
     const before = await words();
@@ -438,9 +480,9 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     if (await run(screenIs, 'between')) await tap('#full-game [data-do=skip]', screenIs, 'final');
     const [away, home] = await evaluate('proof.fullGame.state.game.runs');
     // The final screen's buttons wake up a moment after it comes.
-    await until(async () => { const at = await run(buttonAt, '#full-game [data-do=days]'); if (at) await touch(at); return run(onScreen, '#day-list'); }, '"Another day" did not go back to the days');
-    const after = await words(), want = `Day ${day}Lost ${away}–${home}`;
-    return [before.startsWith(`Day ${day}Won`) && home < away && after === want, `before "${before}", after "${after}", the game just ended ${away}–${home}`];
+    await until(async () => { const at = await run(buttonAt, '#full-game [data-do=days]'); if (at) await touch(at); return run(onScreen, PLAY); }, '"Another day" did not go back to the days');
+    const after = await words(), want = `Day ${day}, Lost ${away}–${home}`;
+    return [before.startsWith(`Day ${day}, Won `) && home < away && after === want, `before "${before}", after "${after}", the game just ended ${away}–${home}`];
   });
 
   // ---- The level and the time ----
@@ -451,7 +493,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       const loaded = await evaluate('performance.timeOrigin'), first = { picker: await run(pickerNow), level: (await run(gameNow)).level };
       await logo();
       await openDays();
-      await tap('#day-list [data-day="2"]', screenIs, 'between');
+      await playDay(2, screenIs, 'between');
       const inGame = { picker: await run(pickerNow), level: (await run(gameNow)).level };
       await noWatch('between his at-bats');
       await tap('#full-game [data-do=skip]', selector => /Go bat/.test(document.querySelector(selector)?.textContent), NEXT);
@@ -504,35 +546,91 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   });
 
   // ---- Another day over an unfinished one ----
-  await row('U9', 'day 5 tapped with day 3 unfinished asks first; Back leaves the save byte for byte; "Erase and start" opens day 5 and drops day 3 (no key: the menu must open; no pitch is thrown)', async () => {
-    const day5 = '#day-list [data-day="5"]', asks = () => document.getElementById('days-heading').textContent === 'Day 3 is not finished' && /^Starting day 5 erases your day 3 game\./.test(document.getElementById('day-list').textContent.trim());
+  await row('U9', 'day 5 played with day 3 unfinished asks first; Back leaves the save byte for byte; "Erase and start" opens day 5 and drops day 3 (no key: the menu must open; no pitch is thrown)', async () => {
+    const asks = () => document.getElementById('days-heading').textContent === 'Day 3 is not finished' && /^Starting day 5 erases your day 3 game\./.test(document.getElementById('day-detail').textContent.trim());
     await open('', saves.unfinished);
     await openDays();
     const text = await run(savedText), changed = async () => await run(savedText) !== text;
     if (!text) return [false, 'the phone keeps no game to lose'];
-    await tap(day5, asks);
+    await playDay(5, asks);
     await noWatch('the question');
     if (await changed()) return [false, 'the save changed as the question came up'];
-    await back(onScreen, day5);
+    await back(onScreen, PLAY);
+    const kept5 = (await board()).tabs.find(({ picked }) => picked).day;
     if (await changed()) return [false, 'the save changed after Back'];
-    await tap(day5, asks);
-    await tap('#day-list [data-do=start]', () => !document.body.hasAttribute('data-menu'));
+    await tap(PLAY, asks);
+    await tap(ERASE, () => !document.body.hasAttribute('data-menu'));
     const now = await run(gameNow), kept = JSON.parse(await run(savedText)).game?.day;
     await logo();
-    const third = (await run(dayList)).find(({ day }) => day === 3).words;
-    return [now.day === 5 && kept === 5 && third === 'Day 3', `the save stayed the same ${text.length} characters; "Erase and start" opened day ${now.day}, the save has day ${kept}, and the list says "${third}"`];
+    const third = await labelOf(3);
+    return [kept5 === 5 && now.day === 5 && kept === 5 && third === 'Day 3', `the save stayed the same ${text.length} characters, and Back kept day ${kept5} picked; "Erase and start" opened day ${now.day}, the save has day ${kept}, and the board says "${third}"`];
   });
 
-  await row('U9 go on', '"Go on with day 3" in the question opens that game at once, as he left it; the phone\'s Back then leads to the list (no key: the menu must open; no pitch is thrown)', async () => {
+  await row('U9 go on', '"Go on with day 3" in the question opens that game at once, as he left it; the phone\'s Back then leads to the board (no key: the menu must open; no pitch is thrown)', async () => {
     await open('', saves.unfinished);
     await openDays();
     const text = await run(savedText);
-    await tap('#day-list [data-day="7"]', onScreen, '#day-list [data-do=resume]');
-    const { words } = await find('#day-list [data-do=resume]');
-    await tap('#day-list [data-do=resume]', () => !document.body.hasAttribute('data-menu'));
+    await playDay(7, onScreen, GO_ON);
+    const { words } = await find(GO_ON);
+    await tap(GO_ON, () => !document.body.hasAttribute('data-menu'));
     const now = await run(gameNow), { state } = saves.unfinished, asLeft = now.day === 3 && now.played === state.log.length && same(now.game.runs, state.game.runs), kept = await run(savedText) === text;
-    await back(onScreen, '#day-list [data-day="3"]');
+    await back(onScreen, PLAY);
     return [words === 'Go on with day 3' && asLeft && kept && now.screen === 'between', `"${words}" opened day ${now.day} with ${now.played} at-bats, ${now.game.runs.join('–')}, screen ${now.screen}; the save is ${kept ? 'the same' : 'another'}`];
+  });
+
+  await row('T13', 'the ways out of the board that no other row takes: its Back link, from the question to the day he had picked and from there to Full game and Practice, "Go on", and a game another tab moved on (no key: the menu must open; no pitch is thrown)', async () => {
+    const pickedNow = async () => { const { heading, tabs } = await board(); return [heading, tabs.find(({ picked }) => picked)?.day ?? null]; };
+    await open('', saves.unfinished);
+    await openDays();
+    const text = await run(savedText), opens = await pickedNow();
+    await playDay(6, onScreen, ERASE);
+    const asked = await pickedNow();
+    await tap(BACK, onScreen, PLAY);
+    const left = await pickedNow();
+    await tap(BACK, onScreen, FULL_GAME);
+    await tap(FULL_GAME, onScreen, PLAY);
+    const again = await pickedNow();
+    await tap(PLAY, screenIs, 'between');
+    const { day, played } = await run(gameNow), kept = await run(savedText) === text, wrong = await movedOn(), after = await pickedNow();
+    return [same([opens, asked, left, again, after], [['Pick a day', 3], ['Day 3 is not finished', null], ['Pick a day', 6], ['Pick a day', 3], ['Pick a day', 3]]) && day === 3 && played === saves.unfinished.state.log.length && kept && !wrong.length,
+      `it opens on ${opens}; the question ${asked}; Back ${left}; Back and in again ${again}; "Go on" opened day ${day} after ${played} at-bats, the save ${kept ? 'the same' : 'another'}; moved on by another tab ${after}${wrong}`];
+  });
+  await row('T14', 'no text and no label of the page has a day\'s name: each day picked before and after it was played, the question, and every screen of a game (no key: the menu must open; no pitch is thrown)', async () => {
+    const found = [], looks = [];
+    const look = async where => { const { texts, names } = await run(dayNames); looks.push(texts); found.push(...names.map(name => `${where}: ${name}`)); };
+    for (const [what, days] of [['not played', []], ['finished', DAYS.map(day => finished(day, [5, 10]))]]) {
+      await boardWith(days);
+      for (const day of DAYS) { await pick(day); await look(`day ${day} ${what}`); }
+    }
+    for (const day of DAYS) { await playDay(day, screenIs, 'between'); await look(`day ${day} begun`); await logo(); }
+    await boardWith([], saves.unfinished);
+    await look('under way');
+    await playDay(5, onScreen, ERASE);
+    await look('the question');
+    await tap(GO_ON, screenIs, 'between');
+    await tap(NEXT, screenIs, 'at-bat');
+    await look('at the plate');
+    for (const save of [saves.win, saves.loss]) { await openOn(save); await look(`the final screen of day ${save.day}`); }
+    return [!found.length && Math.min(...looks) > 100, found.length ? found.join('; ') : `${looks.length} looks, at least ${Math.min(...looks)} texts each`];
+  });
+  await row('T15 keys', 'the tabs are reached and picked with the keyboard and the picked one keeps the focus, and so on to the question and its safe answer (no key: the menu must open; no pitch is thrown)', async () => {
+    const press = async (key, code, text) => { for (const type of [text ? 'keyDown' : 'rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code, ...type === 'keyDown' && { text } }); };
+    const next = () => press('Tab', 9), enter = () => press('Enter', 13, '\r'), focus = () => run(() => { const { dataset, textContent } = document.activeElement; return dataset.day ? `tab ${dataset.day}` : textContent.trim(); });
+    await open('', saves.unfinished);
+    await openDays();
+    await pick(1);
+    const way = [await focus()];
+    for (let i = 0; i < 4; i++) await next();
+    way.push(await focus());
+    await enter();
+    const { tabs } = await board(), marks = tabs.filter(({ picked, focused }) => picked || focused).map(({ day, picked, focused }) => [day, picked, focused]);
+    const ring = await run(() => { const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement); return outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2; });
+    for (let i = 0; i < 3; i++) await next();
+    way.push(await focus());
+    await enter();
+    await until(() => run(onScreen, GO_ON), 'Enter on Play did nothing');
+    way.push(await focus());
+    return [same(way, ['tab 1', 'tab 5', 'Play', 'Go on with day 3']) && same(marks, [[5, true, true]]) && ring, `the focus goes ${way.join(' > ')}; picked and focused ${JSON.stringify(marks)}, its ring ${ring ? 'is' : 'is not'} there`];
   });
 
   // ---- Leave game ----
@@ -541,7 +639,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     group: [...document.querySelectorAll('.menu .modes')].filter(each => each.getClientRects().length).map(each => each.id).join(), step: history.state?.group ?? null });
   const LEFT = { settings: false, menu: true };
   for (const [from, note, group, before, enter] of [
-    ['a full game', true, 'days', 'count', async () => { await openDays(); await tap('#day-list [data-day="3"]', screenIs, 'between'); await tap(NEXT, screenIs, 'at-bat'); }],
+    ['a full game', true, 'days', 'count', async () => { await openDays(); await playDay(3, screenIs, 'between'); await tap(NEXT, screenIs, 'at-bat'); }],
     ['Practice', false, 'count', null, async () => { await tap(COUNT, onScreen, FULL_GAME); await tap('#count-modes [data-mode=slow]', () => !document.body.hasAttribute('data-menu')); }]
   ]) await row(`LEAVE ${from}`, `one press of "Leave game" in Settings leaves ${from} for the signs it was started from, and the phone's Back goes on from there (no key: the menu must open; no pitch is thrown)`, async () => {
     await open('', saves.unfinished);
@@ -584,7 +682,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     const day = 2, now = async () => { const { screen, on, day } = await run(gameNow); return { mode: await evaluate('document.body.dataset.game'), screen, on, day }; };
     await open('');
     await openDays();
-    await tap(`#day-list [data-day="${day}"]`, screenIs, 'between');
+    await playDay(day, screenIs, 'between');
     const left = await now();
     await logo();
     await evaluate('history.forward()');
@@ -657,8 +755,8 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await seePitch(see, 'Practice');
     await seeOn('the next pitch');
     await logo();
-    await tap(FULL_GAME, onScreen, '#day-list');
-    await tap('#day-list [data-day="1"]', screenIs, 'between');
+    await tap(FULL_GAME, onScreen, PLAY);
+    await playDay(1, screenIs, 'between');
     await see('the full game between', false);
     await logo();
     await back(onScreen, FULL_GAME);
@@ -704,17 +802,17 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   });
   await changeSize(...phone);
 
-  // The list of days after another tab has moved the game on: the older tab, on another day, finds it with its next line.
-  const movedOn = async () => {
+  // The day board after another tab has moved the game on: the older tab, on another day, finds it with its next line.
+  async function movedOn() {
     await open('');
     await openDays();
-    await tap('#day-list [data-day="1"]', screenIs, 'between');
+    await playDay(1, screenIs, 'between');
     await run(holdLines);
     await run(keepGame, saves.unfinished.game);
-    await tap(NEXT, () => document.body.hasAttribute('data-menu') && !!document.querySelector('#day-list .problem')?.getClientRects().length);
-    const line = await run(() => document.querySelector('#day-list .problem').textContent);
-    return line === MOVED ? [] : [`the line says "${line}"`];
-  };
+    await tap(NEXT, () => document.body.hasAttribute('data-menu') && !!document.getElementById('day-problem').getClientRects().length);
+    const { problem } = await board();
+    return problem === MOVED ? [] : [`the line says "${problem}"`];
+  }
   // Settings over a full game at the plate, or over Practice.
   const settingsOver = async full => {
     if (full) { await openOn(saves.unfinished); await tap(NEXT, screenIs, 'at-bat'); } else await open('?mode=slow&seed=full-game');
@@ -735,7 +833,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
 
   // ---- What every screen measures ----
   for (const [width, height] of SIZES) {
-    const size = `${width}x${height}`, played = only?.some(id => id.startsWith(`SIZE-${size}-`) || id === `STUDS-${size}`);
+    const size = `${width}x${height}`, played = only?.some(id => id.startsWith(`SIZE-${size}-`));
     // The screen that `reach` leads to. The ones after it go on from there, so with --only it is reached for them too.
     const screen = async (name, what, reach, atPlate = false) => {
       await measured(name, what, reach, atPlate);
@@ -757,28 +855,79 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     const heldOn = async save => { await openOn(save); await run(holdLines); };
     await changeSize(width, height, 2);
     await screen('pair', 'the menu\'s pair, Full game and Practice (no key: the menu must open)', async () => { await open(''); await tap(COUNT, onScreen, FULL_GAME); });
-    await screen('days', 'the days with nothing saved', () => tap(FULL_GAME, onScreen, '#day-list'));
-    await screen('days-played', `the days with a win, a loss and an unfinished one (${[saves.win, saves.loss, saves.unfinished].map(({ said }) => said).join('; ')})`, async () => {
-      await open('', saves.win, saves.loss, saves.unfinished);
-      await openDays();
-      const list = (await run(dayList)).map(({ words }) => words).join('; ');
-      if (![/Won \d/, /Lost \d/, /Go on/].every(words => words.test(list))) throw Error(`the list says ${list}`);
-    });
-    await screen('question', 'the question about the unfinished day', () => tap('#day-list [data-day="2"]', onScreen, '#day-list [data-do=start]'));
-    await row(`STUDS ${size}`, `the words of the question's two signs keep ${STUD_PX} px from their studs`, async () => {
-      const gaps = await run(studGaps, '#day-list .row .action');
-      return [gaps.length === 4 && Math.min(...gaps) >= STUD_PX, `${gaps.join(', ')} px`];
-    });
     await screen('before-him', 'the game going by before his first at-bat', async () => { await open(seed); await standOn(1); await run(holdLines); });
     await screen('after-change', `the game going by after an at-bat that changed it (${saves.changed.said})`, () => heldOn(saves.changed));
     await screen('plate-close', `at the plate with men on, the close camera (${saves.unfinished.said})`, async () => { await openOn(saves.unfinished); await tap(NEXT, screenIs, 'at-bat'); await noWatch('the scouting card'); await stepIn(true); }, true);
     await screen('plate-wide', 'at the plate, the wide camera', () => camera('B'), true);
-    for (const [name, save] of [['final-win', saves.win], ['final-loss', saves.loss], ['final-long', saves.tallest]]) await screen(name, `the final screen: ${save.what} (${save.said})`, async () => {
+    for (const [name, save] of [['final-win', saves.win], ['final-loss', saves.loss], ['final-long', saves.tallest], ['final-longest-line', saves.longest]]) await screen(name, `the final screen: ${save.what} (${save.said})`, async () => {
       await openOn(save);
       if (!await run(screenIs, 'final')) throw Error('the final screen did not come up');
     });
-    await screen('days-moved', 'the days with the line about the other tab', async () => { const [wrong] = await movedOn(); if (wrong) throw Error(wrong); });
     for (const full of [true, false]) await screen(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'}`, () => settingsOver(full));
+  }
+
+  // ---- What the day board measures ----
+  // Each of its screens is whole before he scrolls: every text and button of it, with Back.
+  const UNDER_WAY = { game: saves.unfinished.game }, WEEK = DAYS.map(day => day === 1 ? WON_DAY : finished(day, day % 2 ? [3, 4] : [10, 12]));
+  const BOARD = [
+    ['new', 'nothing played', () => boardWith([])],
+    ['going', 'an unfinished day, with a won and a lost one', () => boardWith([WON_DAY, LOST_DAY], UNDER_WAY)],
+    ['picked', 'a won day with the longest line of his, picked while another is unfinished', async () => { await boardWith([WON_DAY, LOST_DAY], UNDER_WAY); await pick(1); }],
+    ['lost', 'a lost day picked', async () => { await boardWith([WON_DAY, LOST_DAY]); await pick(5); }],
+    ['all', 'all seven finished', () => boardWith(WEEK)],
+    ['extra', 'a day under way in extra innings', () => boardWith(WEEK, { game: saves.extra.game })],
+    ['question', 'the question about the unfinished day', async () => { await boardWith([WON_DAY, LOST_DAY], UNDER_WAY); await playDay(1, onScreen, ERASE); }],
+    ['moved', 'the line about the other tab', async () => { const [wrong] = await movedOn(); if (wrong) throw Error(wrong); }],
+    ['older', 'the longest line about the save, over a day not played', () => boardWith([], { ...UNDER_WAY, version: 0 })]
+  ];
+  for (const [width, height] of [...SIZES, SHORT, SIDEWAYS, ...NARROW, TURNED]) {
+    const size = `${width}x${height}`, upright = height > width, turned = width === TURNED[0];
+    await changeSize(width, height, 2);
+    for (const [name, what, reach] of BOARD) await row(`BOARD ${size} ${name}`, `the day board: ${what}`, async () => {
+      if (turned) await changeSize(...phone);
+      await reach();
+      if (turned) await changeSize(width, height, 2);
+      await run(stillness);
+      const { faults, figures } = await run(measureScreen, { width, height, press: PRESS_PX, chip: PICK_PX, of: '#days-modes' }), gaps = await run(studGaps, '#day-detail .action'), { tabs, problem } = await board();
+      const asks = name === 'question', buttons = asks ? 3 : DAYS.length + 2, narrowest = Math.min(...tabs.map(({ wide }) => wide));
+      if (figures.buttons !== buttons) faults.push(`${figures.buttons} buttons, not ${buttons}`);
+      if (!(Math.min(...gaps) >= STUD_PX)) faults.push(`the words are ${gaps.join(', ')} px from the studs, not ${STUD_PX}`);
+      if (upright && narrowest < TAB_PX) faults.push(`a tab is ${narrowest} px wide, not ${TAB_PX}`);
+      if (!problem === ['moved', 'older'].includes(name)) faults.push(`the line about the save says "${problem}"`);
+      if (!asks) {
+        figures.runsApart = Math.min(...await run(() => [...document.querySelectorAll('#day-detail .runs p')].map(team => {
+          const words = document.createRange();
+          words.selectNodeContents(team.firstChild);
+          return team.querySelector('strong').getBoundingClientRect().left - words.getBoundingClientRect().right;
+        })));
+        if (figures.runsApart < RUNS_PX) faults.push(`a team's name is ${figures.runsApart} px from its runs, not ${RUNS_PX}`);
+      }
+      if (asks) {
+        const [from, to] = await run((...signs) => signs.map(sign => { const { left, right, top, bottom } = document.querySelector(sign).getBoundingClientRect(); return { left, right, top, bottom }; }), ERASE, GO_ON);
+        figures.between = Math.max(to.top - from.bottom, from.top - to.bottom, to.left - from.right, from.left - to.right);
+        if (figures.between < ANSWERS_PX) faults.push(`the answers are ${figures.between} px apart, not ${ANSWERS_PX}`);
+      }
+      await noWatch(`the board, ${name}`);
+      await shot(`full-game-${size}-board-${name}`);
+      return [!faults.length, `${faults.length ? `${faults.join('; ')}. ` : ''}${JSON.stringify({ ...figures, narrowest, gaps })}`];
+    });
+    if (turned) continue;
+    await row(`STILL ${size}`, 'the week stands where it is whichever day is picked: finished, under way or not played', async () => {
+      await boardWith([WON_DAY, LOST_DAY], UNDER_WAY);
+      const tops = [];
+      for (const day of [1, 3, 4, 5]) { await pick(day); await run(stillness); tops.push((await run(buttonAt, TAB(day))).y); }
+      return [Math.max(...tops) - Math.min(...tops) < 1, `the middle of the tabs, days 1, 3, 4 and 5 picked: ${tops.join(', ')}`];
+    });
+    await row(`T15 twice ${size}`, 'two quick taps on Play over an unfinished day lose no game', async () => {
+      await boardWith([WON_DAY], UNDER_WAY);
+      await pick(5);
+      const text = await run(savedText), at = await find(PLAY);
+      await run(noteClicks);
+      await Promise.all([touch(at), touch(at)]);
+      await until(() => evaluate('clicksSeen.length>1'), 'Two taps did not make two clicks');
+      const [first, second] = await evaluate('clicksSeen'), { on, day } = await run(gameNow), kept = await run(savedText) === text;
+      return [first.on === 'Play' && second.on !== 'Erase and start' && kept, `the taps landed on "${first.on}" and "${second.on}"; the save is ${kept ? 'the same' : 'another'}, ${on ? `day ${day} is on` : 'the menu is open'}`];
+    });
   }
 
   // ---- A phone held sideways ----
@@ -809,20 +958,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       const own = await run(placesOf, '#count-modes .action');
       return same(own, pair) ? [] : [`the pair stands at ${JSON.stringify(own)}, Swing Away's at ${JSON.stringify(pair)}`];
     });
-    const DAY_3 = { of: '#day-list [data-day="3"], #day-list .problem', buttons: 1 };
-    await side('day-list', 'the list opens with the unfinished day 3 in view', DAY_3, async () => { await open('', saves.win, saves.loss, saves.unfinished); await openDays(); });
-    await side('days-moved', 'the list with the line about the other tab: that line and the unfinished day 3 are both in view', DAY_3, movedOn);
     for (const full of [true, false]) await side(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'} is whole`, { of: '#settings-sheet *', buttons: SHEET_BUTTONS }, () => settingsOver(full));
-    const listAtItsEnd = async () => {
-      await open('', saves.win, saves.loss, saves.unfinished);
-      await openDays();
-      await run(() => document.querySelector('#day-list [data-day="7"]').scrollIntoView({ block: 'end' }));
-    };
-    await side('days', 'Back under the list of days is whole, the list scrolled to its end', { of: '#days-modes [data-back]', buttons: 1 }, listAtItsEnd);
-    await side('question', 'the question asked from the end of the list: its heading, its words, its two signs and Back', { of: '#days-modes', buttons: 3, signs: '#day-list .row .action' }, async () => {
-      await listAtItsEnd();
-      await tap('#day-list [data-day="7"]', onScreen, '#day-list [data-do=start]');
-    });
     await side('between', `"Skip to my at-bat" and "Next batter" (${saves.changed.said})`, { ...BOX, buttons: 2 }, async () => { await openOn(saves.changed); await run(holdLines); });
     await side('go-bat', `"Go bat" (${saves.unfinished.said})`, { ...BOX, buttons: 1 }, () => openOn(saves.unfinished));
     await side('final-loss', `the final screen of a loss (${saves.loss.said})`, { ...BOX, buttons: 2 }, () => openOn(saves.loss));

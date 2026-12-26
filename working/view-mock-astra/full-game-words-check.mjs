@@ -3,7 +3,7 @@
 // by this check from the game's own outs, bases and runs, never by asking GameWords. The rules and the scripts are full-game-check.mjs's.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openPage, pressButton } from "./stand-in-page.mjs";
+import { boardOf, daysOn, openPage, playDay, pressButton } from "./stand-in-page.mjs";
 import { readText } from "./read-text.mjs";
 import { checker } from "./tl-blocks.mjs";
 
@@ -83,6 +83,15 @@ function comesHome({ play: { scored }, runs }) {
 	const place = scored.indexOf(HIS_SLOT);
 	return place >= 0 && place < runs;
 }
+
+// The clutch points of his at-bat `entry`, and the words for `points` of them.
+function clutchOf({ before, after, runs }) {
+	const [was, is] = [before, after].map(({ runs: [away, home] }) => home - away), by = (early, middle, late) => before.inning > 6 ? late : before.inning > 3 ? middle : early;
+	if (runs === 0) return 0;
+	if (is > 0) return after.over ? 20 : was < 1 ? by(8, 12, 16) : was < 3 ? by(4, 6, 8) : 0;
+	return is === 0 ? by(6, 9, 12) : is > -3 ? by(4, 6, 8) : 0;
+}
+const clutchWords = (points) => points === 0 ? "" : `+${points} clutch`;
 
 // Day `day` to its end, his results from the list's place `first` on: { day, log, game, shorts: each at-bat of his in short }. `up(game, turn)`
 // is called before each of them.
@@ -168,6 +177,18 @@ row("G17 the end of each game and its line score: who won, and the innings add u
 	return verdict(Object.values(met).every((n) => n > 0), Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", "), wrong);
 });
 
+row("T9 the words for clutch points: none for none", () => {
+	const wrong = [];
+	for (const [points, want] of [[0, ""], [4, "+4 clutch"], [12, "+12 clutch"]]) holds(wrong, `${points}`, GameWords.clutch(points), want);
+	return verdict(true, "3 numbers", wrong);
+});
+row("T11 where an unfinished game left him: his next at-bat, or in it once a pitch of it is over", () => {
+	const wrong = [];
+	for (const [over, pitches, want] of [[0, 0, "Your 1st at-bat is next"], [2, 0, "Your 3rd at-bat is next"], [2, 1, "You are in your 3rd at-bat"], [3, 4, "You are in your 4th at-bat"]]) {
+		holds(wrong, `${over} over, ${pitches} pitches`, GameWords.nextUp({ turn: over, trip: { scores: Array(pitches).fill(50) } }), want);
+	}
+	return verdict(true, "4 moments", wrong);
+});
 row("U9 the question names the day he picked as the one that erases, and the unfinished one as the game he would lose", () => {
 	const wrong = [];
 	for (const [day, unfinished, want] of [[7, 3, "Starting day 7 erases your day 3 game."], [1, 6, "Starting day 1 erases your day 6 game."]]) holds(wrong, `day ${day} over ${unfinished}`, GameWords.erases(day, unfinished), want);
@@ -188,12 +209,14 @@ const BY_DAY = [
 	["a sacrifice fly", [{ sf: 1, rbi: 1 }, OUT_MADE], [[HOME, [3], 1]], "0 for 1", "1 driven in"],
 	["home after the winning run, and a Lantern in his slot scores", [SINGLE], [[HOME, [7, 8], 1], [AWAY, [8], 1]], "1 for 1", ""],
 ];
-row("G17 his whole day, against nine written by hand", () => {
+row("G17 T17 his whole day, against nine written by hand, and his line again from what the phone keeps", () => {
 	const wrong = [];
 	for (const [what, his, home, line, more] of BY_DAY) {
 		const log = [...his.map((made) => ({ side: HOME, slot: HIS_SLOT, play: { scored: [] }, runs: 0, line: { ...Lineup.blank(), ...made } })),
 			...home.map(([side, scored, runs]) => ({ side, slot: side === AWAY ? HIS_SLOT : 1, play: { scored }, runs }))];
 		holds(wrong, what, GameWords.day(log), { line, more });
+		// T17: worded again from the line as the phone keeps it.
+		holds(wrong, `${what}, from the saved line`, GameWords.hits(JSON.parse(JSON.stringify(GameWords.hisLine(log)))), line);
 	}
 	return verdict(BY_DAY.length === 9, `${BY_DAY.length} days`, wrong);
 });
@@ -220,9 +243,9 @@ row("G17 his day in every game: what he drove in is on the board, and his hits, 
 // ---- The screens, played on the page through their own buttons ----
 // A page with the full game's elements, and the hands. `seen` is called after every change of the screen.
 function openScreens(seen = () => {}) {
-	const room = openPage(FOLDER, "?mode=slow&seed=screens"), { look, find, game } = room, box = find("full-game"), deck = find("deck"), days = find("day-list");
+	const room = openPage(FOLDER, "?mode=slow&seed=screens"), { look, find, game } = room, box = find("full-game"), deck = find("deck");
 	const press = (panel, data) => { pressButton(panel, data); seen(at); };
-	const at = { ...room, box, deck, days,
+	const at = { ...room, box, deck,
 		get state() { return look("fullGame.state"); },
 		get waits() { return look("GameScript.waits(fullGame.state)"); },
 		boxDo: (what) => press(box, { do: what }), deckDo: (what) => press(deck, { do: what }),
@@ -231,7 +254,8 @@ function openScreens(seen = () => {}) {
 			if (!look("menu.open")) look("toMenu")();
 			look("fullGame").drop();
 			seen(at);
-			press(days, { day: String(day) });
+			playDay(room, day);
+			seen(at);
 		},
 		// Throws the next pitch and, `then` told, ends it with that on the field: { outs, bases, scored, result, play }. `watch` is told as he
 		// scouts it, as he picks, as the ball he hit is in play, and in the review.
@@ -359,8 +383,8 @@ row("G17 on the screens, at every at-bat of his: the card and the scouting panel
 	}
 	return verdict(withMen > 0 && met.play > 0, `${atBats} at-bats, ${withMen} with men on; ${Object.entries(met).map(([when, n]) => `${when} ${n}`).join(", ")}`, wrong);
 });
-row("G17 on the card between his at-bats: the day before the first, then what his last one changed", () => {
-	const at = openScreens(), wrong = [], met = { first: 0, changed: 0, "no change": 0, "then you score": 0 };
+row("G17 on the card between his at-bats: the day before the first, then what his last one changed, with its clutch points when there are some", () => {
+	const at = openScreens(), wrong = [], met = { first: 0, changed: 0, "no change": 0, "then you score": 0, clutch: 0, "a run and no clutch": 0 };
 	for (const { day, pitcher } of DAYS) for (const first of STARTS) playOnPage(at, day, first, { line(his) {
 		if (at.waits !== "scripted") return;
 		const { log } = at.state, i = log.findLastIndex(isHis), card = plain(at.box.innerHTML.split('<div class="card feed"')[0]), where = `day ${day}, list from ${first}, after ${log.length}`;
@@ -369,14 +393,15 @@ row("G17 on the card between his at-bats: the day before the first, then what hi
 			holds(wrong, where, card, `Day ${day}You bat 9th for the HeronsPitching for the Lanterns: ${at.look("Staff").PITCHERS.find(({ id }) => id === pitcher).name}`);
 			return;
 		}
-		const { before, after, runs } = log[i], then = drivenIn(log, i), scored = scoring(log[i]);
+		const { before, after, runs } = log[i], then = drivenIn(log, i), scored = scoring(log[i]), clutch = clutchOf(log[i]);
+		met.clutch += clutch > 0; met["a run and no clutch"] += runs > 0 && !clutch;
 		met[runs ? "changed" : "no change"] += 1; met["then you score"] += then;
-		holds(wrong, where, card, `Your ${TH[his.length]} at-bat · ${his.at(-1).short}${stand(before.runs)}${runs ? ` → ${stand(after.runs)}` : ". No change"}${then ? scored ? `${scored}, then you score` : "Then you score" : scored}`);
+		holds(wrong, where, card, `Your ${TH[his.length]} at-bat · ${his.at(-1).short}${stand(before.runs)}${runs ? ` → ${stand(after.runs)}` : ". No change"}${then ? scored ? `${scored}, then you score` : "Then you score" : scored}${clutch ? ` · ${clutchWords(clutch)}` : ""}`);
 	} });
 	return verdict(Object.values(met).every((n) => n > 0), Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", "), wrong);
 });
-row("G17 the final screen: the line score adds up, his day score, and each at-bat's score before and after are the game's on each side of it", () => {
-	const at = openScreens(), wrong = [], met = { won: 0, lost: 0, extra: 0, rows: 0, changed: 0 };
+row("G17 the final screen: the line score adds up, his day score, the clutch points of each at-bat and of the day, and each at-bat's score before and after are the game's on each side of it", () => {
+	const at = openScreens(), wrong = [], met = { won: 0, lost: 0, extra: 0, rows: 0, changed: 0, clutch: 0, "a day with none": 0 };
 	for (const { day } of DAYS) for (let first = 0; first < RESULTS.length; first++) {
 		const his = playOnPage(at, day, first, { move: "skip" }), { log, game: { runs, inning } } = at.state, html = at.box.innerHTML, where = `day ${day}, list from ${first}`, won = runs[HOME] > runs[AWAY];
 		met[won ? "won" : "lost"] += 1; met.extra += inning > INNINGS;
@@ -389,12 +414,14 @@ row("G17 the final screen: the line score adds up, his day score, and each at-ba
 		holds(wrong, `${where}, the title`, plain(at.find("game-over-field").innerHTML), `You ${won ? "win" : "lose"}, ${scoreline(runs)}Day ${day}${inning > INNINGS ? ` · ${inning} innings` : ""}`);
 		const means = his.map(({ points }) => points.reduce((sum, n) => sum + n, 0) / points.length);
 		holds(wrong, `${where}, the day score`, html.match(/Day score<\/span><strong>(\d+)<\/strong><small> \/ 100/)?.[1], `${Math.round(means.reduce((sum, n) => sum + n, 0) / means.length)}`);
-		holds(wrong, `${where}, what the day score measures`, plain(html.match(/<div class="card yours">(.*?)<div class="card changes">/s)?.[1] ?? "").split("/ 100")[1]?.trim(), "Day score: how well you read and played each pitch");
-		const rows = [...html.matchAll(/<div><em>(.*?)<\/em><span><b>(.*?)<\/b><small>(.*?)<\/small><\/span><strong class="(\w*)"><small>(.*?)<\/small>(.*?)<\/strong><\/div>/g)].map(([, ...found]) => found);
+		const clutch = log.filter(isHis).reduce((sum, entry) => sum + clutchOf(entry), 0);
+		met[clutch ? "clutch" : "a day with none"] += 1;
+		holds(wrong, `${where}, the day's clutch points and what both measure`, plain(html.match(/<div class="card yours">(.*?)<div class="card changes">/s)?.[1] ?? "").split("/ 100")[1]?.trim(), `${clutch ? `${clutchWords(clutch)} ` : ""}Day score: how well you read and played each pitch. Clutch: runs that tie it, take the lead or keep it close. More late in the game.`);
+		const rows = [...html.matchAll(/<div><em>(.*?)<\/em><span><b>(.*?)<\/b><small>(.*?)<\/small><\/span><strong class="(\w*)"><small>(.*?)<\/small>(.*?)<\/strong><\/div>/g)].map(([, ...found]) => found.map(plain));
 		const want = log.flatMap((entry, i) => isHis(entry) ? [[entry, drivenIn(log, i)]] : []).map(([entry, then], n) => {
-			const points = Math.round(means[n]), what = then ? entry.runs ? `${scoring(entry)}, then you score · ` : "Then you score · " : entry.runs ? `${scoring(entry)} · ` : "";
+			const points = Math.round(means[n]), clutch = clutchWords(clutchOf(entry)), what = then ? entry.runs ? `${scoring(entry)}, then you score · ` : "Then you score · " : entry.runs ? `${scoring(entry)} · ` : "";
 			met.rows += 1; met.changed += entry.runs > 0;
-			return [TH[entry.before.inning], his[n].short, `${what}${points} ${points === 1 ? "point" : "points"}`, entry.runs ? "good" : "", stand(entry.before.runs), entry.runs ? stand(entry.after.runs) : "No change"];
+			return [TH[entry.before.inning], his[n].short, `${what}${points} ${points === 1 ? "point" : "points"}${clutch && ` · ${clutch}`}`, entry.runs ? "good" : "", stand(entry.before.runs), entry.runs ? stand(entry.after.runs) : "No change"];
 		});
 		holds(wrong, `${where}, how he changed the game`, rows, want);
 		holds(wrong, `${where}, the buttons`, at.box.querySelectorAll("button").map(({ textContent }) => textContent), ["Another day", "Play again"]);
@@ -506,7 +533,7 @@ row("R5 waiting ends where Skip does, all seven days, and no timer is left when 
 	return verdict(stops > DAYS.length, `${stops} stops`, wrong);
 });
 
-// ---- P6, R14, and the list of days ----
+// ---- P6, R14, and the day board ----
 // The page's own Update button on the open page `at`, with a newer version waiting. `opened` is every address it has gone to.
 async function updateButton(at) {
 	const part = (name) => readText(`${FOLDER}/page/main/${name}.js`), opened = [], page = at.look("globalThis");
@@ -605,21 +632,28 @@ row("R14 after an undecided play the scouting panel says so, until the next pitc
 	if (!card().startsWith("Your 1st at-bat · ")) wrong.push(`another day: ${card()}`);
 	return verdict(before.startsWith("Your 1st at-bat · "), "2 plays given up on", wrong);
 });
-row("G3 the list of days: all seven, each with its newest result and nothing else", () => {
-	const at = openScreens(), wrong = [], results = {}, seen = { Won: 0, Lost: 0 };
+row("G3 T17 the day board: all seven days, each with its newest result, and his line, day score and clutch points as the final screen had them", () => {
+	const at = openScreens(), wrong = [], results = {}, yours = {}, seen = { Won: 0, Lost: 0, clutch: 0, "no clutch": 0 };
 	const list = (what) => {
 		if (!at.look("menu.open")) at.look("toMenu")();
-		holds(wrong, what, at.days.querySelectorAll("button").map(({ textContent }) => textContent.replace(/\s+/g, " ")), DAYS.map(({ day }) => `Day ${day}${results[day] ? ` ${results[day]}` : ""}`));
+		holds(wrong, what, daysOn(at), DAYS.map(({ day }) => `Day ${day}${results[day] ? ` ${results[day]}` : ""}`));
+		for (const { day } of DAYS) {
+			pressButton(at.find("day-tabs"), { day: String(day) });
+			holds(wrong, `${what}, his own part of day ${day}`, boardOf(at).his, yours[day] ?? "You bat 9th for the Herons");
+		}
 	};
 	list("before any game");
 	for (const first of [0, 4]) for (const { day } of DAYS) {
 		playOnPage(at, day, first, { move: "skip" });
 		const { runs } = at.state.game, how = runs[HOME] > runs[AWAY] ? "Won" : "Lost";
 		seen[how] += 1;
-		results[day] = `${how} ${scoreline(runs)}`;
+		results[day] = `${how} ${runs.join("–")}`;
+		const [, hits, points, clutch] = plain(at.box.innerHTML.replace(/<\/(h2|strong|small|span)>/g, "|")).match(/Your day\|([^|]*)\|.*?Day score\|(\d+)\| \/ 100\|(\+\d+ clutch)?/);
+		yours[day] = `${hits} Day score ${points} / 100${clutch ? ` ${clutch}` : ""}`;
+		seen[clutch ? "clutch" : "no clutch"] += 1;
 		list(`after day ${day}`);
 	}
-	return verdict(seen.Won > 0 && seen.Lost > 0, `won ${seen.Won}, lost ${seen.Lost}`, wrong);
+	return verdict(Object.values(seen).every((n) => n > 0), Object.entries(seen).map(([way, n]) => `${way} ${n}`).join(", "), wrong);
 });
 
 // ---- G18: what it never says ----
@@ -643,8 +677,8 @@ const WATCH_THE_BALL = "Watch it out of his hand";
 const screens = { texts: new Set(), buttons: new Set() };
 row(`G18 no screen of the full game says ${NEVER.map((word) => `"${word}"`).join(", ")}`, () => {
 	const wrong = [], { texts, buttons } = screens;
-	const at = openScreens(({ box, deck, days, find }) => {
-		for (const part of [box, deck, days, find("game-score"), find("game-over-field")]) {
+	const at = openScreens(({ box, deck, find }) => {
+		for (const part of [box, deck, find("day-tabs"), find("day-detail"), find("game-score"), find("game-over-field")]) {
 			texts.add(plain(part.innerHTML));
 			for (const { textContent } of part.querySelectorAll("button")) buttons.add(textContent.replace(/\s+/g, " "));
 		}

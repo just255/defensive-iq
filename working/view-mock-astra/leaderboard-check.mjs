@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { argPage, loadPage } from "./tl-blocks.mjs";
 
-const { Leaderboard, DerbyRounds, Rivals, Friends, Lineup } = loadPage(["lineup", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals", "leaderboard-friends"], argPage());
+const { Leaderboard, DerbyRounds, Rivals, Friends, Lineup } = loadPage(["shared-save", "lineup", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals", "leaderboard-friends"], argPage());
 const people = JSON.parse(readFileSync(new URL("leaderboard/people.json", import.meta.url), "utf8"));
 let failed = 0;
 function row(name, ok, seen = "") {
@@ -58,9 +58,14 @@ row("a row with no name or no finite feet is dropped with a warning", ids(bad.ma
 
 // His saved rounds. `count-derby` is version 51's own book, which holds one best of each number.
 const OLD_KEY = "count-derby", KEY = "count-derby-rounds";
+// A phone holding the texts `start`, by key: `texts` are the ones saved in turn, and `full` makes saving fail.
 const shelf = (start = {}) => {
 	const kept = new Map(Object.entries(start));
-	return { kept, getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } };
+	return { kept, texts: [], full: false, getItem: (k) => kept.get(k) ?? null, setItem(k, v) {
+		if (this.full) throw Error("full");
+		kept.set(k, v);
+		this.texts.push(v);
+	} };
 };
 const round = (total, best = 2) => ({ outs: 10, feet: total, homers: 5, longest: 430, streak: 0, best, streaks: [2] });
 const phone = shelf({ [OLD_KEY]: "version 51's book" }), mine = DerbyRounds.book(phone);
@@ -78,7 +83,7 @@ row("an older record equal to his best round keeps the round's numbers", same.ho
 row("an older record above his best round shows its feet and nothing else", higher.feet === 19231 && [higher.homers, higher.longest, higher.best].every((n) => n === null) && higher.id === "you" && !higher.by, higher);
 const onlyOld = DerbyRounds.book(shelf()).mine(19231);
 row("an older record alone gives him a row", onlyOld.length === 1 && onlyOld[0].feet === 19231 && onlyOld[0].homers === null, onlyOld);
-for (const [what, text] of [["nonsense", "{nonsense"], ["another version", '{"version":2,"rounds":[]}'], ["a round with no feet", '{"version":1,"rounds":[{"homers":1,"longest":400,"best":1}]}']]) {
+for (const [what, text] of [["nonsense", "{nonsense"], ["an older version", '{"version":0,"rounds":[]}'], ["no version", '{"rounds":[]}'], ["a round with no feet", '{"version":1,"rounds":[{"homers":1,"longest":400,"best":1}]}']]) {
 	const spoiled = shelf({ [KEY]: text }), opened = warned(() => DerbyRounds.book(spoiled));
 	row(`a store holding ${what} warns and starts empty`, opened.warnings.length === 1 && opened.made.rounds.length === 0, opened);
 	opened.made.add(round(800), "Ray Okafor", "2026-12-17");
@@ -115,6 +120,93 @@ const spoiledOwn = warned(() => DerbyRounds.book(shelf({ [OWN_KEY]: "{nonsense" 
 row("a spoiled list of his rows warns and the typed rows stay", spoiledOwn.warnings.length === 1 && shows(spoiledOwn.made) === "example,pal", spoiledOwn);
 const fullOwn = warned(() => player(500, BY, { getItem: () => null, setItem() { throw Error("full"); } }).book);
 row("a full store warns, and his row is left out until the page closes", fullOwn.warnings.length === 2 && /ownRows.*full/.test(fullOwn.warnings[1]) && shows(fullOwn.made) === "pal", fullOwn);
+
+// Two tabs open on one phone: each reads the lists at its own load.
+const DAY = "2026-12-26", third = { ...typedRow, id: "third", feet: 300 };
+const listOf = (...totals) => JSON.stringify({ version: 1, rounds: totals.map((total) => ({ feet: total, homers: 5, longest: 430, best: 2, by: BY, date: DAY })) });
+const rowsOf = (...ownRows) => JSON.stringify({ version: 1, ownRows });
+const plays = (book, ...totals) => totals.forEach((total) => book.add(round(total), BY, DAY));
+const holds = (name, seen, want) => row(name, JSON.stringify(seen) === JSON.stringify(want), { seen, want });
+const tabs = (start) => { const store = shelf(start); return { store, a: DerbyRounds.book(store), b: DerbyRounds.book(store) }; };
+{
+	const { store, a, b } = tabs();
+	plays(b, 900, 500);
+	plays(a, 700);
+	holds("two tabs: both keep their rounds, in order, and his row is the best of them", [store.kept.get(KEY), a.mine(0)[0].feet], [listOf(900, 700, 500), 900]);
+	plays(b, 700);
+	holds("the same numbers from two tabs are two rounds", store.kept.get(KEY), listOf(900, 700, 700, 500));
+}
+{
+	const { store, a, b } = tabs();
+	plays(b, 1000, 950, 850, 750, 650, 450, 350, 250, 150, 50);
+	plays(a, 550);
+	holds("ten rounds from one tab and a better one from the other: the worst of all goes", store.kept.get(KEY), listOf(1000, 950, 850, 750, 650, 550, 450, 350, 250, 150));
+}
+{
+	const { store, a, b } = tabs({ [KEY]: listOf(900, 500) });
+	b.claim([friend]);
+	a.claim([typedRow]);
+	holds("two tabs: both keep the typed rows they found to be his", [store.kept.get(OWN_KEY), shows(a)], [rowsOf("pal", "example"), ""]);
+}
+{
+	const { store, a, b } = tabs({ [KEY]: listOf(900, 500, 300) });
+	const { warnings } = warned(() => {
+		store.full = true;
+		plays(a, 400, 200);
+		a.claim([typedRow]);
+		store.full = false;
+	});
+	plays(b, 1000);
+	b.claim([friend]);
+	plays(a, 100);
+	a.claim([third]);
+	const room = [store.kept.get(KEY), store.kept.get(OWN_KEY)];
+	plays(a, 50);
+	holds("a full phone, then room again: what waited joins the newest lists, once", [warnings.length, ...room, store.kept.get(KEY)],
+		[3, listOf(1000, 900, 500, 400, 300, 200, 100), rowsOf("pal", "example", "third"), listOf(1000, 900, 500, 400, 300, 200, 100, 50)]);
+}
+{
+	const { store, a } = tabs({ [KEY]: listOf(900, 500), [OWN_KEY]: rowsOf("old") });
+	store.kept.clear();
+	plays(a, 700);
+	a.claim([typedRow]);
+	holds("lists cleared while the page is open: the page's own are written", [store.kept.get(KEY), store.kept.get(OWN_KEY)], [listOf(900, 700, 500), rowsOf("old", "example")]);
+}
+// A list with a higher version number is a newer page's.
+const NEWER = { [KEY]: '{"version":2,"rounds":[]}', [OWN_KEY]: '{"version":2,"ownRows":[]}' }, spoil = (store, texts) => Object.entries(texts).forEach(([key, text]) => store.kept.set(key, text));
+for (const [when, start, held, after] of [["there at the start", NEWER, "800,500", [800, 600, 500, 400]], ["arriving while the page is open", { [KEY]: listOf(900) }, "900,800,500", [800, 600, 500, 400]]]) {
+	const store = shelf(start);
+	let left, holding, his, book;
+	const { warnings } = warned(() => {
+		book = DerbyRounds.book(store);
+		spoil(store, NEWER);
+		plays(book, 800, 500);
+		book.claim([typedRow]);
+		left = [store.kept.get(KEY), store.kept.get(OWN_KEY)];
+		holding = kept(book);
+		his = shows(book);
+	});
+	spoil(store, { [KEY]: listOf(600), [OWN_KEY]: rowsOf("pal") });
+	plays(book, 400);
+	book.claim([{ ...third, feet: 400 }]);
+	holds(`a newer page's lists ${when} are left alone and said once each, and what waited joins them once they can be read`, [left, warnings.length, holding, his, store.kept.get(KEY), store.kept.get(OWN_KEY)],
+		[[NEWER[KEY], NEWER[OWN_KEY]], 2, held, "pal", listOf(...after), rowsOf("pal", "example", "third")]);
+}
+for (const [what, ofRounds, ofRows] of [["nonsense", "{oops", "{oops"], ["lists of an older version", '{"version":0,"rounds":[]}', '{"version":0,"ownRows":[]}']]) {
+	const { store, a } = tabs({ [KEY]: listOf(900, 500), [OWN_KEY]: rowsOf("old") });
+	spoil(store, { [KEY]: ofRounds, [OWN_KEY]: ofRows });
+	const { warnings } = warned(() => { plays(a, 700); a.claim([typedRow]); });
+	holds(`${what} arriving while the page is open: what the page holds is written over it`, [warnings.length, store.kept.get(KEY), store.kept.get(OWN_KEY)], [2, listOf(900, 700, 500), rowsOf("old", "example")]);
+}
+{
+	const store = shelf(), book = DerbyRounds.book(store);
+	plays(book, 500, 900);
+	book.claim([typedRow]);
+	book.claim([typedRow]);
+	plays(book, 700);
+	book.claim([typedRow, friend]);
+	holds("one tab writes at each round and at each new row, and at nothing else", store.texts, [listOf(500), listOf(900, 500), rowsOf("example"), listOf(900, 700, 500), rowsOf("example", "pal")]);
+}
 
 // The rivals' scores, as played (leaderboard/rivals.mjs).
 const rivals = Rivals?.rows ?? [], whole = (n) => Number.isInteger(n) && n >= 0;

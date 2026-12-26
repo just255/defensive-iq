@@ -1,5 +1,5 @@
 // What a result is worth in the full game, and the score of a day. PLACEHOLDERS, to tune by play. Practice has its own rule
-// (`SITUATIONS` in main/work-the-count.js). Pure.
+// (`SITUATIONS` in main/work-the-count.js). Pure. Uses game-rules.
 globalThis.ResultPoints = (() => {
 	"use strict";
 
@@ -20,5 +20,26 @@ globalThis.ResultPoints = (() => {
 	// The day's score: the mean of his at-bats' own means, rounded once. `atBats`: each one's pitch scores.
 	const day = (atBats) => Math.round(mean(atBats.map(mean)));
 
-	return { WORTH, withRuns, day };
+	// ---- Clutch points, beside the day's score and never in it ----
+	// The first innings of the middle and of the late part of a game, and the lead, either way, that is still close.
+	const LATER = [4, 7], CLOSE = 2;
+	// What his runs did to the game, `was` and `is` being the home lead before and after them: the first that fits counts.
+	// [fits, points early, in the middle, late].
+	const CLUTCH = [
+		[({ is, over }) => over && is > 0, 20, 20, 20],   // the game is won on it
+		[({ was, is }) => was <= 0 && is > 0, 8, 12, 16],   // his team takes the lead
+		[({ was, is }) => was < 0 && is === 0, 6, 9, 12],   // it is tied
+		[({ was, is }) => is >= -CLOSE && was <= CLOSE, 4, 6, 8],   // it is close
+	];
+	const lead = ({ runs }) => runs[GameRules.HOME] - runs[GameRules.AWAY];
+	// The clutch points of one at-bat of his, an entry of GameScript's log. Its inning is the one it began in.
+	function clutch({ before, after, runs }) {
+		if (!runs) return 0;
+		const game = { was: lead(before), is: lead(after), over: after.over }, [, ...points] = CLUTCH.find(([fits]) => fits(game)) ?? [];
+		return points[LATER.filter((from) => before.inning >= from).length] ?? 0;
+	}
+	// A day's: `atBats` are his entries of the log.
+	const dayClutch = (atBats) => atBats.reduce((sum, entry) => sum + clutch(entry), 0);
+
+	return { WORTH, withRuns, day, clutch, dayClutch };
 })();

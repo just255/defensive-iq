@@ -4,17 +4,19 @@
 // One key holds one text: { version, days, game }.
 // `game` is the game under way, or null: { day, number: the pitch number, memory: the pitcher's rows, played: at-bats in the log, his: his own
 // of them, [{ play, words, scores, line }], trip: GameScript's }. The scripted at-bats are not in it: `replay` plays them again.
-// `days` is { day: { day, version, first: "won" or "lost", latest, runs: [visitors, home], line: Lineup's, score: the day score, hitting } }.
+// `days` is { day: { day, version, first: "won" or "lost", latest, runs: [visitors, home], line: Lineup's, score: the day score, hitting, clutch: his clutch points } }.
+// A day finished before there were clutch points has no `clutch`.
 // What does not fit that shape is dropped and said, never guessed or repaired.
 globalThis.GameSave = (() => {
 	"use strict";
 
 	const KEY = "count-full-game";
 	// It changes whenever the scripts, the rules or the shape above change: an unfinished game of another version cannot go on.
+	// A new field that a finished day can do without is no new version.
 	const VERSION = 1;
 	// `hittingChoice`'s two values (main/hitting-choice.js), which a block cannot read: game-save-check.mjs finishes a day under each.
 	const HITTINGS = ["standard", "new"];
-	// What the list of days says, by what went wrong.
+	// What the day board says, by what went wrong.
 	const SAID = {
 		game: "Your unfinished game could not be read. Pick a day to start again.",
 		older: "Your unfinished game is from an older version. Pick a day to start again.",
@@ -61,6 +63,7 @@ globalThis.GameSave = (() => {
 	}
 	const isResult = has({ day: isDay, version: whole(0), first: isOutcome, latest: isOutcome, runs: listOf(whole(0), 2, 2), line: Lineup.isLine, score: isScore,
 		hitting: oneOf(HITTINGS) });
+	const isClutch = whole(0);
 	const isFinished = (value) => isResult(value) && value.runs[AWAY] !== value.runs[HOME] && value.latest === (value.runs[HOME] > value.runs[AWAY] ? "won" : "lost");
 
 	// The state of GameScript that `game` was saved from. Throws when the script does not lead there.
@@ -104,7 +107,7 @@ globalThis.GameSave = (() => {
 	// The mark of a phone with no game under way, as `kept` gives it.
 	const NO_GAME = "null";
 
-	// What `storage` keeps: { game, days, problem: for the list of days, or null, read(), keep(game), finish(result: a day of `days` without its
+	// What `storage` keeps: { game, days, problem: for the day board, or null, read(), keep(game), finish(result: a day of `days` without its
 	// `version` and `first`), drop(): the game under way is given up, overtaken(), started() }.
 	// Another tab writes to the same storage. So the phone is read again before every write, and nothing goes over a game this page has not seen:
 	// `keep`, `finish` and `drop` are false when the kept game is another, and then nothing has changed.
@@ -114,6 +117,7 @@ globalThis.GameSave = (() => {
 		// The mark of the game this page last saw in the storage. A write that failed was not seen there. Undefined before the first read.
 		let seen;
 		const troubles = new Set();
+		let clutchLost = false;   // a day's clutch points that could not be read have been told of
 		function trouble(what, why) {
 			if (troubles.has(what)) {
 				return;
@@ -153,6 +157,18 @@ globalThis.GameSave = (() => {
 				return { lost: "game", why: error.message };
 			}
 		}
+		// The finished day `one` without its clutch points when they are none: they are an extra, so the day stays, and the board says nothing.
+		function soundClutch(one) {
+			const { clutch, ...rest } = one;
+			if (clutch === undefined || isClutch(clutch)) {
+				return one;
+			}
+			if (!clutchLost) {
+				clutchLost = true;
+				console.warn(`The full game's save: the clutch points of day ${one.day} could not be read (${JSON.stringify(clutch)}). The day stays without them.`);
+			}
+			return rest;
+		}
 		// The phone's finished days, and with them this page's that it has not taken yet. The first result of a day is the phone's when it has one.
 		// A day's own version stays with it: a finished day of any version is kept.
 		function takeDays({ days: value, why }) {
@@ -165,7 +181,7 @@ globalThis.GameSave = (() => {
 			if (!all) {
 				return;
 			}
-			const phones = Object.fromEntries(good);
+			const phones = Object.fromEntries(good.map(([day, one]) => [day, soundClutch(one)]));
 			days = { ...phones, ...Object.fromEntries(Object.entries(unkept).map(([day, one]) => [day, { ...one, first: phones[day]?.first ?? one.first }])) };
 		}
 		// Takes what the phone has now. True when another tab has changed the kept game since this page last saw it: that game is then in
@@ -261,14 +277,14 @@ globalThis.GameSave = (() => {
 				days = { ...days, [result.day]: one };
 				unkept = { ...unkept, [result.day]: one };
 			}),
-			// He has picked a day, so what the list said of the old save is dealt with.
+			// He has picked a day, so what the board said of the old save is dealt with.
 			drop: () => update(() => {
 				game = null;
 				for (const what of ["game", "older", "days"]) {
 					troubles.delete(what);
 				}
 			}),
-			// Says in the list of days that another tab moved the game on, until a day has started.
+			// Says on the day board that another tab moved the game on, until a day has started.
 			overtaken,
 			started() {
 				troubles.delete("moved");

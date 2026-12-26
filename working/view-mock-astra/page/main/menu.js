@@ -44,6 +44,7 @@ function showMenu(open) {
   cancelAnimationFrame(menu.frame);
   nextAtBat(true);
   resize();
+  dayBoard.follow(open);
   fullGameScreen.follow();
   // That screen decides whether he is at the plate.
   placeRunners();
@@ -53,7 +54,7 @@ function showMenu(open) {
 // A sign with a `data-group` opens that group, `#<group>-modes`, and the phone's Back closes it. With no group, the first signs.
 function showGroup(name = 'main') {
   for (const group of document.querySelectorAll('.menu .modes')) group.hidden = group.id !== `${name}-modes`;
-  if (name === 'days') fullGameScreen.showUnfinished();
+  dayBoard.follow(name === 'days');
 }
 showGroup(history.state?.group);
 // A refresh in a full game opens on its screen.
@@ -69,7 +70,7 @@ function toMenu() {
 }
 $('to-menu').onclick = toMenu;
 $('leave-game').onclick = () => settings.leave(toMenu);
-// A day that did not start: he sees the list of days as the phone has it now. The question about an unfinished day is a step of its own over it.
+// A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it.
 function toDays() {
   if (history.state?.asking) history.back();
   else toMenu();

@@ -1,6 +1,7 @@
 // node game-save-check.mjs [folder]: the full game's save, on the page's own code (stand-in-page.mjs) of `folder`, this file's when left out.
 // The first word of a row is its case's id.
 // T18, T19, T23 to T26: two tabs on one phone never cost him a game or a finished day. T27: "Leave game" in Settings.
+// T1 to T3: a finished day with its clutch points and without, in this page and one from before them.
 // G15: he leaves the page at any moment and comes back to the same game. G16: a save that cannot be read, and a phone that keeps nothing.
 // U6: what is saved is what is read, and no damaged field is. U9: another day asks before an unfinished one is lost. G3: the finished days.
 // U10: the page works out what a pitch comes to as he lets go of it and again at the swing, and puts everything back. Two pages with the same
@@ -9,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
 import { readText } from "./read-text.mjs";
-import { openPage, phone, picking, pressButton, putInPlay } from "./stand-in-page.mjs";
+import { openPage, boardOf, daysOn, phone, picking, playDay, pressButton, putInPlay } from "./stand-in-page.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? dirname(fileURLToPath(import.meta.url));
@@ -175,7 +176,7 @@ function sideBySide(hitting, days, met, spoil = false) {
 	for (day of days) {
 		both(({ look, find }) => {
 			if (!look("menu").open) look("toMenu")();
-			pressButton(find("day-list"), { day: String(day) });
+			playDay({ find }, day);
 		});
 		for (let moves = 0; waits() !== "over"; moves++) {
 			if (moves > 200) throw new Error("the game does not end");
@@ -227,11 +228,11 @@ const fullOf = ({ look }) => look("fullGame"), waitsOf = ({ look }) => look("Gam
 const boxDo = ({ find }, what) => pressButton(find("full-game"), { do: what }), deckDo = ({ find }, what) => pressButton(find("deck"), { do: what });
 const scouts = ({ find }) => find("full-game").hidden && find("deck").innerHTML.includes("arsenal");
 const logo = ({ look }) => look("toMenu")();
-// The list of days: a press on one of its buttons, and what it says.
-const listDo = ({ find }, data) => pressButton(find("day-list"), data);
+// The day board: a day picked and played, or a press on an answer of its question, and what it says. `on`: the day on it and its button.
+const listDo = (room, { day, do: answer }) => day ? playDay(room, day) : pressButton(room.find("day-detail"), { do: answer });
 const plainText = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-const listOf = ({ find }) => { const { innerHTML } = find("day-list"); return { problem: innerHTML.match(/<p class="problem"[^>]*>(.*?)<\/p>/)?.[1] ?? null, heading: find("days-heading").textContent, said: plainText(innerHTML),
-	rows: find("day-list").querySelectorAll("button").map(({ textContent }) => plainText(textContent)) }; };
+const listOf = (room) => { const { find } = room, { picked, button } = boardOf(room); return { problem: find("day-problem").hidden ? null : find("day-problem").textContent, heading: find("days-heading").textContent,
+	said: plainText(find("day-detail").innerHTML), on: [...picked, button], get rows() { return daysOn(room); } }; };
 const enter = (room, day) => { if (!room.look("menu").open) logo(room); listDo(room, { day: String(day) }); };
 
 // All that must be the same after a reload, between two pitches or two at-bats, by name.
@@ -412,8 +413,7 @@ function playOut(room, { hands = TAKEN, strikes = false, move = "skip", air = ()
 // He has an at-bat behind him and a pitch of the next one.
 const midAtBat = (room) => { const { log, trip } = fullOf(room).state; return trip.scores.length > 0 && log.some(({ scores }) => scores); };
 const savedIn = ({ storage }) => JSON.parse(storage.texts[KEY]);
-const standOf = ([away, home]) => `${away > home ? "down" : away < home ? "up" : "tied"} ${Math.max(away, home)}–${Math.min(away, home)}`;
-const resultIn = ([away, home]) => `${home > away ? "Won" : "Lost"} ${Math.max(away, home)}–${Math.min(away, home)}`;
+const resultIn = ([away, home]) => `${home > away ? "Won" : "Lost"} ${away}–${home}`;
 // Throws what is wrong unless what was seen is what is wanted.
 function must(what, seen, want) {
 	if (whole(seen) !== whole(want)) throw new Wrong(`${what}: ${whole(seen).slice(0, 2 * SHOWN)}, not ${whole(want).slice(0, 2 * SHOWN)}`);
@@ -451,10 +451,12 @@ function sample() {
 	const room = openPage(FOLDER, "?seed=sample");
 	enter(room, 2);
 	playOut(room);
+	// Read before day 3 starts: a start that lost them is then a red row, not a check that stops.
+	const { days } = savedIn(room);
 	enter(room, 3);
-	return playOut(room, { hands: HANDS, until: midAtBat });
+	return [playOut(room, { hands: HANDS, until: midAtBat }), days];
 }
-const SAMPLE = sample(), TEXT = SAMPLE.storage.texts[KEY], FINISHED = JSON.parse(TEXT).days, WON = resultIn(FINISHED[2].runs);
+const [SAMPLE, FINISHED] = sample(), TEXT = SAMPLE.storage.texts[KEY], WON = resultIn(FINISHED[2].runs);
 // The page loaded again on day 3 with `text` on the phone.
 function opened(text) {
 	SAMPLE.storage.texts[KEY] = text;
@@ -538,6 +540,13 @@ row("G16 a phone that fails to read the save once and can still write: nothing i
 	return [true, rows[1]];
 }));
 
+// The save `text` as the page before clutch points would have written it.
+function withoutClutch(text) {
+	const saved = JSON.parse(text);
+	for (const one of Object.values(saved.days)) delete one.clutch;
+	return saved;
+}
+
 // ---- U6: what is saved is what is read ----
 const bookOf = (room, text) => room.look("GameSave").open(phone({ [KEY]: text }));
 row("U6 save, then load: the same state, memory and pitch number, at every line and pitch of the seven games", told(() => {
@@ -611,7 +620,7 @@ function damages(value, name = "", path = []) {
 	return found;
 }
 row("U6 every field of the save damaged in turn, missing, of a wrong type and out of range: each is refused, and what is sound stays", told(() => {
-	const { days, game } = JSON.parse(TEXT), two = { ...days, 5: { ...structuredClone(days[2]), day: 5 } }, all = () => structuredClone({ version: 1, days: two, game });
+	const { days, game } = withoutClutch(TEXT), two = { ...days, 5: { ...structuredClone(days[2]), day: 5 } }, all = () => structuredClone({ version: 1, days: two, game });
 	const read = (saved) => bookOf(SAMPLE, JSON.stringify(saved)), untouched = read(all());
 	must("the sound save", [untouched.problem, whole(untouched.game), whole(untouched.days)], [null, whole(game), whole(two)]);
 	const inGame = damages(game), inDay = damages(two[5]), fields = new Set();
@@ -665,12 +674,12 @@ row("U9 another day asks before an unfinished one is lost: \"Go on\" opens that 
 	playOut(room, { hands: HANDS, until: midAtBat });
 	const { inning, runs } = fullOf(room).state.game, before = standing(room), kept = text();
 	leave();
-	const going = `Day 3 Inning ${inning}, ${standOf(runs)} · Go on`, ASKED = "Starting day 5 erases your day 3 game. Go on with day 3 Erase and start";
+	const going = `Day 3 Inning ${inning} ${runs.join("–")} · Go on`, ASKED = "Starting day 5 erases your day 3 game. Erase and start Go on with day 3";
 	const listed = (what) => { must(what, listOf(room).rows, DAYS.map((day) => day === 3 ? going : `Day ${day}`)); must(`${what}, the save`, text(), kept); };
 	const ask = (what) => { listDo(room, { day: "5" }); must(what, [listOf(room).said, text(), room.look("menu").open], [ASKED, kept, true]); };
 	listed("the list with an unfinished day");
 	ask("day 5 picked");
-	must("the colors of the two signs", [...room.find("day-list").innerHTML.matchAll(/class="action ?(\w*)" data-do="(\w+)"/g)].map(([, tone, what]) => `${what} ${tone}`.trim()), ["resume", "start green"]);
+	must("the colors of the two signs", [...room.find("day-detail").innerHTML.matchAll(/class="action ?(\w*)" data-do="(\w+)"/g)].map(([, tone, what]) => `${what} ${tone}`.trim()), ["start erase", "resume"]);
 	listDo(room, { do: "resume" });
 	must("day 3 gone on with: the menu, the day and the tab's step", [room.look("menu").open, fullOf(room).day, step()], [false, 3, { mode: "slow", day: 3 }]);
 	must("day 3 gone on with: as he left it", difference(standing(room), before), "");
@@ -709,7 +718,7 @@ row("U9 another day asks before an unfinished one is lost: \"Go on\" opens that 
 	room.wait(RELEASE_MS);
 	leave();
 	listDo(room, { day: "7" });
-	must("day 7 over day 6 with its first pitch in the air", listOf(room).said, "Starting day 7 erases your day 6 game. Go on with day 6 Erase and start");
+	must("day 7 over day 6 with its first pitch in the air", listOf(room).said, "Starting day 7 erases your day 6 game. Erase and start Go on with day 6");
 	listDo(room, { do: "resume" });
 	playOut(room);
 	leave();
@@ -729,14 +738,14 @@ row("U9 left between two at-bats, one of his over and none under way: another da
 	must("where he leaves", waitsOf(room), "scripted");
 	logo(room);
 	listDo(room, { day: "5" });
-	must("day 5 picked", [listOf(room).said, room.look("menu").open, room.storage.texts[KEY]], ["Starting day 5 erases your day 3 game. Go on with day 3 Erase and start", true, kept]);
+	must("day 5 picked", [listOf(room).said, room.look("menu").open, room.storage.texts[KEY]], ["Starting day 5 erases your day 3 game. Erase and start Go on with day 3", true, kept]);
 	return [true, listOf(room).said];
 }));
 
 // ---- G3: the finished days ----
 row("G3 a day finished again: the first result stays, the newest is shown, and the hitting is the one in force at the end", told(() => {
 	const room = openPage(FOLDER, "?seed=twice"), seen = new Set();
-	let scored = 0;   // the days he scored in
+	let scored = 0, clutched = 0;   // the days he scored in, and those with clutch points
 	for (const day of DAYS) {
 		let first = null;
 		for (const time of [0, 1, 2]) {
@@ -757,7 +766,9 @@ row("G3 a day finished again: the first result stays, the newest is shown, and t
 			must(`day ${day}, time ${time + 1}, his day on the final screen`, typeof yours, "string");
 			const r = Number(yours.match(/(\d+) runs?\b/)?.[1] ?? 0);
 			scored += r > 0;
-			const line = Object.fromEntries(LINE.map((stat) => [stat, stat === "r" ? r : his.reduce((sum, one) => sum + one.line[stat], 0)])), want = { day, version: 1, first, latest, runs, line, score, hitting };
+			const clutch = Number(room.find("full-game").innerHTML.match(/ \/ 100<\/small><span class="clutch">\+(\d+) clutch</)?.[1] ?? 0);
+			clutched += clutch > 0;
+			const line = Object.fromEntries(LINE.map((stat) => [stat, stat === "r" ? r : his.reduce((sum, one) => sum + one.line[stat], 0)])), want = { day, version: 1, first, latest, runs, line, score, hitting, clutch };
 			const names = Object.keys(want), sorted = (one) => names.map((name) => `${name} ${whole(JSON.parse(JSON.stringify(one[name])))}`).join(", ");
 			must(`day ${day}, time ${time + 1}, on the phone`, sorted(savedIn(room).days[day]), sorted(want));
 			// The hitting changed after the end is not the day's.
@@ -767,7 +778,7 @@ row("G3 a day finished again: the first result stays, the newest is shown, and t
 			must(`day ${day}, time ${time + 1}, in the list`, listOf(room).rows[day - 1], `Day ${day} ${resultIn(runs)}`);
 		}
 	}
-	return [seen.size === 2 && scored > 0, `${[...seen].join("; ")}; he scored in ${scored} of the days`];
+	return [seen.size === 2 && scored > 0 && clutched > 0, `${[...seen].join("; ")}; he scored in ${scored} of the days, ${clutched} with clutch points`];
 }));
 row("G3 the page closed with the pitch in the air that ends the game: the day has its result then, and not before, because he may still swing; also a day finished before with another result", told(() => {
 	const DAY = 5, SEEDS = 60, mets = [1, 2].map(() => ({ "as he lets go": 0, "after his swing": 0, "swung at after all": 0 }));   // one for each of BEFORE
@@ -815,7 +826,7 @@ row("G3 the day is finished under each hitting the page can be set to", told(() 
 
 // ---- T18, T19, T23 to T26: two tabs on one phone ----
 const MOVED = "This game went on in another tab. Here it is as your phone has it now.";
-// A tab on the list of days, on `storage`. As in a browser, a step back or forward is taken a moment later, once `arrive` is called.
+// A tab on the day board, on `storage`. As in a browser, a step back or forward is taken a moment later, once `arrive` is called.
 function tabOf(storage, search = "?seed=tabs") {
 	const room = openPage(FOLDER, search, storage), history = room.look("history"), coming = [];
 	for (const way of ["back", "forward"]) {
@@ -840,9 +851,10 @@ function onTheList(what, room, line, text) {
 	must(`${what}: the save on the phone`, phoneHas(room.storage), phoneHas({ texts: { [KEY]: text } }));
 	must(`${what}: its text`, room.storage.texts[KEY] === text, true);
 	must(`${what}: where he is`, whereIs(room), ON_THE_LIST);
-	const { problem, heading, rows } = listOf(room);
+	const list = listOf(room), { problem, heading } = list, now = listOf(tabOf(phone({ [KEY]: text })));
 	must(`${what}: the line`, problem, line);
-	must(`${what}: the list`, [heading, ...rows], ["Pick a day", ...listOf(tabOf(phone({ [KEY]: text }))).rows]);
+	must(`${what}: the day the board is open on`, list.on, now.on);
+	must(`${what}: the list`, [heading, ...list.rows], ["Pick a day", ...now.rows]);
 	must(`${what}: errors`, room.errors, []);
 }
 row("T18 a day finished in one tab and another begun there: both are still on the phone after the older tab plays, which asks for nothing it has not read", told(() => {
@@ -876,7 +888,7 @@ row("T18 a day finished in one tab and another begun there: both are still on th
 	must("the finished days on the phone", Object.keys(savedIn(fresh).days), ["1", "3", "4"]);
 	return [true, `${has}; at the end finished ${Object.keys(savedIn(fresh).days)}`];
 }));
-row("T19 a page loaded again on day 2 while the phone has an unfinished day 5: day 5 stays, and he sees the list of days", told(() => {
+row("T19 a page loaded again on day 2 while the phone has an unfinished day 5: day 5 stays, and he sees the day board", told(() => {
 	let steps = 0;
 	for (const search of ["?seed=tabs", "?mode=slow&seed=tabs"]) {
 		const store = phone(), old = tabOf(store, search);
@@ -980,30 +992,84 @@ row("T24 a day that does not start, by a sign, by \"Go on\", from the question, 
 	}
 	return [true, Object.keys(WAYS).join(", ")];
 }));
-row("F3 the list opens at its unfinished day: from the first signs, after a game was left and after the question, each time from the top; with none unfinished it opens at the top", told(() => {
-	const room = tabOf(phone(), "?seed=in-view"), list = room.find("day-list"), card = room.find("days-heading").parentElement, days = room.find("days-modes"), seen = [];
-	// The day brought into view, as the list has it at that moment, and where the card stood. A hidden list does not scroll.
-	list.querySelector = (selector) => {
-		const day = selector.match(/^\[data-day="(\d)"\]$/)?.[1];
-		return list.innerHTML.includes(`data-day="${day}"`) ? { scrollIntoView: ({ block }) => { if (!days.hidden) seen.push([Number(day), block, card.scrollTop]); } } : null;
-	};
-	room.look("document").querySelectorAll = (selector) => selector === ".menu .modes" ? [days, room.find("main-modes")] : [];
-	Object.assign(days, { id: "days-modes" });
-	Object.assign(room.find("main-modes"), { id: "main-modes" });
-	const opens = (what, act, want) => { seen.length = 0; card.scrollTop = 250; act(); must(`${what}: brought into view`, seen.at(-1) ?? null, want); must(`${what}: the card`, card.scrollTop, 0); };
-	const show = room.look("showGroup");
-	room.look("toMenu")();
-	show("main");
-	opens("no game yet", () => show("days"), null);
+row("T10 the board opens on the unfinished day, else the first not played, else day 1, each time from the top; a day he pressed stays until he leaves the board, and through the question and Back, after a refresh too", told(() => {
+	const room = tabOf(phone(), "?seed=opens-on"), show = room.look("showGroup"), face = room.find("days-heading").parentElement;
+	const opens = (what, act, day, button) => { face.scrollTop = 250; act(); must(`${what}: the day and its button`, listOf(room).on, [day, button]); must(`${what}: how far it is scrolled`, face.scrollTop, 0); };
+	const press = (day) => pressButton(room.find("day-tabs"), { day: String(day) }), again = () => { show("count"); show("days"); };
+	opens("nothing played", again, 1, "Play");
+	opens("day 4 pressed", () => press(4), 4, "Play");
+	opens("the board left and opened again", again, 1, "Play");
+	enter(room, 1);
+	playOut(room);
+	opens("day 1 over", () => room.leave(), 2, "Play");
 	enter(room, 3);
-	playOut(room, { hands: HANDS, until: midAtBat });
-	opens("day 3 left, the list on the screen", () => room.leave(), [3, "nearest", 0]);
-	show("main");
-	opens("opened from the first signs", () => show("days"), [3, "nearest", 0]);
-	opens("the question", () => listDo(room, { day: "7" }), null);
-	must("the question is up", listOf(room).heading, "Day 3 is not finished");
-	opens("Back from the question", () => { room.history.back(); room.arrive(); }, [3, "nearest", 0]);
-	return [true, "5 openings"];
+	playOut(room);
+	opens("day 3 over too", () => room.leave(), 2, "Play");
+	enter(room, 5);
+	playOut(room, { until: midAtBat });
+	opens("day 5 left under way", () => room.leave(), 5, "Go on");
+	opens("day 1 pressed", () => press(1), 1, "Play again");
+	pressButton(room.find("day-detail"), { do: "play" });
+	must("the question is up", [listOf(room).heading, listOf(room).on], ["Day 5 is not finished", ["Erase and start | Go on with day 5"]]);
+	const reloaded = room.refresh();
+	must("loaded again on the question", listOf(reloaded).heading, "Day 5 is not finished");
+	reloaded.look("history").back();
+	must("Back from it", [listOf(reloaded).heading, listOf(reloaded).on], ["Pick a day", [1, "Play again"]]);
+	opens("Back from the question", () => { room.history.back(); room.arrive(); }, 1, "Play again");
+	opens("the board left and opened again with day 5 under way", again, 5, "Go on");
+	// A day finished while another was pressed before it.
+	press(6);
+	listDo(room, { day: "5" });
+	playOut(room);
+	opens("day 5 over", () => room.leave(), 2, "Play");
+	const all = tabOf(phone({ [KEY]: JSON.stringify({ version: 1, days: Object.fromEntries(DAYS.map((day) => [day, { ...FINISHED[2], day }])), game: null }) }));
+	must("all seven finished", listOf(all).on, [1, "Play again"]);
+	const lost = tabOf(phone({ [KEY]: JSON.stringify({ version: 1, days: { 1: { ...FINISHED[2], day: 1, latest: "lost", runs: [2, 1] } }, game: null }) }));
+	must("day 1 lost", listOf(lost).on, [2, "Play"]);
+	return [true, "12 openings"];
+}));
+row("T11 each state of a day on its tab and on the board, by hand: not played, won, lost, under way between two at-bats and in one, and a finished day under way again", told(() => {
+	const line = { ...FINISHED[2].line, ab: 5, h: 3, hr: 2, d: 2, t: 0 }, day = (n, more) => ({ ...FINISHED[2], day: n, line, score: 68, ...more });
+	const days = { 1: day(1, { latest: "won", runs: [5, 10], clutch: 12 }), 2: day(2, { latest: "lost", runs: [10, 8], clutch: 0 }), 3: day(3, { latest: "won", runs: [1, 2], clutch: 4 }), 4: day(4, { latest: "won", runs: [3, 4] }) };
+	delete days[4].clutch;
+	const { game } = JSON.parse(TEXT), open = (now) => opened(JSON.stringify({ version: 1, days, game: now })), room = open(game), { state } = fullOf(room), { inning, runs } = state.game;
+	const NOTE = "A new result replaces this one.", HIT = "3 for 5, 2 homers, 2 doubles", TH = ["", "1st", "2nd", "3rd", "4th", "5th"], his = game.his.length;
+	must("the sample: day 3, in an at-bat", [game.day, game.trip.scores.length > 0, his > 0], [3, true, true]);
+	logo(room);
+	must("the tabs", boardOf(room).tabs, [[1, "Won", "Day 1, Won", "won"], [2, "Lost", "Day 2, Lost", "lost"], [3, `Inn. ${inning}`, `Day 3, inning ${inning}`, "going"], [4, "Won", "Day 4, Won", "won"],
+		[5, "", "Day 5", "new"], [6, "", "Day 6", "new"], [7, "", "Day 7", "new"]]);
+	const WANT = {
+		1: ["Hank Dufresne Lanterns pitcher · Crafty", "5–10", "Final Won", `${HIT} Day score 68 / 100 +12 clutch`, NOTE, "Play again"],
+		2: ["Julian Mercer Lanterns pitcher · Painter", "10–8", "Final Lost", `${HIT} Day score 68 / 100`, NOTE, "Play again"],
+		3: ["Wade Holloway Lanterns pitcher · Power", runs.join("–"), `Inning ${inning}`, `You are in your ${TH[his + 1]} at-bat`, "", "Go on"],
+		4: ["Theo Serrano Lanterns pitcher · Chaser", "3–4", "Final Won", `${HIT} Day score 68 / 100`, NOTE, "Play again"],
+		5: ["Cole Brannigan Lanterns pitcher · Ground ball", "–––", "Not played", "You bat 9th for the Herons", "", "Play"],
+	};
+	for (const [n, want] of Object.entries(WANT)) {
+		pressButton(room.find("day-tabs"), { day: n });
+		const { picked, title, pitcher, runs: board, stands, his: own, note, button } = boardOf(room);
+		must(`day ${n}`, [picked, title, pitcher, board, stands, own, note, button], [[Number(n)], `Day ${n}`, ...want]);
+	}
+	// The same game before the first pitch of that at-bat.
+	const { trip } = game, before = open({ ...game, memory: game.memory.slice(0, game.memory.length - trip.scores.length), trip: { balls: 0, strikes: 0, kinds: [], scores: [] } });
+	logo(before);
+	must("between two at-bats", [boardOf(before).his, boardOf(before).button], [`Your ${TH[his + 1]} at-bat is next`, "Go on"]);
+	return [true, `day 3 in inning ${inning}, ${his} at-bats behind him`];
+}));
+row("T12 no way starts another day over an unfinished one without the question: every other day, played before or not, and the save stays as it is until \"Erase and start\"", told(() => {
+	const { game } = JSON.parse(TEXT), days = { 1: { ...FINISHED[2], day: 1 }, 2: FINISHED[2] }, text = JSON.stringify({ version: 1, days, game }), others = DAYS.filter((day) => day !== game.day);
+	for (const day of others) {
+		const room = tabOf(phone({ [KEY]: text })), is = (what, want) => must(`day ${day}, ${what}`, [listOf(room).heading, room.look("menu.open"), room.storage.texts[KEY] === text], want);
+		pressButton(room.find("day-tabs"), { day: String(day) });
+		is("picked", ["Pick a day", true, true]);
+		must(`day ${day}: its button`, boardOf(room).button, days[day] ? "Play again" : "Play");
+		pressButton(room.find("day-detail"), { do: "play" });
+		is("its button pressed", [`Day ${game.day} is not finished`, true, true]);
+		listDo(room, { do: "start" });
+		must(`day ${day} started`, [savedIn(room).game.day, savedIn(room).game.his.length], [day, 0]);
+		must(`day ${day} started, the finished days`, savedIn(room).days, days);
+	}
+	return [others.length === 6, `${others.length} days`];
 }));
 row("U9 left by the logo and the day picked again before that step back has come: the tab's step has the day, and loaded again it is on, not Practice", told(() => {
 	const room = tabOnGame(phone(), 3);
@@ -1066,6 +1132,54 @@ row("T26 a page that has read no game, and then one of another version is on the
 		tried += 1;
 	}
 	return [tried === 8, `${tried} saves`];
+}));
+
+// ---- T1 to T3: the clutch points of a finished day ----
+row("T1 a game under way goes on from a save of the page before clutch points, and that page can read this one's: version 1, and one more field of a finished day", told(() => {
+	const at = whole(fullOf(SAMPLE).state), GAME = ["day", "number", "memory", "played", "his", "trip"], DAY = ["day", "latest", "runs", "line", "score", "hitting", "version", "first"];
+	for (const [what, text] of [["an older save", JSON.stringify(withoutClutch(TEXT))], ["this page's", TEXT]]) {
+		const room = opened(text), { state, problem } = fullOf(room);
+		must(`${what}: the game and the problem`, [whole(state) === at, problem], [true, null]);
+		playOut(room, { hands: HANDS, until: oneMore(room) });
+		const saved = savedIn(room);
+		must(`${what}, played on: the version and the parts`, [saved.version, Object.keys(saved)], [1, ["version", "days", "game"]]);
+		must(`${what}, played on: the game's fields`, Object.keys(saved.game).sort(), [...GAME].sort());
+		must(`${what}, played on: day 2's fields and its version`, [Object.keys(saved.days[2]).sort(), saved.days[2].version], [[...DAY, ...what === "this page's" ? ["clutch"] : []].sort(), 1]);
+	}
+	return [Number.isInteger(FINISHED[2].clutch), `day 2 with ${FINISHED[2].clutch} clutch points and without`];
+}));
+row("T2 a day finished before clutch points: it is in the list, nothing is said, it stays as it is when the page writes, and played again it has them", told(() => {
+	const before = withoutClutch(TEXT), room = opened(JSON.stringify(before));
+	logo(room);
+	must("the list and the message", [listOf(room).rows[1], listOf(room).problem], [`Day 2 ${WON}`, null]);
+	enter(room, 3);
+	playOut(room);
+	must("the day once the page has written", savedIn(room).days[2], before.days[2]);
+	enter(room, 2);
+	playOut(room);
+	must("played again: whole clutch points", Number.isInteger(savedIn(room).days[2].clutch), true);
+	must("warnings about the save", room.warnings.filter((one) => one.startsWith("The full game's save")), []);
+	// The game that ended a day stays on the phone until another starts. It does not finish an older page's day a second time.
+	const ended = withoutClutch(room.storage.texts[KEY]);
+	must("its game is over", room.look("GameSave").replay(ended.game).game.over, true);
+	must("loaded again with that game on the phone: the day", fullOf(openPage(FOLDER, "", phone({ [KEY]: JSON.stringify(ended) }))).finished[2], ended.days[2]);
+	logo(room);
+	return [true, listOf(room).rows[1]];
+}));
+row("T3 clutch points that are no whole number from 0 up: the day stays without them, one warning however often it is read, and nothing in the list", told(() => {
+	const BAD = [null, "12", true, -1, .5, [1], {}], two = { ...FINISHED, 5: { ...FINISHED[2], day: 5, clutch: 7 }, 6: { ...FINISHED[2], day: 6 } };
+	for (const bad of BAD) {
+		const saved = { version: 1, days: structuredClone(two), game: null }, had = SAMPLE.warnings.length;
+		saved.days[2].clutch = saved.days[6].clutch = bad;
+		const want = structuredClone(two), book = bookOf(SAMPLE, JSON.stringify(saved));
+		delete want[2].clutch;
+		delete want[6].clutch;
+		book.read();
+		must(`${JSON.stringify(bad)}: the days and the message`, [whole(book.days), book.problem], [whole(want), null]);
+		must(`${JSON.stringify(bad)}: warnings`, SAMPLE.warnings.slice(had).map((one) => one.startsWith("The full game's save: the clutch points of day 2 ")), [true]);
+	}
+	for (const good of [0, 57]) must(`${good}`, bookOf(SAMPLE, JSON.stringify({ version: 1, days: { 2: { ...FINISHED[2], clutch: good } }, game: null })).days[2].clutch, good);
+	return [true, `${BAD.length} values`];
 }));
 
 // ---- T27: "Leave game" in Settings ----

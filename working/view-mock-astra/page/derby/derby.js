@@ -43,25 +43,34 @@ globalThis.Derby = (() => {
 
 	// The best of each, over every finished round on this phone, and how often each length of streak has come up.
 	const BEST = ["feet", "homers", "longest", "best"];
+	// The records `now` with a finished `round` in them.
+	function withRound(now, round) {
+		const streaks = { ...now.streaks };
+		for (const n of round.streaks) streaks[n] = (streaks[n] ?? 0) + 1;
+		return { ...now, rounds: now.rounds + 1, streaks, ...Object.fromEntries(BEST.map((name) => [name, Math.max(now[name], round[name])])) };
+	}
+	// The records in `store` (anything Storage-shaped). Other tabs save there too: see SharedSave. A text that cannot be read is written over
+	// by the next round. It has no version number, so a newer page's cannot be told from a damaged one.
 	function book(store, key = "count-derby") {
-		const fresh = () => ({ rounds: 0, feet: 0, homers: 0, longest: 0, best: 0, streaks: {} });
-		let saved = fresh();
-		try {
-			const read = JSON.parse(store.getItem(key) ?? "null");
-			if (read && ["rounds", ...BEST].every((name) => Number.isFinite(read[name])) && read.streaks) saved = read;
-		} catch (error) {
-			console.warn(`The derby's records could not be read (${error.message})`);
-		}
+		const records = SharedSave.open({
+			load: () => store.getItem(key),
+			store: (text) => store.setItem(key, text),
+			parse(text) {
+				const read = JSON.parse(text);
+				return read && ["rounds", ...BEST].every((name) => Number.isFinite(read[name])) && read.streaks ? read : null;
+			},
+			format: JSON.stringify,
+			start: { rounds: 0, feet: 0, homers: 0, longest: 0, best: 0, streaks: {} },
+			leaves: () => false,
+			unreadable: (error) => console.warn(`The derby's records could not be read (${error.message})`),
+			unsaved: (error) => console.warn(`The derby's records were not saved (${error.message})`),
+		});
 		return {
-			get records() { return saved; },
+			get records() { return records.value; },
 			// Returns the names of the records this round broke.
 			add(round) {
-				const broke = BEST.filter((name) => round[name] > saved[name]), streaks = { ...saved.streaks };
-				for (const n of round.streaks) streaks[n] = (streaks[n] ?? 0) + 1;
-				saved = { ...saved, rounds: saved.rounds + 1, streaks };
-				for (const name of broke) saved[name] = round[name];
-				try { store.setItem(key, JSON.stringify(saved)); } catch (error) { console.warn(`The derby's records were not saved (${error.message})`); }
-				return broke;
+				const before = records.change((now) => withRound(now, round));
+				return BEST.filter((name) => round[name] > before[name]);
 			}
 		};
 	}

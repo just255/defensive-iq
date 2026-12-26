@@ -73,55 +73,43 @@ globalThis.Lineup = (() => {
 	// Whether `line` has every stat, each a whole number from 0.
 	const isLine = (line) => line !== null && typeof line === "object" && STATS.every((stat) => Number.isInteger(line[stat]) && line[stat] >= 0);
 
-	// The saved lines in `storage` (anything Storage-shaped): {line(id), today(id), add(id, line), reset(id), problem}.
-	// Saved numbers it cannot read are left as they are and the book starts empty, saying why in `problem`; they are
-	// written over only by a reset. A write that fails keeps the numbers until the page closes, and says so too.
+	// The saved lines in `storage` (anything Storage-shaped): {line(id), today(id), add(id, line), reset(id), problem}. Other tabs save there
+	// too: see SharedSave. Saved numbers it cannot read are left as they are and the book goes on with what it has, saying why in `problem`;
+	// they are written over only by a reset. A change that could not be written says so too.
 	function book(storage) {
-		let saved = {};
-		let today = {};
-		let own = true;
-		const made = { problem: null, line, today: (id) => today[id] ?? blank(), add, reset };
+		const today = {}, made = { problem: null, line, today: (id) => today[id] ?? blank(), add, reset };
 		const trouble = (problem) => {
 			made.problem = problem;
 			console.warn(`The lineup's stats: ${problem}`);
 		};
-		try {
-			const text = storage.getItem(KEY);
-			if (text !== null) {
+		const players = SharedSave.open({
+			load: () => storage.getItem(KEY),
+			store: (text) => storage.setItem(KEY, text),
+			parse(text) {
 				const value = JSON.parse(text);
 				if (value?.version !== VERSION || !Object.values(value.players ?? [null]).every(isLine)) {
 					throw new Error("not a book this page can read");
 				}
-				saved = value.players;
-			}
-		} catch (error) {
-			own = false;
-			trouble(`the saved ones could not be read (${error.message})`);
-		}
-		function write() {
-			if (!own) {
-				return;
-			}
-			try {
-				storage.setItem(KEY, JSON.stringify({ version: VERSION, players: saved }));
-			} catch (error) {
-				trouble(`not saved on this device (${error.message})`);
-			}
-		}
+				return value.players;
+			},
+			format: (lines) => JSON.stringify({ version: VERSION, players: lines }),
+			start: {},
+			leaves: () => true,
+			unreadable: (error) => trouble(`the saved ones could not be read (${error.message})`),
+			unsaved: (error) => trouble(`not saved on this device (${error.message})`),
+		});
+		const plus = (old, more) => Object.fromEntries(STATS.map((stat) => [stat, (old?.[stat] ?? 0) + (more[stat] ?? 0)]));
 		function line(id) {
-			return saved[id] ?? blank();
+			return players.value[id] ?? blank();
 		}
 		function add(id, more) {
-			const sum = (old) => Object.fromEntries(STATS.map((stat) => [stat, old[stat] + (more[stat] ?? 0)]));
-			saved = { ...saved, [id]: sum(line(id)) };
-			today = { ...today, [id]: sum(made.today(id)) };
-			write();
+			const added = (lines) => ({ ...lines, [id]: plus(lines[id], more) });
+			players.change(added);
+			Object.assign(today, added(today));
 		}
 		function reset(id) {
-			delete saved[id];
+			players.change(({ [id]: cleared, ...others }) => others, { over: true });
 			delete today[id];
-			own = true;
-			write();
 		}
 		return made;
 	}

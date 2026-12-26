@@ -1,5 +1,5 @@
 // node full-game-check.mjs [page]: Work the Count's full game without its screens. The seven scripts under every way his at-bats can end
-// (full-game-walk.mjs), the rules, the result points, and the pressure of each of his at-bats. The first word of a row is its case's id.
+// (full-game-walk.mjs), the rules, the result points, the clutch points, and the pressure of each of his at-bats. The first word of a row is its case's id.
 // full-game-cases.json holds the games of the prototype the scripts were found with. Whole games on the page's code: full-game-page-check.mjs.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -169,6 +169,51 @@ equal("G11 what each result is worth by itself: a walk .6, a single .7, a double
 	["a walk", WORTH.walk, 0.6], ["the hits", WORTH.hits, [0.7, 0.85, 0.95, 1]],
 ]);
 equal("U4 the day's score is rounded once", [["[[1, 2], [1, 1]]", ResultPoints.day([[1, 2], [1, 1]]), 1]]);
+
+// ---- T4 to T8: the clutch points ----
+// Every number here is typed from the owner's table or worked out by hand from the scores beside it. His at-bat in `inning` that takes the home
+// lead from `was` to `is`; `over`: the game ends on it.
+const swing = (inning, was, is, over = false) => ({ before: { inning, runs: [10, 10 + was] }, after: { inning, runs: [10, 10 + is], over }, runs: is - was });
+// [what, was, is, points in innings 1 to 3, 4 to 6, 7 on].
+const CLUTCH = [
+	["no run, tied", 0, 0, 0, 0, 0], ["no run, one behind", -1, -1, 0, 0, 0], ["no run, one ahead", 1, 1, 0, 0, 0],
+	["takes the lead from a tie", 0, 1, 8, 12, 16], ["takes the lead by four", 0, 4, 8, 12, 16], ["takes the lead from one behind", -1, 1, 8, 12, 16], ["takes the lead from three behind", -3, 1, 8, 12, 16],
+	["ties it from one behind", -1, 0, 6, 9, 12], ["ties it from four behind", -4, 0, 6, 9, 12],
+	["one ahead already", 1, 2, 4, 6, 8], ["still one behind", -2, -1, 4, 6, 8], ["from three behind to two", -3, -2, 4, 6, 8], ["from five behind to two", -5, -2, 4, 6, 8],
+	["two ahead already", 2, 3, 4, 6, 8], ["two ahead already, by four more", 2, 6, 4, 6, 8],
+	["still three behind", -4, -3, 0, 0, 0], ["three ahead already", 3, 4, 0, 0, 0],
+];
+const INNINGS_OF = [[1, 2, 3], [4, 5, 6], [7, 8, 9, 10, 12]];
+equal("T4 clutch: what an at-bat's runs do to the game, in every inning: each line of the table from both sides of its bounds", CLUTCH.flatMap(([what, was, is, ...wants]) =>
+	INNINGS_OF.flatMap((innings, part) => innings.map((inning) => [`${what}, inning ${inning}`, ResultPoints.clutch(swing(inning, was, is)), wants[part]]))));
+equal("T4 clutch: the game won on it is 20, however it stood", [[-3, 1], [-1, 1], [0, 1], [0, 4]].flatMap(([was, is]) => [9, 10, 12].map((inning) => [`${was} to ${is}, inning ${inning}`, ResultPoints.clutch(swing(inning, was, is, true)), 20])));
+// His at-bat as the rules take it: from the score, the visitors' first, with `outs` out and `bases`, to what `play` makes of it.
+function batted([inning, runs, outs, bases], play) {
+	const before = { ...GameRules.newGame(), inning, half: HOME, outs, bases, runs, up: [0, GameDays.HIM] }, { game: after, runs: scored } = GameRules.fold(before, { homer: false, bases: [EMPTY, EMPTY, EMPTY], ...play });
+	return { before, after, runs: scored };
+}
+// [the score after it, whether the game is over, its inning, the points].
+const clutchAt = (moment, play) => { const entry = batted(moment, play); return [entry.after.runs, entry.after.over, entry.after.inning, ResultPoints.clutch(entry)]; };
+equal("T5 clutch: a run as the game is lost wins nothing: day 5, two out in the 9th, down 5-3, a single brings one home and the runner is the third out", [
+	["the single", clutchAt([9, [5, 3], 2, [7, EMPTY, EMPTY]], { outs: 1, scored: [7] }), [[5, 4], true, 9, 8]],
+]);
+equal("T6 clutch: a run on the third out counts in the inning the at-bat began in, and one on a double play as any other", [
+	["the 3rd, a tie", clutchAt([3, [1, 0], 2, [EMPTY, EMPTY, 7]], { outs: 1, scored: [7] }), [[1, 1], false, 4, 6]],
+	["the 6th, a tie: day 5", clutchAt([6, [5, 4], 2, [EMPTY, EMPTY, 7]], { outs: 1, scored: [7] }), [[5, 5], false, 7, 9]],
+	["a double play in the 5th, a tie", clutchAt([5, [2, 1], 0, [7, EMPTY, 6]], { outs: 2, scored: [6] }), [[2, 2], false, 5, 9]],
+]);
+equal("T7 clutch: a walk-off is 20, with runs it does not need (day 3, two men home and one counts) and on a homer", [
+	["day 3's error", clutchAt([9, [3, 3], 2, [7, 6, EMPTY]], { outs: 0, scored: [6, 7], bases: [GameDays.HIM, EMPTY, EMPTY] }), [[3, 4], true, 9, 20]],
+	["a homer, a man on", clutchAt([9, [3, 3], 0, [7, EMPTY, EMPTY]], { outs: 0, scored: [7, GameDays.HIM], homer: true }), [[3, 5], true, 9, 20]],
+	["a grand slam, three behind", clutchAt([9, [6, 3], 2, [7, 6, 5]], { outs: 0, scored: [5, 6, 7, GameDays.HIM], homer: true }), [[6, 7], true, 9, 20]],
+]);
+// The clutch points of each at-bat of his on the seven days, all singles and all homers, by hand from the score before and after each.
+const CLUTCH_DAYS = { "1B": [[0, 0, 0, 0], [0, 0, 0], [0, 0, 0, 8], [0, 0, 0, 0], [0, 0, 9, 0], [0, 0, 12, 0], [0, 0, 0, 0]],
+	HR: [[0, 0, 0, 0], [8, 6, 0], [8, 6, 6, 0], [4, 6, 0, 8], [0, 6, 12, 0], [6, 6, 6, 0], [8, 0, 0, 0]] };
+for (const [result, wants] of Object.entries(CLUTCH_DAYS)) equal(`T8 clutch: each at-bat of the seven days and each day's sum, all ${result}`, DAYS.flatMap((number, i) => {
+	const his = playDay(page, number, result).log.filter(({ side, slot }) => side === HOME && slot === GameDays.HIM);
+	return [[`day ${number}`, his.map((entry) => ResultPoints.clutch(entry)), wants[i]], [`day ${number}, the sum`, ResultPoints.dayClutch(his), wants[i].reduce((a, b) => a + b)]];
+}));
 
 // ---- G12, G13: the pressure ----
 const COUNTS = [0, 1, 2, 3].flatMap((balls) => [0, 1, 2].map((strikes) => [balls, strikes]));

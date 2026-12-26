@@ -1,8 +1,8 @@
 // ---- The full game's screens ----
-// The score over the count, the tag over the field while he picks, the game going by between his at-bats, its end, and the list of
-// days. GameWords has the words about the game; `fullGame` has the game.
+// The score over the count, the tag over the field while he picks, the game going by between his at-bats, and its end.
+// GameWords has the words about the game; `fullGame` has the game.
 const fullGameScreen = (() => {
-  const box = $('full-game'), list = $('day-list'), heading = $('days-heading'), score = $('game-score'), overField = $('game-over-field');
+  const box = $('full-game'), score = $('game-score'), overField = $('game-over-field');
   const { AWAY, HOME, INNINGS } = GameRules;
   // The lines shown, and how long one stays before the next comes by itself, ms.
   const LINES = 3, LINE_MS = 1600;
@@ -35,6 +35,14 @@ const fullGameScreen = (() => {
     const { name, words, scored } = GameWords.row(entry);
     return `<p class="${scored ? 'good' : ''}"><i>${inningMark(entry.before)}</i><span>${name}</span><b>${entry.scores ? hisWords(entry) : words}</b></p>`;
   }
+  // What there is of `parts`, side by side.
+  // A line too long for its place breaks before the dot.
+  const joined = (...parts) => parts.filter(Boolean).join(' ·\u00a0');
+  // Clutch points in gold, or nothing.
+  function clutch(points) {
+    const words = GameWords.clutch(points);
+    return words && `<span class="clutch">${words}</span>`;
+  }
   // The runs of an at-bat of his, and that a teammate then brought him home.
   const brought = ({ runs, then }) => runs && then ? `${runs}, then you score` : then ? 'Then you score' : runs;
 
@@ -47,10 +55,10 @@ const fullGameScreen = (() => {
       return [turn, GameWords.moment(state.game), `${standing}. With a homer: <b>${stakes}</b>`];
     }
     const last = log.findLastIndex(({ scores }) => scores);
-    if (last < 0) return [`Day ${day}`, `You bat 9th for the ${GameDays.TEAMS[HOME].name}`, `Pitching for the ${GameDays.TEAMS[AWAY].name}: ${fullGame.pitcher().name}`];
+    if (last < 0) return [`Day ${day}`, GameWords.PLACE, `Pitching for the ${GameDays.TEAMS[AWAY].name}: ${fullGame.pitcher().name}`];
     const changed = GameWords.changed(log, last), { before, change, better } = changed;
     // This at-bat is over, so the state's turns count it.
-    return [`${GameWords.turn(state.turn)} · ${changed.result}`, better ? `${before} <i>→</i> <b>${change}</b>` : `${before}. ${change}`, brought(changed)];
+    return [`${GameWords.turn(state.turn)} · ${changed.result}`, better ? `${before} <i>→</i> <b>${change}</b>` : `${before}. ${change}`, joined(brought(changed), clutch(ResultPoints.clutch(log[last])))];
   }
   function between() {
     if (note) return `<div class="card"><h2>${note}</h2></div>${sign('days', 'Back to the days')}`;
@@ -69,13 +77,13 @@ const fullGameScreen = (() => {
   // One at-bat of his: `points` is the mean of its pitches, rounded as a day of that one at-bat would be.
   function changeRow(log, i) {
     const changed = GameWords.changed(log, i), { inning, result, before, change, better } = changed, points = ResultPoints.day([log[i].scores]);
-    return `<div><em>${inning}</em><span><b>${result}</b><small>${[brought(changed), `${points} ${points === 1 ? 'point' : 'points'}`].filter(Boolean).join(' · ')}</small></span><strong class="${better ? 'good' : ''}"><small>${before}</small>${change}</strong></div>`;
+    return `<div><em>${inning}</em><span><b>${result}</b><small>${joined(brought(changed), `${points} ${points === 1 ? 'point' : 'points'}`, clutch(ResultPoints.clutch(log[i])))}</small></span><strong class="${better ? 'good' : ''}"><small>${before}</small>${change}</strong></div>`;
   }
   function final() {
     const { log } = fullGame.state, his = log.flatMap(({ scores }, i) => scores ? [i] : []), { line: hits, more } = GameWords.day(log);
     return `${lineScore()}
       <div class="card yours"><div><span class="micro">Your day</span><h2>${hits}</h2><p>${more}</p></div>
-        <div class="big"><span class="micro">Day score</span><strong>${ResultPoints.day(his.map(i => log[i].scores))}</strong><small> / 100</small></div>
+        <div class="big"><span class="micro">Day score</span><strong>${ResultPoints.day(his.map(i => log[i].scores))}</strong><small> / 100</small>${clutch(ResultPoints.dayClutch(his.map(i => log[i])))}</div>
         <small class="measures">${GameWords.MEASURES}</small></div>
       <div class="card changes"><span class="micro">How you changed the game</span>${his.map(i => changeRow(log, i)).join('')}</div>
       <div class="row">${sign('days', 'Another day', 'green')}${sign('again', 'Play again')}</div>`;
@@ -185,59 +193,15 @@ const fullGameScreen = (() => {
     queue();
   });
 
-  // ---- The days ----
-  // A finished game's result: "Won 4–3".
-  const resultOf = ({ runs, latest }) => `<span class="${latest === 'won' ? 'good' : ''}">${capital(latest)} ${GameWords.standing(runs).split(' ')[1]}</span>`;
-  // An unfinished one: "Inning 5, down 3–1 · Go on".
-  const underWay = ({ game: { inning, runs } }) => `<span class="going">Inning ${inning}, ${GameWords.standing(runs).toLowerCase()} · Go on</span>`;
-  function dayRow(day, unfinished) {
-    const result = fullGame.finished[day];
-    return `<button data-day="${day}"><b>Day ${day}</b>${unfinished?.day === day ? underWay(unfinished) : result ? resultOf(result) : ''}</button>`;
-  }
-  // The day he picked while another is unfinished. The question is a step of its own in the tab's history, so the phone's Back leaves it.
-  const asked = () => history.state?.asking;
-  function paintDays() {
-    const { unfinished, problem } = fullGame, asking = asked() && unfinished && unfinished.day !== asked();
-    heading.textContent = asking ? `Day ${unfinished.day} is not finished` : 'Pick a day';
-    list.innerHTML = asking ? `<p>${GameWords.erases(asked(), unfinished.day)}</p>
-        <div class="row">${sign('resume', `Go on with day ${unfinished.day}`)}${sign('start', 'Erase and start', 'green')}</div>`
-      : (problem ? `<p class="problem" role="status">${problem}</p>` : '') + GameDays.DAYS.map(({ day }) => dayRow(day, unfinished)).join('');
-    showUnfinished();
-  }
-  // From the top of the list, or of the question, down to the unfinished day: held sideways, a phone has it below the edge. A list that is
-  // hidden does not scroll, so whoever shows it asks for this too.
-  function showUnfinished() {
-    heading.parentElement.scrollTop = 0;
-    list.querySelector(`[data-day="${fullGame.unfinished?.day}"]`)?.scrollIntoView({ block: 'nearest' });
-  }
-  function play(day) {
-    if (!fullGame.goesOn(day) && !fullGame.drop()) return toDays();
-    enterGame('slow', day);
-  }
-  const ANSWERS = { resume: () => play(fullGame.unfinished.day), start: () => play(asked()) };
-  function pick(day) {
-    const { unfinished } = fullGame;
-    if (!unfinished || unfinished.day === day) return play(day);
-    // The step back out of a game is still being taken, for a moment: the question's own step would be lost in it.
-    if (returning) return;
-    history.pushState({ ...history.state, asking: day }, '');
-    paintDays();
-  }
-  list.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    if (button.dataset.do) ANSWERS[button.dataset.do]();
-    else pick(Number(button.dataset.day));
-  });
-
   return {
     get open() { return open(); },
     get name() { return screenName(); },
-    show, onField, showUnfinished,
+    show, onField,
+    // The day board's too (main/day-board.js).
+    sign, capital, clutch,
     // Into the game or back to the menu: the screen stands over the at-bat while a full game is on, but not when he comes back to an at-bat
     // of his under way. The field is the caller's: at the page's start the parts that draw it do not exist yet.
     follow() {
-      if (menu.open) paintDays();
       const playing = fullGame.on && !menu.open;
       if (playing && !fullGame.batting) return appear();
       stop();

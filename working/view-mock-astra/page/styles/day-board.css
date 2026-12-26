@@ -1,0 +1,121 @@
+  /* The day board (main/day-board.js). Its class names are bare, so every rule starts at #days-modes, the board with Back under it. */
+  .menu #days-modes { --slate-sign: linear-gradient(#24394a, #172a37 55%, #11202b); --bad: #ff8f70; --cut: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); width: min(100%, 500px); min-height: 0; }
+  #days-modes [data-look="won"] { --tone: var(--mint); }
+  #days-modes [data-look="lost"] { --tone: var(--bad); }
+  #days-modes [data-look="going"] { --tone: var(--amber); }
+
+  /* A brass rim round dark green enamel, both with the signs' cut corners. The enamel scrolls when the screen is too low for it. */
+  #day-board { --corner: 14px; display: grid; min-height: 0; padding: 3px; background: linear-gradient(#ffe2a8, #c99a58 30%, #7a5630); }
+  #day-board, #day-board > div { clip-path: polygon(var(--corner) 0, calc(100% - var(--corner)) 0, 100% var(--corner), 100% calc(100% - var(--corner)), calc(100% - var(--corner)) 100%, var(--corner) 100%, 0 calc(100% - var(--corner)), 0 var(--corner)); }
+  #day-board > div { --corner: 12.5px; min-height: 0; overflow: auto; background: linear-gradient(#1f4039, #132a2a 45%, #0f2024); }
+  #day-board h2 {
+    display: flex; align-items: center; justify-content: center; gap: 12px; height: 40px; margin: 0;
+    background: var(--bolt) 14px 50% / 12px 12px no-repeat, var(--bolt) calc(100% - 14px) 50% / 12px 12px no-repeat;
+    font-size: 1.12rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  }
+  #day-board:not(.asking) h2::before, #day-board:not(.asking) h2::after { content: ""; width: 54px; height: 3px; background: var(--amber); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+  #day-board:not(.asking) h2::after { transform: scaleX(-1); }
+  /* What went wrong with the save. */
+  #day-problem { margin: 0 14px 10px; color: var(--amber); font-size: .92rem; font-weight: 650; line-height: 1.3; }
+
+  /* The week: seven plates, each a seventh of the board, so that all of it takes the press. */
+  #day-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 1px; }
+  #day-tabs button { position: relative; height: 76px; padding: 0 1.5px; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #day-tabs button:focus-visible { outline-offset: -3px; }
+  #day-tabs button > span { display: grid; align-content: center; justify-items: center; height: 100%; background: var(--slate-sign); box-shadow: inset 0 3px 0 var(--tone), inset 0 -4px 0 #0a151d; clip-path: var(--cut); }
+  #day-tabs [data-look="new"] > span { background: var(--green-sign); box-shadow: var(--green-sign-line); }
+  #day-tabs b { font-size: 1.4rem; font-weight: 850; line-height: 1.1; }
+  #day-tabs small { display: none; }
+  #day-tabs i { min-height: 1.2em; color: var(--tone); font-size: .8rem; font-style: normal; font-weight: 750; line-height: 1.2; white-space: nowrap; }
+  /* The picked day: a cream plate, with a point down to what is told of it. */
+  #day-tabs [aria-pressed="true"] > span { background: linear-gradient(#fff9e6, #f1dfb8); box-shadow: inset 0 -4px 0 #b98b50; color: #1d2a2e; }
+  #day-tabs [aria-pressed="true"] i { color: inherit; }
+  #day-tabs [aria-pressed="true"]::after { content: ""; position: absolute; left: calc(50% - 9px); bottom: -9px; border: 9px solid transparent; border-width: 9px 9px 0; border-top-color: #b98b50; }
+
+  /* The picked day. A finished one has the most lines; any other's photo takes their room, so that the week above stays where it is. */
+  #day-detail { box-sizing: border-box; min-height: 323px; display: grid; grid-template: "photo about" auto "photo runs" 1fr "his his" auto "play play" auto / 104px minmax(0, 1fr); gap: 10px 12px; padding: 16px 12px 14px; }
+  #day-detail .photo { grid-area: photo; min-height: 146px; border: 1px solid var(--trim); border-radius: 7px; }
+  #day-detail .about { grid-area: about; white-space: nowrap; }
+  #day-detail h3 { margin: 0; font-size: 1.7rem; font-weight: 850; letter-spacing: .02em; line-height: 1; text-transform: uppercase; }
+  #day-detail .about p { margin-top: 5px; font-size: 1.05rem; font-weight: 750; line-height: 1.2; }
+  #day-detail small { color: var(--muted); font-size: .84rem; font-weight: 600; }
+  /* The score window: the teams as the game's own board has them, and where the game stands. */
+  #day-detail .runs { grid-area: runs; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid #c99a5880; border-radius: 6px; background: #09161b; box-shadow: inset 0 2px 6px #000a; }
+  #day-detail .runs p { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: .86rem; font-weight: 760; letter-spacing: .05em; line-height: 30px; text-transform: uppercase; }
+  #day-detail .runs strong { color: #ffd694; font-size: 1.3rem; letter-spacing: 0; }
+  #day-detail .stands { grid-area: 1 / 2 / 3; display: grid; align-content: center; justify-items: center; min-width: 66px; border-left: 1px solid #c99a5866; color: var(--muted); font-size: .8rem; font-weight: 700; line-height: 1.15; text-align: center; }
+  #day-detail .stands b { color: var(--tone, var(--ink)); font-size: 1.3rem; font-weight: 850; }
+  #day-detail .his { grid-area: his; padding: 0 2px; font-weight: 750; line-height: 1.3; white-space: nowrap; }
+  #day-detail .points { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .92rem; font-weight: 600; }
+  #day-detail .points strong { color: var(--amber); font-size: 1.15rem; font-weight: 850; }
+  #day-detail .play { grid-area: play; display: grid; gap: 5px; text-align: center; }
+  #day-detail .action { min-height: 60px; margin: 0; font-size: 1.25rem; white-space: nowrap; }
+
+  /* The question before an unfinished day is lost. */
+  #day-board.asking > div { align-content: start; }
+  #day-board.asking #day-detail { display: block; min-height: 0; padding-top: 6px; }
+  #day-board.asking #day-detail > p { text-align: center; }
+  #day-detail .answers { display: grid; gap: 16px; margin-top: 16px; }
+  #day-detail .answers .action { padding: 0 26px; font-size: 1.05rem; }
+  #day-detail .erase { isolation: isolate; min-height: 50px; background: var(--bad); box-shadow: none; color: var(--ink); }
+  #day-detail .erase::before { content: ""; position: absolute; inset: 2px; z-index: -1; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+    background: var(--bolt) 10px 50% / 12px 12px no-repeat, var(--bolt) calc(100% - 10px) 50% / 12px 12px no-repeat, var(--slate-sign); }
+
+  #day-detail .erase:focus-visible { outline-color: var(--mint); }
+
+  /* A narrower phone: the team names and their runs keep apart. */
+  @media (max-width: 389px) {
+    #day-detail { grid-template-columns: 100px minmax(0, 1fr); }
+    #day-detail .runs p { padding: 0 8px; font-size: .78rem; }
+    #day-detail .stands { min-width: 56px; }
+  }
+  /* An upright screen with the browser's bars on: the board has the room, the title less. */
+  @media (max-aspect-ratio: 5/4) and (max-height: 760px) {
+    .menu:has(#days-modes:not([hidden])) .title { width: 30svh; }
+    .menu #days-modes { gap: 2px; }
+    #day-board h2 { height: 34px; }
+    #day-tabs button { height: 58px; }
+    #day-detail { min-height: 302px; gap: 7px 12px; padding: 13px 12px 10px; }
+    #day-detail .action { min-height: 52px; }
+  }
+  /* A phone held sideways: the title goes up between the header's signs, the week stands along the top, his day under it, and the gold sign over Back at the right. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    .menu:has(#days-modes:not([hidden])) { padding-top: 62px; }
+    .menu:has(#days-modes:not([hidden])) .title { position: absolute; top: 6px; width: 120px; }
+    .menu #days-modes { gap: 4px; width: min(100%, 860px); }
+    /* The tabs say "Day" themselves. */
+    #day-board:not(.asking) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+    #day-problem { margin: 7px 14px 0; font-size: .84rem; line-height: 1.2; }
+    #day-tabs { padding: 8px 10px 0; }
+    #day-tabs button { height: 56px; padding-inline: 3px; }
+    #day-tabs button > span { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; }
+    #day-tabs b { font-size: 1.15rem; }
+    #day-tabs small { display: inline; font-size: 1rem; }
+    #day-tabs i { min-height: 0; font-size: .88rem; }
+    #day-tabs i:empty { display: none; }
+    #day-board:not(.asking) #day-detail { min-height: 0; grid-template: "photo about runs play" 1fr "photo his his ." 48px / minmax(76px, 112px) minmax(max-content, 1fr) minmax(194px, 226px) 200px; gap: 10px 16px; padding: 14px 14px 12px; }
+    #day-detail .photo { min-height: 0; height: 156px; }
+    #day-detail :is(.about, .runs, .his) { align-self: center; }
+    #day-detail .runs p { line-height: 38px; }
+    /* It takes the room there is and asks for none: the photo has it first. */
+    #day-detail .his { width: 0; min-width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
+    #day-detail .play { grid-template-rows: 1fr; }
+    #day-detail .play small + .action { grid-row: 2; }
+    #day-detail .play:has(small) { grid-template-rows: auto 1fr; }
+    #day-board:not(.asking) #day-detail .action { padding: 0 26px; font-size: 1.12rem; letter-spacing: .03em; }
+    #day-board:not(.asking) ~ .back { position: absolute; right: 17px; bottom: 15px; width: 200px; margin: 0; }
+    /* The line about the save takes its room from the tabs and the photo. */
+    #day-problem:not([hidden]) ~ #day-tabs button { height: 44px; }
+    #day-problem:not([hidden]) ~ #day-detail { grid-template-rows: 1fr 44px; padding-block: 12px 10px; }
+    #day-problem:not([hidden]) ~ #day-detail .photo { height: 130px; }
+    #day-detail .answers { grid-template-columns: 1fr 1fr; }
+    #day-detail .answers .action { min-height: 50px; font-size: .92rem; }
+  }
+  /* A narrower one: no room for the photo, and a tab's word goes under its day. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) and (max-width: 779px) {
+    #day-tabs button > span { grid-auto-flow: row; gap: 0; }
+    #day-detail .photo { display: none; }
+    #day-board:not(.asking) #day-detail { grid-template: "about runs play" 1fr "his his ." 48px / minmax(0, 1fr) 194px 200px; }
+    #day-detail .about small { display: block; white-space: normal; line-height: 1.2; }
+  }

@@ -26,6 +26,7 @@
 <!-- part: page/styles/slow-button.css -->
 <!-- part: page/styles/work-the-count.css -->
 <!-- part: page/styles/full-game.css -->
+<!-- part: page/styles/day-board.css -->
 <!-- part: page/styles/wide-screen.css -->
 <!-- part: page/styles/menu.css -->
 <!-- part: page/derby/derby.css -->
@@ -133,10 +134,12 @@
     <button class="back" data-back>‹ Back</button>
   </div>
   <div class="modes" id="days-modes" hidden>
-    <div class="card">
+    <div id="day-board"><div class="digits">
       <h2 id="days-heading"></h2>
-      <div class="digits" id="day-list"></div>
-    </div>
+      <p id="day-problem" role="status"></p>
+      <div id="day-tabs" role="group" aria-label="Days"></div>
+      <div id="day-detail"></div>
+    </div></div>
     <button class="back" data-back>‹ Back</button>
   </div>
   <div class="modes" id="swing-modes" hidden>
@@ -368,6 +371,9 @@
 <script id="staff">
 <!-- part: page/blocks/staff.js -->
 </script>
+<script id="shared-save">
+<!-- part: page/blocks/shared-save.js -->
+</script>
 <script id="derby">
 <!-- part: page/derby/derby.js -->
 </script>
@@ -524,6 +530,7 @@
 <!-- part: page/main/swing-scales.js -->
 <!-- part: page/main/full-game.js -->
 <!-- part: page/main/full-game-screen.js -->
+<!-- part: page/main/day-board.js -->
 <!-- part: page/main/work-the-count.js -->
 <!-- part: page/main/lineup-at-the-plate.js -->
 <!-- part: page/main/batting-options.js -->
