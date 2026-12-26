@@ -53,16 +53,16 @@ export function stopsAt(room, pitch, aim, swing, turnDeg = 0) {
 // The man at the plate: with the ratings the check typed when it seated him, else as the page has him.
 export const batterOf = (room) => room.batter ?? room.look("BATTER");
 
-// How far off his time the page's aim has all of its miss, ms, and the part of it a swing on time has under each hitting; between the two it grows evenly.
-const WHOLE_MISS_MS = 65, ON_TIME_PART = { standard: .25, new: 0 };
+// How far off his time the page's aim has all of its miss, ms, and the part of it a swing on time has; between the two it grows evenly.
+const WHOLE_MISS_MS = 65, ON_TIME_PART = .25;
 // How far off the ball one standard deviation of the page's aim is, in, each way, with all of its miss: at this contact rating, for this swing.
 const missIn = (contact) => 4.5 - 2 * (contact / 99);
 export const pageMissIn = (contact, swing) => missIn(contact) * LEVEL_SHARE[swing];
 // The number a text gives a draw to start from (FNV-1a).
 const hashOf = (text) => [...text].reduce((state, character) => Math.imul(state ^ character.charCodeAt(0), 16777619), 2166136261);
-// The aim the page has to make under `hitting` at the pitch in the air for this swing, `ms` off its time: a miss across and a miss up, each normal, drawn from the pitch's own number.
-export function autoAimAt(room, hitting, swing, ms) {
-	const { crossing, number } = room.game.pitch, uniform = mulberry32(hashOf(`${room.look("seed")}|aim|${number}`)), onTime = ON_TIME_PART[hitting];
+// The aim the page has to make at the pitch in the air for this swing, `ms` off its time: a miss across and a miss up, each normal, drawn from the pitch's own number.
+export function autoAimAt(room, swing, ms) {
+	const { crossing, number } = room.game.pitch, uniform = mulberry32(hashOf(`${room.look("seed")}|aim|${number}`)), onTime = ON_TIME_PART;
 	const size = missIn(batterOf(room).contact) * IN, share = LEVEL_SHARE[swing] * (onTime + (1 - onTime) * Math.min(1, Math.abs(ms) / WHOLE_MISS_MS));
 	const miss = () => { const far = 1 - uniform(), way = uniform(); return size * Math.cos(2 * Math.PI * way) * Math.sqrt(-2 * Math.log(far)) * share; };
 	const across = miss(), up = miss();
@@ -70,13 +70,13 @@ export function autoAimAt(room, hitting, swing, ms) {
 }
 
 // How much of his miss counts in Swing Away and the derby: `tap` of it in place and `slide` of it in time. `point` is what he or, with
-// `pageAimed`, the page aims at: New judges both by one oval, and a page's miss has the swing's share in its size already.
+// `pageAimed`, the page aims at: only New's oval for his own aim asks where it is, and a page's miss has the swing's share in its size already.
 export function scalesOf(room, hitting, { pitch, swing, point, pageAimed = false }) {
 	const batter = batterOf(room), tap = room.TL.HitOval.aim_share(batter);
-	return { tap: hitting === "new" ? newTapShare(room, pitch, point, pageAimed ? 1 : LEVEL_SHARE[swing]) : pageAimed ? autoAimCountsBeside(tap) : tap, slide: TIMING_AT_50 ** (batter.timing / 50) };
+	return { tap: pageAimed ? autoAimCountsBeside(tap) : hitting === "new" ? newTapShare(room, pitch, point, LEVEL_SHARE[swing]) : tap, slide: TIMING_AT_50 ** (batter.timing / 50) };
 }
-// How much of its miss a New swing aimed at `point` counts, by him or by the page, in every mode: nothing in the sweet spot, and past it his rating's share, times `typeShare`, of the
-// part beyond the spot's edge. `typeShare` is LEVEL_SHARE's for his own aim and 1 for the page's. In the page's own order of multiplying: some rows compare to the last digit.
+// How much of its miss a New swing he aims at `point` counts, in every mode: nothing in the sweet spot, and past it his rating's share, times `typeShare`, of the
+// part beyond the spot's edge. `typeShare` is LEVEL_SHARE's. In the page's own order of multiplying: some rows compare to the last digit.
 export function newTapShare(room, pitch, point, typeShare) {
 	const { TL } = room;
 	return TL.HitOval.aim_share(batterOf(room)) * typeShare * pastSweet(TL, pitch.crossing, point, reachOval(room, pitch), SWEET_SHARE);
@@ -89,10 +89,11 @@ function reachOval(room, { crossing }) {
 	const tilt = TL.BattedBall.vba_for(TL.Launch.VBA_LEAGUE, TL.HitOval.zone_y(crossing.y, ZONE), crossing.x, TL.HitOval.hitter_of({ contact }).contact) * (Math.PI / 180);
 	return { rx: reachIn(contact) * IN, tilt };
 }
-// Whether the New bat reaches the ball when aimed at `point`: the ball is in that oval around it.
-export function reaches(room, pitch, point) {
+// Whether the New bat reaches the ball when aimed at `point`: the ball is in that oval around it. `counts` is how much of its distance is asked: the share that counts of an aim of the
+// page's, all of it of a tap he aims.
+export function reaches(room, pitch, point, counts = 1) {
 	const { rx, tilt } = reachOval(room, pitch), x = pitch.crossing.x - point.x, y = pitch.crossing.y - point.y;
-	return Math.hypot(x * Math.cos(tilt) + y * Math.sin(tilt), (y * Math.cos(tilt) - x * Math.sin(tilt)) / room.TL.HitOval.ASPECT) <= rx;
+	return Math.hypot(x * Math.cos(tilt) + y * Math.sin(tilt), (y * Math.cos(tilt) - x * Math.sin(tilt)) / room.TL.HitOval.ASPECT) * counts <= rx;
 }
 // How far off the best moment of `pitch` a swing `elapsedMs` after he let the ball go is, ms, early below 0.
 export const lateOf = (pitch, elapsedMs) => elapsedMs + HAND_MS - pitch.flightMs - bestMsOf(pitch);

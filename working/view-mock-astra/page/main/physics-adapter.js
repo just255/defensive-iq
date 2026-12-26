@@ -94,10 +94,10 @@ function judgeSwing(pitch, point, tapMs, scales, options = { type: TL.Swing.NORM
   if (!hittingChoice.isNew) return swingAt(pitch, point, tapMs, scales, options);
   // The old clock adds the time saved by haste to both the swing and the crossing, canceling it out.
   const timingMs = timingOf(pitch, tapMs);
-  const { crossing } = pitch;
+  const { crossing } = pitch, pageAimed = options.launchDeg !== undefined;   // only a swing the page aims is given a launch
   // A swing at its best moment brings the bat when the ball is as deep as the bat is planned to meet it.
   const toBat = pitch.meetMs - pitch.flightMs - pitch.bestMs;
-  const reach = swingReachOval(crossing), withinReach = distanceInOval(reach, crossing, point) <= reach.rx;
+  const reach = swingReachOval(crossing), withinReach = distanceInOval(reach, crossing, point) * (pageAimed ? scales.tap : 1) <= reach.rx;
   const effective = withinReach
     ? forgiveGeometricSwing(crossing, point, aim, tapMs, timingMs, scales)
     : { aim, tapMs };
@@ -110,7 +110,7 @@ function judgeSwing(pitch, point, tapMs, scales, options = { type: TL.Swing.NORM
   // Where the picked hit meets the ball is no part of his timing, so it is added after the forgiveness. Work the Count picks none.
   const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => geometricBatting.contact({ pitch, aim: sentAim(turnDeg), tapMs: effective.tapMs + toBat + (options.meetMs ?? 0),
     zone: ZONE, contactPoseMs: CONTACT_POSE_MS, batter: BATTER, type: options.type, allowContact,
-    turnDeg }), options.exitShare, BALL_PER_TURN.new);
+    turnDeg }), options.exitShare, BALL_PER_TURN.new, pageAimed);
   return { point, tapMs, timingMs, bestMs: pitch.bestMs, aimIn: point.distanceTo(crossing) / IN, contact, reach,
     effectiveAim: withinReach ? contact.geometry.aim : null };
 }

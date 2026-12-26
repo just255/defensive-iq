@@ -88,9 +88,9 @@ function asJudged(room, press) {
 }
 // What a swing `ms` off its time has to be judged with, worked out by hand: at `touch`, or at the page's aim when there is none.
 function mustBeJudged(room, hitting, { swing, hit, ms, touch }) {
-	const { pitch } = room.game, pageAimed = !touch, isNew = hitting === "new", point = touch ?? autoAimAt(room, hitting, swing, ms), scales = scalesOf(room, hitting, { pitch, swing, point, pageAimed }), { meetMs } = NEW_PICKS[hit];
+	const { pitch } = room.game, pageAimed = !touch, isNew = hitting === "new", point = touch ?? autoAimAt(room, swing, ms), scales = scalesOf(room, hitting, { pitch, swing, point, pageAimed }), { meetMs } = NEW_PICKS[hit];
 	const launchDeg = pageAimed ? LAUNCH[hit] : undefined, aim = { x: point.x, y: point.y + (isNew ? aimUpM(hit) : 0) };
-	const { lateMs, mayTouch, ...sent } = sentTo(hitting, { pitch, point, aim, elapsedMs: pressAt(pitch, ms) / pitch.stretch, scales, meetMs, reached: reaches(room, pitch, point) }), { x, y } = isNew ? stopsAt(room, pitch, sent, swing) : sent;
+	const { lateMs, mayTouch, ...sent } = sentTo(hitting, { pitch, point, aim, elapsedMs: pressAt(pitch, ms) / pitch.stretch, scales, meetMs, reached: reaches(room, pitch, point, pageAimed ? scales.tap : 1) }), { x, y } = isNew ? stopsAt(room, pitch, sent, swing) : sent;
 	return judgedWith({ choice: swing, type: swing, endType: swing, launchDeg, endLaunch: isNew ? undefined : launchDeg, meetMs, reach: isNew, ...scales,
 		across: (x - pitch.crossing.x) / IN, up: (y - pitch.crossing.y) / IN, lateMs, mayTouch, ...(!isNew && reachOf(pitch)), batter: batterOf(room) });
 }
@@ -384,7 +384,7 @@ function aimRows(row, folder) {
 				for (let n = 1; n <= DRAWS; n++) {
 					room.game.pitch.number = n;
 					room.again();
-					const { point } = controls === "hold" ? holdOff(room, swing, WHOLE_MISS) : tapOff(room, { ...FAR, ms: WHOLE_MISS }), { crossing } = room.game.pitch, want = autoAimAt(room, hitting, swing, WHOLE_MISS);
+					const { point } = controls === "hold" ? holdOff(room, swing, WHOLE_MISS) : tapOff(room, { ...FAR, ms: WHOLE_MISS }), { crossing } = room.game.pitch, want = autoAimAt(room, swing, WHOLE_MISS);
 					misses.push((point.x - crossing.x) / IN, (point.y - crossing.y) / IN);
 					if (!samePlace(point, want)) far ||= `; pitch ${n} is aimed ${inchesOff(room, point).toFixed(2)} in off the ball, want ${inchesOff(room, want).toFixed(2)}`;
 				}
@@ -395,9 +395,8 @@ function aimRows(row, folder) {
 		}
 		return [sizes.length === (mode === "derby" ? 9 : 27) && !wrong.length, wrong.length ? `${wrong.length} of ${sizes.length} wrong; ${wrong.slice(0, 2).join("; ")}` : `in: ${[...new Set(sizes)].join(", ")}`];
 	});
-	// The part of its whole miss the page's aim has goes by his timing and the hitting: how far off time he is, ms, and the part it has there. Typed.
-	const BY_TIMING = { standard: [[0, .25], [32.5, .625], [-32.5, .625], [65, 1], [-65, 1], [80, 1], [-80, 1]], new: [[0, 0], [32.5, .5], [-32.5, .5], [65, 1], [-65, 1], [80, 1], [-80, 1]] };
-	const BY_TIMING_SAID = { standard: "has .25 of its miss on time, .625 of it 32.5 ms off", new: "is on the ball on time, has half its miss 32.5 ms off" };
+	// The part of its whole miss the page's aim has goes by his timing: how far off time he is, ms, and the part it has there. Typed.
+	const BY_TIMING = [[0, .25], [32.5, .625], [-32.5, .625], [65, 1], [-65, 1], [80, 1], [-80, 1]];
 	const swingsIn = (mode) => mode === "derby" ? ["power"] : SWINGS;
 	// A page he plays by this press, a man of this contact rating at the plate, and the pitch numbered 7 in the air.
 	const playedBy = ([controls, aim], mode, hitting, contact) => {
@@ -411,24 +410,24 @@ function aimRows(row, folder) {
 		const { point } = swingBy(room, press[0], swing, { ...FAR, ms }), { crossing } = room.game.pitch;
 		return { x: (point.x - crossing.x) / IN, y: (point.y - crossing.y) / IN };
 	};
-	for (const mode of MODES) for (const hitting of HITTINGS) row(`A27 ${mode}, ${hitting}: the page's aim ${BY_TIMING_SAID[hitting]}, and all of it from 65 ms on, early and late, on an Automatic tap and a hold`, () => {
+	for (const mode of MODES) for (const hitting of HITTINGS) row(`A27 ${mode}, ${hitting}: the page's aim has .25 of its miss on time, .625 of it 32.5 ms off, and all of it from 65 ms on, early and late, on an Automatic tap and a hold`, () => {
 		const wrong = [];
 		let count = 0;
 		for (const press of PRESSES.slice(0, 3)) for (const contact of [35, 84]) {
 			const room = playedBy(press, mode, hitting, contact), { crossing } = room.game.pitch;
 			for (const swing of swingsIn(mode)) {
 				pickSwing(room, press, mode, swing);
-				const whole = autoAimAt(room, hitting, swing, WHOLE_MISS);
-				for (const [ms, share] of BY_TIMING[hitting]) {
+				const whole = autoAimAt(room, swing, WHOLE_MISS);
+				for (const [ms, share] of BY_TIMING) {
 					const { x, y } = offBall(room, press, swing, ms), want = { x: share * (whole.x - crossing.x) / IN, y: share * (whole.y - crossing.y) / IN };
 					count += 1;
 					if (Math.hypot(x - want.x, y - want.y) > 1e-9) wrong.push(`${press}, contact ${contact}, ${swing}, ${ms} ms: ${Math.hypot(x, y).toFixed(3)} in off, want ${Math.hypot(want.x, want.y).toFixed(3)}`);
 				}
 			}
 		}
-		return [count === 3 * 2 * swingsIn(mode).length * BY_TIMING[hitting].length && !wrong.length, `${count} swings, ${wrong.length} wrong${wrong.length ? `; ${wrong[0]}` : ""}`];
+		return [count === 3 * 2 * swingsIn(mode).length * BY_TIMING.length && !wrong.length, `${count} swings, ${wrong.length} wrong${wrong.length ? `; ${wrong[0]}` : ""}`];
 	});
-	row("A28 one pitch number and one moment give a Power swing one miss on each hitting, whatever the mode and the press; Standard's lies the way New's does, their sizes as .25 + .75 t to t, t being the part of 65 ms he is off", () => {
+	row("A28 one pitch number and one moment give a Power swing one miss, whatever the hitting, the mode and the press", () => {
 		const OFF_MS = [-20, 20, 50], [onStandard, onNew] = HITTINGS.map((hitting) => MODES.flatMap((mode) => PRESSES.slice(0, 3).map((press) => {
 			const room = playedBy(press, mode, hitting, 35);
 			pickSwing(room, press, mode, "power");
@@ -437,12 +436,9 @@ function aimRows(row, folder) {
 		const said = (misses) => misses.map(({ x, y }) => `${x.toFixed(6)} ${y.toFixed(6)}`).join(", ");
 		// Six presses of one miss a moment, the same 20 ms early and late, and another 50 ms late.
 		const oneMiss = (runs) => runs.length === 6 && new Set(runs.map(said)).size === 1 && new Set(said(runs[0]).split(", ")).size === 2;
-		const apart = OFF_MS.map((ms, i) => {
-			const t = Math.abs(ms) / WHOLE_MISS, times = (.25 + .75 * t) / t, { x, y } = onNew[0][i];
-			return Math.hypot(onStandard[0][i].x - times * x, onStandard[0][i].y - times * y);
-		});
+		const apart = OFF_MS.map((ms, i) => Math.hypot(onStandard[0][i].x - onNew[0][i].x, onStandard[0][i].y - onNew[0][i].y));
 		return [oneMiss(onStandard) && oneMiss(onNew) && apart.every((far) => far < 1e-9),
-			`standard ${[...new Set(onStandard.map(said))].join("; ")}; new ${[...new Set(onNew.map(said))].join("; ")}; Standard's off New's in that size, in: ${apart.map((far) => far.toFixed(3)).join(" ")}`];
+			`standard ${[...new Set(onStandard.map(said))].join("; ")}; new ${[...new Set(onNew.map(said))].join("; ")}; Standard's off New's, in: ${apart.map((far) => far.toFixed(3)).join(" ")}`];
 	});
 	row("A31 Standard, Automatic, on time, Fly ball, the same pitches and draws: a contact 84 hitter's launch lies nearer to the 28 degrees asked than a contact 35 hitter's, by the middle distance, and neither swings through one", () => {
 		const DRAWS = 24, NEARER_DEG = 1;   // draws a pitch; and how much nearer, so that a last digit cannot pass for it
@@ -535,7 +531,7 @@ function aimRows(row, folder) {
 		let count = 0;
 		for (const [controls, aim] of [["tap", "auto"], ["tap", "tap"], ["hold", "auto"], ["hold", "tap"]]) everyPick(folder, hitting, controls, (room, pitch, swing, hit) => {
 			const made = swingBy(room, controls, swing, { ...NEARBY, ms: OFF_TIME }), pageAimed = controls === "hold" || aim === "auto";
-			const point = pageAimed ? autoAimAt(room, hitting, swing, OFF_TIME) : spotOff(pitch, NEARBY), up = hitting === "new" ? aimUpM(hit) : 0;
+			const point = pageAimed ? autoAimAt(room, swing, OFF_TIME) : spotOff(pitch, NEARBY), up = hitting === "new" ? aimUpM(hit) : 0;
 			count += 1;
 			if (made.pageAimed !== pageAimed || !samePlace(made.point, point) || !samePlace(made.aim, { ...point, y: point.y + up }) || Math.abs(made.aimIn - inchesOff(room, point)) > 1e-9)
 				wrong.push(`${controls}, ${aim}, ${swing}, ${hit}: aim ${((made.aim.y - point.y) / IN).toFixed(3)} in over the point, want ${(up / IN).toFixed(3)}`);
@@ -567,31 +563,29 @@ function aimRows(row, folder) {
 		return judged[0][3].tap;
 	};
 	const shares = (list) => list.map((share) => share.toFixed(4)).join(" ");
-	row("T2 the share an on-time press hands the judge, in both modes: under Standard the page's on a hold under each Aim and on an Automatic tap, his own on a tap he aims; under New nothing, for every one is in the sweet spot", () => {
+	row("T2 the share an on-time press hands the judge, in both modes: the page's on a hold under each Aim and on an Automatic tap, under New too; his own on a tap he aims, which under New is in the sweet spot and counts nothing", () => {
 		const seen = MODES.flatMap((mode) => HITTINGS.map((hitting) => {
 			const room = open(`?mode=${mode}&seed=x`, { [HITTING_KEY]: hitting });
 			putAtPlate(room, 50);
 			room.pitch({ x: 0, y: 0 });
 			return `${mode} ${hitting} ${shares(PRESSES.map(([controls, aim]) => sharePressed(room, controls, aim)))}`;
 		}));
-		// A contact rating of 50 counts a third of a tap's miss: 1/3 + .15 x 2/3 is .4333. New has one oval for the page's aim and his: on time the page's
-		// is on the ball, and his is near it.
-		const WANT = { standard: "0.4333 0.4333 0.4333 0.3333", new: "0.0000 0.0000 0.0000 0.0000" };
+		// A contact rating of 50 counts a third of a tap's miss: 1/3 + .15 x 2/3 is .4333. New's sweet spot is for his own aim only.
+		const WANT = { standard: "0.4333 0.4333 0.4333 0.3333", new: "0.4333 0.4333 0.4333 0.0000" };
 		return eachSame(seen, MODES.flatMap((mode) => HITTINGS.map((hitting) => `${mode} ${hitting} ${WANT[hitting]}`)));
 	});
-	for (const mode of MODES) for (const hitting of HITTINGS) row(`A21 ${mode}, ${hitting}: at contact ratings ${RATINGS.join(", ")} ${hitting === "new" ? "past the sweet spot the page's aim counts what a Normal tap he aims at the same spot does, in the derby too, where his own tap is a Power one" : `the page's aim counts ${AUTO_AIM_REST} of what a tap is forgiven and the tap's own share, always more than a tap he aims`}`, () => {
+	for (const mode of MODES) for (const hitting of HITTINGS) row(`A21 ${mode}, ${hitting}: at contact ratings ${RATINGS.join(", ")} the page's aim counts ${AUTO_AIM_REST} of what a Standard tap is forgiven and that tap's own share, always more than a tap he aims at the same spot`, () => {
 		const seen = RATINGS.map((contact) => {
 			const room = open(`?mode=${mode}&seed=x`, { [HITTING_KEY]: hitting });
 			putAtPlate(room, contact);
 			room.pitch({ x: 0, y: 0 });
-			// Every aim is off the sweet spot, where New counts a part of its miss: of his, for the swing it is too, Normal here and Power in the derby.
+			// Every aim is off the sweet spot, where New counts a part of a miss of his too, for the swing it is: Normal here and Power in the derby.
 			pageAimsOff(room, PAST_SPOT);
 			const got = PRESSES.map(([controls, aim]) => sharePressed(room, controls, aim, PAST_SPOT)), { pitch } = room.game;
-			const newShare = (typeShare) => newTapShare(room, pitch, spotOff(pitch, PAST_SPOT), typeShare);
-			const [his, page] = hitting === "new" ? [newShare(LEVEL_SHARE[mode === "derby" ? "power" : "normal"]), newShare(1)] : [tapCounts(room), autoAimCounts(room)];
+			const page = autoAimCounts(room), his = hitting === "new" ? newTapShare(room, pitch, spotOff(pitch, PAST_SPOT), LEVEL_SHARE[mode === "derby" ? "power" : "normal"]) : tapCounts(room);
 			return { got, want: [page, page, page, his] };
 		});
-		return [seen.every(({ got, want }) => got.every((share, i) => near(share, want[i])) && (hitting === "new" ? got[3] > 0 : got[2] > got[3])) && new Set(seen.map(({ want }) => want[3])).size === RATINGS.length,
+		return [seen.every(({ got, want }) => got.every((share, i) => near(share, want[i])) && got[3] > 0 && got[2] > got[3]) && new Set(seen.map(({ want }) => want[3])).size === RATINGS.length,
 			seen.map(({ got, want }, i) => `${RATINGS[i]}: ${shares(got)}, want ${shares(want)}`).join("; ")];
 	});
 	row("T8 ?tap= moves both shares, and at 1 they are equal", () => {
@@ -655,7 +649,7 @@ function reviewRows(row, folder) {
 		const painted = () => { look("reviewTags").paint(null); look("updateUI")(); return JSON.stringify([game.swing, game.result, tagNow(room)]); };
 		const swingFar = () => { room.pitch({ x: 0, y: 0 }); return tapOff(room, { ...FAR, ms: OFF_TIME }); };
 		swingFar();
-		const point = from === "auto" ? autoAimAt(room, "standard", "normal", OFF_TIME) : null, inches = point ? inchesOff(room, point) : Math.hypot(FAR.dx, FAR.dy);
+		const point = from === "auto" ? autoAimAt(room, "normal", OFF_TIME) : null, inches = point ? inchesOff(room, point) : Math.hypot(FAR.dx, FAR.dy);
 		room.finish();
 		const before = painted(), words = tagNow(room);
 		setAim(room, to);
@@ -671,7 +665,7 @@ function reviewRows(row, folder) {
 			// Under New a Ground ball moves the bat off the aim, and the review still has the aim. The derby picks for him.
 			if (mode === "live" && (pageAims || hitting === "new")) room.pick(controls === "hold" ? { hit: "ground" } : { swing: "normal", hit: "ground" });
 			const finger = spotOff(room.pitch({ x: 0, y: 0 }), FAR), { point } = controls === "hold" ? holdOff(room, "normal", OFF_TIME) : tapOff(room, { ...FAR, ms: OFF_TIME });
-			const want = pageAims ? autoAimAt(room, hitting, mode === "derby" && controls === "tap" ? "power" : "normal", OFF_TIME) : finger, words = tagWords(pageAims ? "Auto aim" : "Tap", inchesOff(room, want));
+			const want = pageAims ? autoAimAt(room, mode === "derby" && controls === "tap" ? "power" : "normal", OFF_TIME) : finger, words = tagWords(pageAims ? "Auto aim" : "Tap", inchesOff(room, want));
 			room.finish();
 			const told = (at, tag) => `dot ${inchesOff(room, at).toFixed(1)} in off, "${tag.join(" / ")}"`;
 			return { ok: samePlace(point, want) && samePlace(point, finger) === !pageAims && same(tagNow(room), words)[0], seen: told(point, tagNow(room)), want: told(want, words) };

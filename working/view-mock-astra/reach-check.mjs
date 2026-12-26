@@ -22,6 +22,7 @@ const RATINGS = [1, 50, 99], TIMES = [0, -29, 29], KINDS = ["four-seam", "sinker
 const PLACE_IN = .0001;   // how near its place a pitch has to cross
 const SAME = { placeIn: .001, mph: .01, deg: .01 };   // how near the rule worked out by hand a swing has to come: the bat's place, the speed, the launch
 const FASTBALL_MPH = 94, FIRST_NUMBER = 700, SEEDS = 20;
+const PAIRED_DRAWS = 60, PAIRS_AT_LEAST = 10;   // C10: how many draws each swing is tried on, and how many two hitters both have to touch
 const NO_LIMIT = { normalIn: 1e6, endIn: 2e6, insideStopIn: 1e6 };   // the numbers of PLATE_REACH when no ball is ever past them
 
 // ---- The page and a pitch at a measured place ----
@@ -79,9 +80,13 @@ export function swingAt(room, pitch, ms, { number = FIRST_NUMBER, dx = 0, dy = 0
 export const many = (room, pitch, ms, count = SEEDS) => Array.from({ length: count }, (_, i) => swingAt(room, pitch, ms, { number: FIRST_NUMBER + i }));
 export const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;   // NaN of none
 export const speedOf = (swings) => mean(swings.filter(({ contact }) => contact.contact).map(({ contact }) => contact.exit_mph));
+// How much harder the swings `more` are hit than `less`, mph on average, over the draws both touch: the same swings but for what is compared. Where a poor rating or a bad timing
+// touches few, the average of those alone is of the lucky draws, and is not to be held against another's average of all. `pairs` is how many there are.
+export function harderBy(more, less) {
+	const both = more.map(({ contact }, i) => [contact, less[i].contact]).filter((pair) => pair.every(({ contact }) => contact));
+	return { pairs: both.length, mph: mean(both.map(([a, b]) => a.exit_mph - b.exit_mph)) };
+}
 const touched = (swings) => swings.filter(({ contact }) => contact.contact).length;
-// New on time with the page's aim has no chance in it.
-export const seedsFor = (room, ms) => room.isNew && ms === 0 ? 1 : SEEDS;
 // Everything a swing came to, as text: numbers to the last digit.
 const whole = ({ point, tapMs, timingMs, bestMs, aimIn, contact, reach, effectiveAim }) => JSON.stringify({ point, tapMs, timingMs, bestMs, aimIn, contact, reach, effectiveAim });
 
@@ -107,8 +112,9 @@ function lineOverBall(room, { geometry, state }) {
 // New's normal swing `ms` off a ball at `spot`, aimed by the page, and the contact it should be: the same bat sent to where the rule, worked out by hand (stopsAt), stops it.
 function besideRule(room, spot, ms, hit = "line") {
 	const pitch = throwAt(room, spot, { hit }), made = swingAt(room, pitch, ms), { point, tapMs } = made, swing = "normal", { meetMs } = NEW_PICKS[hit];
+	const scales = scalesOf(room, "new", { pitch, swing, point, pageAimed: true });
 	const want = batContact(room, { pitch, point, aim: new Point(point.x, point.y + aimUpM(hit), point.z), elapsedMs: tapMs, swing, meetMs,
-		scales: scalesOf(room, "new", { pitch, swing, point, pageAimed: true }), reached: reaches(room, pitch, point) });
+		scales, reached: reaches(room, pitch, point, scales.tap) });
 	return { made, want };
 }
 const apartIn = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / IN;
@@ -300,24 +306,29 @@ function speedRows(row, open, before, part) {
 		const [ok, words] = tell(turns.length, wrong);
 		return [ok && Math.min(...turns) > 3, `${words}; ${read.join(", ")}; turned ${Math.min(...turns).toFixed(1)} deg or more`];
 	});
-	for (const hitting of HITTINGS) row(`C10 ${hitting}, the sides, 0 to 6 in off: a better contact rating is at most 2 mph under a lower one, and past 2 off a swing 29 ms off at most 2 over one on time`, () => {
+	for (const hitting of HITTINGS) row(`C10 ${hitting}, the sides, 0 to 6 in off: on the draws both touch a better contact rating is at most 2 mph under a lower one, and past 2 off a swing 29 ms off at most 2 over one on time`, () => {
 		const wrong = [], table = {}, cells = ["inside", "outside"].flatMap((side) => Array.from({ length: 2 * END_IN + 1 }, (_, i) => [side, i / 2])).filter((cell) => part.distance(...cell));
-		let count = 0, most = [0, 0];
+		let count = 0, fewest = Infinity;
+		const most = [-Infinity, -Infinity];
 		for (const contact of RATINGS) {
 			const room = open({ hitting, contact });
 			for (const [side, off] of cells) {
 				const pitch = throwAt(room, spotAt(room.zone, side, off));
-				for (const ms of TIMES) { table[[contact, side, off, ms]] = speedOf(many(room, pitch, ms, seedsFor(room, ms))); count += 1; }
+				for (const ms of TIMES) { table[[contact, side, off, ms]] = many(room, pitch, ms, PAIRED_DRAWS); count += 1; }
 			}
 		}
-		// A cell nobody touches has no speed, and says nothing.
-		const over = (more, less, kind, name) => { const by = table[more] - table[less]; most[kind] = Math.max(most[kind], by || 0); if (by > 2) wrong.push(`${name} by ${by.toFixed(2)}`); };
+		const over = (more, less, kind, name) => {
+			const { pairs, mph } = harderBy(table[more], table[less]);
+			most[kind] = Math.max(most[kind], mph);
+			fewest = Math.min(fewest, pairs);
+			if (!(mph <= 2) || pairs < PAIRS_AT_LEAST) wrong.push(`${name} by ${mph.toFixed(2)} on ${pairs} draws`);
+		};
 		for (const [side, off] of cells) {
 			for (const ms of TIMES) for (const [low, high] of [[1, 50], [1, 99], [50, 99]]) over([low, side, off, ms], [high, side, off, ms], 0, `${low} over ${high}, ${side} ${off}, ${ms} ms`);
 			if (off > NORMAL_IN) for (const contact of RATINGS) for (const ms of [-29, 29]) over([contact, side, off, ms], [contact, side, off, 0], 1, `${ms} ms over on time, ${contact}, ${side} ${off}`);
 		}
 		const [ok, words] = tell(count, wrong);
-		return [ok, `${words}; most ${most.map((mph) => mph.toFixed(2)).join(" and ")}`];
+		return [ok, `${words}; most ${most.map((mph) => mph.toFixed(2)).join(" and ")}, on ${fewest} draws or more`];
 	});
 	row("C16 the same pitch and swing in Swing Away and Work the Count give the same contact, 0, 4 and 6.1 in off, and at 6.1 neither touches", () => {
 		const wrong = [], read = [];
@@ -447,8 +458,10 @@ function unitRows(row, open, before, { saved }) {
 		const want = { R: `-1.00/0.00 -2.00/0.00 -4.00/0.00 0.00/0.00 0.00/0.00 2.00/0.00 ${heights}`, L: `0.00/0.00 0.00/0.00 -2.00/0.00 1.00/0.00 2.00/0.00 4.00/0.00 ${heights}` };
 		return [Object.keys(want).every((bats) => seen(bats) === want[bats]), Object.keys(want).map((bats) => `${bats}: ${seen(bats)}`).join("; ")];
 	});
-	row("T19 new, a line drive on time 4 in off is hit 75 mph high and 87 low, within 3: the stop goes by the ball, not by the aim", () => {
-		const room = open({ hitting: "new" }), [high, low] = ["high", "low"].map((side) => speedOf([swingAt(room, throwAt(room, spotAt(room.zone, side, 4)), 0)]));
+	row("T19 new, a line drive on time 4 in off, the page's aim on the ball, is hit 75 mph high and 87 low, within 3: the stop goes by the ball, not by the aim", () => {
+		const room = open({ hitting: "new" });
+		room.look("() => { autoAim = ({ x, y, z }) => v(x, y, z); }")();   // the page's aim on the ball
+		const [high, low] = ["high", "low"].map((side) => speedOf([swingAt(room, throwAt(room, spotAt(room.zone, side, 4)), 0)]));
 		return [Math.abs(high - 75) <= 3 && Math.abs(low - 87) <= 3, `high ${high.toFixed(1)}, low ${low.toFixed(1)}`];
 	});
 	row("T20 the lean of the planned swing is the lean of the swing the bat makes, with and without a turn", () => {

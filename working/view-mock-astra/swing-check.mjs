@@ -32,7 +32,8 @@ const PLACES = [-7, 0, 7], BEST_MS = [[-12, -14.89], [-8.5, -14.89], [-7, -12.26
 const LANDS = [-11.04, 0, 11.04];
 // Where S4 plays: Swing Away at MLB, then a level and a mode whose clocks run differently, each with the hits he can swing for there that have a shift.
 const SHIFTED = [["", {}, ["ground"]], [", at the Youth level's slower pitch", { level: "youth" }, ["ground"]]];
-const FAR_IN = 8;   // off the ball, and past the 6 in that New's reach is at contact rating 50
+// Off the ball, in: past the 6 in that New's reach is at contact rating 50 for a tap he aims. Of an aim of the page's .433 counts there, so its edge is 13.8 in off along the bat, and straight across, which the bat leans from, 11.1.
+const FAR_IN = 8, PAGE_NEAR_IN = 10, PAGE_FAR_IN = 13;
 
 // A page with New hitting, unless told other, in `mode`, this man at the plate, and the controls chosen. A hold's own aim scatter is taken away, so every swing is
 // aimed where the row says: a hold `aimedOff` in outside the ball.
@@ -122,14 +123,14 @@ function checkAll(folder) {
 		});
 		return [seen.every((all) => all === "true, false, true, no swing"), `tap: ${seen[0]}; hold: ${seen[1]}`];
 	});
-	row(`S5b New's reach (6 in at contact rating 50) holds a tap and a hold alike: aimed ${FAR_IN} in off on time, neither may touch, and each has a reach`, () => {
-		const seen = CONTROLS.map((controls) => {
-			const room = openNew(folder, { controls, aimedOff: FAR_IN }), pitch = middlePitch(room, "four-seam"), allowed = watchCutoff(room);
+	row(`S5b New's reach (6 in at contact rating 50) asks what counts of the miss, on time: a tap he aims ${FAR_IN} in off may not touch; a hold, .433 of whose miss counts, may ${FAR_IN} and ${PAGE_NEAR_IN} in off and may not ${PAGE_FAR_IN} in off; each has a reach`, () => {
+		const seen = [["tap", FAR_IN], ["hold", FAR_IN], ["hold", PAGE_NEAR_IN], ["hold", PAGE_FAR_IN]].map(([controls, offIn]) => {
+			const room = openNew(folder, { controls, aimedOff: offIn }), pitch = middlePitch(room, "four-seam"), allowed = watchCutoff(room);
 			pickHit(room, controls, "line");
-			const { reach, aimIn } = swing(room, controls, pitch, 0, { dx: FAR_IN });
-			return `${aimIn > 6 ? "past 6 in" : `${aimIn} in`}, ${reach ? "a reach" : "no reach"}, ${allowed()}`;
+			const { reach, aimIn } = swing(room, controls, pitch, 0, { dx: offIn });
+			return `${controls} ${aimIn.toFixed(0)} in, ${reach ? "a reach" : "no reach"}, ${allowed()}`;
 		});
-		return [seen.join("; ") === "past 6 in, a reach, false; past 6 in, a reach, false", `tap, then hold: ${seen.join("; ")}`];
+		return [seen.join("; ") === "tap 8 in, a reach, false; hold 8 in, a reach, true; hold 10 in, a reach, true; hold 13 in, a reach, false", seen.join("; ")];
 	});
 	row(`S11b a miss in time at timing rating 50 counts ${COUNTED} of itself, early and late`, () => {
 		const room = openNew(folder), pitch = middlePitch(room, "four-seam");

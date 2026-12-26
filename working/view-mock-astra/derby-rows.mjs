@@ -11,7 +11,7 @@ import { pageCaller } from './page-call.mjs';
 export const NEW_PICKS = { ground: { aimUpIn: 1.25, meetMs: 6 }, line: { aimUpIn: .35, meetMs: 0 }, fly: { aimUpIn: -.35, meetMs: 0 } };
 // The launch each hit he goes for asks of the Standard bat when the page aims, degrees.
 export const LAUNCH = { ground: 0, line: 17, fly: 28 };
-// How much of what a tap's miss is forgiven still counts when the page aims at the Standard bat. Typed here for the same reason.
+// How much of what a tap's miss is forgiven still counts when the page aims. Typed here for the same reason.
 export const AUTO_AIM_REST = .15;
 // The sweet spot in New's reach, as a share of the reach (bb-2001). Typed here for the same reason.
 export const SWEET_SHARE = .5;
@@ -20,7 +20,7 @@ export const RING_COLORS = { sweet: "#7dffb2", reach: "#ffe27a" };
 // How far over the point he aims at the New bat is sent for this hit, m.
 export const aimUpM = (hit) => NEW_PICKS[hit].aimUpIn * .0254;
 // How much of its miss counts for the man at the plate of `room` (stand-in-page.mjs): at the Standard bat, of a tap he aims, and, with AUTO_AIM_REST of what that
-// is forgiven, of an aim of the page's. `autoAimCountsBeside` takes the tap's own share. New counts both by one oval (newTapCounts).
+// is forgiven, of an aim of the page's, under New too. `autoAimCountsBeside` takes the tap's own share. Of a tap he aims New counts what newTapCounts says.
 export const tapCounts = (room) => room.look("TL.HitOval.aim_share(BATTER)");
 // The part of a New tap's miss that lies past the sweet spot, 0 to 1. It uses only its arguments, so a browser spec can send it to the page.
 export function pastSweet(TL, crossing, point, reach, sweetShare) {

@@ -1,9 +1,11 @@
-// node sweet-spot-check.mjs [folder] [before]: how much of a miss counts under New hitting, of a tap he aims (bb-2001) and of an aim of the page's: none inside the
-// sweet spot, past it only the distance beyond its edge, and outside the reach he misses, alike in Swing Away, the derby and Work the Count.
+// node sweet-spot-check.mjs [folder] [before]: how much of a miss counts under New hitting, of a tap he aims (bb-2001): none inside the
+// sweet spot, past it only the distance beyond its edge, and outside the reach he misses, alike in Swing Away, the derby and Work the Count. An aim of the page's
+// counts by how far it is off the ball at every distance, inside the spot too (bb-2169): G1 to G5, K7, K10 and K11. His reach is asked with the miss that counts: all of it for
+// a tap he aims, the page's share of it for an aim of the page's, which so touches from farther off (K7, K10).
 // The rows play the page's own parts in node (stand-in-page.mjs). folder: the copy to check, the one this file is in when left out. before: a copy
 // of the page from before the sweet spot; K5 plays it beside `folder`, and is not run without it. Exit 0 on PASS, 1 on any [FAIL].
 import { RING_COLORS, SWEET_SHARE as SWEET, aimUpM, newTapCounts } from "./derby-rows.mjs";
-import { AIM_KEY, CONTROLS_KEY, HELD_MS, HITS, HITTING_KEY, IN, SWINGS, countSwing, everyPick, everyToss, missWhole, openPage, phone, pressAt, spotOff, tapOff, watchJudge } from "./stand-in-page.mjs";
+import { AIM_KEY, CONTROLS_KEY, HELD_MS, HITS, HITTING_KEY, IN, SWINGS, askOnly, countSwing, everyPick, everyToss, missWhole, openPage, phone, pressAt, spotOff, tapOff, watchJudge } from "./stand-in-page.mjs";
 import { LEVEL_SHARE } from "./swing-by-hand.mjs";
 import { checker } from "./tl-blocks.mjs";
 
@@ -25,9 +27,13 @@ function spotAt(reachIn, tilt, angle, part) {
 	const x = reachIn * part * Math.cos(angle), y = reachIn * part * ASPECT * Math.sin(angle);
 	return { dx: x * Math.cos(tilt) - y * Math.sin(tilt), dy: x * Math.sin(tilt) + y * Math.cos(tilt) };
 }
+// How much of the reach `reachIn` a spot `dx`, `dy` in off the ball is out: spotAt's `part`.
+const partAt = (reachIn, tilt, { dx, dy }) => Math.hypot(dx * Math.cos(tilt) + dy * Math.sin(tilt), (dy * Math.cos(tilt) - dx * Math.sin(tilt)) / ASPECT) / reachIn;
 // The lean of the reach at the pitch in the air, asked of the page and not of a swing, which has no reach when the test is skipped.
 const leanNow = (room) => room.look("swingReachOval(game.pitch.crossing)").tilt;
 const tap = (room, off, ms = 0) => { room.again(); return tapOff(room, { ms, ...off }); };
+// How much of a miss of the page's own aim counts, by contact rating: what a Standard tap counts there and .15 of the rest. By hand.
+const PAGE_COUNTS = { 20: .697735, 50: 13 / 30, 99: 11 / 45 };
 // The presses the page aims, each as what the phone keeps for it, and one of them at the pitch in the air, `ms` off its time.
 const PAGE_AIMS = [["a tap", { [AIM_KEY]: "auto" }], ["a hold", { [CONTROLS_KEY]: "hold" }]];
 const pressed = (room, who, swing, ms) => { room.again(); return who === "a hold" ? room.hold(pressAt(room.game.pitch, ms), HELD_MS[swing]) : tapOff(room, { dx: -9, dy: 4, ms }); };
@@ -102,24 +108,25 @@ function sweetSpotRows(row, folder) {
 			return [!wrong.length, tell(16, wrong)];
 		});
 	}
-	for (const [who, kept] of PAGE_AIMS) for (const mode of ["live", "derby"]) row(`K10 ${mode}, ${who} the page aims: in the sweet spot it is the perfect aim's swing, past it only the distance beyond counts, and past the reach it is a miss, in eight directions`, () => {
+	for (const [who, kept] of PAGE_AIMS) for (const mode of ["live", "derby"]) row(`K10 ${mode}, ${who} the page aims: the same share of its whole distance counts in the sweet spot and past it, so none is the perfect aim's swing, and it is a miss once what counts of it is past the reach, not before, in eight directions`, () => {
 		const wrong = [], swing = mode === "derby" ? "power" : "normal", hit = mode === "derby" ? "fly" : "line";
 		let count = 0;
-		for (const [contact, reachIn, counts] of RATED) {
-			const room = openNew(folder, contact, mode, "", kept);
+		for (const [contact, reachIn] of RATED) {
+			const room = openNew(folder, contact, mode, "", kept), counts = PAGE_COUNTS[contact];
 			if (mode === "live") room.between(() => room.pick(who === "a hold" ? { hit } : { swing, hit }));
 			room.pitch();
 			const tilt = leanNow(room), aimed = (off) => { pageAims(room, off); return pressed(room, who, swing, 0); }, perfect = flight(aimed({ dx: 0, dy: 0 }));
-			for (const angle of EIGHT) for (const part of [SWEET / 2, SWEET - JUST, SWEET + JUST, .75, 1 - JUST, 1 + JUST, 1.5]) {
-				const off = spotAt(reachIn, tilt, angle, part), edge = spotAt(reachIn, tilt, angle, SWEET), made = aimed(off), at = `contact ${contact}, ${part} of the reach at ${Math.round(angle * 180 / Math.PI)} deg`;
+			for (const angle of EIGHT) for (const part of [SWEET / 2, SWEET - JUST, SWEET + JUST, .75, 1 + JUST, (1 - JUST) / counts, (1 + JUST) / counts, 1.5 / counts]) {
+				const off = spotAt(reachIn, tilt, angle, part), made = aimed(off), at = `contact ${contact}, ${part.toFixed(3)} of the reach at ${Math.round(angle * 180 / Math.PI)} deg`;
 				count += 1;
-				if (part > 1) { if (made.contact.contact || made.effectiveAim) wrong.push(`${at}: ${made.contact.kind}`); continue; }
-				const want = part < SWEET ? { dx: 0, dy: 0 } : { dx: (off.dx - edge.dx) * counts, dy: (off.dy - edge.dy) * counts }, got = sentOff(room, made, aimUpM(hit));
+				if (part * counts > 1) { if (made.contact.contact || made.effectiveAim) wrong.push(`${at}: ${made.contact.kind}`); continue; }
+				if (!made.effectiveAim) { wrong.push(`${at}: out of reach`); continue; }
+				const want = { dx: off.dx * counts, dy: off.dy * counts }, got = sentOff(room, made, aimUpM(hit));
 				if (apart(got, want) > NEAR_IN) wrong.push(`${at}: sent ${size(got).toFixed(4)} in off, want ${size(want).toFixed(4)}`);
-				if (part < SWEET && !(made.contact.contact && flight(made).every((value, i) => Math.abs(value - perfect[i]) < SAME))) wrong.push(`${at}: not the perfect aim's swing`);
+				if (made.contact.contact && flight(made).every((value, i) => Math.abs(value - perfect[i]) < SAME)) wrong.push(`${at}: the perfect aim's swing`);
 			}
 		}
-		return [count === 3 * 8 * 7 && !wrong.length, tell(count, wrong)];
+		return [count === 3 * 8 * 8 && !wrong.length, tell(count, wrong)];
 	});
 	row("K9 with the reach at 3 and 12 in by ?reach=, and at 2 and 10 in by the slider, the sweet spot is half of that reach: in it the bat is not moved, past it only by the distance beyond", () => {
 		const wrong = [], slide = (room, at50) => { const slider = room.find("reach"); slider.value = at50; slider.oninput(); };
@@ -179,10 +186,10 @@ function modeRows(row, folder) {
 		live.pitch(likeOf(derby.pitch()));
 		return alike(...[derby, live].map((room) => OFFS.map((dx) => seenOf(tap(room, { dx, dy: 0 })))));
 	});
-	for (const [who, kept] of PAGE_AIMS) row(`K7 ${who} the page aims is the swing of his own tap at that same spot and moment, once his type of swing is taken out of what his tap counts: the same share of the miss, the same reach and the same contact, at every rating and swing`, () => {
-		const wrong = [], where = { spot: 0, past: 0, out: 0 };
+	for (const [who, kept] of PAGE_AIMS) row(`K7 ${who} the page aims and his own tap at that same spot and moment: the page's counts its share anywhere, his nothing in the sweet spot and less than the page's past it; both have the same reach, his asked with all of the miss and the page's with what counts of it, and past it each misses, at every rating and swing`, () => {
+		const wrong = [], where = { spot: 0, past: 0, onlyThePages: 0, out: 0 };
 		let count = 0;
-		const part = (made, { tap: share }) => ({ share, reach: made.reach, sent: made.effectiveAim, contact: made.contact });
+		const part = (made, { tap: share }) => ({ share, reach: made.reach, sent: made.effectiveAim });
 		// The spot of a touch lies on the plate plane and the page's where the ball crosses, 1e-12 m apart.
 		const alike = (seen) => JSON.stringify(seen, (name, value) => typeof value === "number" ? Number(value.toFixed(9)) : value);
 		for (const [contact, reachIn] of RATED) for (const swing of SWINGS) {
@@ -191,24 +198,28 @@ function modeRows(row, folder) {
 			his.between(() => his.pick({ swing, hit: "line" }));
 			his.look("Hold").SWINGS[swing].share = 1;
 			const seen = [page, his].map((room) => { const { number } = room.pitch({ kind: "four-seam", x: .2, y: -.1, speed: 94 }), judged = watchJudge(room); return { number, judged }; });
-			for (let n = 1; n <= 10; n++) for (const ms of [-30, 12, 45]) {
+			for (let n = 1; n <= 20; n++) for (const ms of [-30, 12, 45]) {
 				page.game.pitch.number = n;
 				const auto = pressed(page, who, swing, ms), first = part(auto, seen[0].judged.at(-1)[3]);
 				his.again();
 				const tapped = his.tap(auto.point, pressAt(his.game.pitch, ms)), second = part(tapped, seen[1].judged.at(-1)[3]);
 				count += 1;
-				where[!auto.effectiveAim ? "out" : first.share ? "past" : "spot"] += 1;
-				if (!auto.reach || Math.abs(auto.reach.rx / IN - reachIn) > 1e-3 || alike(first) !== alike(second)) wrong.push(`contact ${contact}, ${swing}, ${ms} ms: share ${first.share.toFixed(4)} and ${second.share.toFixed(4)}, ${auto.reach ? "a" : "no"} reach`);
+				const { crossing } = page.game.pitch, out = partAt(reachIn, auto.reach.tilt, { dx: (auto.point.x - crossing.x) / IN, dy: (auto.point.y - crossing.y) / IN });
+				const reached = { page: out * PAGE_COUNTS[contact] <= 1, his: out <= 1 };
+				where[!reached.page ? "out" : !reached.his ? "onlyThePages" : second.share ? "past" : "spot"] += 1;
+				const shares = Math.abs(first.share - PAGE_COUNTS[contact]) < 1e-6 && (!reached.his || first.share > second.share), moved = alike(first.sent) !== alike(second.sent);
+				const asRuled = [[auto, reached.page], [tapped, reached.his]].every(([made, reaches]) => !!made.effectiveAim === reaches && (reaches || !made.contact.contact));
+				if (!auto.reach || Math.abs(auto.reach.rx / IN - reachIn) > 1e-3 || alike(first.reach) !== alike(second.reach) || !shares || !asRuled || (reached.page && !moved)) wrong.push(`contact ${contact}, ${swing}, ${ms} ms, ${out.toFixed(3)} of the reach out: ${!!auto.effectiveAim} and ${!!tapped.effectiveAim}, share ${first.share.toFixed(4)} and ${second.share.toFixed(4)}, ${auto.reach ? "a" : "no"} reach`);
 			}
 		}
-		return [count === 270 && Object.values(where).every((some) => some > 9) && !wrong.length, `${tell(count, wrong)}; ${JSON.stringify(where)}`];
+		return [count === 540 && Object.values(where).every((some) => some > 9) && !wrong.length, `${tell(count, wrong)}; ${JSON.stringify(where)}`];
 	});
 }
 
-// A swing's type counts once, whoever aims: past the spot in a tap he aims, and in the size of the page's own miss.
+// A swing's type counts once, whoever aims: in what counts past the spot of a tap he aims, and in the size of the page's own miss.
 function typeRows(row, folder) {
-	const AIMS = [["a tap he aims", {}, (swing) => LEVEL_SHARE[swing]], ...PAGE_AIMS.map(([who, kept]) => [`${who} the page aims`, kept, () => 1])];
-	for (const [who, kept, typeShare] of AIMS) row(`K11 ${who}: past the sweet spot it counts his rating's share of the part beyond, ${who === "a tap he aims" ? "times .75, 1 and 1.35 for a Contact, Normal and Power swing" : "the same for a Contact, Normal and Power swing"}`, () => {
+	const AIMS = [["a tap he aims", {}, (swing, counts) => LEVEL_SHARE[swing] * counts / 3], ...PAGE_AIMS.map(([who, kept]) => [`${who} the page aims`, kept])];
+	for (const [who, kept, wanted = (swing, counts, contact) => PAGE_COUNTS[contact]] of AIMS) row(`K11 ${who}: three quarters of the way out it counts ${who === "a tap he aims" ? "his rating's share of the part past the sweet spot, times .75, 1 and 1.35 for a Contact, Normal and Power swing" : "the page's share of all of it, the same for a Contact, Normal and Power swing"}`, () => {
 		const wrong = [];
 		let count = 0;
 		for (const [contact, reachIn, counts] of RATED) for (const [mode, swing] of [...SWINGS.map((swing) => ["live", swing]), ["derby", "power"]]) {
@@ -216,7 +227,7 @@ function typeRows(row, folder) {
 			if (mode === "live") room.between(() => room.pick(hold ? { hit: "line" } : { swing, hit: "line" }));
 			room.pitch({ kind: "four-seam", x: 0, y: 0 });
 			// Three quarters of the way out a third of the miss is past the spot.
-			const off = spotAt(reachIn, leanNow(room), 0, .75), want = counts * typeShare(swing) / 3;
+			const off = spotAt(reachIn, leanNow(room), 0, .75), want = wanted(swing, counts, contact);
 			if (who === "a tap he aims") tap(room, off); else { pageAims(room, off); pressed(room, hold ? "a hold" : "a tap", swing, 0); }
 			const [, , , { tap: got }, { type }] = judged.at(-1);
 			count += 1;
@@ -239,6 +250,58 @@ function typeRows(row, folder) {
 		}
 		return [!wrong.length, tell(20, wrong)];
 	});
+}
+
+// The page's own aim groups like a gun (bb-2169): his contact rating says how tight, a miss in time opens it, and on time a small group stays. Twenty draws each: every size is one share of the same draws.
+function groupRows(row, folder) {
+	const DRAWS = 20, MEN = [20, 50, 80, 99], OFF_MS = [-40, -20, -10, 0, 10, 20, 40];
+	const middle = (list) => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];
+	// The middle distance, in, the bat is sent off the ball, by a man of this rating this far off his time, in this mode. Only the aim is asked, so no swing is played out.
+	const group = (room, who, swing, hit, ms) => middle(Array.from({ length: DRAWS }, (_, n) => { room.game.pitch.number = n + 1; return size(sentOff(room, pressed(room, who, swing, ms), aimUpM(hit))); }));
+	const groups = {};
+	const groupsOf = (who, kept, mode) => groups[`${who} ${mode}`] ??= MEN.map((contact) => {
+		const room = openNew(folder, contact, mode, "", kept), derby = mode === "derby", hit = derby ? "fly" : "line", swing = derby ? "power" : "normal";
+		if (!derby) room.between(() => room.pick(who === "a hold" ? { hit } : { swing, hit }));
+		room.pitch({ kind: "four-seam", x: 0, y: 0 });
+		// Past his reach a miss does not count by his rating: every draw is taken as within it here, and the bat's place is all that is asked.
+		room.look("() => { distanceInOval = () => 0; }")();
+		askOnly(room);
+		return OFF_MS.map((ms) => group(room, who, swing, hit, ms));
+	});
+	const said = (all) => all.map((list, i) => `${MEN[i]}: ${list.map((inches) => inches.toFixed(2)).join(" ")}`).join("; ");
+	for (const [who, kept] of PAGE_AIMS) for (const mode of ["live", "derby"]) {
+		row(`G1 ${mode}, ${who} the page aims: at each timing the group of a better contact rating is at least a fifth tighter, 20, 50, 80, 99`, () => {
+			const all = groupsOf(who, kept, mode);
+			return [all.every((list, i) => !i || list.every((inches, t) => inches > 0 && inches <= .8 * all[i - 1][t])), said(all)];
+		});
+		row(`G2 ${mode}, ${who} the page aims: the group opens with each step off his time, 0, 10, 20, 40 ms, and as much early as late`, () => {
+			const all = groupsOf(who, kept, mode);
+			return [all.every((list) => [0, 1, 2].every((i) => list[i] > 1.1 * list[i + 1] && Math.abs(list[i] - list[6 - i]) < NEAR_IN)), said(all)];
+		});
+		row(`G3 ${mode}, ${who} the page aims: on time a group stays, a quarter of the one he has 65 ms off`, () => {
+			const all = groupsOf(who, kept, mode);
+			// 40 ms off it has .25 + .75 x 40 / 65 of it.
+			return [all.every((list) => list[3] > .05 && Math.abs(list[3] / list[6] - .25 / (.25 + .75 * 40 / 65)) < 1e-6), said(all)];
+		});
+	}
+	const spotRow = (name, isFree, make) => row(name, () => {
+		const wrong = [];
+		let count = 0;
+		for (const mode of ["live", "derby"]) for (const contact of MEN) {
+			const { room, at } = make(contact, mode), hit = mode === "derby" ? "fly" : "line";
+			if (mode === "live") room.between(() => room.pick({ swing: "normal", hit }));
+			room.pitch({ kind: "four-seam", x: 0, y: 0 });
+			for (const ms of [-10, 0, 10]) {
+				const perfect = flight(at(room, { dx: 0, dy: 0 }, ms)), off = { dx: 0, dy: .9 }, made = at(room, off, ms), sent = size(sentOff(room, made, aimUpM(hit))), moved = Math.abs(flight(made)[0] - perfect[0]);
+				count += 1;
+				if (!made.contact.contact || (isFree ? sent > NEAR_IN || moved > SAME : !(sent > .2 && moved > 1))) wrong.push(`${mode}, contact ${contact}, ${ms} ms: sent ${sent.toFixed(3)} in off, launch ${moved.toFixed(2)} deg from the perfect one's`);
+			}
+		}
+		return [count === 24 && !wrong.length, tell(count, wrong)];
+	});
+	spotRow("G4 .9 in over the ball, in the sweet spot of every rating, an Automatic swing is not the perfect one: its launch is over a degree from it", false,
+		(contact, mode) => ({ room: openNew(folder, contact, mode, "", { [AIM_KEY]: "auto" }), at: (room, off, ms) => { pageAims(room, off); return pressed(room, "a tap", "normal", ms); } }));
+	spotRow("G5 at that same spot a tap he aims is still the perfect one", true, (contact, mode) => ({ room: openNew(folder, contact, mode), at: tap }));
 }
 
 // The test address, and the share the other checks hold a New tap to.
@@ -304,7 +367,7 @@ function debugRows(row, folder) {
 }
 
 // What must not change: Standard hitting in every mode, beside the page from before. The page's own aim is put back to all of its miss at any timing,
-// as it had then; under New it has had the oval of his taps since 2026-12-24, which K7 and K10 hold.
+// as it had then; what New counts of it K7, K10 and G1 to G5 hold.
 function beforeRows(row, folder, before) {
 	const OFFS = [[0, 0, 0], [1.5, 1, 10], [-2.5, -1.5, -12], [4, 0, 0], [0, 3, 20], [7, 8, 0], [1, 0, -60], [1, 1, 85]].map(([dx, dy, ms]) => ({ dx, dy, ms }));
 	const asThen = (where, room) => { if (where === folder) missWhole(room); };
@@ -341,6 +404,7 @@ const [folder = import.meta.dirname, before] = process.argv.slice(2), { row, fai
 sweetSpotRows(row, folder);
 modeRows(row, folder);
 typeRows(row, folder);
+groupRows(row, folder);
 shareRows(row, folder);
 debugRows(row, folder);
 if (before) beforeRows(row, folder, before);

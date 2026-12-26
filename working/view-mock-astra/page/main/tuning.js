@@ -70,9 +70,9 @@ const HARD_HIT_MPH = 95;
 // address (?slide=) says otherwise; and the range the address can set. The batter's contact rating says it for a tap's miss, or,
 // for a test, the address (?tap=).
 const START_SCALES = { slide: 1 / 2 };
-// Standard only: an aim the page makes counts his contact rating's share of its miss (TL.HitOval.aim_share) and `restCounts` of the rest,
-// so the same miss costs less where he taps (bb-1983). How big the page's miss is goes by his timing (missForTiming, swing-aim.js). New has
-// one oval for both aims (countedShare). `onTimeCounts` is the part of that miss a perfectly timed swing keeps, so his contact rating still
+// An aim the page makes counts his contact rating's share of its miss (TL.HitOval.aim_share) and `restCounts` of the rest,
+// so the same miss costs less where he taps (bb-1983). How big the page's miss is goes by his timing (missForTiming, swing-aim.js).
+// `onTimeCounts` is the part of that miss a perfectly timed swing keeps, so his contact rating still
 // says how near the hit comes to his pick. A starting feel value.
 const AUTO_AIM = { restCounts: .15, onTimeCounts: .25 };
 // The share of a timing miss that counts for a batter whose timing is rated `rating`: all of it at 0, START_SCALES.slide
@@ -92,7 +92,7 @@ const SCALE_RANGE = { min: 0.1, max: 1, step: 0.05 };
 // The owner's starting feel values for geometric reach in inches. These are not measurements.
 const REACH_RANGE = { min: 2, max: 14, step: 0.5, start: 6 };
 const REACH_RATINGS = { base: 50, high: 99, highFactor: 1.5 };
-// The sweet spot inside that reach, as a share of its size (bb-2001): a tap in it counts as one on the ball. It grows with the
+// The sweet spot inside that reach, as a share of its size (bb-2001): a tap he aims in it counts as one on the ball. It grows with the
 // contact rating as the reach does. A starting feel value: change it for how a tap in it feels, never for a result rate.
 const SWEET_SPOT_SHARE = 1 / 2;
 // How far off the plate a swing reaches (bb-2137), in from the box, the plate's width by the zone's height, to the ball's center (plate-reach.js): up to

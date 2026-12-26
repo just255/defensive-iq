@@ -5,17 +5,16 @@ function autoAim(crossing,batter,share,rng) {
   return v(crossing.x+rng.randfn(0,sigma)*share,crossing.y+rng.randfn(0,sigma)*share,crossing.z);
 }
 // How much of its random miss the page's aim has, for a swing `timingMs` off its time: evenly more up to all of it where the page calls a
-// swing way early or way late. On time New has none of it, and Standard AUTO_AIM.onTimeCounts of it, so his contact rating decides there.
+// swing way early or way late. On time it has AUTO_AIM.onTimeCounts of it, so his contact rating decides there.
 function missForTiming(timingMs) {
-  const onTime = hittingChoice.isNew ? 0 : AUTO_AIM.onTimeCounts;
+  const { onTimeCounts: onTime } = AUTO_AIM;
   return onTime + (1 - onTime) * Math.min(1, abs(timingMs) / WAY_OFF_MS);
 }
-// The share of its miss that counts when the page aims at the Standard bat, for a batter whose tap counts `tap` of its own.
+// The share of its miss that counts when the page aims, for a batter whose tap counts `tap` of its own. New's sweet spot is no part of it: it is for his own aim.
 const autoAimShare = tap => tap + AUTO_AIM.restCounts * (1 - tap);
-// How much of its miss counts for a swing aimed at `point`, the same in every mode: Swing Away, the derby and Work the Count all ask here.
-// It holds what he aims, and under New what the page aims too: one oval for both. `typeShare` is the share of a miss his type of swing
-// counts, and 1 for an aim of the page's, whose miss has it in its size already. Under New nothing counts in the sweet spot, and past it
-// only the distance beyond its edge does.
+// How much of its miss counts for a swing he aims at `point`, the same in every mode: Swing Away, the derby and Work the Count all ask here.
+// `typeShare` is the share of a miss his type of swing counts. Under New nothing counts in the sweet spot, and past it only the distance
+// beyond its edge does.
 // Standard has no sweet spot, and there only Work the Count takes the swing's own share, as before.
 function countedShare({ crossing }, point, typeShare) {
   const { tap } = swingScales, whole = tap * typeShare;
@@ -33,5 +32,5 @@ function swingAim(pitch, choice, hit, tapMs, touch) {
   const point = pageAimed ? autoAim(pitch.crossing, BATTER, typeShare * missForTiming(timingOf(pitch, tapMs)),
     TL.PlayCount.Rng(seededRandom(`${seed}|aim|${pitch.number}`))) : touch;
   const aim = hittingChoice.isNew ? v(point.x, point.y + hit.aimUpIn * IN, point.z) : point;
-  return { point, aim, pageAimed, share: pageAimed && !hittingChoice.isNew ? autoAimShare(swingScales.tap) : countedShare(pitch, point, pageAimed ? 1 : typeShare) };
+  return { point, aim, pageAimed, share: pageAimed ? autoAimShare(swingScales.tap) : countedShare(pitch, point, typeShare) };
 }

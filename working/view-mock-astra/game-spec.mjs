@@ -2,8 +2,10 @@
 // `node shoot.mjs game`. The other specs pin one hitter and a practice arm to measure things; this one pins nothing,
 // so a pitch kind, a hitter or a result that breaks the page stops it. New features get a happy path here or in their
 // own spec (the table in NOTES-tests.md).
-import { DERBY_HOMER_TAP, NEW_PICKS, chooseSetting, judgedBy, swingAim } from './derby-rows.mjs';
+import { DERBY_HOMER_TAP, NEW_PICKS, autoAimCountsBeside, chooseSetting, judgedBy, swingAim } from './derby-rows.mjs';
 import { pageCaller } from './page-call.mjs';
+import { IN } from './stand-in-page.mjs';
+import { autoAimAt } from './swing-by-hand.mjs';
 
 // What Swing Away does under each hitting (a value of the settings sheet's select). `hitOnTap`: a tap picks a hit type beside the
 // swing. `aimUpIn`: how far over the ball each hit type sends the bat, in; Standard keeps the aim and gives a hold its launch, degrees.
@@ -119,6 +121,21 @@ function heldSwing(aimOf, held, moved = false, zeroMiss = false) {
   const swing = proof.game.swing, off = (at, axis) => (at?.[axis] - p.crossing[axis]) / .0254;
   const aim = aimOf(swing), miss = swing?.point;
   return { onPress, draws, missXIn: off(miss, 'x'), missYIn: off(miss, 'y'), aimXIn: off(aim, 'x'), aimYIn: off(aim, 'y') };
+}
+
+// Page side: what New's page aim at the pitch in the air is drawn from, and how much of a miss of his own the man at the plate counts.
+function pageAimDrawnFrom() {
+  const { game, BATTER, TL } = proof;
+  return { seed: new URLSearchParams(location.search).get('seed'), number: game.pitch.number, contact: BATTER.contact, tap: TL.HitOval.aim_share(BATTER) };
+}
+
+// Where New's page aim has to be for a swing at its best moment, and where that sends the bat, worked out apart from the page:
+// [missXIn, missYIn, aimXIn, aimYIn], as heldSwing gives them. The bat goes to what counts of the miss, and `aimUpIn` over it.
+function pageAimOff({ seed, number, contact, tap }, swing, aimUpIn) {
+  const onTheBall = { crossing: { x: 0, y: 0, z: 0 }, number };
+  const { x, y } = autoAimAt({ game: { pitch: onTheBall }, batter: { contact }, look: () => seed }, swing, 0), miss = [x / IN, y / IN];
+  const [countedX, countedY] = miss.map(off => off * autoAimCountsBeside(tap));
+  return [...miss, countedX, countedY + aimUpIn];
 }
 
 function tappedSwing() {
@@ -425,14 +442,14 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     says('Hold offers one row of three hit types', hits.names === 'Fly ball|Line drive|Ground ball' && hits.oneRow, hits);
     for (const [label, held, speed] of [['Contact', 90, -1], ['Normal', 240, 1], ['Power', 610, 4]]) {
       await run(middlePitch, true);
-      // Standard gives a bat speed only to a swing that touches the ball, so its hold is swung with no aim scatter.
-      const input = await run(heldSwing, swingAim, held, false, hitting === 'standard'), seen = await run(swingSeen), judge = await run(judgedBy);
-      // Let go on time, New's aim is on the ball, and so is Standard's here, whose scatter this row takes out; the bat goes to the Line drive's spot on it.
+      // Standard gives a bat speed only to a swing that touches the ball, so its hold is swung with no aim scatter. New's has its scatter, which is worked out here.
+      const zeroMiss = hitting === 'standard', want = zeroMiss ? [0, 0, 0, aimUpIn.line] : pageAimOff(await run(pageAimDrawnFrom), label.toLowerCase(), aimUpIn.line);
+      const input = await run(heldSwing, swingAim, held, false, zeroMiss), seen = await run(swingSeen), judge = await run(judgedBy);
       const { missXIn, missYIn, aimXIn, aimYIn } = input;
-      const sent = [missXIn, missYIn, aimXIn, aimYIn - aimUpIn.line].every(off => Math.abs(off) < 1e-6);
+      const sent = [missXIn, missYIn, aimXIn, aimYIn].every((off, i) => Math.abs(off - want[i]) < 1e-6);
       says(`Hold and release chooses ${label} after ${held} ms and swings on release`,
         !input.onPress && judge === hitting && sent && speedIs(seen.speedOffset, speed) && Math.abs(seen.ms) < .001
-        && seen.choice === label.toLowerCase() && Math.round(seen.heldMs) === held && seen.label === '', { ...seen, missXIn, missYIn, aimXIn, aimYIn, judge });
+        && seen.choice === label.toLowerCase() && Math.round(seen.heldMs) === held && seen.label === '', { ...seen, missXIn, missYIn, aimXIn, aimYIn, want, judge });
       await finish();
       says(`the pitch result shows the ${label} hold and its duration`, (await run(swingSeen)).label === `${label} · ${held} ms`);
     }

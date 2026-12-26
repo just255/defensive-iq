@@ -88,9 +88,9 @@ function everyHold(folder, hitting, wanted, every = everyPick, least = 80) {
 			room.again();
 			const elapsedMs = pressAt(pitch, ms) / pitch.stretch, made = room.hold(pressAt(pitch, ms), HELD_MS[swing]);
 			// How far off time from the moment the page has, so the spot is the same to the last digit.
-			const point = autoAimAt(room, hitting, swing, lateOf(pitch, made?.tapMs ?? elapsedMs));
+			const point = autoAimAt(room, swing, lateOf(pitch, made?.tapMs ?? elapsedMs));
 			tally.add(`${pitch.type.kind}, ${swing}, ${hit}, ${ms} ms`, made, point, elapsedMs,
-				wanted(room, { pitch, point, elapsedMs: made?.tapMs ?? elapsedMs, scales: scalesOf(room, hitting, { pitch, swing, point, pageAimed: true }), swing, hit }));
+				wanted(room, { pitch, point, elapsedMs: made?.tapMs ?? elapsedMs, scales: scalesOf(room, hitting, { pitch, swing, point, pageAimed: true }), swing, hit, pageAimed: true }));
 		}
 	});
 	return tally.result(least);
@@ -179,8 +179,8 @@ function checkAll(folder) {
 	const ovalHold = (room, { hit, ...asked }) => ovalContact(room, { ...asked, launchDeg: LAUNCH[hit] });
 	// The New bat is sent the pick's own way off the aim, and a tap and a hold have one reach.
 	const batSwing = (room, { hit, ...asked }) => {
-		const { pitch, point } = asked;
-		return batContact(room, { ...asked, aim: new Point(point.x, point.y + aimUpM(hit), point.z), meetMs: NEW_PICKS[hit].meetMs, reached: reaches(room, pitch, point) });
+		const { pitch, point, pageAimed, scales } = asked;
+		return batContact(room, { ...asked, aim: new Point(point.x, point.y + aimUpM(hit), point.z), meetMs: NEW_PICKS[hit].meetMs, reached: reaches(room, pitch, point, pageAimed ? scales.tap : 1) });
 	};
 	row("C8 Standard, a tap: the hit oval's own result at the touch, whatever hit was picked", () => everyTap(folder, "standard", ovalContact));
 	for (const { who, batter } of DERBY_MEN) row(`C8b Standard, a derby tap${who}: the hit oval's own result at the touch and at its time, with nothing of New's fly ball`, () => everyTap(folder, "standard", ovalContact, tossesTo(batter), 104));
@@ -228,8 +228,8 @@ function checkAll(folder) {
 			room.again();
 			room.between(() => room.choose("hitting", hitting));
 			const spot = new Point(pitch.crossing.x + 1.5 * IN, pitch.crossing.y - IN, 0), made = isHold ? room.hold(pressAt(pitch, ms), HELD_MS.normal) : room.tap(spot, pressAt(pitch, ms));
-			const elapsedMs = made?.tapMs ?? 0, point = isHold ? autoAimAt(room, hitting, "normal", lateOf(pitch, elapsedMs)) : spot;
-			const asked = { pitch, point, elapsedMs, scales: scalesOf(room, hitting, { pitch, swing: "normal", point, pageAimed: isHold }), swing: "normal", hit: "line" };
+			const elapsedMs = made?.tapMs ?? 0, point = isHold ? autoAimAt(room, "normal", lateOf(pitch, elapsedMs)) : spot;
+			const asked = { pitch, point, elapsedMs, scales: scalesOf(room, hitting, { pitch, swing: "normal", point, pageAimed: isHold }), swing: "normal", hit: "line", pageAimed: isHold };
 			const want = hitting === "new" ? batSwing(room, asked) : (isHold ? ovalHold : ovalContact)(room, asked);
 			if (judgedBy(made ?? null) !== hitting || !isDeepStrictEqual(made.contact, want)) wrong.push(`${hitting}: ${judgedBy(made ?? null)} judge, ${made?.contact.exit_mph} mph, want ${want.exit_mph}`);
 		}
@@ -265,7 +265,7 @@ function checkAll(folder) {
 			room.pick({ hit: "ground" });
 			setHitting(room, to);
 			const made = room.hold(pressAt(room.pitch({ x: 0, y: 0 })), HELD_MS.normal);
-			const judge = judgedBy(made ?? null), upM = made?.aim.y - autoAimAt(room, to, "normal", 0).y, want = to === "new" ? aimUpM("ground") : 0;
+			const judge = judgedBy(made ?? null), upM = made?.aim.y - autoAimAt(room, "normal", 0).y, want = to === "new" ? aimUpM("ground") : 0;
 			return [judge === to && Math.abs(upM - want) < 1e-12, `${judge} judge, ${upM} m over the auto-aim, want ${want}`];
 		});
 		row(`C11d ${from} to ${to} with a homer in the air: its feet stay as judged`, () => {

@@ -16,9 +16,18 @@ const APART_DEG = 3, MIDDLE_DEG = 4, REACH_DEG = 5;
 // T3: how far the ball moves for 10 ms, 45 deg over 50 ms being 9, and how far off that is still steady.
 const STEP_MS = 10, STEP_DEG = 9, STEADY_DEG = 2;
 // T5: a better timing rating may cost this much at the same miss; and what it has to give 40 ms off: this much harder, on one side at least, and swings hit where a 50 misses, 60 off.
-const SOFTER_MPH = 1.5, HARDER_MPH = 5, GAINS = 12;   // GAINS: on how many pitches that is averaged; by the page's miss one swing gains 2 mph and another 18
+const SOFTER_MPH = 1.5, HARDER_MPH = 5, PAIRED_DRAWS = 25, PAIRS_AT_LEAST = 10, GAINS = 12;   // GAINS: on how many pitches that is averaged; by the page's miss one swing gains 2 mph and another 18
+// SOFTER_MPH is held on average over PAIRED_DRAWS draws of the page's miss, those both hit: on one draw a mistake in time can make up for one in place (a bat sent under
+// the ball climbs more steeply when it is early, and meets it squarer), on New only. PAIRS_AT_LEAST: fewer say nothing.
 // T6: what Work the Count means by its timings, ms. T8 to T10: how near the ball comes to where it should, deg: the usual one within the .4 the page stops at and .1 for its
 // flight in longer steps, and each within WORST_DEG. On fire, a ball near the foul pole can jump 5 deg for the least turn, so there it is APART_DEG, as far as two hitters may be apart.
+// ONLY_THE_50: how many swings in all a 50 may hit that a 99 misses. On Standard none. On New a few: the bat is sent 3 to 4 in under or over the ball and passes its edge by a
+// quarter inch, and one that comes at the wrong time climbs otherwise and grazes it. On the page's own pitches 16 of 10,080, 1 in 630; here at most 1 in 400.
+const ONLY_THE_50 = { standard: 0, new: 1 / 400 };
+// T8b: how many draws, and how far from no turn another one is looked for, deg.
+// FINDABLE: how many balls in all may be left off their place though a turn would do: the look stops at the first try that misses the ball, and a ball that goes back past him
+// asks for a big first step. 2 of 1,287 here; with 4 tries it was 13.
+const MANY = 12, TURN_FAR_DEG = 60, FINDABLE = 1 / 250;
 const MEANT = { early: -30, middle: 0, late: 30 }, LIT_WORST_DEG = APART_DEG, USUAL_DEG = .5;
 // T12: how far from the ball he taps when he aims himself, in; within APART_DEG of the rule, as far as two hitters may be apart.
 const OWN_ACROSS_IN = 4, OWN_UP_IN = 6;
@@ -42,6 +51,23 @@ function swingAt(room, hit, across, ms, draw = 0, off = { dx: 0, dy: 0 }) {
 	pitch.number = 700 + draw;
 	room.between(() => room.pick(hit ? { swing: "normal", hit } : { swing: "normal" }));
 	return tapOff(room, { ms, ...off }).contact;
+}
+// A turn within TURN_FAR_DEG at which `asideAt(turn)`, how far to the right of its place the ball comes down, deg, is at most WORST_DEG; undefined when there is none. A ball hit almost
+// straight up can move tens of degrees for one of the turn, so between two whole degrees on two sides of the place it is halved.
+function turnThatDoes(asideAt) {
+	let before;
+	for (const deg of steps(-TURN_FAR_DEG, TURN_FAR_DEG, 1)) {
+		let a = before, b = { deg, aside: asideAt(deg) };
+		before = b;
+		if (Math.abs(b.aside) <= WORST_DEG) return deg;
+		if (!a || !(a.aside * b.aside < 0) || Math.abs(a.aside - b.aside) > 120) continue;   // on two sides, and not by going round behind him
+		for (let i = 0; i < 8; i++) {
+			const half = { deg: (a.deg + b.deg) / 2 };
+			half.aside = asideAt(half.deg);
+			if (Math.abs(half.aside) <= WORST_DEG) return half.deg;
+			if (half.aside * a.aside > 0) a = half; else b = half;
+		}
+	}
 }
 const inPlay = (contact) => contact.kind === "in_play";
 const DRAWN = Array.from({ length: DRAWS }, (_, draw) => draw);
@@ -96,18 +122,21 @@ function checkAll(folder) {
 			});
 			return [seen.every(({ missed, from, to }) => !missed.length && from < -45 && to > 45), seen.map(({ hit, missed, from, to }) => `${hit} ${from.toFixed(0)} to ${to.toFixed(0)}${missed.length ? `, never ${missed.join(" ")}` : ""}`).join("; ")];
 		});
-		row(`T5 ${hitting}: at the same miss a 99 in timing misses no more than a 50 and hits at most ${SOFTER_MPH} mph softer; 40 ms off his flies are ${HARDER_MPH} mph harder on average, on one side at least, and 60 off he still hits what a 50 misses`, () => {
+		row(`T5 ${hitting}: at the same miss a 99 in timing misses ${ONLY_THE_50[hitting] ? `at most 1 swing in ${1 / ONLY_THE_50[hitting]}` : "none"} that a 50 hits, and on average over the page's misses at most ${SOFTER_MPH} mph softer; 40 ms off his flies are ${HARDER_MPH} mph harder on average, on one side at least, and 60 off he still hits what a 50 misses`, () => {
 			const room = open(folder, hitting), far = {}, seen = [50, 99].map((timing) => {
 				seat(room, timed(timing));
 				far[timing] = [-40, 40].map((ms) => steps(0, GAINS - 1, 1).map((draw) => swingAt(room, "fly", 0, ms, draw)));
-				return HITS.flatMap((hit) => PLACES.flatMap((across) => steps(-60, 60, 15).flatMap((ms) => DRAWN.map((draw) => { const { contact, exit_mph: mph } = swingAt(room, hit, across, ms, draw); return { hit, across, ms, contact, mph }; }))));
+				return HITS.flatMap((hit) => PLACES.flatMap((across) => steps(-60, 60, 15).flatMap((ms) => steps(0, PAIRED_DRAWS - 1, 1).map((draw) => { const { contact, exit_mph: mph } = swingAt(room, hit, across, ms, draw); return { hit, across, ms, contact, mph }; }))));
 			});
 			const pairs = seen[0].map((fifty, i) => ({ fifty, best: seen[1][i], softer: fifty.contact && seen[1][i].contact ? fifty.mph - seen[1][i].mph : 0 }));
-			const more = pairs.filter(({ fifty, best }) => fifty.contact && !best.contact), worst = pairs.reduce((a, b) => (b.softer > a.softer ? b : a));
+			const more = pairs.filter(({ fifty, best }) => fifty.contact && !best.contact), cells = Object.values(Object.groupBy(pairs, ({ fifty }) => at(fifty)));
+			const averages = cells.map((list) => ({ fifty: list[0].fifty, both: list.filter(({ fifty, best }) => fifty.contact && best.contact) })).filter(({ both }) => both.length >= PAIRS_AT_LEAST)
+				.map(({ fifty, both }) => ({ fifty, softer: both.reduce((sum, { softer }) => sum + softer, 0) / both.length })), worst = averages.reduce((a, b) => (b.softer > a.softer ? b : a));
+			const single = pairs.filter(({ softer }) => softer > SOFTER_MPH).length;
 			const harder = Math.max(...far[50].map((side, i) => { const gained = side.flatMap((fifty, draw) => (fifty.contact ? far[99][i][draw].exit_mph - fifty.exit_mph : [])); return gained.reduce((sum, mph) => sum + mph, 0) / gained.length; }));
 			const kept = pairs.filter(({ fifty, best }) => Math.abs(fifty.ms) === 60 && !fifty.contact && best.contact).length;
-			return [!more.length && worst.softer <= SOFTER_MPH && harder >= HARDER_MPH && kept > 0,
-				`${pairs.length} swings, ${more.length} only the 50 hits, at most ${worst.softer.toFixed(1)} mph softer (${at(worst.fifty)}), ${harder.toFixed(1)} harder 40 ms off, ${kept} hit 60 off that the 50 misses`];
+			return [more.length <= ONLY_THE_50[hitting] * pairs.length && averages.length >= 50 && worst.softer <= SOFTER_MPH && harder >= HARDER_MPH && kept > 0,
+				`${pairs.length} swings, ${more.length} only the 50 hits (${(100 * more.length / pairs.length).toFixed(2)}%), on average at most ${worst.softer.toFixed(2)} mph softer (${at(worst.fifty)}) in ${averages.length} kinds of swing, single swings over ${SOFTER_MPH}: ${single}; ${harder.toFixed(1)} harder 40 ms off, ${kept} hit 60 off that the 50 misses`];
 		});
 		row(`T6 ${hitting}, Work the Count: meant early (30 ms), on time and meant late (30) come down where that sends the ball, fair, early to the pull side and late to the other`, () => {
 			const wrong = [], words = [];
@@ -157,6 +186,25 @@ function checkAll(folder) {
 			}
 			const worst = offs.reduce((a, b) => (b.off > a.off ? b : a)), near = offs.filter(({ off }) => off <= USUAL_DEG).length / offs.length;
 			return [offs.length >= 150 && worst.off <= WORST_DEG && near >= .95, `${offs.length} balls, ${(100 * near).toFixed(0)}% within ${USUAL_DEG}, worst ${worst.off.toFixed(2)} (${worst.where})`];
+		});
+		if (hitting === "new") row(`T8b new, the page aims, contact 20 and 50, ${MANY} draws: a ball more than ${WORST_DEG} degrees off its place is one that no turn of the swing within ${TURN_FAR_DEG} degrees sends there, but for at most 1 in ${1 / FINDABLE}`, () => {
+			const room = open(folder, hitting), seen = {}, wrong = [];
+			let balls = 0, off = 0;
+			// The judge of each swing is kept, so that he can be asked at other turns.
+			room.look("(seen) => { const turned = turnedToward; turnedToward = (target, judge, ...more) => { Object.assign(seen, { judge }); return turned(target, judge, ...more); }; }")(seen);
+			for (const contact of [20, 50]) {
+				seat(room, { ...same(50), contact });
+				for (const hit of HITS) for (const across of PLACES) for (const ms of [-50, -40, -20, 0, 20, 40, 50]) for (const draw of steps(0, MANY - 1, 1)) {
+					const made = swingAt(room, hit, across, ms, draw), want = landsAt(across * IN, ms), aside = (swing) => (calledAt(room, swing) - want + 540) % 360 - 180, offBy = (swing) => Math.abs(aside(swing));
+					if (!inPlay(made)) continue;
+					balls += 1;
+					if (offBy(made) <= WORST_DEG) continue;
+					off += 1;
+					const turn = turnThatDoes((deg) => { const swing = seen.judge(deg); return inPlay(swing) ? aside(swing) : NaN; });
+					if (turn !== undefined) wrong.push(`contact ${contact}, ${at({ hit, across, ms })}, draw ${draw}: ${offBy(made).toFixed(1)} off, turned ${made.turn.deg.toFixed(1)}, ${turn.toFixed(2)} would do`);
+				}
+			}
+			return [balls >= 1200 && wrong.length <= FINDABLE * balls, `${balls} balls, ${off} off (${(100 * off / balls).toFixed(1)}%), ${wrong.length} of them with a turn that would do${wrong.length ? `; ${wrong[0]}` : ""}`];
 		});
 		row(`T9 ${hitting}: the place counts once: on time, a pitch 4.25 in off the middle comes down 6.7 degrees to its side, one over the plate's edge 13.4 and one 12 in out 18.9`, () => {
 			const room = open(folder, hitting);
