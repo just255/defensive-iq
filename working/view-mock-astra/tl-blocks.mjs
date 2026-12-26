@@ -143,6 +143,10 @@ export function pageDecl(page, name, scope = {}) {
 	throw new Error(`pageDecl: ${name} at ${page} line ${starts[0] + 1}: no end of declaration`);
 }
 
+// Runs `text`, code of the page, with the names in `given`; every other name is `anything`, which can be called, made, read and set.
+export const anything = new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything, set: () => true, apply: () => anything, construct: () => anything });
+export const runWith = (text, given) => new Function("scope", `with (scope) {\n${text}\n}`)(new Proxy(given, { has: (_, key) => key !== Symbol.unscopables, get: (_, key) => key === Symbol.unscopables ? undefined : key in given ? given[key] : anything }));
+
 // Sets the Count's own batted-ball settings (bb-1607) back to Tin League's, for the checks that compare the port with
 // Tin League's recorded values. The Count's own values are held by real-check.mjs. Changes and returns `TL`.
 export function tinLeagueSettings(TL) {

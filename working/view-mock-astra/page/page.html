@@ -33,6 +33,7 @@
 <!-- part: leaderboard/board.css -->
 <!-- part: page/styles/menu-signs.css -->
 <!-- part: page/styles/settings.css -->
+<!-- part: page/styles/news.css -->
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -153,7 +154,7 @@
 </section>
 <main>
   <header>
-    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version"></span><button id="update" hidden>Update</button></span></div>
+    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span></div>
     <div class="header-tools" id="header-tools">
       <label class="level"><span class="micro">Level</span>
         <select id="level" aria-label="Level">
@@ -284,12 +285,20 @@
   <section class="deck digits" id="deck" aria-label="Your at-bat"></section>
 
   <div class="actions">
+    <div class="update-bar" id="update-bar" hidden><span><b></b>Your scores are saved.</span><button type="button">Update</button></div>
     <p class="carried derby-only" id="carried" hidden></p>
     <button class="action plain derby-only" id="change-hitter" type="button" hidden><span>Change hitter</span></button>
     <button class="action" id="action" type="button" disabled><span id="action-label">Ready</span><kbd aria-hidden="true">Space</kbd></button>
   </div>
+  <div id="update-says" role="status" hidden><b></b><span></span></div>
 
 </main>
+<section class="splash" id="splash" role="dialog" aria-modal="true" aria-label="What’s new in this version" hidden>
+  <svg class="logo" viewBox="0 0 500 222" role="img" aria-label="The Count"><use href="#logo"/></svg>
+  <div class="spot"></div>
+  <div class="copy"><p class="kicker digits"></p><h2></h2><ul></ul></div>
+  <div class="feet"><button type="button" class="action" data-do="play"><span>Play</span></button><button type="button" class="action plain" aria-haspopup="dialog" data-news><span>What’s New</span></button></div>
+</section>
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="settings-panel">
     <h2 id="settings-title">Settings</h2>
@@ -312,12 +321,17 @@
       <div class="ring-tick" aria-hidden="true"></div>
       <div class="ring-scale" aria-hidden="true"><b>Small</b><span id="power-ring-start"></span><b>Large</b></div>
     </div>
+    <div class="settings-controls">
+      <span>Version <span class="in-force digits" data-version></span></span>
+      <button type="button" class="way" aria-haspopup="dialog" data-news>What’s New</button>
+    </div>
     <div class="settings-actions">
       <button class="action" id="settings-reset" type="button"><span>Reset</span></button>
       <button class="action" id="settings-done" type="button" autofocus><span>Done</span></button>
     </div>
   </div>
 </dialog>
+<dialog class="digits" id="whats-new" aria-labelledby="whats-new-title"><div class="board-box"><h2 id="whats-new-title">What’s New</h2><div class="releases"></div><button type="button" class="action"><span>Done</span></button></div></dialog>
 <dialog class="digits" id="cards" aria-label="Player card"></dialog>
 <dialog class="digits" id="hitter-sheet" aria-label="Your hitter"></dialog>
 <dialog class="digits" id="leaderboard" aria-label="Home Run Derby leaderboard"></dialog>
@@ -367,6 +381,7 @@
 <!-- part: page/main/tuning.js -->
 
 <!-- part: page/main/version.js -->
+<!-- part: page/main/releases.js -->
 
 <!-- part: page/main/opening-choices.js -->
 <!-- part: page/main/renderer.js -->
@@ -490,6 +505,11 @@
 <!-- part: page/main/hitting-setting.js -->
 <!-- part: page/main/aim-setting.js -->
 <!-- part: page/main/controls.js -->
+<!-- part: page/main/block-digits.js -->
+<!-- part: page/main/splash-board.js -->
+<!-- part: page/main/splash.js -->
+<!-- part: page/main/whats-new.js -->
+<!-- part: page/main/seen-version.js -->
 <!-- part: page/main/open-page.js -->
 </script>
 <script id="pitching-alt" type="application/octet-stream"><!-- part: page/data/pitching-alt.glb.b64 --></script>

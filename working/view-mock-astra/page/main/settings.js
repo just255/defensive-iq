@@ -40,6 +40,7 @@ const settings = (() => {
   }
   // The address values that a setting has replaced. The sheet is a step of its own in the history, so the address of the step
   // under it still has them: they are cleared there on leaving.
+  // `closing`: the step back is asked for and has not come yet.
   let closing = false, backdropPress = false, editedAddress = [];
   function addressEdited(name) {
     const edited = [...editedAddress, name];
@@ -59,15 +60,18 @@ const settings = (() => {
     history.back();
   }
   function onHistory(state) {
+    // Over with this step in every case: the browser may have closed the sheet by itself before it came.
+    const left = closing;
+    closing = false;
     if (state?.settings) {
       if (!sheet.open) show();
       return true;
     }
-    if (!sheet.open) return false;
+    if (!sheet.open && !left) return false;
     sheet.close();
     document.body.removeAttribute('data-settings');
     for (const name of editedAddress) clearAddressValue(name);
-    closing = backdropPress = false;
+    backdropPress = false;
     editedAddress = [];
     syncPitchPause();
     if (!menu.open) drawOverlay();
@@ -78,14 +82,18 @@ const settings = (() => {
     paint();
   }
   $('open-settings').onclick = () => {
-    if (sheet.open) return;
-    history.pushState({ ...history.state, settings: true }, '');
+    if (sheet.open || closing) return;
+    // Closed by the browser a moment ago, its step is still there.
+    if (!history.state?.settings) history.pushState({ ...history.state, settings: true }, '');
     show();
   };
   $('settings-done').onclick = leave;
   $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
   slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
   sheet.addEventListener('cancel', event => { event.preventDefault(); leave(); });
+  // A browser may close a dialog without asking first: that is the same way out.
+  // The event comes a moment after: a sheet that is open again by then stays.
+  sheet.addEventListener('close', () => { if (!sheet.open && history.state?.settings) leave(); });
   function outside(event) {
     const { left, top, right, bottom } = sheet.getBoundingClientRect();
     return event.target === sheet && (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom);

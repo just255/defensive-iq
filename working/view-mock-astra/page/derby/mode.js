@@ -45,7 +45,7 @@ const derbyMode = (() => {
     cancel();
     timer = setTimeout(() => {
       if (mode !== 'derby' || menu.open || game.phase !== 'review' || Derby.over(round)) return;
-      if (playerCards.open || standings.open || pitchWaiting()) return queue();
+      if (playerCards.open || standings.open || updates.open || pitchWaiting()) return queue();
       if (stepOut.asked) return stepOut.show('out');
       startPitch();
     }, NEXT_MS);

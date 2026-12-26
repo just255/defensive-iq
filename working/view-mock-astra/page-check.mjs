@@ -6,7 +6,7 @@ import { dirname, join, relative } from "node:path";
 import { firstDifference, lineOf, MARKER, MARKUP, MODULES, PAGE, pageImports, pageModules, pagePieces } from "./build-page.mjs";
 import { BUILT, firstLine } from "./player/sources-hash.mjs";
 import { readText } from "./read-text.mjs";
-import { checker, loadPage, pageDecl } from "./tl-blocks.mjs";
+import { anything, checker, loadPage, pageDecl, runWith } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? import.meta.dirname;
 const SOURCES = dirname(MARKUP), NOT_PARTS = [MARKUP, `${SOURCES}/README.md`];
@@ -176,10 +176,7 @@ row('two off-field marks still get tags with a blocked edge and no completely cl
 		&& box.top >= 0 && box.bottom <= height), JSON.stringify(picks.map(({ box }) => box))];
 });
 
-// ---- The player: when the page paints him, and his size on the bases. Runs `text`, code of the page, with the names in `given`; every
-// other name is `anything`, which can be called, made, read and set.
-const anything = new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything, set: () => true, apply: () => anything, construct: () => anything });
-const runWith = (text, given) => new Function("scope", `with (scope) {\n${text}\n}`)(new Proxy(given, { has: (_, key) => key !== Symbol.unscopables, get: (_, key) => key === Symbol.unscopables ? undefined : key in given ? given[key] : anything }));
+// ---- The player: when the page paints him, and his size on the bases.
 const mainPart = (name) => readText(join(FOLDER, SOURCES, "main", name));
 // The calls of `names` that `text` makes, in their order, with the menu open or not.
 function callsOf(text, open, names) {

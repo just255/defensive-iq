@@ -36,6 +36,7 @@ function updateUI() {
   if (mode === 'slow') slowMode.paint();
   if (mode === 'derby') derbyMode.paint();
   stepOut.paint();
+  updates.paint();
   paintSlowKey(mode === 'slow' && review, pitch, swing);
   zone.visible = !finished && !stepOut.open && !(follow.on && follow.low);   // the one writer: the card or the hitter's sheet covers the field, a low homer shot looks up past it
 }

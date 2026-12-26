@@ -1,3 +1,6 @@
+// Asked before a game can start: starting one saves by itself.
+const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
+document.body.toggleAttribute('data-new-player',!played);
 const fastballMs=placeField();
 dressPlayer();
 // Behind the menu nobody has the ball yet: picking a mode starts the game. Nobody sees him there either, so his paint comes after the page has loaded.
@@ -19,7 +22,15 @@ if(query.has('ball')) {
 }
 if(menu.open) showMenu(true);
 else resize();
-if(history.state?.settings) settings.onHistory(history.state);
+if(splashDue) {
+  // The splash comes first: a sheet that was open before a reload stays closed, and the tab goes back from its step.
+  const sheets=['settings','news'].filter(sheet=>history.state?.[sheet]).length;
+  if(sheets) history.go(-sheets);
+  splash.show();
+} else {
+  if(history.state?.settings) settings.onHistory(history.state);
+  whatsNew.onHistory(history.state);
+}
 new ResizeObserver(resize).observe(canvas);
-watchVersion();
+updates.watch();
 document.body.dataset.loaded='true';

@@ -1337,6 +1337,72 @@ function reviewBat() {
 	return out;
 }
 
+// T13 (bb-q1670): Standard's review bat seen from above is square to the way the ball leaves, and is otherwise the flat bat of T7; at 0 it is that bat.
+// A foul or foul tip called at contact keeps the flat bat, drawn over the ball. New draws its own.
+function reviewBatTurned() {
+	class Point {
+		constructor(x, y, z) {
+			Object.assign(this, { x, y, z });
+		}
+		clone() {
+			return new Point(this.x, this.y, this.z);
+		}
+		addScaledVector(b, s) {
+			return Object.assign(this, { x: this.x + b.x * s, y: this.y + b.y * s, z: this.z + b.z * s });
+		}
+	}
+	const warned = [], { PI, sin, cos } = Math;
+	const page = { batAt, TL, PI, sin, cos, v: (x, y, z) => new Point(x, y, z), ahead: () => true, screenPair: (p) => p,
+		console: { warn: (text) => warned.push(text) } };
+	const legacyBatPose = pageDecl(PAGE, "legacyBatPose", page);
+	const p = pitchAcross(SIDE_PITCH_X), { x, y } = plate(p).p, at = new Point(x, y, 0.2);
+	const struck = Contact.resolve(p, swingAt(p, NORMAL, 0.0, new Vec2(0.3, 0.5)), pageDecl(PAGE, "BATTER"));
+	const flat = batAt(at, struck, new Bat()), { lengthIn, sweetToTipIn, barrelRadiusIn } = flat.size;
+	// Its two ends and a point on its edge, in inches along and across it.
+	const spots = [[sweetToTipIn - lengthIn, 0], [sweetToTipIn, 0], [0, barrelRadiusIn]];
+	const wrong = [];
+	for (const deg of [-52, -30, -10, -1, 0, 1, 10, 30, 52]) {
+		const { place, size, middle } = legacyBatPose(at, { ...struck, spray_deg: deg }), way = deg * PI / 180;
+		const [knob, tip, edge] = spots.map((spot) => place(...spot)), [out, back] = [sin(way), -cos(way)];
+		// Deg off square, the tip on the first-base side; then how far each point is, along the bat, up and down, from where the flat bat has it.
+		const square = Math.atan2(tip.z - knob.z, tip.x - knob.x) * 180 / PI - deg;
+		const moved = Math.max(...[knob, tip, edge].map((spot, i) => {
+			const was = flat.place(...spots[i]), side = Math.sign(was.x - x);
+			return Math.hypot(Math.hypot(spot.x - x, spot.z - at.z) * side - (was.x - x), spot.y - was.y);
+		}));
+		const asToday = deg !== 0 || [knob, tip, edge].every((spot, i) => spot.x === flat.place(...spots[i]).x && spot.z === at.z);
+		// The ball is on the side of the bat it leaves from.
+		const behind = middle && (at.x - middle.x) * out + (at.z - middle.z) * back > 0.0;
+		if (!(Math.abs(square) <= 1e-9 && moved <= 1e-12 && asToday && behind && isDeepStrictEqual(size, flat.size))) {
+			wrong.push(`${deg} deg: ${square.toFixed(3)} deg off square, ${moved.toExponential(1)} m off the flat bat's shape, the ball ${behind ? "" : "not "}in front of it`);
+		}
+	}
+	// The judge's own contacts with the ball leaving far to a side: [what, the kind it must be, where the ball meets the oval, ms late]. The timing
+	// is meant (`meant_s`), so it turns the ball and does not slide the bat off it; late on an outside pitch, early on an inside one.
+	const sides = [], ball = new Point(0.0, y, 0.2);
+	const ballInFront = pageDecl(PAGE, "ballInFront", { camera: { position: { distanceTo: (point) => (point === ball ? 1.0 : 2.0) } } });
+	for (const [what, kind, off, ms] of [["foul", "foul", [0.2, 0.85], 40], ["foul", "foul", [-0.9, 0.84], -40], ["foul tip", "swinging_strike", [0.4, 0.96], 20],
+		["foul tip", "swinging_strike", [-0.1, 0.97], -20], ["flight that lands foul", "in_play", [0.3, 0.3], 60], ["flight that lands foul", "in_play", [-0.3, 0.3], -60]]) {
+		const late = ms / 1000.0, thrown = pitchAcross(Math.sign(ms) * 0.17), { aim } = swingAt(thrown, NORMAL, 0.0, new Vec2(...off)), flies = kind === "in_play";
+		const hit = Contact.resolve(thrown, { ...swingAimed(thrown, NORMAL, late, aim), meant_s: late }, pageDecl(PAGE, "BATTER"));
+		const { place, middle } = legacyBatPose(ball, hit), as = batAt(ball, hit, new Bat());
+		const [knob, tip] = spots.map((spot) => place(...spot)), turned = Math.atan2(tip.z - knob.z, tip.x - knob.x) * 180 / PI;
+		const shape = flies || spots.every((spot) => Math.hypot(place(...spot).x - as.place(...spot).x, place(...spot).y - as.place(...spot).y) <= 1e-12);
+		const over = ballInFront(ball, middle), wide = Math.abs(hit.spray_deg) > (flies ? Field.FOUL_LINE_DEG : 10.0);
+		const ok = hit.contact && hit.kind === kind && !!hit.state.contact_at === flies && wide && shape && over === flies
+			&& Math.abs(turned - (flies ? hit.spray_deg : 0.0)) <= 1e-9;
+		sides.push([ok, `${what} (${hit.kind}, spray ${hit.spray_deg.toFixed(1)}): turned ${turned.toFixed(1)} deg, ${over ? "ball over bat" : "bat over ball"}`]);
+	}
+	const none = legacyBatPose(at, { ...struck, spray_deg: undefined });
+	const drawn = [-30, 30].map((spray_deg) => pageDecl(PAGE, "reviewContactPose", { reviewPose: undefined, ovalSwitch: { checked: false }, preset: "A", TL, fromTL: () => at,
+		contactPoint: () => at, geometricBatPose: (geometry, along) => ({ geometry, along }), legacyBatPose: () => "Standard's", reviewBallMark: () => null, reviewMark: () => null,
+		ballInFront: () => false })({}, { contact: true, geometry: "its own", along_m: 0.7, state: {}, spray_deg }, "").bat);
+	return [["T13 a foul and a foul tip keep the flat bat, over the ball; a flight that lands foul turns it", sides.every(([ok]) => ok), sides.map(([ok, text]) => `${ok ? "" : "WRONG "}${text}`).join("; ")],
+		["T13 Standard's review bat is square to spray_deg at 9 angles both ways, else as flat, and today's at 0", wrong.length === 0, `${wrong.length} wrong${wrong.length ? `; ${wrong.join("; ")}` : ""}`],
+		["T13 a contact with no spray_deg draws no bat and says so", none === null && warned.length === 1, `${none === null ? "no bat" : "a bat"}, [${warned}]`],
+		["T13 New's review bat is its own geometry whatever the spray_deg", drawn.every((bat) => isDeepStrictEqual({ ...bat }, { geometry: "its own", along: 0.7 })), JSON.stringify(drawn)]];
+}
+
 // T11: a scale from the address.
 function forgiveAddress() {
 	return [["", 1.0 / 3.0, 0], ["tap=2", 1.0 / 3.0, 1], ["tap=abc", 1.0 / 3.0, 1], ["tap=", 1.0 / 3.0, 1],
@@ -1354,7 +1420,7 @@ function groupForgive() {
 	const mid = pitch("four-seam", FOUR_SEAM_MPH, middle());
 	const b = batter(RIGHT);
 	return [...forgiveAim(b), ...forgiveSlide(mid, b), ...forgiveTimingMiss(b), ...forgiveMissing(mid, b),
-		...reviewBat(), ...forgiveAddress()];
+		...reviewBat(), ...reviewBatTurned(), ...forgiveAddress()];
 }
 
 // Work the Count (bb-1578): chosen timing (`meant_s`) turns the ball without sliding the bat. The collision still

@@ -50,18 +50,29 @@ function geometricBatPose({ knob, tip, sweetSpot, surface, bat }, atBarrel) {
   return { place, size: { lengthIn, sweetToTipIn, barrelRadiusIn }, shape, middle: center(atBarrel) };
 }
 
+// The judge's bat lies flat in the plate's plane. It is turned about the vertical through the ball at `at`, so that seen from
+// above it is square to the way the ball leaves (`spray_deg`, below 0 to left). A foul or foul tip called at contact is a glance: the
+// ball skids off, so its way says nothing of the bat's, which stays flat and has no middle.
 function legacyBatPose(at, contact) {
+  const glance = contact.kind !== 'in_play', turnDeg = glance ? 0 : contact.spray_deg;
+  if (!Number.isFinite(turnDeg)) {
+    console.warn(`The review draws no bat: the contact's spray_deg is ${turnDeg}`);
+    return null;
+  }
   const { place, size } = batAt(at, contact, new TL.Bat());
-  const onPlate = (along, across) => {
-    const p = place(along, across);
-    return v(p.x, p.y, at.z);
+  const turn = turnDeg * PI / 180, leaves = v(sin(turn), 0, -cos(turn));
+  const turned = (along, across) => {
+    const p = place(along, across), aside = p.x - at.x;
+    return v(at.x + aside * cos(turn), p.y, at.z + aside * sin(turn));
   };
   const { sweetToTipIn: tip, lengthIn, barrelRadiusIn: r } = size;
-  if (![tip - lengthIn, tip].every(along => ahead(onPlate(along, r)) && ahead(onPlate(along, -r)))) return null;
-  return { size, place: (along, across) => screenPair(onPlate(along, across)) };
+  if (![tip - lengthIn, tip].every(along => ahead(turned(along, r)) && ahead(turned(along, -r)))) return null;
+  // The ball leaves from the bat's face, so the bat's middle is behind it.
+  const middle = glance ? null : at.clone().addScaledVector(leaves, -(TL.Bat.BAT_R + TL.Bat.BALL_R));
+  return { size, place: (along, across) => screenPair(turned(along, across)), middle };
 }
 
-// Where they meet, is the ball nearer the camera than the bat? The original plate-plane contact has no depth: bat over ball.
+// Where they meet, is the ball nearer the camera than the bat? A bat with no middle has no depth: bat over ball.
 const ballInFront = (ball, middle) => !!middle && camera.position.distanceTo(ball) < camera.position.distanceTo(middle);
 
 let reviewPose;

@@ -131,7 +131,8 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		ctx: new Proxy({ fillText: (text) => drawn.push(text) }, { get: (target, name) => target[name] ?? nothing, set: () => true }),
 		screen: () => ({ x: 0, y: 0 }), screenRadius: () => 1, ahead: () => true, trail: () => drawn.push("ring"),
 		camera: anything, zone: {}, frame: {}, controls: [], follow: {}, ballFace: { toDataURL: () => "" },
-		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
+		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
+		whatsNew: { onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",

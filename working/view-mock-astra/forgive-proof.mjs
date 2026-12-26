@@ -101,7 +101,7 @@ function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,n
   const {reach,batR,ballR}=COLLISION, NEAR_PX=.05, TOUCH_PX=.1;
   const rows=[], row=(id,pass,text)=>rows.push({id,pass,text:name+': '+text});
   const apart=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const onScreen=(x,y)=>{const p=screen(new THREE.Vector3(x,y,0));return [p.x,p.y]};
+  const onScreen=(x,y,z)=>{const p=screen(new THREE.Vector3(x,y,z));return [p.x,p.y]};
   const record=()=>overlayPaint(curvePoints,proof.render);
   // Where each mark sits in a log (-1: not drawn).
   const marksOf=log=>{
@@ -150,12 +150,14 @@ function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,n
     return {rows,hit};
   }
   // The bat as the collision had it: the ball is `along` from the sweet spot toward the tip and `across` above the
-  // bat's line, turned by the expected lean.
+  // bat's line, turned by the expected lean; then the whole bat turned about the vertical through the ball, square to the way the ball leaves.
+  // A foul or foul tip called at contact leaves it unturned.
   const b=game.pitch.crossing, turn=lean*Math.PI/180, cs=Math.cos(turn), sn=Math.sin(turn);
   const turned=(x,y)=>[x*cs-y*sn,x*sn+y*cs];
   const along=Math.min(Math.max(c.oval.off.x,-1),1)*reach, across=c.oval.off.y*(batR+ballR);
   const back=turned(along,across), sweet=[b.x-back[0],b.y-back[1]];
-  const onBat=(x,y)=>{const d=turned(x,y);return onScreen(sweet[0]+d[0],sweet[1]+d[1])};
+  const way=c.kind==='in_play'?c.spray_deg*Math.PI/180:0;
+  const onBat=(x,y)=>{const d=turned(x,y), aside=sweet[0]+d[0]-b.x;return onScreen(b.x+aside*Math.cos(way),sweet[1]+d[1],aside*Math.sin(way))};
   const outline=m.bat<0?[]:log[m.bat].points;
   const nearest=p=>Math.min(Infinity,...outline.map(q=>apart(p,q)));
   // The knob and the tip, the outline's two points on the bat's own line.

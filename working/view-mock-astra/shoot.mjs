@@ -22,6 +22,8 @@ import { pageModules } from './build-page.mjs';
 import { DERBY_HOMER_TAP, RING_COLORS, SWEET_SHARE, derbyRows, pastSweet } from './derby-rows.mjs';
 import { GOOD, derbyTaps, rivalsSpec } from './leaderboard/rivals.mjs';
 import { leaderboardSpec } from './leaderboard/spec.mjs';
+import { SEEN_KEY, newsSpec } from './news-spec.mjs';
+import { chipWatch, graphicsProcessAt } from './drawing-chip.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 // Every output file goes through here, so its folder exists on a fresh checkout.
@@ -43,15 +45,18 @@ let siteVersion;
 // The address of a page that judges every swing at the player's real miss and Tin's own timing, half the slider
 // (SHEET-17, bb-q1289): the specs whose fixed taps are chosen for what they do there.
 const REAL_SCALES='&tap=1&slide=0.5';
+// COUNT_DRAW=card draws on the graphics card; left out or cpu: in software. runs.sh sets it (which-chip.mjs). The flags stand below, read as text (contact-probe.mjs).
+const chip = chipWatch({kind:process.env.COUNT_DRAW||'cpu',call,graphicsProcess:()=>graphicsProcessAt(debugHost)});
 const dir = mkdtempSync(resolve('.headless-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   ...process.argv.slice(2).filter(s=>s.startsWith('--')),
-  '--headless=new', '--disable-gpu-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+  '--headless=new', ...(process.env?.COUNT_DRAW==='card' ? ['--use-angle=d3d11', '--enable-gpu']
+    : ['--disable-gpu-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
   '--remote-debugging-port=0', '--user-data-dir='+dir, '--disable-background-networking', '--disable-breakpad',
   '--no-first-run', '--no-default-browser-check', '--hide-scrollbars','--disable-crash-reporter',
   '--disable-crashpad','--disable-features=Crashpad','--window-size=500,900', 'about:blank'
 ], {windowsHide:true,env:{...process.env,TEMP:dir,TMP:dir},stdio:['ignore','ignore','pipe']});
-let log = '', seq = 0, errors = 0, ws, server;
+let log = '', seq = 0, errors = 0, ws, server, debugHost;
 chrome.stderr.on('data', chunk => log+=chunk);
 const waiting = new Map();
 async function until(test, message) {
@@ -270,7 +275,17 @@ async function slowSpec(testPage) {
   }
   if(failed.length) throw Error('slow failed: '+failed.join('; '));
 }
-// The Update button shows only when the site serves a newer version than the page, and opens that version.
+// Every page the tab opens from now on finds this build seen on its phone, so no splash lies over it; `false` stops that. The `news` spec alone
+// sees the splash, and sets what has been seen itself.
+let seenScript=null;
+async function keepBuildSeen(on) {
+  if(on===(seenScript!==null)) return;
+  if(!on) { await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seenScript}); seenScript=null; return; }
+  const {version}=JSON.parse(readFileSync('version.json','utf8'));
+  const source=`if(location.protocol==='http:') localStorage.setItem('${SEEN_KEY}','${version}')`;
+  seenScript=(await call('Page.addScriptToEvaluateOnNewDocument',{source})).identifier;
+}
+// On the main menu the Update button shows only when the site serves a newer version than the page, and opens that version.
 async function updateButton(baseUrl) {
   const now=JSON.parse(readFileSync('version.json','utf8')).version;
   const shown=()=>evaluate('document.querySelector("#update").getClientRects().length>0');
@@ -311,6 +326,12 @@ async function installable(baseUrl) {
 async function changeSize(width,height,dpr=2) {
   await call('Emulation.setDeviceMetricsOverride',{width,height,mobile:width<600,deviceScaleFactor:dpr});
   await call('Emulation.setTouchEmulationEnabled',{enabled:width<600});
+}
+// A panel that opens or closes gives the field a new height at once, and the page draws it at that height on its next frame. A tap aimed by
+// `screen` in between lands inches off, so a check waits for this after such a change.
+async function fieldDrawn() {
+  await until(()=>evaluate('(()=>{const {box,drawn}=kit.fieldHeights();return Math.abs(box-drawn)<.05})()'),
+    'The field was not drawn at its new height (kit.fieldHeights: box and drawn differ)');
 }
 async function enableSlowX4() {
   const enabled=await evaluate(`(()=>{
@@ -836,6 +857,10 @@ async function runTests(spec,page,baseUrl) {
     await fieldSpotSpec({ go, evaluate, changeSize, shot, call, until, testPage });
     return;
   }
+  if(spec==='news') {
+    await newsSpec({testPage,baseUrl,pageFile:PAGE_FILE,go,refresh,evaluate,call,changeSize,derbyPitch,setSite:version=>{ siteVersion=version; }});
+    return;
+  }
   if(spec==='drawn-batter') { const { drawnBatterSpec } = await import('./drawn-batter-spec.mjs'); await drawnBatterSpec({ go, evaluate, changeSize, shot, testPage }); return; }
   // Both compare this page with another copy of it, so they run by hand, never by default (NOTES-tests.md).
   if(spec==='results') { const { resultsSpec } = await import('./results-spec.mjs'); await resultsSpec({ testPage, pageFile: PAGE_FILE, go, evaluate }); return; }
@@ -969,11 +994,15 @@ async function runTests(spec,page,baseUrl) {
     await evaluate("document.querySelector('#camera-toggle').click()");
     await shot('oval-switch');
     await evaluate("document.querySelector('#camera-toggle').click()");
-    // The field is redrawn at its new height on the next frame; a tap before that lands where the field used to be.
-    await evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(done,50))))');
+    // One swing of `hitCase`, up to its review, after the panel was closed.
+    const swingToReview=async(...swing)=>{
+      await fieldDrawn();
+      const row=await pageCaller(evaluate)(hitCase,...swing);
+      if(row.kind==='no swing') throw Error('The tap made no swing: '+JSON.stringify({...row,field:await evaluate('kit.fieldHeights()')}));
+      await evaluate('proof.hitEnd()');
+    };
     const dx=-.6, dy=-.4, lateMs=20;
-    await evaluate(`(${hitCase})('hs','A',0,-.5,.5,${dx},${dy},${lateMs})`);
-    await evaluate('proof.hitEnd()');
+    await swingToReview('hs','A',0,-.5,.5,dx,dy,lateMs);
     // Stage 65A introduced separate low-zone slopes. Compute both angles independently from the actual crossing.
     const angles=await evaluate(`(() => {
       const {game,ZONE,BATTER} = proof, {x,y}=game.pitch.crossing;
@@ -1011,8 +1040,7 @@ async function runTests(spec,page,baseUrl) {
         document.getElementById('camera-toggle').click();
       })()`);
       await reach(6);
-      await evaluate(`(${hitCase})('hs','A',0,0,0,2,-1,0)`);
-      await evaluate('proof.hitEnd()');
+      await swingToReview('hs','A',0,0,0,2,-1,0);
       await reach(6);
     }
     await changeSize(...PHONE);
@@ -1706,6 +1734,12 @@ function hitCase(level,cam,type,x,y,dx,dy,ms) {
   const pos=screen(aim);
   kit.tap(pos.x,pos.y,p.releaseAt+p.stretch*(p.flightMs+p.bestMs+ms-proof.CONTACT_POSE_MS));
   const c=game.swing?.contact, play=game.play;
+  // A New swing that misses has no exit speed: say where its tap landed.
+  if(c && c.exit_mph===undefined) {
+    const {point}=game.swing, inches=m=>+(m/.0254).toFixed(2);
+    throw Error('hitCase: '+c.kind+', no contact. The tap was meant '+dx+', '+dy+' in from the crossing and landed '+
+      inches(point.x-p.crossing.x)+', '+inches(point.y-p.crossing.y)+' in from it; field '+JSON.stringify(kit.fieldHeights()));
+  }
   proof.hitAt=s=>{kit.step(kit.playStamp(p,c.t_contact,s));return proof.onScreen()};
   proof.hitEnd=()=>{kit.step((play?kit.playStamp(p,play.t_contact,play.t_end-play.t_contact):p.releaseAt+p.stretch*(p.flightMs+100))+1);return result.textContent};
   proof.onScreen=()=>{const q=screen(proof.baseball.position),b=field.getBoundingClientRect();return q.x>4&&q.x<b.width-4&&q.y>4&&q.y<b.height-4};
@@ -2032,9 +2066,10 @@ function rigHelpers() {
     observer.observe(park,{attributes:true,attributeFilter:['data-phase']});
   });
   // Every hitter.pose call (the one animatePitch makes in its frame) as [performance.now(), clip t], until restore().
+  // Each call goes on whole: without the ease he would jump to his stance, and R17 would never see him on his way back.
   const logPoses=()=>{
     const log=[], pose=hitter.pose;
-    hitter.pose=t=>{log.push([performance.now(),t]);pose(t)};
+    hitter.pose=(t,...ease)=>{log.push([performance.now(),t]);pose(t,...ease)};
     return {log,restore:()=>{hitter.pose=pose}};
   };
   // Waits on display frames, at most `ms`, for a logged pose at clip t >= `t` at or after `from`; returns it or null.
@@ -2179,7 +2214,12 @@ function pageKit() {
     finger('pointerup',x,y,hold?stamp:stamp+held);
     return stamp;
   };
-  window.kit={stop,step,sim,finish,playStamp,finger,tap};
+  // The height of the field's box on the page and the height it was last drawn at, CSS px. `screen` gives places in the drawn one.
+  const fieldHeights=()=>{
+    const {THREE,camera,screen}=proof, point=new THREE.Vector3(0,1,0), {y}=point.clone().project(camera);
+    return {box:field.getBoundingClientRect().height,drawn:2*screen(point).y/(1-y)};
+  };
+  window.kit={stop,step,sim,finish,playStamp,finger,tap,fieldHeights};
 }
 const KIT_INSTALL='('+pageKit.toString()+')()';
 // swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.
@@ -2240,7 +2280,7 @@ function rigPure() {
 // swing-rig live rows: real pitches (startPitch and the page's rAF loop), taps as a player's finger, every batter
 // pose call logged as [performance.now(), clip t].
 async function rigLive(missEarlyMs) {
-  const {game,hitter,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,WHIP_S,CONTACT_POSE_MS}=proof;
+  const {game,hitter,nextAtBat,screen,SWING_LOAD,SWING_CONTACT,CONTACT_POSE_MS}=proof;
   const {tap,waitPhase,logPoses,untilPose,peakAfter,startMiddle,near}=rig, {rows,row}=rig.table();
   const ms=x=>x.toFixed(1), clipT=e=>e?e[1].toFixed(6):'none';
   const SLOW=4;  // the Slow x4 button
@@ -2263,13 +2303,15 @@ async function rigLive(missEarlyMs) {
     const gaps=log.slice(j,i+2).map(([at],k,a)=>k?at-a[k-1][0]:0).slice(1);
     return {ms:hit[0]-tapAt,gaps,text:ms(hit[0]-tapAt)+' wall ms (pose-call gaps '+gaps.map(ms).join(', ')+' ms)'};
   };
-  // R17: once the page stops drawing, the batter stands as the next at-bat poses him (which this starts). The gate is
-  // .01 rad: the arm IK, solved again from its own last answer, settles a few thousandths of a radian away.
+  // R17: once the page stops drawing, the batter stands as the next at-bat poses him (which this starts), within .01 rad.
+  // Each frame of the stance leaves the top arm's quaternions a little shorter, and angleTo reads a short one as a turn
+  // (NOTES-tests.md): so they are compared at length 1.
   const backInStance=async what=>{
     for(const stop=performance.now()+6000; game.frame && performance.now()<stop;) await new Promise(requestAnimationFrame);
-    const stopped=!game.frame, left=hitter.snapshot();
+    const turns=()=>hitter.snapshot().map(bone=>bone.quaternion.normalize());
+    const stopped=!game.frame, left=turns();
     nextAtBat();
-    const off=Math.max(...hitter.snapshot().map((bone,i)=>bone.quaternion.angleTo(left[i].quaternion)));
+    const off=Math.max(...turns().map((turn,i)=>turn.angleTo(left[i])));
     row('R17',stopped&&off<.01,what+': '+(stopped?'worst bone '+off.toExponential(2)+' rad off the stance':
       'still drawing after 6 s'));
   };
@@ -2298,17 +2340,19 @@ async function rigLive(missEarlyMs) {
     nextAtBat();
     row('R3live',swung&&!!w,!swung?'the tap missed the pitch':w?'tap to the first contact pose '+w.text+', reported':
       'no contact pose within 3 s');
-    // R7: Slow x4 through the Slow button, tapped on time: the whip takes SLOW * WHIP_S of wall time.
+    // R7: Slow x4 through the Slow button, tapped on time: the bat reaches the contact pose as it meets the ball
+    // (the New hitting, which `go` opens), so the wall time is the pitch's stretch times the tap to that moment.
     const slowButton=document.getElementById('slow');
     slowButton.click();
     p=startMiddle();
     await waitPhase('flight');
     tapAt=await tapAhead(p,0);
-    swung=!!game.swing;
+    const {swing}=game;
+    swung=!!swing?.contact.contact;
     w=await whipped(tapAt);
     nextAtBat();
     slowButton.click();
-    const want=p.stretch*WHIP_S*1000, gap=w?Math.max(...w.gaps):NaN;
+    const want=swung?p.stretch*(1000*swing.contact.t_contact-swing.tapMs):NaN, gap=w?Math.max(...w.gaps):NaN;
     row('R7',p.stretch===SLOW/proof.L.speedShare&&swung&&!!w&&Math.abs(w.ms-want)<=gap,'stretch '+p.stretch+', '+(swung?'':'tap missed, ')+
       (w?'tap to the first contact pose '+w.text+'; expected '+ms(want)+' +- '+ms(gap)+' ms':'no contact pose within 3 s')+
       '; Slow back off: '+slowButton.getAttribute('aria-pressed'));
@@ -3128,11 +3172,12 @@ async function homeSpec(page,testPage) {
 
 try {
   await until(()=>log.includes('DevTools listening'), 'Chrome failed to start');
-  const base = log.match(/ws:\/\/([^/]+)\//)[1];
+  const base = debugHost = log.match(/ws:\/\/([^/]+)\//)[1];
   const targets = await (await fetch('http://'+base+'/json/list')).json();
   ws = new WebSocket(targets.find(x=>x.type==='page').webSocketDebuggerUrl);
   ws.onmessage = event => {
     const {id,result,error,method,params} = JSON.parse(event.data);
+    chip.message(method,params);
     if (id) {
       const p = waiting.get(id);
       waiting.delete(id);
@@ -3145,6 +3190,7 @@ try {
   };
   await once(ws,'open');
   await Promise.all(['Page.enable','Runtime.enable','Log.enable'].map(x=>call(x)));
+  await chip.install();
   // Local test harness only. Expose scene references for the proof cameras
   // without adding a side camera, debug APIs or a separate asset to the game.
   server=createServer((req,res)=>{
@@ -3187,6 +3233,7 @@ try {
       await flamePics({baseUrl,go,evaluate,changeSize,shot,writeOut});
       continue;
     }
+    await keepBuildSeen(spec!=='news');
     const desktop = spec.startsWith('desktop');
     await changeSize(...(desktop?DESKTOP:PHONE));
     if(spec==='delivery-sheet' || spec==='glove-closeup' || spec.startsWith('detail')) {
@@ -3212,7 +3259,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','drawn-batter','results','cost'].includes(spec)) {
+      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','drawn-batter','news','results','cost'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }
@@ -3221,6 +3268,7 @@ try {
   console.log('Console errors:',errors);
   if (errors) process.exitCode=1;
 } finally {
+  if (!await chip.verdict()) process.exitCode=1;
   server?.close();
   // Some headless builds exit before returning a reply to Browser.close.
   if (ws?.readyState===1) await Promise.race([call('Browser.close').catch(()=>{}),sleep(750)]);

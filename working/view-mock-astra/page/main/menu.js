@@ -6,6 +6,7 @@ const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const menu = { open: !history.state?.mode && [...query.keys()].every(key => key === 'v'), frame: 0, drawnAt: 0, openedAt: 0 };
 function menuCamera(now) {
+  if (splash.open) return splash.draw();
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;
   camera.position.set(menuMotion.matches ? 0 : MENU_VIEW.sway * sin(phase), MENU_VIEW.height, MENU_VIEW.back);
   camera.fov = MENU_VIEW.fov;
@@ -60,6 +61,8 @@ $('to-menu').onclick = () => {
   showMenu(true);
 };
 addEventListener('popstate', ({ state }) => {
+  // What's New first: Settings takes every step that has it, the one of What's New over it too.
+  if (whatsNew.onHistory(state) && (!settings.open || state?.settings)) return;
   if (settings.onHistory(state)) return;
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
