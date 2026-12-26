@@ -1,15 +1,19 @@
 // What a frame and the loading of the page cost, with the computer slowed 4 times, against another copy of the page. Run it by hand:
 //   PAGE=<the other copy>/index.html node shoot.mjs cost --out=<its file>
 //   node shoot.mjs cost --out=<this page's file> --against=<its file>
-// --add-ms=3 adds work to every frame and --add-load-ms=1100 holds the page up before it is loaded, to see the comparison fail.
+// --add-ms=2 adds work to every frame and --add-load-ms=1400 holds the page up before it is loaded, to see the comparison fail.
 import { closeRun, needNames, openRun, option, runInPage } from './results-spec.mjs';
 
 const SLOWED = 4, RUNS = 3;
-// How much more this page may cost than the other one, ms, each as the median of its runs.
+// How much more this page may cost than the other one, ms, each as the median of its runs. Drawn by the graphics card, ten runs of one
+// page in a row (2026-12-26, other jobs beside them) differed by up to 0.7 ms a frame, 608 ms a bare load and 499 ms a ?mode= load, any
+// two of them. Each limit is the next round number clearly above that; both loads scatter alike (192 ms), so they share one.
+// Compare only runs of one series on one PC: another day, or other jobs beside it, moves the times themselves.
+const MOST_LOAD_MS = 700;
 const LIMITS = {
-  frameMs: { name: 'the median frame', most: 2.5 },
-  bareMs: { name: 'loading from the bare address', most: 1000 },
-  modeMs: { name: 'loading from a ?mode= address', most: 1000 }
+  frameMs: { name: 'the median frame', most: 1 },
+  bareMs: { name: 'loading from the bare address', most: MOST_LOAD_MS },
+  modeMs: { name: 'loading from a ?mode= address', most: MOST_LOAD_MS }
 };
 // What timePitch takes from the page.
 export const COST_NAMES = ['game', 'CONTACT_POSE_MS', 'DISPLAY_HZ', 'animatePitch', 'screen', 'nextAtBat', 'startPitch'];

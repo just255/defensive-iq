@@ -1182,6 +1182,8 @@
 		// far over the ball he chose to put the bat (negative under), in oval heights. Both are 0 when not given.
 		// Auto-aim supplies launch_deg to choose bat height from the actual attack angle at this crossing.
 		// `turn_deg` is how much farther to the pull side he turns the bat (the page's bat-turn.js finds it); 0 when not given.
+		// COUNT EXTENSION (how far off the plate he reaches, bb-2137): `least_taper`, 0 to 1, is how weak the hit is at least, on the neck's own
+		// scale; the weaker of the two counts. `out_of_reach` is a ball no swing touches, and that miss is not the timing's. 0 and false when not given.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -1203,7 +1205,7 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), zone_y, ball.x, hitter.contact, adapt);
 			const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, zone_y, ball.x, hitter.contact, adapt);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), lean);
-			const { meant_s = 0.0, launch_deg, turn_deg = 0.0 } = swing;
+			const { meant_s = 0.0, launch_deg, turn_deg = 0.0, least_taper = 0.0, out_of_reach = false } = swing;
 			const scaled_aim = ball.add(swing.aim.sub(ball).mul(swing.tap_scale));
 			const reached = HitOval.clamp_to_reach(scaled_aim, swing.zone);
 			// Cancel the horizontal clamp's contribution to undercut by shifting along the oval's up axis.
@@ -1227,8 +1229,8 @@
 				timing_miss: false, bat_mph: null, exit_mph: 0.0, launch_deg: 0.0, spray_deg: 0.0, state: {}, t_contact: t_contact,
 				attack_deg: attack, lean_deg: lean,
 			};
-			if (Math.abs(dt) > Contact.foul_window(at.p.x) || !read.hit) {
-				out.timing_miss = HitOval.read(oval, aimed, ball).hit;
+			if (out_of_reach || Math.abs(dt) > Contact.foul_window(at.p.x) || !read.hit) {
+				out.timing_miss = !out_of_reach && HitOval.read(oval, aimed, ball).hit;
 				return out;
 			}
 			const bats = batter.bats;
@@ -1237,7 +1239,7 @@
 			out.bat_mph = Swing.bat_speed_mph(type, batter, dt);
 			// A glancing collision keeps only the normal component (contact.gd:69-70); the neck costs speed.
 			out.exit_mph = Contact.taper_exit(
-				Units.mph(Contact._head_on(out.bat_mph, bats, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
+				Units.mph(Contact._head_on(out.bat_mph, bats, u.x, pitch.plate_speed()) * Math.cos(phi)), Math.max(read.taper, least_taper));
 			out.launch_deg = attack + Contact.LAUNCH_PER_PHI * rad_to_deg(phi);
 			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats, Contact.tilt_spray(phi, lean) - turn_deg);
 			if (Math.abs(u.y) > Contact.FOUL_TIP) {

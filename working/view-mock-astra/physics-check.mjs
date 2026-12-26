@@ -1499,7 +1499,8 @@ function groupGeometricForgiveness() {
 	const v = (x, y, z) => ({ x, y, z, distanceTo(other) { return Math.hypot(x - other.x, y - other.y, z - other.z); } });
 	const source = readText(PAGE);
 	const TIMING_EDGE_MS = pageDecl(PAGE, "TIMING_EDGE_MS");
-	const adapter = source.match(/^\/\/ ==== Tin League physics adapter ====\n[\s\S]*?(?=^function withBattedFlight\()/m)[0];
+	// With the part before it, plate-reach.js, which it asks how far off the plate a swing reaches.
+	const adapter = source.match(/^\/\/ ---- How far off the plate a swing can reach [\s\S]*?\n\/\/ ==== Tin League physics adapter ====\n[\s\S]*?(?=^function withBattedFlight\()/m)[0];
 	const hasReach = /^const REACH_RANGE = /m.test(source);
 	const reachRange = hasReach ? pageDecl(PAGE, "REACH_RANGE") : {};
 	const REACH_RATINGS = hasReach ? pageDecl(PAGE, "REACH_RATINGS") : undefined;
@@ -1507,6 +1508,7 @@ function groupGeometricForgiveness() {
 	const timingShare = pageDecl(PAGE, "timingShare", { START_SCALES: pageDecl(PAGE, "START_SCALES") });
 	const NEW_HITTING = { isNew: true }, STANDARD_HITTING = { isNew: false };
 	const loadAdapter = (hittingChoice = NEW_HITTING, batter = BATTER, reachAt50In = reachRange.start) => vm.runInNewContext(adapter + "\n({ judgeSwing, throwPitch, fromTL, swingReachOval, sweetSpotOf, distanceInOval })", {
+		clamp: pageDecl(PAGE, "clamp"), PLATE_REACH: pageDecl(PAGE, "PLATE_REACH"),
 		TL: pageTL, makeGeometricBatting, hittingChoice, v, IN, PLATE_DEPTH, ZONE, BATTER: batter, CONTACT_POSE_MS,
 		TIMING_STRICTNESS, GEOMETRIC_TIMING_SCALE: timingScale, TIMING_EDGE_MS, CATCH_DEPTH: pageDecl(PAGE, "CATCH_DEPTH", { IN }),
 		bestMomentMs: pageDecl(PAGE, "bestMomentMs", { TL: pageTL }), timingOf: pageDecl(PAGE, "timingOf", { CONTACT_POSE_MS }),

@@ -20,13 +20,14 @@ function atBat(steps, { mode = "live", bases = E, outs = 0, slot = 4 } = {}) {
 		playText: (play) => play.scoring, plateTarget: () => new TL.Vec2(0, 2.5 * .3048), ZONE: {}, derbyMode: null,
 		habits: { add() {} }, creditAtBat() {}, placeRunners() {}, updateUI() {}, slowMode: { finish() {} } };
 	scope.Staff = { ...Staff, regionOf: () => "in" };
+	scope.isPastReach = ({ past }) => past;   // which places are is reach-check.mjs's
 	for (const name of ["count", "inningOver", "runsText", "addOuts", "strikeResult", "takeResult", "ballInPlay", "foulBall"]) {
 		scope[name] = decl(name, scope);
 	}
 	const finishPitch = decl("finishPitch", scope);
 	for (const step of steps) {
 		game.phase = "flight";
-		game.pitch = { type: { kind: "four-seam" }, inZone: !!step.zone };
+		game.pitch = { type: { kind: "four-seam" }, inZone: !!step.zone, crossing: { past: !!step.past } };
 		game.swing = step.kind ? { timingMs: 0, contact: { kind: step.kind, contact: !!step.contact } } : null;
 		game.play = step.ruling ? { hit: false, bases: 0, runs: 0, scored: [], outs: 0, bases_after: E, ...step } : null;
 		finishPitch();
@@ -44,6 +45,8 @@ g = atBat([strike, strike, strike]);
 row("three strikes is a strikeout, an out and an at-bat", g.result.text === "Strikeout looking" && g.result.terminal && g.outs === 1 && g.tally.strikeouts === 1 && g.tally.atBats === 1, g);
 g = atBat([whiff, strike, whiff]);
 row("a swing through strike three says so", g.result.text.startsWith("Strikeout swinging") && g.result.terminal, g.result);
+g = atBat([strike, strike, { ...whiff, past: true }]);
+row("past his reach it says that", g.result.text === "Strikeout swinging — out of reach" && g.result.terminal, g.result);
 g = atBat([strike, strike, back, foul, foul]);
 row("fouls never make strike three", count(g) === "0-2" && !g.result.terminal && g.outs === 0, g);
 g = atBat([foul]);

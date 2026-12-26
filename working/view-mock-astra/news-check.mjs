@@ -175,6 +175,7 @@ holds("C7 build 66 reads 0.66.0", (edits) => {
 	const { versionName } = versionsOf(edits);
 	return differences({ 9: "0.9.0", 66: "0.66.0", 126: "0.126.0" }, { 9: versionName(9), 66: versionName(66), 126: versionName(126) });
 }, { "the bare number": [[VERSION_FILE, "`0.${build}.0`", "String(build)"]] });
+const { RELEASES } = versionsOf([]), NEWEST_TITLE = `title: '${RELEASES[0].title}',`;
 const FIRST_NOTES = 49, KINDS = ["New", "Changed", "Fixed"], SPLASH_LINES = 5;
 holds("C7 the notes have every version since 0.49.0 once, falling, each with a date, a title and lines", (edits) => {
 	const { RELEASES, splashWords } = versionsOf(edits), wrong = [], [newest] = RELEASES, { length: said } = splashWords(newest);
@@ -189,11 +190,10 @@ holds("C7 the notes have every version since 0.49.0 once, falling, each with a d
 }, {
 	"a version twice": [[RELEASE_LIST, "{ build: 64,", "{ build: 65,"]],
 	"a version left out": [[RELEASE_LIST, "  { build: 64,", "  // { build: 64,"]],
-	"the newest without words for the splash": [[RELEASE_LIST, "title: 'News on the scoreboard',", "title: 'News on the scoreboard', splash: [],"]],
-	"six lines for the splash": [[RELEASE_LIST, "['New', 'After each update,", "['New', 'x'], ['New', 'x'], ['New', 'After each update,"]],
+	"the newest without words for the splash": [[RELEASE_LIST, NEWEST_TITLE, `${NEWEST_TITLE} splash: [],`]],
+	"six lines for the splash": [[RELEASE_LIST, NEWEST_TITLE, `${NEWEST_TITLE} splash: ['x', 'x', 'x', 'x', 'x', 'x'],`]],
 });
 const notesBehind = (releases, version) => releases[0].build === version ? "" : `the notes start at ${releases[0].build}, the page is ${version}`;
-const { RELEASES } = versionsOf([]);
 check("C7 notes one version behind the page are caught", notesBehind(RELEASES, RELEASES[0].build) === "" && notesBehind(RELEASES.slice(1), RELEASES[0].build) !== "", notesBehind(RELEASES.slice(1), RELEASES[0].build));
 {
 	const behind = notesBehind(RELEASES, pageDecl(builtPage, "VERSION"));

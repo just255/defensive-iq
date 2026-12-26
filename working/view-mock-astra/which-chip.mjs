@@ -7,8 +7,6 @@ import { pathToFileURL } from "node:url";
 
 // Check -> why it cannot be drawn on the card yet.
 export const STAYS_ON_CPU = {
-	cost: "its limits, 2.5 ms a frame and 1000 ms a load, were chosen from CPU drawing",
-	home: "it compares its pictures with stored ones that the CPU drew (shots-v8/)",
 	sweep: "it ends with a page error on both chips (known fault bb-q1528), so no pass on the card can be shown",
 };
 const CHIPS = ["card", "cpu"];

@@ -15,7 +15,7 @@ const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "leade
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
-	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
+	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
 	"main/new-game", "main/pitch-loop", "main/swing-scales", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
 	"main/hold-ring", "derby/words", "derby/mode", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
@@ -256,8 +256,8 @@ export function everyToss(folder, hitting, controls, each, { aim = "tap", batter
 	if (batter) seat(room, batter);
 	for (let i = 0; i < 8; i++) { each(room, room.pitch(), "power", "fly"); room.again(); room.finish(); }
 }
-// From here on a New swing's contact is what the bat was asked, in place of a contact.
-export const askOnly = (room) => { room.look("geometricBatting").contact = (asked) => asked; };
+// From here on a New swing's contact is what the bat was asked, in place of a contact; with the aim where every contact has it, which the page shows.
+export const askOnly = (room) => { room.look("geometricBatting").contact = (asked) => ({ ...asked, geometry: { aim: asked.aim } }); };
 // What the judge is given from here on, a swing each: [pitch, point, tapMs, scales, options, aim].
 export const watchJudge = (room) => room.look("(seen) => { const judge = judgeSwing; judgeSwing = (...asked) => { seen.push(asked); return judge(...asked); }; return seen; }")([]);
 // A 94 mph fastball for `countSwing`, thrown as if it were `speedRatio` of the arm's best. He swings for the middle of the arm's speeds, so this sets how far off he is.

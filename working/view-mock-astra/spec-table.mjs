@@ -24,6 +24,7 @@ const ROWS = [
 	["page/main/", "pitch-maker.js", `${EVERY_MODE} strategy`],
 	["page/main/", "bat-turn.js", `${EVERY_MODE} hit forgive derby oval leaderboard`],   // where every ball in play comes down; leaderboard: the rivals' scores
 	["page/main/", "physics-adapter.js", `${EVERY_MODE} hit forgive derby oval`],   // derby: a pitch seen faster than it is thrown; oval: the reach and the sweet spot
+	["page/main/", "plate-reach.js", `${EVERY_MODE} hit forgive derby oval`],   // the reach off the plate: what the judges ask, as the adapter's
 	["page/main/", "play.js", `${EVERY_MODE} hit follow`],
 	["page/main/", "finish-pitch.js new-game.js", `${EVERY_MODE} cards`],
 	["page/", "page.html", `${EVERY_MODE} derby cards leaderboard field-spot news`],   // every screen's markup

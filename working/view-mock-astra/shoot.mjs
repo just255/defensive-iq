@@ -508,12 +508,14 @@ async function shot(name,file='shots/'+name+'.png') {
   const {data} = await call('Page.captureScreenshot',{format:'png',fromSurface:true});
   writeOut(file,Buffer.from(data,'base64'));
 }
-// A plain preset shot: camera A or B, level, ball, from the spec's name.
-async function presetShot(spec,page) {
+// A plain preset shot: camera A or B, level, ball, from the spec's name. `query`: more of the page's address.
+// `setUp`: a page expression run before the picture.
+async function presetShot(spec,page,{query='',setUp}={}) {
   const [cam,level,ball] = spec.replace('desktop-','').split('-');
-  const url = page+'?cam='+(cam==='B'?'B':'A')+'&level='+(level||'13u')+(ball?'&ball='+ball:'');
+  const url = page+'?cam='+(cam==='B'?'B':'A')+'&level='+(level||'13u')+(ball?'&ball='+ball:'')+query;
   await go(url);
   if (spec==='camera') await evaluate('document.querySelector("#camera-toggle").click()');
+  if (setUp) await evaluate(setUp);
   await shot(spec);
 }
 async function deliverySheet(detail=false) {
@@ -1012,7 +1014,8 @@ async function runTests(spec,page,baseUrl) {
       return {lean: -32.2 + (low * 3.8 + inside * 1.5) * adapt,
         attack: 12 - (low * 7 + inside * 3) * adapt};
     })()`);
-    await verify({...angles,dx:dx*.0254/3,dy:dy*.0254/3,slide:-1.75*COLLISION.slide30*(lateMs/52.5)**2});
+    // Slid that far, the orange ring and the solid yellow one pass the ends of his reach off the plate, 6 and 2 in, and are cut there (bb-2137).
+    await verify({...angles,dx:dx*.0254/3,dy:dy*.0254/3,slide:-1.75*COLLISION.slide30*(lateMs/52.5)**2,cut:true});
     await shot('oval-review');
 
     for(const [width,height,dpr] of [PHONE,[412,807,2]]) {
@@ -1143,7 +1146,8 @@ async function runTests(spec,page,baseUrl) {
     const rules=await evaluate(`(${testRules})()`);
     await enableSlowX4();
     const slow=await evaluate(`(${testSlowClock})()`);
-    console.log('Rules & geometry',JSON.stringify({...rules,slow}));
+    const farMiss=await evaluate(`(${testOutOfReach})()`);
+    console.log('Rules & geometry',JSON.stringify({...rules,slow,farMiss}));
     await go(testPage+'?level=13u&seed=check-94'+REAL_SCALES);
     await evaluate(`(${hitCase})('13u','A',0,0,0,0,0,0)`);
     const failed=[];
@@ -1454,7 +1458,7 @@ function testRules() {
   check(LATE_TAP_MS===90,'Late gate 90 ms');
   const choose=key=>{level.value=key;level.dispatchEvent(new Event('change'))};
   const setCamera=cam=>document.querySelector('[data-cam="'+cam+'"]').click();
-  const {tap}=kit;
+  const {tap,madeSwing:contact}=kit;
   const data=[], types=new Set(), guide=document.getElementById('guide');
   for(let n=1;n<=500;n++)types.add(makePitch(1,2,n).type.name);
   check(types.size===3&&types.has('Fastball')&&types.has('Changeup')&&types.has('Curveball'),'Pitch types');
@@ -1499,9 +1503,8 @@ function testRules() {
   }
   choose('13u');
   // The count rules, fed Tin League contact results of each kind (contact.gd:61-81). A miss's reason reads
-  // `timing_miss` (SHEET-10 call 8 Q4).
-  const contact=(kind,hit=false,dt_ms=-12,timing_miss=false)=>
-    ({timingMs:dt_ms,bestMs:0,aimIn:0,contact:{kind,contact:hit,dt_ms,timing_miss,oval:{shape:{tilt:0}},u:{x:0},off_y:0}});
+  // `timing_miss` (SHEET-10 call 8 Q4) of a pitch he can reach, so both of those are thrown down the middle.
+  const MIDDLE={x:0,y:0};
   for(let i=0;i<4;i++)kit.sim(false);
   check(game.result.text==='Walk'&&game.tally.walks===1&&game.tally.atBats===0,'Walk');
   action.click();
@@ -1510,9 +1513,9 @@ function testRules() {
   kit.sim(true);
   check(game.result.text==='Strikeout looking'&&game.tally.strikeouts===1&&game.outs===1,'Called K');
   action.click();
-  kit.sim(false,contact('swinging_strike'));
+  kit.sim(false,contact('swinging_strike'),MIDDLE);
   check(game.result.text==='Swinging strike — off target','Miss reason off target');
-  kit.sim(false,contact('swinging_strike',false,-40,true));
+  kit.sim(false,contact('swinging_strike',false,-40,true),MIDDLE);
   check(game.result.text==='Swinging strike — early','Miss reason');
   kit.sim(false,contact('swinging_strike',true));
   check(game.result.text.includes('Strikeout swinging (foul tip)')&&game.tally.strikeouts===2,'Foul tip K');
@@ -1538,6 +1541,14 @@ function testRules() {
   return {aimInches:data,contactMphDeg:contactRows,walkAndKs:'ok',foul:'ok'};
 }
 
+// The same early miss as in testRules, at a pitch 7 in off the plate: past his reach the game says that, not the timing (bb-2137). It throws a
+// pitch of its own, so it comes after the seeded ones.
+function testOutOfReach() {
+  const {game}=proof;
+  kit.sim(false,kit.madeSwing('swinging_strike',false,-40,true),{x:(8.5+7)/8.5,y:0});
+  if(game.result.text!=='Swinging strike — out of reach') throw Error('Miss reason past the reach: '+game.result.text);
+  return game.result.text;
+}
 function testSlowClock() {
   const {game,RELEASE,screen,plateTarget,baseball,LATE_TAP_MS,CONTACT_POSE_MS}=proof;
   const check=(v,msg)=>{if(!v)throw Error(msg)};
@@ -1613,17 +1624,47 @@ function resultLines() {
   return {width:innerWidth,phrases:seen.size,widest,unused,wrapped,all:[...seen]};
 }
 
-// The four axis endpoints of each painted path are the projections of the rotated ellipse.
-function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide}) {
-  const {game,screen,THREE,ZONE,render}=proof;
+// The four axis endpoints of each painted path are the projections of the rotated ellipse. With `cut`, the orange ring and the solid yellow one are
+// that ellipse only as far as 6 and 2 in off the plate and the zone: each of its 72 places nearer than that is drawn, no point is past it, and
+// every point is on the ellipse or on that end.
+function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide,cut=false}) {
+  const {game,screen,camera,THREE,ZONE,render}=proof;
   const review=game.phase==='review';
   const at=review?game.pitch.crossing:{x:0,y:(ZONE.bottom+ZONE.top)/2};
   const log=overlayPaint(curvePoints,render);
   const a=lean*Math.PI/180, cs=Math.cos(a), sn=Math.sin(a);
-  const rings=[['#ff9d7a',.1685*1.75,.1685*.58,false],['#ffe27a',.1685,.1685*.58,false],
+  const rings=[['#ff9d7a',.1685*1.75,.1685*.58,false,6],['#ffe27a',.1685,.1685*.58,false,2],
     ['#7dffb2',.082215,.082215*.58,false]];
   if(review) rings.push(['#ffe27a',.1685,.1685*.58,true]);
-  const errors=rings.map(([color,rx,ry,dashed])=>{
+  const IN=.0254, HALF_PLATE=8.5*IN, view=document.getElementById('overlay').getBoundingClientRect();
+  // How far off the plate and the zone a place on the plate's plane is, in; and the place there that is drawn at a point of the screen.
+  const offIn=(x,y)=>Math.hypot(Math.max(Math.abs(x)-HALF_PLATE,0),Math.max(y-ZONE.top,ZONE.bottom-y,0))/IN;
+  const placeAt=([x,y])=>{
+    const eye=camera.position, ray=new THREE.Vector3(2*x/view.width-1,1-2*y/view.height,.5).unproject(camera).sub(eye);
+    return ray.multiplyScalar(-eye.z/ray.z).add(eye);
+  };
+  // A cut ring: how many places of the whole ellipse are past the end and how many nearer ones are not drawn; and of its points, how far the
+  // farthest is, in off, and how far one is from both the ellipse and the end, in. Chords stand in for the curves, so a point may be .02 in from them.
+  const cutRing=([color,rx,ry,,endIn])=>{
+    const {points}=log.find(p=>p.paint==='stroke'&&p.color===color&&!p.dash.length&&p.points.length>2)??{};
+    if(!points) return null;
+    const ellipse=Array.from({length:72},(_,i)=>{
+      const along=slide+rx*Math.cos(i*Math.PI/36), across=ry*Math.sin(i*Math.PI/36);
+      return [at.x+dx+along*cs-across*sn,at.y+dy+along*sn+across*cs];
+    });
+    const near=ellipse.filter(([x,y])=>offIn(x,y)<=endIn);
+    const missing=near.filter(([x,y])=>{const p=screen(new THREE.Vector3(x,y,0));return !points.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<.05)}).length;
+    const places=points.map(placeAt), offs=places.map(({x,y})=>offIn(x,y));
+    const toSide=([ax,ay],[bx,by],{x,y})=>{
+      const sx=bx-ax, sy=by-ay, f=Math.min(Math.max(((x-ax)*sx+(y-ay)*sy)/(sx*sx+sy*sy),0),1);
+      return Math.hypot(ax+f*sx-x,ay+f*sy-y)/IN;
+    };
+    const stray=Math.max(...places.map((p,i)=>Math.min(Math.abs(offs[i]-endIn),...ellipse.map((a,j)=>toSide(a,ellipse[(j+1)%72],p)))));
+    const farthest=Math.max(...offs), past=72-near.length;
+    return {color,points:points.length,past,missing,farthest,stray,pass:past>0&&near.length>0&&!missing&&farthest<=endIn+.001&&stray<.02};
+  };
+  const cuts=cut ? rings.filter(ring=>ring[4]).map(cutRing) : [];
+  const errors=rings.filter(ring=>!cut||!ring[4]).map(([color,rx,ry,dashed])=>{
     const trace=log.find(p=>p.paint==='stroke'&&p.color===color&&Boolean(p.dash.length)===dashed&&p.points.length===73);
     if(!trace) return null;
     return Math.max(...[0,18,36,54,72].map(i=>{
@@ -1636,8 +1677,8 @@ function ovalMarks(overlayPaint,curvePoints,{lean,attack,dx=0,dy=0,slide}) {
   });
   const labels=log.filter(p=>p.text&&p.at[0]===10).map(p=>p.text);
   const expected=`Bat lean ${Math.abs(lean).toFixed(1)}°, upswing ${attack.toFixed(1)}°`;
-  return {pass:errors.every(e=>e!==null&&e<.05)&&labels.length===4&&labels[0].startsWith('Sweet core')&&
-    labels.at(-1)===expected,lean,errors,labels};
+  return {pass:errors.every(e=>e!==null&&e<.05)&&cuts.every(ring=>ring?.pass)&&labels.length===4&&labels[0].startsWith('Sweet core')&&
+    labels.at(-1)===expected,lean,errors,cuts,labels};
 }
 
 // The debug view of a New swing: the ring of his reach, `inches` along its long side, the sweet spot's ring in it, `sweetShare` of that size,
@@ -1658,7 +1699,7 @@ function reachMarks(overlayPaint,curvePoints,inches,sweetShare,colors) {
   };
   const sweetIn=inches*sweetShare, errors=ringErrors(colors.reach,inches), sweetErrors=ringErrors(colors.sweet,sweetIn);
   const fits=list=>list.length===4&&list.every(e=>e<.05), says=words=>log.some(p=>p.text===words);
-  const reachLabel=says(`Reach ${inches.toFixed(1)} in`), sweetLabel=says(`Sweet spot ${sweetIn.toFixed(1)} in`);
+  const reachLabel=says(`Contact oval ${inches.toFixed(1)} in`), sweetLabel=says(`Sweet spot ${sweetIn.toFixed(1)} in`);
   const aim=swing?.effectiveAim && screen(swing.effectiveAim);
   const dot=aim && log.some(p=>p.paint==='fill'&&p.color===aimColor&&p.round?.[2]===2.5&&
     Math.hypot(p.round[0]-aim.x,p.round[1]-aim.y)<.05);
@@ -2170,7 +2211,8 @@ function rigHelpers() {
 const PIX_INSTALL='('+installPix.toString()+')()', RIG_INSTALL=PIX_INSTALL+';('+rigHelpers.toString()+')()';
 // The pitch clock under the check's control (`window.kit`), installed by `go` on every proof page: `stop` cancels the
 // page's frame loop, `step` runs one frame at pitch clock `ms` and stops again, and `sim` plays the next pitch with
-// no flight: the call (`inZone`) and the swing given, then the page's own result. `finish` steps the clock past the
+// no flight: the call (`inZone`) and the swing given, then the page's own result, thrown at `place` (the Count's x and y) when one is
+// given; `madeSwing` makes such a swing, a Tin League contact result of one kind. `finish` steps the clock past the
 // current pitch's end (the play's end, or 200 ms past the plate), on the slow clock too. `tap` is the one way a check swings.
 function pageKit() {
   const stop=()=>cancelAnimationFrame(proof.game.frame);
@@ -2182,15 +2224,17 @@ function pageKit() {
     // Keep a stepped release on the same clock as its windup so a long synthetic hold can start there.
     if(winding && game.phase==='flight' && (document.body.dataset.game==='live' || holding())) game.pitch.releaseAt=game.pitch.frameAt=ms;
   };
-  const sim=(inZone,swing=null)=>{
+  const sim=(inZone,swing=null,place=null)=>{
     const {game,throwPitch,delivery,RELEASE,finishPitch}=proof;
     action.click();stop();
-    const pitch=throwPitch(game.pitch,delivery.inHand(RELEASE));
+    const pitch=throwPitch(Object.assign(game.pitch,place),delivery.inHand(RELEASE));
     pitch.inZone=inZone;
     game.swing=swing ? {point:pitch.crossing,aimIn:0,...swing} : null;
     game.play=null;
     finishPitch();
   };
+  const madeSwing=(kind,hit=false,dt_ms=-12,timing_miss=false)=>
+    ({timingMs:dt_ms,bestMs:0,aimIn:0,contact:{kind,contact:hit,dt_ms,timing_miss,oval:{shape:{tilt:0}},u:{x:0},off_y:0}});
   // The pitch clock past the current pitch's end: its play's end, or 200 ms past the plate with no play.
   // The 1e-6 ms keeps contact itself (s 0) from rounding to just before it when the pitch is slowed.
   const playStamp=(p,contact,s)=>p.releaseAt+1000*(contact*p.stretch+s)+1e-6;
@@ -2219,7 +2263,7 @@ function pageKit() {
     const {THREE,camera,screen}=proof, point=new THREE.Vector3(0,1,0), {y}=point.clone().project(camera);
     return {box:field.getBoundingClientRect().height,drawn:2*screen(point).y/(1-y)};
   };
-  window.kit={stop,step,sim,finish,playStamp,finger,tap,fieldHeights};
+  window.kit={stop,step,sim,madeSwing,finish,playStamp,finger,tap,fieldHeights};
 }
 const KIT_INSTALL='('+pageKit.toString()+')()';
 // swing-rig pure rows: R1-R5 and R8 on the page's swingClipTime `f`, and R12u on the arm IK's elbowTarget.
@@ -2940,9 +2984,22 @@ const HOME_LIMIT=Object.freeze({
                                   // the sheet's own drawn-vs-physics bound; a wrong height is feet off)
   calls:8, triangles:40000,       // H-perf: added in any view
   batCalls:3, batTriangles:3000,  // H-perf: added in the batting views A and B
-  v8Delta:1,                      // H-v8: launch noise passed, any px count: each channel off by at most 1 (both
+  refDelta:1,                     // H-ref: launch noise passed, any px count: each channel off by at most 1 (both
                                   // kinds seen are delta 1, 1-3 px or ~107k px; mutant M11 moves 148-225)
 });
+// The stored pictures H-ref compares with: drawn by the graphics card (the same page on the CPU is far off them), from the
+// version in the folder's name. After a wanted change of the look: NOTES-tests.md, "New pictures for home".
+const HOME_REFS='shots-v66/';
+// The page draws its pitcher and pitch by chance (since version 50) and writes the pitch's speed on the field. The seed fixes the
+// pitch, and the pitcher too once the page has forgotten the last one: he never starts twice in a row (Staff.next).
+const HOME_SEED='&seed=home';
+const forgetSaved=page=>call('Storage.clearDataForOrigin',{origin:new URL(page).origin,storageTypes:'local_storage'});
+// The card now and then draws one frame a little off, and the next one right again: measured 2026-12-25, 3 of 720 pictures (up to
+// 121,000 px, 9 of them more than 1 off, by up to 10) and, seen once, 3 px of an H-AB frame. So what differs is taken again, up to this
+// many times in all, and one equal take passes: a real change is in every take. The row tells when it took more than one.
+const HOME_TAKES=3;
+// In the page: its version number is not drawn, so a new version alone does not make the stored pictures stale.
+const HIDE_VERSION='document.querySelectorAll("[data-version]").forEach(e=>{e.style.visibility="hidden"})';
 const isBatting=name=>/^[AB]-/.test(name);
 // The center-field camera: on the line through home, CF_BACK of the wall's radius out, looking at the stand.
 const CF_BACK=.78;
@@ -2991,15 +3048,20 @@ function homeView(spec) {
   return {calls,triangles};
 }
 // In the page (homeKit.numbers), the view set: one render with `home` hidden and one with it shown, their draw
-// calls and triangles, and in a batting view the px whose RGB differ between the two (`diff` = pixelDiff; else null).
-function homeNumbers(isBatting,diff) {
-  const {home}=proof;
-  home.visible=false;
-  const a=pix.frame();
-  home.visible=true;
-  const b=pix.frame();
+// calls and triangles, and in a batting view the px whose RGB differ between the two, one number a take: it takes both
+// again while they differ, up to `takes` times (`diff` = pixelDiff; else null).
+function homeNumbers(isBatting,takes,diff) {
+  const {home}=proof, pixels=[];
+  let a,b;
+  do {
+    home.visible=false;
+    a=pix.frame();
+    home.visible=true;
+    b=pix.frame();
+    if(isBatting) pixels.push(diff(a.px,b.px,a.w).pixels);
+  } while(pixels.at(-1)>0 && pixels.length<takes);
   return {before:{calls:a.calls,triangles:a.triangles},after:{calls:b.calls,triangles:b.triangles},
-    pixels:isBatting?diff(a.px,b.px,a.w).pixels:null};
+    pixels:isBatting?pixels:null};
 }
 // In the page (homeKit.face), at the current level (proof.L): the child group `backstop` of `home` in the plate
 // frame (x to first base, y up, z from the plate's back point, + behind home). faceZ (its parts' least z), width
@@ -3069,7 +3131,7 @@ function pixelDiff(a,b,w) {
 }
 // The page expression that installs `window.homeKit` (after PIX_INSTALL, once per page load).
 const HOME_INSTALL='window.homeKit={view:'+homeView.toString()+',numbers:isBatting=>('+homeNumbers.toString()+
-  ')(isBatting,'+pixelDiff.toString()+'),face:'+backstopFace.toString()+'}';
+  ')(isBatting,'+HOME_TAKES+','+pixelDiff.toString()+'),face:'+backstopFace.toString()+'}';
 // In the page: the two PNGs (data URLs) drawn in turn to one canvas and read back, compared by `diff` (pixelDiff).
 async function pngPixels(diff,a,b) {
   const load=src=>new Promise((ok,fail)=>{
@@ -3091,28 +3153,40 @@ async function pngDiff(a,b) {
   const url=buf=>JSON.stringify('data:image/png;base64,'+buf.toString('base64'));
   return evaluate('('+pngPixels.toString()+')('+pixelDiff.toString()+','+url(a)+','+url(b)+')');
 }
-// The `home` spec (plan-9-p2 "The checks"): H-v8 first (the five plain A/B shots, taken as the plain specs take
-// them, against shots-v8), then on the proof page H-B1 and H-B2 per level, every view's numbers (H-perf, H-AB) and the
-// home- shots. Throws at the end when any row failed.
+// H-ref: the picture just taken, shots/<name>.png, against the stored one; taken again while it differs (HOME_TAKES).
+async function sameAsStored(name) {
+  const id='H-ref '+name, stored=HOME_REFS+name+'.png';
+  if(!existsSync(stored)) return {id,pass:false,text:'no stored picture '+stored};
+  const compare=()=>pngDiff(readFileSync('shots/'+name+'.png'),readFileSync(stored)), takes=[await compare()];
+  while(takes.at(-1).maxDelta>HOME_LIMIT.refDelta && takes.length<HOME_TAKES) {
+    await shot(name);
+    takes.push(await compare());
+  }
+  return {id,pass:takes.at(-1).maxDelta<=HOME_LIMIT.refDelta,text:takes.map(d=>d.pixels+' px, max delta '+d.maxDelta+
+    (d.box?' box '+JSON.stringify(d.box):'')).join('; taken again: ')+' (pass: delta <= '+HOME_LIMIT.refDelta+')'};
+}
+// The `home` spec (plan-9-p2 "The checks"): H-ref first (the five plain A/B shots, taken as the plain specs take
+// them, against HOME_REFS), then on the proof page H-B1 and H-B2 per level, every view's numbers (H-perf, H-AB) and the
+// home- shots, each with its own H-ref row. Throws at the end when any row failed.
 async function homeSpec(page,testPage) {
   const failed=[];
   // Some Chrome launches (SwiftShader) draw part of an A/B shot 1 off in one channel, on the base page too: 1-3 px
   // on the COUNT sign (artifacts/SHEET-9/p2/base-rerun-vs-v8.txt A-13u; v8-probe/), or ~107k px over the whole frame
-  // (B4-home-1.txt, B4-home-2.txt). H-v8 passes a max delta within HOME_LIMIT.v8Delta whatever the px count, and
+  // (B4-home-1.txt, B4-home-2.txt). H-ref passes a max delta within HOME_LIMIT.refDelta whatever the px count, and
   // prints count, delta and box; the stand itself is held to 0 px by H-AB.
   for(const name of ['A-13u','B-13u','A-mlb','B-mlb','A-youth']) {
     await changeSize(...PHONE);
-    await presetShot(name,page);
-    const d=await pngDiff(readFileSync('shots/'+name+'.png'),readFileSync('shots-v8/'+name+'.png'));
-    printRows([{id:'H-v8 '+name,pass:d.maxDelta<=HOME_LIMIT.v8Delta,
-      text:d.pixels+' px, max delta '+d.maxDelta+(d.box?' box '+JSON.stringify(d.box):'')+' (pass: delta <= '+
-        HOME_LIMIT.v8Delta+')'}],failed);
+    await forgetSaved(page);
+    await presetShot(name,page,{query:HOME_SEED,setUp:HIDE_VERSION});
+    printRows([await sameAsStored(name)],failed);
   }
   let size=PHONE;
   const open=async()=>{
-    await go(testPage+'?level=13u');
+    await forgetSaved(testPage);
+    await go(testPage+'?level=13u'+HOME_SEED);
     await evaluate(PIX_INSTALL);
     await evaluate(HOME_INSTALL);
+    await evaluate(HIDE_VERSION);
   };
   await changeSize(...size);
   await open();
@@ -3152,6 +3226,7 @@ async function homeSpec(page,testPage) {
     if(v.name.startsWith('home-')) {
       await evaluate(view);
       await shot(v.name);
+      printRows([await sameAsStored(v.name)],failed);
     }
   }
   const added=n=>({calls:n.after.calls-n.before.calls,triangles:n.after.triangles-n.before.triangles});
@@ -3162,9 +3237,10 @@ async function homeSpec(page,testPage) {
   const most=key=>numbers.reduce((m,n)=>added(n)[key]>added(m)[key]?n:m);
   printRows([{id:'H-perf',pass:!over.length,text:numbers.length+' views; most calls '+show(most('calls'))+
     '; most tris '+show(most('triangles'))+(over.length?'; over the bound: '+over.map(show).join(', '):'')}],failed);
-  const ab=numbers.filter(n=>isBatting(n.name)), abChanged=ab.filter(n=>n.pixels!==0);
+  const ab=numbers.filter(n=>isBatting(n.name)), abChanged=ab.filter(n=>n.pixels.at(-1)!==0), abAgain=ab.filter(n=>n.pixels.length>1);
   printRows([{id:'H-AB',pass:ab.length===2*Object.keys(levels).length && !abChanged.length,text:ab.length+
-    ' A/B views'+(abChanged.length?'; changed: '+abChanged.map(n=>n.name+' '+n.pixels+' px').join(', '):', 0 px')}],
+    ' A/B views'+(abChanged.length?'; changed: '+abChanged.map(n=>n.name+' '+n.pixels+' px').join(', '):', 0 px')+
+    (abAgain.length?'; taken again: '+abAgain.map(n=>n.name+' '+n.pixels.join(' then ')+' px').join(', '):'')}],
     failed);
   if(failed.length) throw Error('home failed: '+failed.join(' '));
 }

@@ -2,7 +2,7 @@
 // to make, the shares of a miss that count, New's reach, where the bat is sent and when. The numbers are typed, but for one: a tap's own share of its
 // miss comes from the page's `TL.HitOval.aim_share` (row T2 of aim-check.mjs holds it to typed values at contact 50). The page's own functions for
 // these (autoAim, missForTiming, bestMomentMs, timingOf, autoAimShare, countedShare, swingScales, forgiveGeometricSwing, swingReachOval, sweetSpotOf, swingAt, landsAtDeg, turnedToward,
-// ruledAtDeg) are never called: a check that
+// ruledAtDeg, and plate-reach.js's with the lean New plans with) are never called: a check that
 // asks them for the wanted value cannot see a fault inside them. What else is taken from the page is the pitch, the seed, the man at the plate unless the
 // check seated one (`seat` in stand-in-page.mjs), how far the page turned the swing, which is then held to where the ball has to come down, and the two judges at the very bottom:
 // Tin League's own physics (`TL`) and the New bat's collision.
@@ -30,6 +30,25 @@ const CUTOFF_MS = 90, CUTOFF_NARROWS = .3;
 // with a flight in longer steps, s, and what two workings of one number may differ by.
 const LINE_DEG = 45, LINE_MS = 50, EDGE_DEG = 13.4, MOST_DEG = 75, SEARCH_STEP_S = 1 / 30, SAME_DEG = 1e-6;
 export const OFF_AT_MOST_DEG = 1.5;
+
+// How far off the plate he reaches, in, from the nearest point of the box, the plate's width by the zone's height, to the ball's center where it crosses: up to 2 normal, evenly
+// weaker to 6, past that never touched. New's bat stops at the plate's edge on his own side, the right-handed batter's, below 0, and 2 past the box on the others.
+const NORMAL_OFF = 2, END_OFF = 6, INSIDE_STOP_OFF = 0;
+const held = (value, low, high) => Math.max(low, Math.min(high, value));
+export const offBox = ({ x, y }) => Math.hypot(x - held(x, -ZONE.half_width, ZONE.half_width), y - held(y, ZONE.bottom, ZONE.top)) / IN;
+// What Standard's judge is told of a ball there: how weak its hit is at least, 0 to 1, and whether nobody reaches it.
+export const reachOf = ({ crossing }) => ({ weak: held((offBox(crossing) - NORMAL_OFF) / (END_OFF - NORMAL_OFF), 0, 1), out: offBox(crossing) > END_OFF });
+// Where New's bat, sent to `aim` for this pitch and turned `turnDeg`, stops: as far short of it as the ball is past the stop, and for a stop sideways moved up or down along the bat, whose
+// lean seen from the mound is read off a swing the bat makes there with no touch allowed.
+export function stopsAt(room, pitch, aim, swing, turnDeg = 0) {
+	const { x, y } = pitch.crossing, across = x - held(x, -ZONE.half_width - INSIDE_STOP_OFF * IN, ZONE.half_width + NORMAL_OFF * IN);
+	const at = new Point(aim.x - across, aim.y - (y - held(y, ZONE.bottom - NORMAL_OFF * IN, ZONE.top + NORMAL_OFF * IN)), aim.z);
+	if (!across) return at;
+	const { geometry: { knob, tip } } = room.look("geometricBatting").contact({ pitch, aim: at, tapMs: pitch.flightMs - HAND_MS, zone: ZONE, contactPoseMs: HAND_MS, batter: batterOf(room), type: swing, allowContact: false, turnDeg });
+	// By way of the lean's angle, as the rule names it: worked out without it the bat is 1e-16 m off, and the rows compare to the last digit.
+	const run = tip.x - knob.x, rise = tip.y - knob.y, deep = tip.z - knob.z, lean = Math.atan(run * rise / (run * run + deep * deep));
+	return new Point(at.x, at.y - across * Math.tan(lean), at.z);
+}
 
 // The man at the plate: with the ratings the check typed when it seated him, else as the page has him.
 export const batterOf = (room) => room.batter ?? room.look("BATTER");
@@ -85,14 +104,14 @@ const inTime = (x, lateMs) => Math.abs(lateMs) <= CUTOFF_MS * (1 - CUTOFF_NARROW
 // Where a swing aimed at `aim`, its miss being `point`'s, `elapsedMs` after he let the ball go, ends up once his ratings have forgiven their part: the bat's
 // place, m, and `lateMs`, its time off: off the best moment under Standard, off the crossing under New. `meantMs` of his timing was meant: Standard counts only
 // the rest, and New all of it alike, but its edge in time goes by the rest. Under New nothing is forgiven past his reach (`reached`), the bat comes when the ball is
-// where New plans to meet it, `meetMs` comes on top of the time, `tapMs` is the time the bat is given, and `mayTouch` what the collision is told.
+// where New plans to meet it (its stop off the plate is stopsAt's), `meetMs` comes on top of the time, `tapMs` is the time the bat is given, and `mayTouch` what the collision is told.
 export function sentTo(hitting, { pitch, point, aim = point, elapsedMs, scales: { tap, slide }, meantMs = 0, meetMs = 0, reached = true }) {
 	const { crossing, flightMs } = pitch, isNew = hitting === "new", lateMs = lateOf(pitch, elapsedMs), missedMs = lateMs - meantMs, back = 1 - tap;
 	const sent = (tapMs, mayTouch) => ({ lateMs: tapMs + HAND_MS - flightMs, tapMs, mayTouch }), toBat = meetingMs(pitch) - flightMs - bestMsOf(pitch);
 	if (isNew && !reached) return { x: aim.x, y: aim.y, ...sent(elapsedMs + toBat + meetMs, false) };
 	const at = { x: aim.x + (crossing.x - point.x) * back, y: aim.y + (crossing.y - point.y) * back };
 	if (!isNew) return { ...at, lateMs: missedMs * slide * STRICTNESS };
-	return { ...at, ...sent(elapsedMs + lateMs * (slide * STRICTNESS * NEW_COUNTS - 1) + toBat + meetMs, inTime(crossing.x, lateMs) && Math.abs(missedMs) * slide * STRICTNESS <= NEW_EDGE_MS) };
+	return { ...at, ...sent(elapsedMs + lateMs * (slide * STRICTNESS * NEW_COUNTS - 1) + toBat + meetMs, offBox(crossing) <= END_OFF && inTime(crossing.x, lateMs) && Math.abs(missedMs) * slide * STRICTNESS <= NEW_EDGE_MS) };
 }
 
 // Where a swing `lateMs` off the best moment of a pitch that crosses `x` m from the middle sends the ball down, deg, below 0 to left, whatever his ratings.
@@ -125,10 +144,10 @@ function turnedAsMade(room, pitch, elapsedMs, judge) {
 // path it was thrown on, as many ms off as the swing was. It is asked as if the pitch's best moment were the crossing; then the contact goes back to its own time, and
 // the ball to where it is then.
 export function ovalContact(room, { pitch, point, elapsedMs, scales, swing, meantMs = 0, batOver = 0, launchDeg }) {
-	const { TL } = room, savedMs = pitch.flightMs * (pitch.haste - 1), bestMs = bestMsOf(pitch);
+	const { TL } = room, savedMs = pitch.flightMs * (pitch.haste - 1), bestMs = bestMsOf(pitch), { weak, out } = reachOf(pitch);
 	return turnedAsMade(room, pitch, elapsedMs, (turnDeg) => {
 		const contact = TL.Contact.resolve(pitch.path, { type: swing, click_t: (elapsedMs + HAND_MS - bestMs + savedMs) / 1000 - TL.Swing.swing_time(swing), aim: new TL.Vec2(point.x, point.y), zone: ZONE,
-			tap_scale: scales.tap, slide_scale: scales.slide * STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg }, batterOf(room));
+			tap_scale: scales.tap, slide_scale: scales.slide * STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg, least_taper: weak, out_of_reach: out }, batterOf(room));
 		contact.t_contact += bestMs / 1000 - savedMs / 1000;
 		const { state } = contact;
 		if (state.contact_at) state.contact_at = state.contact_at.add(TL.Contact.at_plate(pitch.path).v.mul(bestMs / 1000));
@@ -138,6 +157,6 @@ export function ovalContact(room, { pitch, point, elapsedMs, scales, swing, mean
 // New's contact: the bat's own path, asked with the aim and the time that are left of his.
 export function batContact(room, { pitch, point, aim, elapsedMs, scales, swing, reached, meantMs = 0, meetMs = 0 }) {
 	const sent = sentTo("new", { pitch, point, aim, elapsedMs, scales, meantMs, meetMs, reached });
-	return turnedAsMade(room, pitch, elapsedMs, (turnDeg) => room.look("geometricBatting").contact({ pitch, aim: new Point(sent.x, sent.y, aim.z), tapMs: sent.tapMs, zone: ZONE, contactPoseMs: HAND_MS,
+	return turnedAsMade(room, pitch, elapsedMs, (turnDeg) => room.look("geometricBatting").contact({ pitch, aim: stopsAt(room, pitch, new Point(sent.x, sent.y, aim.z), swing, turnDeg), tapMs: sent.tapMs, zone: ZONE, contactPoseMs: HAND_MS,
 		batter: batterOf(room), type: swing, allowContact: sent.mayTouch, turnDeg }));
 }

@@ -34,6 +34,13 @@ export function makeGeometricBatting(TL) {
       };
       return contact;
     },
+    // How steeply the bat aimed at `aim` runs, seen from the mound, rad: moved sideways along this, its line still passes a ball as near as before.
+    // It is the planned swing's, which contact() makes too: only the place, the height and the turn set it, so no collision has to be solved.
+    seenLeanAt({ aim, zone, turnDeg = 0 }) {
+      const { knob, tip } = createSwing({ x: aim.x, height: aim.y, zoneBottom: zone.bottom, zoneTop: zone.top, turnDeg }).contact;
+      const x = tip.x - knob.x, y = tip.y - knob.y, z = tip.z - knob.z;
+      return Math.atan(x * y / (x * x + z * z));
+    },
     plannedDepthM,
     flight: run => withGeometricFlight(TL, run),
   };

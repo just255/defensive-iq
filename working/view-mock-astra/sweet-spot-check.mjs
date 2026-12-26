@@ -274,14 +274,14 @@ function debugRows(row, folder) {
 		const said = room.look("(seen) => { const write = drawSwingReadout; drawSwingReadout = (labels) => { seen.push(...labels); write(labels); }; return seen; }")([]);
 		room.drawn.length = 0;
 		room.look("drawHitOval")(room.game);
-		const ours = (text) => /^(Reach|Sweet spot) /.test(text);
+		const ours = (text) => /^(Contact oval|Sweet spot) /.test(text);
 		return { rings, words: room.drawn.filter(ours), wordColors: said.filter(([, text]) => ours(text)).map(([color]) => color) };
 	};
 	row("K6 the debug view: before and after a tap the sweet spot is a ring in the reach's, half its size, on the same center and lean, green in the reach's yellow, and so are their words; around a swing the page aims they are the same, in flight and in the review", () => {
 		const wrong = [], half = ({ rings: [reach, sweet, ...more], words, wordColors }, at, reachIn) => reach && sweet && !more.length
 			&& Math.abs(reach.rx / IN - reachIn) < 1e-3 && Math.abs(sweet.rx - reach.rx * SWEET) < 1e-9 && Math.abs(sweet.ry - reach.ry * SWEET) < 1e-9 && sweet.tilt === reach.tilt
 			&& [reach.color, sweet.color, ...wordColors].join() === [RING_COLORS.reach, RING_COLORS.sweet, RING_COLORS.reach, RING_COLORS.sweet].join()
-			&& [reach, sweet].every(({ x, y }) => x === at.x && Math.abs(y - at.y) < 1e-9) && words.join() === `Reach ${reachIn.toFixed(1)} in,Sweet spot ${(reachIn * SWEET).toFixed(1)} in`;
+			&& [reach, sweet].every(({ x, y }) => x === at.x && Math.abs(y - at.y) < 1e-9) && words.join() === `Contact oval ${reachIn.toFixed(1)} in,Sweet spot ${(reachIn * SWEET).toFixed(1)} in`;
 		for (const [contact, reachIn] of RATED) {
 			const room = openNew(folder, contact);
 			room.find("show-oval").checked = true;

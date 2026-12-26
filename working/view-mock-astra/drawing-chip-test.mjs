@@ -81,12 +81,14 @@ console.log(`${refused ? 'PASS' : 'FAIL'} an unknown kind is refused`);
 const CHOICES = [
   ['shoot.mjs derby', '', 'card', 2],
   ['shoot.mjs news --only=C6,C8', '', 'card', 2],
-  ['shoot.mjs cost --out=x.json', '', 'cpu', 4],
-  ['shoot.mjs hit home', '', 'cpu', 4],
+  ['shoot.mjs cost --out=x.json', '', 'card', 2],
+  ['shoot.mjs sweep', '', 'cpu', 4],
+  ['shoot.mjs home', '', 'card', 2],
+  ['shoot.mjs hit sweep', '', 'cpu', 4],
   ['shoot.mjs', '', 'cpu', 4],
   ['contact-probe.mjs smoke', '', 'cpu', 4],
   ['shoot.mjs derby', 'cpu', 'cpu', 11],
-  ['shoot.mjs cost', 'card', 'card', 2],
+  ['shoot.mjs sweep', 'card', 'card', 2],
 ];
 for (const [args, asked, chip, threads] of CHOICES) {
   const got = `${chipOf(args, asked)} ${threadsOf(args, asked)}`, ok = got === `${chip} ${threads}`;

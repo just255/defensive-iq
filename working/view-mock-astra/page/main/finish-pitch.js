@@ -25,7 +25,7 @@ function finishPitch() {
       // A foul tip is a strike, and strike three with two strikes (contact.gd:37-39).
       game.result = strikeResult("Foul tip", "Strikeout swinging", " (foul tip)");
     } else if (c.kind === "swinging_strike") {
-      const reason = c.geometry ? "" : c.timing_miss ? timingPhrase(swing.timingMs) : "off target";
+      const reason = isPastReach(pitch.crossing) ? "out of reach" : c.geometry ? "" : c.timing_miss ? timingPhrase(swing.timingMs) : "off target";
       game.result = strikeResult("Swinging strike", "Strikeout swinging", reason ? ` — ${reason}` : "");
     } else if (c.kind === "foul") {
       game.result = foulBall("Foul straight back");

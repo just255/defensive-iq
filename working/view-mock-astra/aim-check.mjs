@@ -12,7 +12,7 @@ import { AUTO_AIM_REST, HOMER_TAPS, LAUNCH, NEW_PICKS, aimUpM, autoAimCounts, ta
 import { readText } from "./read-text.mjs";
 import { AIM_KEY, CONTROLS_KEY, DERBY_MEN, HELD_MS, HITS, HITTING_KEY, IN, SWINGS, askOnly, countSwing, everyPick, everyToss, fastball, inSettings, label, missWhole, openPage, phone, pillShows,
 	pressAt, same, seat, sheetRow, spotOff, tapOff, watchJudge } from "./stand-in-page.mjs";
-import { LEVEL_SHARE, ZONE, autoAimAt, batterOf, newTapShare, pageMissIn, reachIn, reaches, scalesOf, sentTo } from "./swing-by-hand.mjs";
+import { LEVEL_SHARE, ZONE, autoAimAt, batterOf, newTapShare, pageMissIn, reachIn, reachOf, reaches, scalesOf, sentTo, stopsAt } from "./swing-by-hand.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const HITTINGS = ["standard", "new"], AIMS = ["auto", "tap"], CHANGES = [["auto", "tap"], ["tap", "auto"]], CONTROLS = ["tap", "hold"];
@@ -55,9 +55,9 @@ const aimAtTheBall = (room) => pageAimsOff(room, { dx: 0, dy: 0 });
 // Each thing by its name and as text, so that what the page asked and what it had to ask are compared name by name. `bat` is what is left of his miss:
 // where the judge at the bottom has the bat go, in off the ball, and when. The ratings are those of the man that judge is given.
 const fixed = (value, digits) => value === undefined ? "none" : (Math.round(value * 10 ** digits) / 10 ** digits + 0).toFixed(digits);   // + 0: no "-0.000"
-const judgedWith = ({ choice, type, endType, launchDeg, endLaunch, meetMs, reach, tap, slide, across, up, lateMs, mayTouch, batter }) => ({ swing: choice, type, "type at the bottom": endType,
+const judgedWith = ({ choice, type, endType, launchDeg, endLaunch, meetMs, reach, tap, slide, across, up, lateMs, mayTouch, weak, out, batter }) => ({ swing: choice, type, "type at the bottom": endType,
 	launch: `${fixed(launchDeg, 1)} deg`, "launch at the bottom": `${fixed(endLaunch, 1)} deg`, "time shift": `${meetMs} ms`, "reach to draw": reach ? "yes" : "no", "share of his miss": fixed(tap, 4),
-	"share of his timing": fixed(slide, 4), "bat across": `${fixed(across, 3)} in`, "bat up": `${fixed(up, 3)} in`, "bat late": `${fixed(lateMs, 3)} ms`, "may touch": String(mayTouch),
+	"share of his timing": fixed(slide, 4), "bat across": `${fixed(across, 3)} in`, "bat up": `${fixed(up, 3)} in`, "bat late": `${fixed(lateMs, 3)} ms`, "may touch": String(mayTouch), "at least as weak as": fixed(weak, 4), "out of reach": String(out),
 	"contact rating": fixed(batter.contact, 1), "timing rating": fixed(batter.timing, 1), "power rating": fixed(batter.power, 1) });
 // The swing `press` makes, and what it was judged with: what the page's judge was given, and what that asked of Tin League's oval or of the New bat.
 function asJudged(room, press) {
@@ -66,8 +66,8 @@ function asJudged(room, press) {
 	let given, end;
 	setJudge((...all) => { given = all; return judge(...all); });
 	TL.Contact.resolve = (...all) => {
-		const [, { type, click_t, aim, tap_scale, slide_scale, meant_s, launch_deg }, batter] = all;
-		end ??= { batter: { ...batter }, endType: type, endLaunch: launch_deg, across: off(aim.x, crossing.x) * tap_scale, up: off(aim.y, crossing.y) * tap_scale,
+		const [, { type, click_t, aim, tap_scale, slide_scale, meant_s, launch_deg, least_taper: weak, out_of_reach: out }, batter] = all;
+		end ??= { batter: { ...batter }, endType: type, endLaunch: launch_deg, weak, out, across: off(aim.x, crossing.x) * tap_scale, up: off(aim.y, crossing.y) * tap_scale,
 			lateMs: (click_t + TL.Swing.swing_time(type) - path.time_at_z(TL.Field.FRONT_Z) - meant_s) * 1000 * slide_scale };
 		return resolve(...all);
 	};
@@ -90,9 +90,9 @@ function asJudged(room, press) {
 function mustBeJudged(room, hitting, { swing, hit, ms, touch }) {
 	const { pitch } = room.game, pageAimed = !touch, isNew = hitting === "new", point = touch ?? autoAimAt(room, hitting, swing, ms), scales = scalesOf(room, hitting, { pitch, swing, point, pageAimed }), { meetMs } = NEW_PICKS[hit];
 	const launchDeg = pageAimed ? LAUNCH[hit] : undefined, aim = { x: point.x, y: point.y + (isNew ? aimUpM(hit) : 0) };
-	const { x, y, lateMs, mayTouch } = sentTo(hitting, { pitch, point, aim, elapsedMs: pressAt(pitch, ms) / pitch.stretch, scales, meetMs, reached: reaches(room, pitch, point) });
+	const { lateMs, mayTouch, ...sent } = sentTo(hitting, { pitch, point, aim, elapsedMs: pressAt(pitch, ms) / pitch.stretch, scales, meetMs, reached: reaches(room, pitch, point) }), { x, y } = isNew ? stopsAt(room, pitch, sent, swing) : sent;
 	return judgedWith({ choice: swing, type: swing, endType: swing, launchDeg, endLaunch: isNew ? undefined : launchDeg, meetMs, reach: isNew, ...scales,
-		across: (x - pitch.crossing.x) / IN, up: (y - pitch.crossing.y) / IN, lateMs, mayTouch, batter: batterOf(room) });
+		across: (x - pitch.crossing.x) / IN, up: (y - pitch.crossing.y) / IN, lateMs, mayTouch, ...(!isNew && reachOf(pitch)), batter: batterOf(room) });
 }
 // What `seen` has other than `want`, each by its name.
 const unlike = (seen, want) => seen ? Object.keys(want).filter((name) => seen[name] !== want[name]).map((name) => `${name} ${seen[name]}, want ${want[name]}`) : ["no swing"];
@@ -374,7 +374,8 @@ function aimRows(row, folder) {
 			const room = open(`?mode=${mode}&seed=x`, { [HITTING_KEY]: hitting, [AIM_KEY]: aim, [CONTROLS_KEY]: controls });
 			putAtPlate(room, contact);
 			// Only the aim is asked here, so no judge plays the swing out.
-			room.look("geometricBatting").contact = room.TL.Contact.resolve = () => ({ kind: "swinging_strike", state: {} });
+			room.TL.Contact.resolve = () => ({ kind: "swinging_strike", state: {} });
+			room.look("geometricBatting").contact = ({ aim }) => ({ ...room.TL.Contact.resolve(), geometry: { aim } });
 			room.pitch({ x: 0, y: 0 });
 			for (const swing of mode === "derby" ? ["power"] : SWINGS) {
 				const misses = [], who = `${controls}, ${aim}, contact ${contact}, ${swing}`;

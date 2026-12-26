@@ -1148,7 +1148,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=66", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=66", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=66", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=66", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=66", "./player/player.mjs": "./player/player.mjs?v=66" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=67", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=67", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=67", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=67", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=67", "./player/player.mjs": "./player/player.mjs?v=67" } }
 </script>
 </head>
 <body>
@@ -2631,6 +2631,8 @@
 		// far over the ball he chose to put the bat (negative under), in oval heights. Both are 0 when not given.
 		// Auto-aim supplies launch_deg to choose bat height from the actual attack angle at this crossing.
 		// `turn_deg` is how much farther to the pull side he turns the bat (the page's bat-turn.js finds it); 0 when not given.
+		// COUNT EXTENSION (how far off the plate he reaches, bb-2137): `least_taper`, 0 to 1, is how weak the hit is at least, on the neck's own
+		// scale; the weaker of the two counts. `out_of_reach` is a ball no swing touches, and that miss is not the timing's. 0 and false when not given.
 		// kind: "swinging_strike", "foul" or "in_play"; dt_ms negative = early; u = the oval's `off` with x clamped to
 		// the barrel; off_y positive = the ball above the bat's line, the bat under the ball. `oval` is the read on
 		// every swing (off, taper, sweet, onBarrel, slide_m); `timing_miss` marks a miss the oval would not have made
@@ -2652,7 +2654,7 @@
 			const attack = BattedBall.attack_for(Swing.attack_deg(type), zone_y, ball.x, hitter.contact, adapt);
 			const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, zone_y, ball.x, hitter.contact, adapt);
 			const oval = HitOval.tilted(HitOval.of_hitter(hitter), lean);
-			const { meant_s = 0.0, launch_deg, turn_deg = 0.0 } = swing;
+			const { meant_s = 0.0, launch_deg, turn_deg = 0.0, least_taper = 0.0, out_of_reach = false } = swing;
 			const scaled_aim = ball.add(swing.aim.sub(ball).mul(swing.tap_scale));
 			const reached = HitOval.clamp_to_reach(scaled_aim, swing.zone);
 			// Cancel the horizontal clamp's contribution to undercut by shifting along the oval's up axis.
@@ -2676,8 +2678,8 @@
 				timing_miss: false, bat_mph: null, exit_mph: 0.0, launch_deg: 0.0, spray_deg: 0.0, state: {}, t_contact: t_contact,
 				attack_deg: attack, lean_deg: lean,
 			};
-			if (Math.abs(dt) > Contact.foul_window(at.p.x) || !read.hit) {
-				out.timing_miss = HitOval.read(oval, aimed, ball).hit;
+			if (out_of_reach || Math.abs(dt) > Contact.foul_window(at.p.x) || !read.hit) {
+				out.timing_miss = !out_of_reach && HitOval.read(oval, aimed, ball).hit;
 				return out;
 			}
 			const bats = batter.bats;
@@ -2686,7 +2688,7 @@
 			out.bat_mph = Swing.bat_speed_mph(type, batter, dt);
 			// A glancing collision keeps only the normal component (contact.gd:69-70); the neck costs speed.
 			out.exit_mph = Contact.taper_exit(
-				Units.mph(Contact._head_on(out.bat_mph, bats, u.x, pitch.plate_speed()) * Math.cos(phi)), read.taper);
+				Units.mph(Contact._head_on(out.bat_mph, bats, u.x, pitch.plate_speed()) * Math.cos(phi)), Math.max(read.taper, least_taper));
 			out.launch_deg = attack + Contact.LAUNCH_PER_PHI * rad_to_deg(phi);
 			out.spray_deg = Contact._spray(dt * swing.slide_scale, at.p.x, bats, Contact.tilt_spray(phi, lean) - turn_deg);
 			if (Math.abs(u.y) > Contact.FOUL_TIP) {
@@ -7728,13 +7730,17 @@ const REACH_RATINGS = { base: 50, high: 99, highFactor: 1.5 };
 // The sweet spot inside that reach, as a share of its size (bb-2001): a tap in it counts as one on the ball. It grows with the
 // contact rating as the reach does. A starting feel value: change it for how a tap in it feels, never for a result rate.
 const SWEET_SPOT_SHARE = 1 / 2;
+// How far off the plate a swing reaches (bb-2137), in from the box, the plate's width by the zone's height, to the ball's center (plate-reach.js): up to
+// `normalIn` contact is normal, from there to `endIn` weaker, and past `endIn` nothing touches it. The New bat itself stops `normalIn` past the box, but
+// on the batter's side `insideStopIn` past the plate's edge: his hands get in the way there. The owner's choice, the same for every hitter; not a setting.
+const PLATE_REACH = { normalIn: 2, endIn: 6, insideStopIn: 0 };
 // The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
 const START_LEVEL = "mlb";
 // === END TUNING CONSTANTS ===
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 66;
+const VERSION = 67;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -7743,6 +7749,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, five lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 67, date: '2026-12-26', title: 'Out of reach',
+    lines: [
+      ['Changed', 'You can’t reach every pitch now. More than 2 inches off the strike zone, contact gets weaker'],
+      ['Changed', 'More than 6 inches off, it’s always a miss: “Swinging strike — out of reach”'],
+      ['Changed', 'If you show the hitting ovals, the outer one ends where your reach ends'],
+    ] },
   { build: 66, date: '2026-12-25', title: 'News on the scoreboard',
     lines: [
       ['New', 'After each update, a scoreboard shows you what changed'],
@@ -9750,6 +9762,31 @@ function turnedToward(targetDeg, judge, exitShare = 1, perTurn = BALL_PER_TURN.s
   }
   return Object.assign(best.contact, { turn: { deg: best.deg, offDeg: best.offDeg } });
 }
+// ---- How far off the plate a swing can reach (rule: normal up to 2 in off, weaker up to 6, never touched past it, the same for every hitter) ----
+// Off is how far the ball's center is, where it crosses, from the nearest point of the box: the plate's width by the zone's height. It goes by the
+// ball, never by the bat after its timing has moved it: judged there, a late swing reached farther. The numbers are PLATE_REACH's (tuning.js).
+function offBoxIn({ x, y }) {
+  return Math.hypot(x - clamp(x, -ZONE.half_width, ZONE.half_width), y - clamp(y, ZONE.bottom, ZONE.top)) / IN;
+}
+// Whether no swing can touch a ball that crosses there.
+const isPastReach = crossing => offBoxIn(crossing) > PLATE_REACH.endIn;
+// How much of the weak part a ball that crosses there has: 0 where it starts, 1 where the reach ends.
+const reachWeakness = crossing => clamp((offBoxIn(crossing) - PLATE_REACH.normalIn) / (PLATE_REACH.endIn - PLATE_REACH.normalIn));
+// How far past the New bat's stop a ball that crosses there is, m, each way; 0 up to the stop. `bats` is the batter's side of the plate.
+function pastStop({ x, y }, bats = BATTER.bats) {
+  const { normalIn, insideStopIn } = PLATE_REACH, inside = TL.Field.batter_side(bats);
+  const stop = side => ZONE.half_width + (side === inside ? insideStopIn : normalIn) * IN;
+  return { x: x - clamp(x, -stop(-1), stop(1)), y: y - clamp(y, ZONE.bottom - normalIn * IN, ZONE.top + normalIn * IN) };
+}
+// Where the New bat goes when it would be sent to `aim` for a ball that crosses at `crossing`: as far back as the ball is past the stop, so his own
+// miss and the spot he picked on the ball stay. Back sideways it also goes up or down along the bat, whose lean seen from the mound is
+// `leanAt(aim)`, rad: so its line still passes the ball where he meant it to, and only its end does not get there.
+function stoppedAim(crossing, aim, leanAt) {
+  const past = pastStop(crossing);
+  if (!past.x && !past.y) return aim;
+  const stopped = v(aim.x - past.x, aim.y - past.y, aim.z);
+  return past.x ? v(stopped.x, stopped.y - past.x * Math.tan(leanAt(stopped)), stopped.z) : stopped;
+}
 // ==== Tin League physics adapter ====
 // FRAME: Tin League puts the origin at the plate's back point and its contact plane at the front edge,
 // z = -17 in (field.gd:8-21); the Count puts the front edge at z = 0. x is the first-base side and y is up in
@@ -9782,6 +9819,7 @@ function pitchAt(pitch, ms) {
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
+// Off the plate the ball is hit weaker, and past his reach not at all (plate-reach.js).
 // Work the Count chooses how early or late its swing is meant to be and how far over the ball. Auto-aim chooses a launch angle.
 // A hasty pitch is judged where its thrown path is as many ms from the plate as the swing was, so a tap as early or as late
 // counts the same in every mode.
@@ -9791,7 +9829,8 @@ function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, mean
   const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => {
     const made = TL.Contact.resolve(pitch.path, { type, click_t: (judged - pitch.bestMs + savedMs) / 1000 - TL.Swing.swing_time(type),
       aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-      slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg }, BATTER);
+      slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg,
+      least_taper: reachWeakness(pitch.crossing), out_of_reach: isPastReach(pitch.crossing) }, BATTER);
     // Back on the clock that is seen, and the ball where it is then: it was judged as if its best moment were the crossing.
     const { state } = made;
     made.t_contact += bestS - savedMs / 1000;
@@ -9853,14 +9892,16 @@ function judgeSwing(pitch, point, tapMs, scales, options = { type: TL.Swing.NORM
     : { aim, tapMs };
   // The oval also has a cutoff on the real tap time, even at the most forgiving slider settings. The edge in time goes by what he did not mean.
   const countedMs = Math.abs(timingMs - (options.meantMs ?? 0)) * scales.slide * TIMING_STRICTNESS;
-  const allowContact = withinReach && Math.abs(timingMs) / TL.Contact.MS_PER_S <= TL.Contact.foul_window(crossing.x)
+  const allowContact = withinReach && !isPastReach(crossing) && Math.abs(timingMs) / TL.Contact.MS_PER_S <= TL.Contact.foul_window(crossing.x)
     && countedMs <= TIMING_EDGE_MS;
+  // The bat stops near the plate, after the forgiveness: that would carry it on to the ball.
+  const sentAim = turnDeg => stoppedAim(crossing, effective.aim, at => geometricBatting.seenLeanAt({ aim: at, zone: ZONE, turnDeg }));
   // Where the picked hit meets the ball is no part of his timing, so it is added after the forgiveness. Work the Count picks none.
-  const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => geometricBatting.contact({ pitch, aim: effective.aim, tapMs: effective.tapMs + toBat + (options.meetMs ?? 0),
+  const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => geometricBatting.contact({ pitch, aim: sentAim(turnDeg), tapMs: effective.tapMs + toBat + (options.meetMs ?? 0),
     zone: ZONE, contactPoseMs: CONTACT_POSE_MS, batter: BATTER, type: options.type, allowContact,
     turnDeg }), options.exitShare, BALL_PER_TURN.new);
   return { point, tapMs, timingMs, bestMs: pitch.bestMs, aimIn: point.distanceTo(crossing) / IN, contact, reach,
-    effectiveAim: withinReach ? effective.aim : null };
+    effectiveAim: withinReach ? contact.geometry.aim : null };
 }
 
 function withBattedFlight(contact, run) {
@@ -10235,7 +10276,7 @@ function finishPitch() {
       // A foul tip is a strike, and strike three with two strikes (contact.gd:37-39).
       game.result = strikeResult("Foul tip", "Strikeout swinging", " (foul tip)");
     } else if (c.kind === "swinging_strike") {
-      const reason = c.geometry ? "" : c.timing_miss ? timingPhrase(swing.timingMs) : "off target";
+      const reason = isPastReach(pitch.crossing) ? "out of reach" : c.geometry ? "" : c.timing_miss ? timingPhrase(swing.timingMs) : "off target";
       game.result = strikeResult("Swinging strike", "Strikeout swinging", reason ? ` — ${reason}` : "");
     } else if (c.kind === "foul") {
       game.result = foulBall("Foul straight back");
@@ -11089,8 +11130,12 @@ const reviewTags = (() => {
 // the swing's own aim, his tap or the page's. The oval's rings show the sweet core, barrel, and weak contact. In
 // review, the dashed ring shows the scaled tap and the solid rings show where timing slid it. In both views green is
 // the best part and yellow the part around it.
+// A ring stays where it is and is cut where his reach off the plate ends (plate-reach.js): its outer part at the end of the reach, what is inside that where
+// contact stops being normal. The part a ball crosses in does not settle the result alone: on New, a ball off the inside edge is already weaker in the green, and the
+// bat can pass under a high one in the yellow.
 const OVAL_COLORS={core:'#7dffb2',barrel:'#ffe27a',ends:'#ff9d7a'};
 const OVAL_TEXT_TOP=64;   // px from the canvas top, under the count
+const LEAST_GREEN_IN=.5;   // New's green ring is left out when what the cut leaves of it is narrower than this, in: a leaf, no part of an oval to the eye
 const ovalSwitch=$('show-oval');
 function nameOvalSwitch() {
   ovalSwitch.previousSibling.textContent=hittingChoice.isNew ? 'Swing geometry ' : 'Hit oval ';
@@ -11098,13 +11143,44 @@ function nameOvalSwitch() {
 nameOvalSwitch();
 ovalSwitch.checked=query.get('oval')==='1';
 ovalSwitch.onchange=()=>drawOverlay();
-function ovalRing(at,rx,ry,tilt,color,width) {
-  trail(Array.from({length:73},(_,i)=>{
-    const rim=new TL.Vec2(rx*cos(i*PI/36),ry*sin(i*PI/36)).rotated(tilt);
-    return v(at.x+rim.x,at.y+rim.y,0);
-  }),color,width);
+// Every place at most `endIn` in off the box, as offBoxIn measures it: the box that much bigger, with round corners. Its rim, counterclockwise.
+function reachRim(endIn) {
+  const {half_width,bottom,top}=ZONE;
+  return [[half_width,top],[-half_width,top],[-half_width,bottom],[half_width,bottom]].flatMap(([x,y],corner)=>
+    Array.from({length:19},(_,i)=>{
+      const angle=(corner*18+i)*PI/36;
+      return {x:x+endIn*IN*cos(angle),y:y+endIn*IN*sin(angle)};
+    }));
+}
+// How far `p` is to the left of the line from `a` to `b`, times that line's length.
+const leftOf=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+// The part of the outline `rim` within the outline `fence`: each side of the fence takes off what is beyond it. Neither outline has a dent, and the fence
+// runs counterclockwise. Empty when they do not meet.
+const cutTo=(rim,fence)=>fence.reduce((kept,a,i)=>{
+  const b=fence[(i+1)%fence.length], within=p=>leftOf(a,b,p);
+  if(kept.every(p=>within(p)>=0)) return kept;
+  return kept.flatMap((p,j)=>{
+    const q=kept[(j+1)%kept.length], here=within(p), next=within(q), share=here/(here-next);
+    return [...(here>=0 ? [p] : []),...(here*next<0 ? [{x:mix(p.x,q.x,share),y:mix(p.y,q.y,share)}] : [])];
+  });
+},rim);
+// Whether the outline `rim`, which has no dent, is less than `least` m wide, measured from one of its sides.
+const isNarrower=(rim,least)=>rim.some((a,i)=>{
+  const b=rim[(i+1)%rim.length];
+  return rim.every(p=>leftOf(a,b,p)<least*Math.hypot(b.x-a.x,b.y-a.y));
+});
+// The oval's ring, as much of it as is at most `endIn` in off the box, or nothing when that is narrower than `leastIn` in.
+function ovalRing(at,rx,ry,tilt,color,width,endIn,leastIn=0) {
+  const rim=Array.from({length:72},(_,i)=>{
+    const {x,y}=new TL.Vec2(rx*cos(i*PI/36),ry*sin(i*PI/36)).rotated(tilt);
+    return {x:at.x+x,y:at.y+y};
+  });
+  const ring=cutTo(rim,reachRim(endIn));
+  const shown=isNarrower(ring,leastIn*IN) ? [] : ring;
+  trail([...shown,...shown.slice(0,1)].map(({x,y})=>v(x,y,0)),color,width);
 }
 function drawHitOval({phase,swing}) {
+  const {normalIn,endIn}=PLATE_REACH;
   if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
   if(swing ? !swing.contact.oval : hittingChoice.isNew) {
     const at=swing?.point ?? {x:0,y:(ZONE.bottom+ZONE.top)/2};
@@ -11115,10 +11191,10 @@ function drawHitOval({phase,swing}) {
       labels.push(['#fff3d8',`${swing.contact.contact ? 'First touch' : 'Planned pose'} · Bat lean ${Math.abs(leanDeg).toFixed(1)}°, upswing ${attackDeg.toFixed(1)}°`]);
     }
     if(reach) {
-      ovalRing(at,reach.rx,reach.ry,reach.tilt,OVAL_COLORS.barrel,2);
-      labels.push([OVAL_COLORS.barrel,`Reach ${(reach.rx/IN).toFixed(1)} in`]);
+      ovalRing(at,reach.rx,reach.ry,reach.tilt,OVAL_COLORS.barrel,2,endIn);
+      labels.push([OVAL_COLORS.barrel,`Contact oval ${(reach.rx/IN).toFixed(1)} in`]);
       const sweet=sweetSpotOf(reach);
-      ovalRing(at,sweet.rx,sweet.ry,sweet.tilt,OVAL_COLORS.core,2);
+      ovalRing(at,sweet.rx,sweet.ry,sweet.tilt,OVAL_COLORS.core,2,normalIn,LEAST_GREEN_IN);
       labels.push([OVAL_COLORS.core,`Sweet spot ${(sweet.rx/IN).toFixed(1)} in`]);
     }
     drawSwingReadout(labels);
@@ -11136,11 +11212,11 @@ function drawHitOval({phase,swing}) {
   if(read && review) {
     ctx.setLineDash([4,4]);
     ctx.globalAlpha=.6;
-    ovalRing(read.aimed,size.rx,size.ry,size.tilt,OVAL_COLORS.barrel,1.25);
+    ovalRing(read.aimed,size.rx,size.ry,size.tilt,OVAL_COLORS.barrel,1.25,normalIn);
     ctx.setLineDash([]);
     ctx.globalAlpha=1;
   }
-  for(const [key,,rx,ry] of rings) ovalRing(at,rx,ry,size.tilt,OVAL_COLORS[key],2);
+  for(const [key,,rx,ry] of rings) ovalRing(at,rx,ry,size.tilt,OVAL_COLORS[key],2,key==='ends' ? endIn : normalIn);
   const labels=rings.toReversed().map(([key,name,rx,ry])=>
     [OVAL_COLORS[key],`${name} ${(2*rx/IN).toFixed(1)} x ${(2*ry/IN).toFixed(1)} in`]);
   ctx.restore();

@@ -39,7 +39,7 @@ function debugView(room) {
 	room.drawn.length = 0;
 	room.look("drawHitOval")(room.game);
 	const words = room.drawn.join(" ");
-	return /Sweet core/.test(words) ? "standard" : /Reach|Planned pose|First touch/.test(words) ? "new" : "nothing";
+	return /Sweet core/.test(words) ? "standard" : /Contact oval|Planned pose|First touch/.test(words) ? "new" : "nothing";
 }
 
 // Swings of a kind, each beside the contact it should be: how many there were, what came of them, and the first that differs. `share`, when given, has the
@@ -111,7 +111,8 @@ function everyCount(folder, hitting, wanted) {
 	return tally.result(81);
 }
 
-const PROTECTED = { "geom/geom-flight.mjs": "96fda70a", "geom/geom-contact.mjs": "a65eb759", "page/blocks/tl-physics.js": "9a81bc3e" };
+// tl-physics.js last changed for the reach off the plate (bb-2137): Contact.resolve takes a least weakness and "out of reach". Without them it gives what it gave (reach-check.mjs T21).
+const PROTECTED = { "geom/geom-flight.mjs": "96fda70a", "geom/geom-contact.mjs": "a65eb759", "page/blocks/tl-physics.js": "8e003205" };
 // The path of every file under `folder`.
 const filesIn = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
 	.map((entry) => join(entry.parentPath, entry.name));

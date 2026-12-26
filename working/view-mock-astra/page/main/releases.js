@@ -3,6 +3,12 @@
 // [New | Changed | Fixed, the words]. The splash says those same words, five lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 67, date: '2026-12-26', title: 'Out of reach',
+    lines: [
+      ['Changed', 'You can’t reach every pitch now. More than 2 inches off the strike zone, contact gets weaker'],
+      ['Changed', 'More than 6 inches off, it’s always a miss: “Swinging strike — out of reach”'],
+      ['Changed', 'If you show the hitting ovals, the outer one ends where your reach ends'],
+    ] },
   { build: 66, date: '2026-12-25', title: 'News on the scoreboard',
     lines: [
       ['New', 'After each update, a scoreboard shows you what changed'],

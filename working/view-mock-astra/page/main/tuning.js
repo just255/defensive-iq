@@ -95,6 +95,10 @@ const REACH_RATINGS = { base: 50, high: 99, highFactor: 1.5 };
 // The sweet spot inside that reach, as a share of its size (bb-2001): a tap in it counts as one on the ball. It grows with the
 // contact rating as the reach does. A starting feel value: change it for how a tap in it feels, never for a result rate.
 const SWEET_SPOT_SHARE = 1 / 2;
+// How far off the plate a swing reaches (bb-2137), in from the box, the plate's width by the zone's height, to the ball's center (plate-reach.js): up to
+// `normalIn` contact is normal, from there to `endIn` weaker, and past `endIn` nothing touches it. The New bat itself stops `normalIn` past the box, but
+// on the batter's side `insideStopIn` past the plate's edge: his hands get in the way there. The owner's choice, the same for every hitter; not a setting.
+const PLATE_REACH = { normalIn: 2, endIn: 6, insideStopIn: 0 };
 // The level the page opens at (bb-1555), until the address (?level=) or the select says otherwise: a key of LEVELS.
 const START_LEVEL = "mlb";
 // === END TUNING CONSTANTS ===

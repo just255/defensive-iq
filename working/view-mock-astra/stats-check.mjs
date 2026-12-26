@@ -141,8 +141,11 @@ const throwPitch = pageDecl(PAGE, "throwPitch", { TL, plateTarget, toTL, fromTL,
 	bestMomentMs: pageDecl(PAGE, "bestMomentMs", { TL }), geometricBatting: { plannedDepthM } });
 const TIMING_STRICTNESS = pageDecl(PAGE, "TIMING_STRICTNESS");
 const timingOf = pageDecl(PAGE, "timingOf", { CONTACT_POSE_MS });
+// How far off the plate he reaches, the page's own: what it does to a hit is reach-check.mjs's.
+const REACH = { PLATE_REACH: pageDecl(PAGE, "PLATE_REACH"), offBoxIn: pageDecl(PAGE, "offBoxIn", { ZONE, IN, clamp: pageDecl(PAGE, "clamp") }), clamp: pageDecl(PAGE, "clamp") };
 // The judge alone is asked here, with a swing nobody turns: where the turn sends the ball is turn-check.mjs's.
 const swingAt = pageDecl(PAGE, "swingAt", { TL, CONTACT_POSE_MS, IN, BATTER, ZONE, TIMING_STRICTNESS, timingOf,
+	reachWeakness: pageDecl(PAGE, "reachWeakness", REACH), isPastReach: pageDecl(PAGE, "isPastReach", REACH),
 	landsAtDeg: () => 0, turnedToward: (_target, judge, _exitShare, _perTurn) => judge(0) });
 // The page's own pitch maker (SHEET-12: Tin's rated pitcher throws each pitch, and his effort sets its speed), read
 // with what it reads, so S1's pitches are thrown at speeds the page throws (orchestrator ruling 2b,

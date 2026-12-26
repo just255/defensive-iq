@@ -30,6 +30,7 @@ function pitchAt(pitch, ms) {
 // bb-1506), so Tin League's click is set one swing time before that moment (contact.gd:55 adds it back), and the
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
+// Off the plate the ball is hit weaker, and past his reach not at all (plate-reach.js).
 // Work the Count chooses how early or late its swing is meant to be and how far over the ball. Auto-aim chooses a launch angle.
 // A hasty pitch is judged where its thrown path is as many ms from the plate as the swing was, so a tap as early or as late
 // counts the same in every mode.
@@ -39,7 +40,8 @@ function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, mean
   const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => {
     const made = TL.Contact.resolve(pitch.path, { type, click_t: (judged - pitch.bestMs + savedMs) / 1000 - TL.Swing.swing_time(type),
       aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-      slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg }, BATTER);
+      slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg,
+      least_taper: reachWeakness(pitch.crossing), out_of_reach: isPastReach(pitch.crossing) }, BATTER);
     // Back on the clock that is seen, and the ball where it is then: it was judged as if its best moment were the crossing.
     const { state } = made;
     made.t_contact += bestS - savedMs / 1000;
@@ -101,14 +103,16 @@ function judgeSwing(pitch, point, tapMs, scales, options = { type: TL.Swing.NORM
     : { aim, tapMs };
   // The oval also has a cutoff on the real tap time, even at the most forgiving slider settings. The edge in time goes by what he did not mean.
   const countedMs = Math.abs(timingMs - (options.meantMs ?? 0)) * scales.slide * TIMING_STRICTNESS;
-  const allowContact = withinReach && Math.abs(timingMs) / TL.Contact.MS_PER_S <= TL.Contact.foul_window(crossing.x)
+  const allowContact = withinReach && !isPastReach(crossing) && Math.abs(timingMs) / TL.Contact.MS_PER_S <= TL.Contact.foul_window(crossing.x)
     && countedMs <= TIMING_EDGE_MS;
+  // The bat stops near the plate, after the forgiveness: that would carry it on to the ball.
+  const sentAim = turnDeg => stoppedAim(crossing, effective.aim, at => geometricBatting.seenLeanAt({ aim: at, zone: ZONE, turnDeg }));
   // Where the picked hit meets the ball is no part of his timing, so it is added after the forgiveness. Work the Count picks none.
-  const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => geometricBatting.contact({ pitch, aim: effective.aim, tapMs: effective.tapMs + toBat + (options.meetMs ?? 0),
+  const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => geometricBatting.contact({ pitch, aim: sentAim(turnDeg), tapMs: effective.tapMs + toBat + (options.meetMs ?? 0),
     zone: ZONE, contactPoseMs: CONTACT_POSE_MS, batter: BATTER, type: options.type, allowContact,
     turnDeg }), options.exitShare, BALL_PER_TURN.new);
   return { point, tapMs, timingMs, bestMs: pitch.bestMs, aimIn: point.distanceTo(crossing) / IN, contact, reach,
-    effectiveAim: withinReach ? effective.aim : null };
+    effectiveAim: withinReach ? contact.geometry.aim : null };
 }
 
 function withBattedFlight(contact, run) {
