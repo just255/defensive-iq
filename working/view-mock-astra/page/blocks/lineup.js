@@ -70,7 +70,8 @@ globalThis.Lineup = (() => {
 
 	const KEY = "count-lineup";
 	const VERSION = 1;
-	const sound = (line) => line !== null && typeof line === "object" && STATS.every((stat) => Number.isInteger(line[stat]) && line[stat] >= 0);
+	// Whether `line` has every stat, each a whole number from 0.
+	const isLine = (line) => line !== null && typeof line === "object" && STATS.every((stat) => Number.isInteger(line[stat]) && line[stat] >= 0);
 
 	// The saved lines in `storage` (anything Storage-shaped): {line(id), today(id), add(id, line), reset(id), problem}.
 	// Saved numbers it cannot read are left as they are and the book starts empty, saying why in `problem`; they are
@@ -88,7 +89,7 @@ globalThis.Lineup = (() => {
 			const text = storage.getItem(KEY);
 			if (text !== null) {
 				const value = JSON.parse(text);
-				if (value?.version !== VERSION || !Object.values(value.players ?? [null]).every(sound)) {
+				if (value?.version !== VERSION || !Object.values(value.players ?? [null]).every(isLine)) {
 					throw new Error("not a book this page can read");
 				}
 				saved = value.players;
@@ -125,5 +126,5 @@ globalThis.Lineup = (() => {
 		return made;
 	}
 
-	return { PLAYERS, POSITIONS, RATINGS, own, changed, lastName, STATS, blank, credit, rates, three, book };
+	return { PLAYERS, POSITIONS, RATINGS, own, changed, lastName, STATS, blank, isLine, credit, rates, three, book };
 })();

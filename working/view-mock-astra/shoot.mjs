@@ -1,5 +1,5 @@
 // node shoot.mjs [home physics strategy A-13u B-13u A-mlb B-mlb A-youth camera delivery-sheet glove-closeup swing
-//   swing-rig check owner sweep hit follow wall forgive look look-test batter test]
+//   swing-rig check owner sweep hit follow wall forgive look look-test batter full-game test]
 // Node 22+ and Chrome. CHROME can point to a Chrome Headless Shell executable.
 // Only the new, private headless process is controlled here.
 import { spawn, spawnSync } from 'node:child_process';
@@ -95,6 +95,26 @@ async function go(address,{asOwner=false}={}) {
   // The proofs were written for one slugger, so he bats every time; the `cards` spec lets the nine bat.
   if(url.includes('/proof/')) await evaluate(KIT_INSTALL+';proof.order.pinned=proof.SLUGGER;proof.seatBatter();proof.putOnMound(proof.PRACTICE_ARM)');
 }
+// Page side: presses the first sign on the screen that fits, and says whether there was one.
+function clickShown(selector) {
+  const sign=[...document.querySelectorAll('.menu '+selector)].find(each=>each.getClientRects().length>0);
+  sign?.click();
+  return !!sign;
+}
+const clickSign=selector=>evaluate('('+clickShown.toString()+')('+JSON.stringify(selector)+')');
+// Presses a sign of the open menu as a player finds it: one that is not on the screen stands in a group, which its own sign on
+// the first screen opens. A menu with no groups shows every sign at once.
+async function pressSign(sign) {
+  const openGroup=()=>evaluate('document.querySelector(".menu .modes:not([hidden])")?.id');
+  await until(()=>evaluate('!history.state?.mode'),'The step back to the menu did not end');
+  if(await clickSign(sign)) return;
+  for(let open=await openGroup();await clickSign('[data-back]');open=await openGroup())
+    await until(async()=>await openGroup()!==open,'Back did not close '+open);
+  const group=await evaluate('document.querySelector('+JSON.stringify('.menu '+sign)+')?.closest(".modes")?.id.replace(/-modes$/,"")');
+  if(!group) throw Error('The menu has no sign '+sign);
+  if(!await clickSign('[data-group='+group+']')) throw Error('No sign on the screen opens the group '+group);
+  if(!await clickSign(sign)) throw Error('The sign '+sign+' is not on the screen after the sign of its group, '+group);
+}
 // Every sign on every published menu opens its game, from the files as the site serves them.
 async function menuModes(baseUrl) {
   const at=()=>evaluate('({file:location.pathname.split("/").pop(),menu:document.body?.hasAttribute("data-menu"),loaded:document.body?.dataset.loaded==="true",game:document.body?.dataset.game})');
@@ -103,13 +123,13 @@ async function menuModes(baseUrl) {
     await call('Page.navigate',{url:'about:blank'});
     await go(baseUrl+'/site/'+menu);
     if(!(await at()).menu) throw Error(menu+' did not open its menu');
-    await evaluate('document.querySelector("[data-mode='+mode+']").click()');
+    await pressSign('[data-mode='+mode+']');
     await until(async()=>{const a=await at();return a.file===lands && a.loaded && !a.menu && (lands!=='index.html' || a.game===mode);},menu+': the '+mode+' sign did not open '+lands);
     console.log('MODES PASS '+menu+' '+mode+' opens '+lands);
   }
   await go(baseUrl+'/site/index.html');
   for(const mode of ['slow','live','slow']) {
-    await evaluate('document.querySelector(".menu [data-mode='+mode+']").click()');
+    await pressSign('[data-mode='+mode+']');
     const a=await at();
     if(a.menu || a.game!==mode) throw Error('The menu did not start '+mode);
     await evaluate('document.getElementById("to-menu").click()');
@@ -117,14 +137,16 @@ async function menuModes(baseUrl) {
   }
   // The phone's Back button goes from a game to the menu.
   for(const mode of ['slow','live']) {
-    await evaluate('document.querySelector(".menu [data-mode='+mode+']").click()');
+    await pressSign('[data-mode='+mode+']');
     await evaluate('history.back()');
     await until(async()=>(await at()).menu,'Back did not open the menu from '+mode);
     console.log('MODES PASS Back from '+mode+' opens the menu');
   }
   // A strikeout in Work the Count stays out of Swing Away's tally.
   await go(baseUrl+'/proof/?mode=slow&level=mlb');
-  const tally=await evaluate('(()=>{const {game}=proof;deck.querySelector("[data-do=step]").click();kit.stop();game.strikes=2;game.pitch.inZone=true;proof.throwPitch(game.pitch,game.pitch.release??proof.delivery.inHand(proof.RELEASE));proof.finishPitch();const out=game.result.text;document.getElementById("to-menu").click();document.querySelector(".menu [data-mode=live]").click();return [out,game.tally.strikeouts,game.tally.atBats,new URLSearchParams(location.search).get("mode")].join()})()');
+  const out=await evaluate('(()=>{const {game}=proof;deck.querySelector("[data-do=step]").click();kit.stop();game.strikes=2;game.pitch.inZone=true;proof.throwPitch(game.pitch,game.pitch.release??proof.delivery.inHand(proof.RELEASE));proof.finishPitch();const out=game.result.text;document.getElementById("to-menu").click();return out})()');
+  await pressSign('[data-mode=live]');
+  const tally=out+','+await evaluate('[proof.game.tally.strikeouts,proof.game.tally.atBats,new URLSearchParams(location.search).get("mode")].join()');
   if(tally!=='Strikeout looking,0,0,live') throw Error('Leaving Work the Count after a strikeout: '+tally);
   console.log('MODES PASS Work the Count keeps out of the tally, and the address follows the mode');
   console.log('MODES PASS the logo goes back to the menu, and either mode starts from there');
@@ -861,6 +883,11 @@ async function runTests(spec,page,baseUrl) {
   }
   if(spec==='news') {
     await newsSpec({testPage,baseUrl,pageFile:PAGE_FILE,go,refresh,evaluate,call,changeSize,derbyPitch,setSite:version=>{ siteVersion=version; }});
+    return;
+  }
+  if(spec==='full-game') {
+    const { fullGameSpec } = await import('./full-game-spec.mjs');
+    await fullGameSpec({ go, refresh, evaluate, call, until, changeSize, shot, testPage, phone: PHONE, pageFile: PAGE_FILE, kitInstall: KIT_INSTALL, pageErrors: ()=>errors });
     return;
   }
   if(spec==='drawn-batter') { const { drawnBatterSpec } = await import('./drawn-batter-spec.mjs'); await drawnBatterSpec({ go, evaluate, changeSize, shot, testPage }); return; }
@@ -3289,14 +3316,14 @@ try {
     if(flamePage) return res.end(source.replace("document.body.dataset.loaded=",
       "window.proof={game,order,SLUGGER,seatBatter,putOnMound,PRACTICE_ARM,newGame,nextAtBat,startPitch,animatePitch,screen,RELEASE,CONTACT_POSE_MS};document.body.dataset.loaded="));
     res.end(path==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
   const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
     'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','forgive','look',
-    'look-test','batter','slow','cards','derby','leaderboard','fuzz','game','test'];
+    'look-test','batter','slow','cards','derby','leaderboard','fuzz','game','full-game','test'];
   for (const spec of specs) {
     if (!/^[\w.-]+$/.test(spec)) throw Error('Invalid shot name');
     if(spec==='swing65-play') {
@@ -3335,7 +3362,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','drawn-batter','news','results','cost'].includes(spec)) {
+      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','drawn-batter','news','results','cost'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

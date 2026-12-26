@@ -1,5 +1,8 @@
+// The level being played: the picker's, or the full game's one level. The picker itself is never changed.
+function levelInForce() {
+  return fullGame.on ? fullGame.level : $('level').value;
+}
 function selectLevel() {
-  L=LEVELS[$('level').value];
   nextAtBat(true);
 }
 function placeField() {

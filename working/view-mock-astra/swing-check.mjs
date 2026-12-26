@@ -9,7 +9,7 @@ import { HOMER_TAPS, NEW_PICKS } from "./derby-rows.mjs";
 import { carryFor } from "./geom/swing-carry.mjs";
 import { SWEET_SPOT_FROM_KNOB_M, createSwing, withCarry } from "./geom/swing-geom.mjs";
 import { readText } from "./read-text.mjs";
-import { openPage, Point, bestMsOf, pressAt } from "./stand-in-page.mjs";
+import { landingDeg, openPage, Point, bestMsOf, pressAt } from "./stand-in-page.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const KINDS = ["four-seam", "sinker", "slider", "changeup", "curveball"], HITS = Object.keys(NEW_PICKS), CONTROLS = ["tap", "hold"];
@@ -64,13 +64,6 @@ function swing(room, controls, pitch, ms, off) {
 	const made = press(room, controls, pitch, ms, off);
 	if (!made) throw new Error(`the page made no swing of a ${controls} ${ms} ms off`);
 	return made;
-}
-// Where a hit ball comes down, as a bearing from where it was hit; NaN for a swing that did not touch it.
-function landingDeg(room, { contact }) {
-	if (!contact.contact) return NaN;
-	const { velocity, contact_at, spin } = contact.state;
-	const { landing } = room.look("withBattedFlight")(contact, () => room.TL.Flight.predict(contact_at, velocity, undefined, spin));
-	return Math.atan2(landing.x - contact_at.x, contact_at.z - landing.z) * DEG;
 }
 // Asks, after a press, whether the bat was allowed to touch the ball, as the collision was told; "no swing" when the press made none.
 function watchCutoff(room) {

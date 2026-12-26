@@ -53,17 +53,17 @@ const slowMode = (() => {
     if (!n) return v(...cellCenter(4), 0);
     return v(cells.reduce((sum, [x]) => sum + x, 0) / n, cells.reduce((sum, [, y]) => sum + y, 0) / n, 0);
   }
-  const situation = () => SITUATIONS[atBat % SITUATIONS.length];
+  const situation = () => fullGame.on ? fullGame.situation() : SITUATIONS[atBat % SITUATIONS.length];
   const waiting = () => clock?.state === 'pick';
   // The picks are open from the windup until the swing or the take.
   const choosing = () => !pitchWaiting() && stage === 'live' && (game.phase === 'windup' || game.phase === 'flight' && clock?.state !== 'out');
 
   // Real time since the release as the pitch sees it: full speed, nearly stopped while the player picks, full speed.
   function slowed(pitch, now) {
-    clock ??= { last: now, ms: 0, rate: 1, state: 'in', left: SLOW.limitMs[ui.level.value] };
+    clock ??= { last: now, ms: 0, rate: 1, state: 'in', left: SLOW.limitMs[levelInForce()] };
     const dt = clamp(now - clock.last, 0, SLOW.longestFrameMs);
     clock.last = now;
-    if (clock.state === 'in' && clock.ms >= pitch.flightMs * pitch.stretch * SLOW.seen[ui.level.value] - SLOW.easeMs) {
+    if (clock.state === 'in' && clock.ms >= pitch.flightMs * pitch.stretch * SLOW.seen[levelInForce()] - SLOW.easeMs) {
       clock.state = 'pick';
       openSwing();
     }
@@ -72,6 +72,8 @@ const slowMode = (() => {
       clock.left = Math.max(0, clock.left - dt);
       showTimeLeft();
       if (!clock.left) decide(picks.touched);
+      // That swing found the game moved on by another tab, and the pitch is gone.
+      if (!clock) return 0;
     } else if (clock.state === 'out') clock.rate = Math.min(1, clock.rate + dt / SLOW.speedUpMs);
     return clock.ms += dt * clock.rate;
   }
@@ -100,15 +102,23 @@ const slowMode = (() => {
   function decide(swings) {
     if (pitchWaiting() || !waiting()) return;
     clock.state = 'out';
-    if (swings) startSwing(game.pitch, pickedSwing(game.pitch));
+    if (swings) {
+      startSwing(game.pitch, pickedSwing(game.pitch));
+      if (fullGame.on) fullGame.saveAhead();
+    }
     paint();
   }
 
   // What he throws in this count: the game's own pitcher, asked SLOW.scouted times after the pitches of this at-bat.
   function tendencies() {
-    return scout([[game.balls, game.strikes]], SLOW.scouted, `scout${game.pitchNumber}-`, game.kinds, game.outs, game.bases);
+    return scout([[game.balls, game.strikes]], SLOW.scouted, `scout${fullGame.on ? fullGame.number : game.pitchNumber}-`, game.kinds, game.outs, game.bases);
   }
 
+  // A result's share of its part. In the full game the runs it brings in add to it.
+  function resultShare(pitched) {
+    const share = resultWorth(pitched);
+    return fullGame.on ? ResultPoints.withRuns(share, fullGame.board()) : share;
+  }
   function resultWorth({ swing, play, pitch, result }) {
     const { worth } = situation();
     if (!swing) return pitch.inZone ? 0 : result.terminal ? worth.walk : 1;
@@ -130,7 +140,7 @@ const slowMode = (() => {
       ['Location', !placed ? `Called it outside${pitch.inZone ? ', it was a strike' : ''}` : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
         placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : pitch.inZone ? 0 : SCORE.location, SCORE.location],
       ['Decision', `${swing ? 'Swung at' : 'Took'} a ${pitch.inZone ? 'strike' : 'ball'}`, !!swing === pitch.inZone ? SCORE.decision : 0, SCORE.decision],
-      ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultWorth(game)), SCORE.result]
+      ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultShare(game)), SCORE.result]
     ];
     return { rows, total: rows.reduce((sum, [, , points]) => sum + points, 0) };
   }
@@ -149,7 +159,7 @@ const slowMode = (() => {
     const over = game.result.terminal, average = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
     return `<div class="card"><div class="total"><h2>${over ? `At-bat score ${average}` : 'This pitch'}</h2><strong>${graded.total} / 100</strong></div>
       <div class="score">${graded.rows.map(([what, words, points, most]) => `<span>${what}</span><em>${words}</em><b>${points}/${most}</b>`).join('')}</div></div>
-      ${sign('step', over ? 'Next at-bat' : 'Step out')}`;
+      ${sign('step', !over ? 'Step out' : fullGame.on ? 'Go on' : 'Next at-bat')}`;
   }
   // The spot on the ball, -1 (its bottom) to 1 (its top): the pick's range, its words, and px on the drawn ball.
   const BALL_PX = 34, BALL_STEP = .25;
@@ -171,7 +181,9 @@ const slowMode = (() => {
   }
   function paint() {
     const picking = stage === 'live' && !graded;
-    deck.innerHTML = stage === 'scout' ? scoutPanel() : picking ? pickPanel() : scorePanel();
+    if (fullGame.on) fullGameScreen.onField(picking && game.phase !== 'play');
+    // Between his at-bats of a full game nobody scouts: the moment is not his.
+    deck.innerHTML = stage === 'scout' ? fullGame.up ? scoutPanel() : '' : picking ? pickPanel() : scorePanel();
     if (!picking) return;
     showBall();
     if (clock) showTimeLeft();
@@ -184,7 +196,7 @@ const slowMode = (() => {
     svg.setAttribute('aria-valuetext', word);
   }
   function showTimeLeft() {
-    const bar = deck.querySelector('.clock i'), left = clock.left / SLOW.limitMs[ui.level.value];
+    const bar = deck.querySelector('.clock i'), left = clock.left / SLOW.limitMs[levelInForce()];
     bar.style.transform = `scaleX(${left})`;
     bar.classList.toggle('low', left < .3);
   }
@@ -197,6 +209,7 @@ const slowMode = (() => {
   // The panel's one main button, and the space bar.
   function step() {
     if (pitchWaiting()) return;
+    if (fullGameScreen.open) return fullGameScreen.step();
     if (waiting()) return decide(true);
     if (stage === 'live' && game.phase !== 'review') return;
     // He bats from the batting view, not from Look around.
@@ -204,7 +217,8 @@ const slowMode = (() => {
     if (stage === 'scout') {
       picks = fresh(); graded = clock = null; stage = 'live';
       startPitch();
-    } else if (game.result.terminal) {
+    } else if (game.result.terminal && fullGame.on) fullGameScreen.show();
+    else if (game.result.terminal) {
       atBat += 1;
       nextAtBat();
     } else {
@@ -291,9 +305,14 @@ const slowMode = (() => {
     finish() {
       graded = grade(game);
       scores.push(graded.total);
+      if (fullGame.on) fullGame.pitched(scores);
     },
+    // The at-bat's points with the pitch as it stands on the field graded too, with the picks as they are.
+    foresee: () => [...scores, grade(game).total],
+    // The pitch did not count: back to the scouting panel at the same count.
+    again() { stage = 'scout'; graded = clock = null; },
     // A new at-bat.
     reset() {
-      stage = 'scout'; scores = []; graded = clock = marking = null; picks = fresh();
+      stage = 'scout'; scores = fullGame.on ? [...fullGame.state.trip.scores] : []; graded = clock = marking = null; picks = fresh();
     } };
 })();

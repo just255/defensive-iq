@@ -130,11 +130,11 @@ function poseBatter(td) {
   const clip = returning ? 0 : swingClipTime(td, game.swing ? RELEASE + game.swing.tapMs / 1000 : null, swingWhip(game.swing));
   const left = batterEase ? 1 - THREE.MathUtils.smoothstep(td - batterEase.start, 0, STANCE_EASE_S) : 0;
   hitter.pose(clip, batterEase?.from, left);
-  batterShadow(runners[0].visible);
+  batterShadow();
 }
-// The shadows under the batter's feet, off the field once he has left the plate.
+// The shadows under the batter's feet, off the field while he is not seen at the plate.
 const NO_FEET = [[1e4, 1e4, 1, 0], [1e4, 1e4, 1, 0]];
-function batterShadow(away) {
-  const [lead, rear] = away ? NO_FEET : hitter.shadow(), u = turf.uniforms;
+function batterShadow() {
+  const [lead, rear] = hitter.body.visible ? hitter.shadow() : NO_FEET, u = turf.uniforms;
   u.leadFoot.value.set(...lead); u.rearFoot.value.set(...rear); u.batterScale.value = hitter.body.scale.x;
 }

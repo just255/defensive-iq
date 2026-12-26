@@ -11,7 +11,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { readFileSync } from "node:fs";
 import { argPage, checker, loadTL, mulberry32 } from "./tl-blocks.mjs";
-import { COUNT_SITUATION, COUNT_SLICE, TIN_SOURCE, cut, tinBlob, tinTable } from "./leverage-slice.mjs";
+import { COUNT_SITUATION, COUNT_SLICE, PAGE_SLICES, TIN_SOURCE, cut, cutAll, tinBlob, tinTable } from "./leverage-slice.mjs";
 
 const PAGE = argPage();
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching"];
@@ -382,7 +382,7 @@ if (TL) {
 		+ "an off-table slice throws", () => {
 		const full = tinFull();
 		const plain = (x) => JSON.parse(JSON.stringify(x));
-		const table = isDeepStrictEqual(plain(Leverage.TABLE), plain(cut(full, COUNT_SLICE)));
+		const table = isDeepStrictEqual(plain(Leverage.TABLE), plain(cutAll(full, PAGE_SLICES)));
 		const situation = isDeepStrictEqual(plain(Leverage.SITUATION), plain(COUNT_SITUATION));
 		const blob = tinBlob(src.repo, src.commit, src.path);
 		const inPage = [...readFileSync(PAGE, "utf8").matchAll(/\(git blob ([0-9a-f]{40})\)/g)].map((m) => m[1]);

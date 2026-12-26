@@ -1,0 +1,157 @@
+  /* The full game. Everyone plays at one level (R10), and its own screen stands in for the at-bat's panel. `data-game-screen` on the
+     body is "between" his at-bats, "at-bat" or "final"; main/full-game-screen.js writes it. */
+  [data-full-game] .level { display: none; }
+  #full-game:not([hidden]) ~ .deck { display: none; }
+  :is(#full-game, #game-over-field) .micro { display: block; }
+  /* The menu's green sign, as Take. */
+  #count-modes [data-mode], :is(#full-game, #day-list) .green {
+    --face: var(--green-sign);
+    box-shadow: var(--green-sign-line);
+    color: var(--ink);
+  }
+
+  /* The score over the count: two rows of one panel. Each has its half of the panel's color, and the frame is drawn over both. */
+  .teams { display: none; }
+  [data-full-game] { --score-row: 41px; --count-row: 39px; }
+  [data-full-game] .teams {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: center;
+    height: var(--score-row);
+    border: 1px solid var(--trim);
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+    background: var(--enamel) top / 100% calc(var(--score-row) + var(--count-row));
+  }
+  .teams::after { content: ""; position: absolute; inset: 0 0 calc(1px - var(--count-row)); border-radius: 6px; box-shadow: var(--panel-line); pointer-events: none; }
+  [data-full-game] .scoreboard {
+    height: var(--count-row);
+    min-height: 0;
+    border-top-color: #c99a5866;
+    border-radius: 0 0 7px 7px;
+    background: var(--enamel) bottom / 100% calc(var(--score-row) + var(--count-row));
+    box-shadow: none;
+  }
+  .teams > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 24px; padding: 0 12px; color: #c9d8cf; font-size: .8rem; font-weight: 760; letter-spacing: .06em; text-transform: uppercase; }
+  .teams > div + div { border-left: 1px solid #c99a5866; }
+  /* His own team. */
+  .teams small { display: block; margin-top: 1px; color: var(--ink); font-size: .66rem; font-weight: 650; letter-spacing: .02em; line-height: 1; text-transform: none; white-space: nowrap; }
+  .teams strong { color: #ffd694; font-size: 1.4rem; line-height: 1; }
+  .teams > div:not(.bats, .inning) > * { opacity: .72; }
+  .teams > .bats { color: var(--ink); }
+  .teams > .inning { color: var(--ink); font-size: .92rem; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+  .teams svg { width: 10px; color: var(--amber); }
+  [data-game-screen="final"] :is(.teams, .scoreboard, #field-header, #legend) { display: none; }
+
+  /* Over the field: what is at stake while he picks, on the camera button's row, and the end of the game. */
+  #game-over-field { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  .stake {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 9px;
+    border: 1px solid var(--trim);
+    border-radius: 7px;
+    background: #0b1823e0;
+    box-shadow: var(--panel-line);
+    line-height: 1.2;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .stake .micro { color: var(--muted); }
+  .stake b { color: var(--amber); font-size: .98rem; }
+  .fade { position: absolute; inset: 0; background: linear-gradient(transparent 35%, #07121dd9 92%); }
+  .won { position: absolute; inset: auto 10px 12px; text-align: center; text-shadow: 0 2px 8px #04101a; }
+  .won h2 { margin: 0; font-size: 1.9rem; font-weight: 850; letter-spacing: .01em; line-height: 1.1; }
+  .won p { margin-top: 5px; color: #e3ece6; font-size: .92rem; font-weight: 650; }
+
+  /* Its screens under the field, as tall as the at-bat's panel, so the field keeps its size. */
+  #full-game { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #full-game .card { margin: 0; }
+  #full-game [data-do] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #full-game .good { color: var(--mint); }
+  /* The words of an undecided play fit the scouting card's one line. */
+  [data-full-game] #deck .card .micro { letter-spacing: .05em; }
+  /* Between his at-bats: the card takes what the lines and the buttons leave. */
+  [data-game-screen="between"] #full-game { grid-template-rows: 1fr; }
+  .moment { display: grid; align-content: center; padding-block: 7px; }
+  .moment i { color: var(--muted); font-style: normal; }
+  .moment h2 b { color: var(--mint); }
+  .moment p { min-height: 1.25em; color: #c9d8cf; font-size: .86rem; line-height: 1.25; }
+  .moment p b { color: var(--amber); }
+  .feed { display: grid; grid-template-rows: repeat(3, 26px); padding-block: 6px; }
+  .feed p { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 6px; color: var(--muted); font-size: .86rem; white-space: nowrap; }
+  .feed p:first-child { color: var(--ink); font-size: .95rem; font-weight: 750; }
+  .feed span { overflow: hidden; text-overflow: ellipsis; }
+  .feed b { font-weight: 700; }
+  .feed .good b { color: var(--mint); }
+  .feed i { font-size: .74rem; font-style: normal; }
+  .feed svg { width: 8px; }
+  .link { min-height: 44px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202b; color: var(--ink); font-size: .86rem; font-weight: 700; }
+
+  /* The end of the game. */
+  [data-game-screen="final"] .park { min-height: 120px; }
+  .line { width: 100%; table-layout: fixed; border: 1px solid var(--trim); border-spacing: 0; border-radius: 7px; background: var(--enamel); box-shadow: var(--panel-line); font-size: .86rem; text-align: center; }
+  .line :is(th, td) { padding: 3px 0 6px; color: #c9d8cf; font-weight: 650; }
+  .line th { padding: 5px 0 2px; color: #a9beb4; font-size: .68rem; font-weight: 700; }
+  .line tr > :first-child { width: 80px; padding-left: 12px; text-align: left; }
+  .line td:first-child { color: var(--ink); font-weight: 800; }
+  .line .r { width: 38px; border-left: 1px solid #c99a5866; color: #ffd694; font-weight: 850; }
+  .line td.r { font-size: 1.05rem; }
+  .line .hit { color: var(--mint); font-weight: 850; }
+  .yours { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; }
+  .yours h2 { font-size: 1.3rem; line-height: 1.15; }
+  .yours p { color: #c9d8cf; font-size: .86rem; }
+  .big { flex: none; text-align: right; }
+  .big strong { color: var(--amber); font-size: 2.2rem; font-weight: 850; line-height: 1; }
+  .big small { color: var(--muted); font-size: .9rem; }
+  .measures { grid-column: 1 / -1; color: var(--muted); font-size: .77rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+  .changes > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 44px; border-top: 1px solid var(--line); line-height: 1.2; }
+  .changes > div:first-of-type { margin-top: 5px; }
+  .changes em { color: var(--muted); font-size: .82rem; font-style: normal; font-weight: 700; }
+  .changes b { display: block; font-size: .94rem; }
+  .changes small { display: block; color: var(--muted); font-size: .77rem; font-weight: 600; }
+  .changes strong { font-size: .9rem; text-align: right; white-space: nowrap; }
+  :is(#full-game, #day-list) .row .action { gap: 0; padding: 0 26px; font-size: .92rem; white-space: nowrap; }
+
+  /* The menu: Full game or Practice, a pair as every pair of the menu, then the days. The list scrolls inside its card when the screen is too low for it. */
+  #count-modes .action { min-height: 64px; margin: 0; }
+  .menu #days-modes { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); width: min(100%, 500px); min-height: 0; }
+  #days-modes .card { margin: 0; overflow: auto; }
+  #days-modes h2 { margin-bottom: 4px; font-size: 1.1rem; }
+  #day-list [data-day] { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 46px; padding: 0 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font-size: 1rem; cursor: pointer; }
+  #day-list [data-day]:focus-visible { outline-offset: -2px; }
+  #day-list [data-day] span { font-size: .92rem; font-weight: 700; }
+  #day-list .good { color: var(--mint); }
+  #day-list .going { color: var(--amber); }
+  /* What went wrong with the save, and the question before an unfinished day is lost. */
+  #day-list p { margin: 6px 0 12px; font-size: 1rem; line-height: 1.35; }
+  /* It stays over the list, which may open scrolled to the unfinished day. Pinned, its top padding covers the card's own edge. */
+  #day-list .problem { position: sticky; top: -9px; margin: 0; padding-block: 9px 10px; background: #1a2d38; color: var(--amber); font-size: .92rem; }
+  #day-list .row { display: grid; gap: 8px; }
+  /* The words stay clear of the studs. */
+  #day-list .row .action { margin: 0; font-size: .84rem; letter-spacing: .04em; }
+
+  /* Beside the field the panel is narrow: its two signs stand side by side, and have no studs, as the derby's have none. */
+  @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
+    [data-game-screen="between"] #full-game { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-game-screen="between"] #full-game > :not(.link, .link + .action) { grid-column: 1 / -1; }
+    #full-game :is(.row .action, .link + .action) { --bolt: linear-gradient(transparent, transparent); margin: 0; padding: 0; font-size: .92rem; white-space: nowrap; }
+  }
+  /* A phone held sideways: the signs keep a finger's height and stay on the screen, and what is around them is closer together. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    :is(#full-game, #day-list) .action { min-height: 44px; }
+    [data-game-screen="between"] #full-game { gap: 5px; }
+    #full-game > .action { margin: 0; }
+    .feed { grid-template-rows: none; grid-auto-rows: 20px; }
+    /* The words over "Go bat" can take two lines: the oldest line of the game makes room. */
+    .feed:has(+ .action) p:nth-child(3) { display: none; }
+    /* The end of the game is taller than the screen: it scrolls under its signs. */
+    #full-game .row { position: sticky; bottom: 0; padding-block: 6px; background: var(--night); }
+    .menu #days-modes { gap: 4px; }
+    #days-modes h2 { margin: 0; }
+    #day-list p { margin: 2px 0 8px; line-height: 1.2; }
+    #day-list .problem { top: -5px; margin: 0; padding-block: 5px; }
+    #day-list .row { grid-template-columns: 1fr 1fr; gap: 6px; }
+  }

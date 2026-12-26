@@ -38,5 +38,6 @@ function updateUI() {
   stepOut.paint();
   updates.paint();
   paintSlowKey(mode === 'slow' && review, pitch, swing);
-  zone.visible = !finished && !stepOut.open && !(follow.on && follow.low);   // the one writer: the card or the hitter's sheet covers the field, a low homer shot looks up past it
+  // The one writer: the derby's card or the hitter's sheet covers the field, the full game's title lies over it, and a low homer shot looks up past the zone.
+  zone.visible = !finished && !stepOut.open && fullGameScreen.name !== 'final' && !(follow.on && follow.low);
 }

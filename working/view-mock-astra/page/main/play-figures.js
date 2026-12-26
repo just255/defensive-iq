@@ -13,12 +13,13 @@ function placeRunners() {
   standAt(runners[0], fromTL(TL.Field.base_pos(0)), fromTL(TL.Field.base_pos(1)));
   sendBatter(false);
 }
-// The batter is the animated rig at the plate until he is `away`, then the running figure on the bases.
+// The batter is the animated rig at the plate until he is `away`, then the running figure on the bases. Behind the menu and behind the full
+// game's own screen he is not there: someone else bats, or the game is over.
 const BATTER_AWAY_M = 2;
 function sendBatter(away) {
   runners[0].visible = away;
-  hitter.body.visible = !away && !menu.open;
-  batterShadow(away);
+  hitter.body.visible = !away && !menu.open && !fullGameScreen.open;
+  batterShadow();
 }
 // How far a man who set off from home has run when he is at `pos`, m. He keeps to the lines between the bases and the batter never turns back in a play, so
 // his place alone tells it: right for any frame, in any order, and 0 again at home. The two bases he is between are those that he is least off the way of.

@@ -4,7 +4,7 @@
 const SEEN_KEY = 'count-seen-version', NONE_SEEN = 0;
 // Every key whose value means that somebody has played here. news-check.mjs finds every key the page reads or writes, and fails on one that is
 // neither here nor among its stated exceptions.
-const SAVED_KEYS = ['count-lineup', 'count-derby', 'count-derby-rounds', 'count-ring-size', LAST_PITCHER_KEY, 'count-players', 'count.aim', 'count.hitting', 'count.batting-controls'];
+const SAVED_KEYS = ['count-lineup', 'count-full-game', 'count-derby', 'count-derby-rounds', 'count-ring-size', LAST_PITCHER_KEY, 'count-players', 'count.aim', 'count.hitting', 'count.batting-controls'];
 
 const hasPlayed = (store, keys) => keys.some(key => store.getItem(key) !== null);
 

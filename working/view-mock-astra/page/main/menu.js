@@ -4,7 +4,8 @@
 // A game started from it is a step in the tab's history, so the phone's Back button comes back to the menu.
 const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs: 56_000, frameMs: 33 };
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const menu = { open: !history.state?.mode && [...query.keys()].every(key => key === 'v'), frame: 0, drawnAt: 0, openedAt: 0 };
+// A step on a group of its signs is the menu's, whatever the address asks for.
+const menu = { open: !history.state?.mode && (!!history.state?.group || [...query.keys()].every(key => key === 'v')), frame: 0, drawnAt: 0, openedAt: 0 };
 function menuCamera(now) {
   if (splash.open) return splash.draw();
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;
@@ -31,6 +32,7 @@ menuMotion.addEventListener('change', () => {
 });
 function showMenu(open) {
   menu.open = open;
+  if (open) fullGame.set();
   // From here on he is seen: what he still waits for is painted before the first picture.
   if (!open) finishPaint();
   if (open) menu.openedAt = performance.now();
@@ -42,24 +44,43 @@ function showMenu(open) {
   cancelAnimationFrame(menu.frame);
   nextAtBat(true);
   resize();
+  fullGameScreen.follow();
+  // That screen decides whether he is at the plate.
+  placeRunners();
   if (!open) selectCamera(preset);
   else if (!menuMotion.matches) menu.frame = requestAnimationFrame(driftMenu);
 }
-// Swing Away's sign opens a pair of its own, and the phone's Back closes it.
-function showGroup(name) {
-  $('main-modes').hidden = name === 'swing';
-  $('swing-modes').hidden = name !== 'swing';
+// A sign with a `data-group` opens that group, `#<group>-modes`, and the phone's Back closes it. With no group, the first signs.
+function showGroup(name = 'main') {
+  for (const group of document.querySelectorAll('.menu .modes')) group.hidden = group.id !== `${name}-modes`;
+  if (name === 'days') fullGameScreen.showUnfinished();
 }
 showGroup(history.state?.group);
+// A refresh in a full game opens on its screen.
+fullGameScreen.follow();
 // The logo takes the same step back as the Back button; the browser finishes it a moment later.
 let returning = false;
-$('to-menu').onclick = () => {
+function toMenu() {
   if (history.state?.mode && !returning) {
     returning = true;
     history.back();
   }
   showMenu(true);
-};
+}
+$('to-menu').onclick = toMenu;
+$('leave-game').onclick = () => settings.leave(toMenu);
+// A day that did not start: he sees the list of days as the phone has it now. The question about an unfinished day is a step of its own over it.
+function toDays() {
+  if (history.state?.asking) history.back();
+  else toMenu();
+}
+// The one way a mode starts: `day` is the full game's, and only Work the Count has one. False when that day did not start (fullGame.set).
+function startMode(name, day) {
+  setMode(name);
+  if (!fullGame.set(name === 'slow' ? day : undefined)) return false;
+  newGame();
+  return true;
+}
 addEventListener('popstate', ({ state }) => {
   // What's New first: Settings takes every step that has it, the one of What's New over it too.
   if (whatsNew.onHistory(state) && (!settings.open || state?.settings)) return;
@@ -72,25 +93,23 @@ addEventListener('popstate', ({ state }) => {
   if (returning) {
     returning = false;
     if (menu.open) showGroup(state?.group);
-    else history.pushState({ mode }, '');
+    else history.pushState({ mode, day: fullGame.day }, '');
     return;
   }
-  if (state?.mode) {
-    setMode(state.mode);
-    newGame();
-  }
+  if (state?.mode && !startMode(state.mode, state.day)) return toDays();
   showGroup(state?.group);
   showMenu(!state?.mode);
 });
-document.querySelector('.menu [data-group]').onclick = () => {
-  if (!returning) history.pushState({ group: 'swing' }, '');
-  showGroup('swing');
+for (const sign of document.querySelectorAll('.menu [data-group]')) sign.onclick = () => {
+  const { group } = sign.dataset;
+  if (!returning) history.pushState({ group }, '');
+  showGroup(group);
 };
-document.querySelector('.menu [data-back]').onclick = () => history.state?.group ? history.back() : showGroup(null);
-for (const sign of document.querySelectorAll('.menu .mode[data-mode]')) sign.onclick = () => {
-  setMode(sign.dataset.mode);
-  newGame();
-  if (!returning) history.pushState({ mode }, '');
+for (const button of document.querySelectorAll('.menu [data-back]')) button.onclick = () => history.state?.group ? history.back() : showGroup();
+function enterGame(name, day) {
+  if (!startMode(name, day)) return toDays();
+  // The question about an unfinished day is answered: the game takes its step.
+  if (!returning) history[history.state?.asking ? 'replaceState' : 'pushState']({ mode, day }, '');
   // An address that names a mode names this one now, so a refresh or an update comes back to it.
   const address = new URL(location.href);
   if (address.searchParams.has('mode')) {
@@ -100,4 +119,5 @@ for (const sign of document.querySelectorAll('.menu .mode[data-mode]')) sign.onc
   showMenu(false);
   // The derby starts with its hitter: that screen is this step, so Back from it is the menu.
   if (mode === 'derby') stepOut.show('before');
-};
+}
+for (const sign of document.querySelectorAll('.menu [data-mode]')) sign.onclick = () => enterGame(sign.dataset.mode);

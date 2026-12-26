@@ -14,8 +14,14 @@ function foulBall(label = "") {
   return { text: "Foul ball", quality: label };
 }
 
-function finishPitch() {
-  if (mode === 'derby') return derbyMode.finish();
+// The page gave up on the play: nobody knows what it came to.
+function playUndecided() {
+  return game.play?.ruling === 'error';
+}
+
+// Works out what the pitch comes to, on the fields of `game`, and gives its row for the pitcher's memory without adding it. The full game's
+// look ahead calls it too and puts those fields back: a field written here is in its list (`SETTLED` in full-game.js). Never in the derby.
+function settlePitch() {
   const { pitch, swing, play, balls, strikes } = game, before = { balls, strikes };
   game.scored = [];
   if (!swing) game.result = takeResult(pitch);
@@ -37,8 +43,15 @@ function finishPitch() {
   }
   game.phase = "review";
   const landed = play && play.ruling !== "foul" ? (play.hit ? play.bases : 0) : null;
-  habits.add({ kind: pitch.type.kind, stage: Staff.stageOf(before), region: Staff.regionOf(plateTarget(pitch), ZONE), swung: !!swing,
-    worth: Staff.worthOf(before, { balls: game.balls, strikes: game.strikes }, landed) });
+  return { kind: pitch.type.kind, stage: Staff.stageOf(before), region: Staff.regionOf(plateTarget(pitch), ZONE), swung: !!swing,
+    worth: Staff.worthOf(before, { balls: game.balls, strikes: game.strikes }, landed) };
+}
+
+function finishPitch() {
+  if (mode === 'derby') return derbyMode.finish();
+  if (fullGame.on && playUndecided()) return fullGame.throwAgain();
+  const row = settlePitch();
+  memoryInForce().add(row);
   creditAtBat();
   placeRunners();
   if (mode === 'slow') slowMode.finish();

@@ -11,13 +11,13 @@ import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
-	"leaderboard-friends", "lineup", "hold", "ring-size"];
+	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "game-save", "result-points", "game-words", "hold", "ring-size"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
-	"main/new-game", "main/pitch-loop", "main/swing-scales", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/full-game-screen", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
 	"main/hold-ring", "derby/words", "derby/mode", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 
 export class Point {
@@ -75,6 +75,7 @@ class Element {
 	append() {}
 	focus() {}
 	blur() {}
+	scrollIntoView() {}
 	showModal() { this.open = true; }
 	close() { this.open = false; }
 	setPointerCapture() {}
@@ -94,28 +95,60 @@ export const phone = (texts = {}, broken = null) => {
 	return { texts, getItem(key) { guard(key); return texts[key] ?? null; }, setItem(key, text) { guard(key); texts[key] = String(text); } };
 };
 
+const DEG = 180 / Math.PI;
+// What Work the Count's panel says from the moment he may swing.
+const PICK_TIP = "Tap or drag the cells where you think it is going";
+
+// ---- What the checks do with an open page, and ask of it: `room` is what openPage gives ----
+// Presses the button of `panel` whose data has all of `data`, whatever else it has.
+export function pressButton(panel, data) {
+	const target = panel.querySelectorAll("button").find(({ dataset }) => Object.entries(data).every(([name, value]) => dataset[name] === value));
+	if (!target) throw new Error(`no button ${JSON.stringify(data)} in ${panel.innerHTML.slice(0, 200)}`);
+	panel.fire("click", { target });
+}
+// Whether Work the Count's panel waits for his picks and his swing.
+export const picking = ({ find }) => find("deck").querySelector(".tip").textContent === PICK_TIP;
+// Ends Work the Count's pitch in the air on a ball he put in play, scored by the page's own code. `end` is what became of it: { outs, scored,
+// bases_after } and, for a hit, { hit: true, bases, scoring }. Hit softly unless `exit_mph` says so.
+export function putInPlay({ game, look }, { exit_mph = 80, ...end }) {
+	const play = { ruling: "fair", scoring: "", hit: false, bases: 0, runs: end.scored.length, t_ball: 0, sample: () => ({ ball: new Point(0, 0, -50) }), ...end };
+	Object.assign(game, { phase: "play", swing: { contact: { contact: true, kind: "in_play", exit_mph, launch_deg: 30 }, timingMs: 0, aimIn: 0, error: 0 }, play });
+	look("finishPitch")();
+}
+// Where a hit ball comes down, as a bearing from where it was hit; NaN for a swing that did not touch it.
+export function landingDeg(room, { contact }) {
+	if (!contact.contact) return NaN;
+	const { velocity, contact_at, spin } = contact.state;
+	const { landing } = room.look("withBattedFlight")(contact, () => room.TL.Flight.predict(contact_at, velocity, undefined, spin));
+	return Math.atan2(landing.x - contact_at.x, contact_at.z - landing.z) * DEG;
+}
+
 // Opens the page of `folder` at `search` with what `storage` keeps (null: the browser refuses it whole). `look(code)` reads
 // anything the page declares, `warnings` is what it said, and the rest are the player's hands. `tab` is what a refresh keeps: the
 // steps of the tab's history and which of them it is at, in place of `search`.
 export function openPage(folder, search = "", storage = phone(), tab = null) {
 	const index = join(folder, PAGE), page = loadPage(BLOCKS, index), { TL } = page, markup = readText(join(folder, MARKUP));
-	const warnings = [], drawn = [], elements = {}, events = {}, documentEvents = {}, nothing = () => {};
+	const warnings = [], errors = [], drawn = [], elements = {}, events = {}, documentEvents = {}, nothing = () => {};
 	const find = (id) => elements[id] ??= new Element(id, choicesOf(markup, id)?.map(([value]) => value) ?? null);
 	const steps = tab?.steps ?? [{ state: null, href: `https://count.example/${search}` }];
 	let at = tab?.at ?? 0, now = 1000, touch = null;
-	const fire = (handlers, name, event) => (handlers[name] ?? []).forEach((handler) => handler(event));
+	const fire = (handlers, name, event) => [...handlers[name] ?? []].forEach((handler) => handler(event));
 	const address = (url) => url === "" || url === undefined ? steps[at].href : String(new URL(url, steps[at].href));
-	const history = { get state() { return steps[at].state; },
+	const history = { get state() { return steps[at].state; }, get length() { return steps.length; },
 		pushState(state, _, url) { steps.splice(at + 1, Infinity, { state: structuredClone(state), href: address(url) }); at += 1; },
 		replaceState(state, _, url) { steps[at] = { state: structuredClone(state), href: address(url) }; },
-		back() { at -= 1; fire(events, "popstate", { state: steps[at].state }); } };
+		back() { at -= 1; fire(events, "popstate", { state: steps[at].state }); },
+		forward() { at += 1; fire(events, "popstate", { state: steps[at].state }); } };
 	const point = (x, y, z) => new Point(x, y, z), anything = new Proxy({}, { get: (target, name) => target[name] ?? nothing });
 	const standIns = {
-		console: { warn: (text) => warnings.push(text), log: nothing }, URL, URLSearchParams, history,
+		console: { warn: (text) => warnings.push(text), error: (text) => errors.push(text), log: nothing }, URL, URLSearchParams, history,
 		location: { get href() { return steps[at].href; }, get search() { return new URL(steps[at].href).search; } },
 		document: { getElementById: find, querySelector: (selector) => find(selector), querySelectorAll: () => [], body: find("body"), hidden: false,
 			addEventListener(name, handler) { (documentEvents[name] ??= []).push(handler); } },
-		addEventListener(name, handler) { (events[name] ??= []).push(handler); },
+		addEventListener(name, handler, { once = false } = {}) {
+			const list = events[name] ??= [], listener = once ? (event) => { list.splice(list.indexOf(listener), 1); handler(event); } : handler;
+			list.push(listener);
+		},
 		matchMedia: () => ({ matches: false, addEventListener: nothing }), performance: { now: () => now, timeOrigin: 0 },
 		requestAnimationFrame: () => 1, cancelAnimationFrame: nothing, setTimeout: () => 0, clearTimeout: nothing,
 		makeGeometricBatting,
@@ -136,14 +169,14 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
-		"drawOverlay", "shape", "ellipse", "paintResultCard", "cameraSettings", "selectCamera", "selectLevel", "finishPaint", "resize"]) standIns[name] = nothing;
+		"drawOverlay", "shape", "ellipse", "paintResultCard", "cameraSettings", "selectCamera", "finishPaint", "resize"]) standIns[name] = nothing;
 	Object.assign(page, standIns);
 	Object.defineProperty(page, "localStorage", { get() { if (!storage) throw new Error("refused"); return storage; } });
 	const parts = pagePieces(folder).filter(({ file }) => PLAYED.has(file));
 	vm.runInContext(`"use strict";\n${parts.map(({ text }) => text).join("\n")}\nglobalThis.look = (code) => eval(code);`, page, { filename: "the page's parts" });
 	const { look } = page, game = look("game"), canvas = find("field");
 	const press = (name, spot, time) => { touch = spot; now = time; canvas.fire(name, { isPrimary: true, button: 0, buttons: 1, pointerId: 1, clientX: 0, clientY: 0, timeStamp: time }); };
-	const room = { TL, look, game, find, warnings, drawn, storage,
+	const room = { TL, look, game, find, warnings, errors, drawn, storage,
 		get params() { return Object.fromEntries(new URL(steps[at].href).searchParams); },
 		// The page loaded again in the same tab, as the browser's refresh does.
 		refresh() { return openPage(folder, "", storage, { steps, at }); },
@@ -164,6 +197,8 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 			return game.pitch;
 		},
 		wait(ms) { now += ms; look("animatePitch")(now); },
+		// The finger comes up, wherever it is on the page. "pointercancel": the browser takes the press over, for a scroll.
+		release(type = "pointerup") { fire(events, type, { type }); },
 		// Lets the pitch in the air, and what came of it, run to its end.
 		finish() { for (let i = 0; i < 400 && game.phase !== "review"; i++) room.wait(100); return game.result; },
 		// Makes a change that waits for a moment between pitches, with the pitch held in the air.
@@ -197,10 +232,7 @@ const KINDS = ["four-seam", "changeup", "curveball"];
 export const HELD_MS = { contact: 80, normal: 300, power: 700 };
 export const inSettings = (room, change) => { room.press("open-settings"); change(); room.press("settings-done"); };
 export const label = (room) => room.find("approach-label").textContent;
-const click = (room, wanted) => {
-	const deck = room.find("deck");
-	deck.fire("click", { target: deck.querySelectorAll("button").find(({ dataset }) => Object.entries(wanted).every(([name, value]) => dataset[name] === value)) });
-};
+const click = (room, wanted) => pressButton(room.find("deck"), wanted);
 // [ok, detail] of a row whose `seen` is to be exactly `want`.
 export const same = (seen, want) => { const ok = isDeepStrictEqual(seen, want); return [ok, ok ? "" : `${JSON.stringify(seen)}, want ${JSON.stringify(want)}`]; };
 // The settings sheet's row for the select `id`, in the markup of `folder`: what it is called, and its choices as [value, name].
@@ -278,7 +310,7 @@ export function countSwing(room, { timing, swing, up = 0, spots = [], named = fa
 	click(room, { pick: "timing", value: timing });
 	click(room, { pick: "swing", value: swing });
 	for (let i = 0; i < Math.abs(up); i++) deck.fire("keydown", { key: up > 0 ? "ArrowUp" : "ArrowDown", target: { matches: () => true } });
-	for (let i = 0; i < 200 && !/^Tap or drag/.test(deck.querySelector(".tip").textContent); i++) room.wait(16);
+	for (let i = 0; i < 200 && !picking(room); i++) room.wait(16);
 	click(room, { do: "swing" });
 	return room.game;
 }

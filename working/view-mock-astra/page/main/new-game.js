@@ -5,6 +5,8 @@ function newGame() {
     putOnMound(DERBY_ARM);
     return derbyMode.start();
   }
+  // The full game's pitcher is the day's, and not the one Exhibition and Practice remember.
+  if(fullGame.on) return putOnMound(Staff.arm(fullGame.pitcher()));
   const asked=Staff.PITCHERS.find(man=>man.id===query.get('pitcher'));
   const man=asked ?? Staff.next(deviceStore.getItem(LAST_PITCHER_KEY),query.has('seed') ? seededRandom(seed+'|pitcher')() : Math.random());
   try { deviceStore.setItem(LAST_PITCHER_KEY,man.id); } catch (error) { console.warn(`The last pitcher was not saved (${error.message})`); }

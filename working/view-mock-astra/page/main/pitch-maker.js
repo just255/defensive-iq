@@ -16,10 +16,9 @@ function inCallZone(pitch) {
 }
 
 // The Leverage Index of the Count's pitch with `bases`, `outs` and `balls`-`strikes` (the Count's form of Tin League's
-// session.gd:439-447 `leverage_now` / `_leverage_at`): the slice's own situation (TL.Leverage.SITUATION: inning, half,
-// score difference).
-function pitchLeverage(outs, bases, balls, strikes) {
-  const S = TL.Leverage.SITUATION;
+// session.gd:439-447 `leverage_now` / `_leverage_at`), in the situation `S`: inning, half, home score difference. Without
+// one it is the Count's own (TL.Leverage.SITUATION).
+function pitchLeverage(outs, bases, balls, strikes, S = TL.Leverage.SITUATION) {
   return TL.Leverage.li(S.inning, S.half, outs, TL.Leverage.bases_mask(bases), S.diff, balls, strikes);
 }
 
@@ -28,13 +27,13 @@ function pitchLeverage(outs, bases, balls, strikes) {
 // computer pitcher does (TL.ComputerPitch.throw, SHEET-12): his card, fresh, at the Leverage Index `li`, with his
 // rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
 // effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
-// changed. `li` defaults to the Count's own (pitchLeverage); no caller passes it but a proof at LI 1 (SHEET-12 S12).
+// changed. `li` and `known`, the pitcher's memory of this batter, default to the Count's own; the page's callers pass those in force.
 function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES,
-  li = pitchLeverage(outs, bases, balls, strikes)) {
+  li = pitchLeverage(outs, bases, balls, strikes), known = habits) {
   const rng = TL.PlayCount.Rng(seededRandom(`${seed}|pitch|${number}`));
   const zone = ZONE, { arm } = mound;
   const plan = arm.choose({ count: { balls, strikes }, kinds, zone, bases, outs, bats_right: BATTER.bats === TL.Field.RIGHT,
-    power: BATTER.power, known: habits }, rng);
+    power: BATTER.power, known }, rng);
   const type = arm.types.find(t => t.kind === plan.kind);
   const thrown = (arm.throw ?? TL.ComputerPitch.throw)(arm.card, plan.kind, PITCHER_TIREDNESS, li, strikes, bases,
     arm.fastball * type.speedRatio, METER_DIALS, rng.randf);
@@ -46,3 +45,7 @@ function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regu
   pitch.inZone = inCallZone(pitch);
   return pitch;
 }
+
+// The pressure and the memory a pitch is thrown with now: the full game's own while one is played.
+const leverageInForce = (outs, bases, balls, strikes) => (fullGame.on ? fullGame.leverage : pitchLeverage)(outs, bases, balls, strikes);
+const memoryInForce = () => fullGame.on ? fullGame.memory : habits;

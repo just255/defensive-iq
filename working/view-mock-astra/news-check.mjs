@@ -46,6 +46,7 @@ function openPage({ texts, address = "", state = null, blocked, build = BUILD, e
 	const kept = device(texts, blocked), given = {
 		...builtIns, query, history, VERSION: build, mode: query.get("mode") ?? "live", menu: pageDecl(builtPage, "menu", { history, query }), $: (id) => elements[id] ??= element(),
 		console: { warn: (words) => { warnings.push(words); } },
+		fullGame: { on: false },   // newGame() asks it whose pitcher it is; no address opens a full game
 	};
 	Object.defineProperty(given, "localStorage", { enumerable: true, get: () => kept.localStorage });
 	runWith(code([VERSION_FILE, RELEASE_LIST, `${MAIN}device-store.js`, `${MAIN}new-game.js`, SPLASH, SEEN, OPENING], edits).replace(/^const VERSION = \d+;$/m, ""), given);

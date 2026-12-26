@@ -1,12 +1,14 @@
 // ---- The lineup at the plate, and the players' cards (bb-1619 to bb-1627) ----
-// The nine bat in turn in Swing Away. Work the Count has one batter, the slugger. `pinned` is a proof's own batter.
+// The nine bat in turn in Swing Away. Work the Count has one batter, the slugger; in its full game he bats ninth, and the first eight of
+// the lineup are his teammates. `pinned` is a proof's own batter.
 const SLUGGER = { ...BATTER };
 const order = { up: 0, done: false, pinned: null };
 let battingHint = true;
 const savedStats = Lineup.book(deviceStore);
-// The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away.
-const manIn = slot => order.pinned ?? (mode === 'slow' ? SLUGGER : Lineup.PLAYERS[slot]);
-const batterSlot = () => mode === 'slow' ? TL.PlayCount.RUNNER : order.up;
+// The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away and in the full game.
+const manIn = slot => order.pinned ?? (mode !== 'slow' ? Lineup.PLAYERS[slot]
+  : fullGame.on && slot !== GameDays.HIM ? GameDays.TEAMS[GameRules.HOME].men[slot] : SLUGGER);
+const batterSlot = () => mode !== 'slow' ? order.up : fullGame.on ? GameDays.HIM : TL.PlayCount.RUNNER;
 function seatBatter() {
   const { contact, timing, power, speed, aggressive } = manIn(batterSlot());
   Object.assign(BATTER, { contact, timing, power, speed, aggressive });
@@ -36,7 +38,7 @@ function creditAtBat() {
 // What he throws at each of `counts`, `n` pitches in all, by pitch type.
 function scout(counts, n, key, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES) {
   const thrown = counts.flatMap(([balls, strikes]) => Array.from({ length: Math.round(n / counts.length) }, (_, i) =>
-    makePitch(balls, strikes, `${key}${balls}${strikes}-${i}`, kinds, outs, bases)));
+    makePitch(balls, strikes, `${key}${balls}${strikes}-${i}`, kinds, outs, bases, leverageInForce(outs, bases, balls, strikes), memoryInForce())));
   return mound.arm.types.map(type => {
     const pitches = thrown.filter(pitch => pitch.type === type);
     return { type, pitches, share: pitches.length / thrown.length };

@@ -1,5 +1,5 @@
 // node hitting-check.mjs [folder]: which hitting is in force, Standard or New: the setting, the address, what the phone keeps,
-// the judge each swing gets, and what the approach pill offers. The rows play the page's own parts in node, with no
+// the judge each swing gets, what the approach pill offers, and where Work the Count's timing buttons say the ball goes. The rows play the page's own parts in node, with no
 // pictures (stand-in-page.mjs): real presses, the real pitch clock, the real settings sheet and its step in the tab's history.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
 import { createHash } from "node:crypto";
@@ -11,11 +11,12 @@ import { HOMER_TAPS, LAUNCH, NEW_PICKS, aimUpM, judgedBy, tapCounts } from "./de
 import { readText } from "./read-text.mjs";
 import { isWatched } from "./spec-table.mjs";
 import { AIM_KEY, CONTROLS_KEY, DERBY_MEN, HAND_MS, HELD_MS, HITTING_KEY, IN, SWINGS, askOnly, countSwing, everyPick, everyToss, fastball, inSettings, label,
-	bestMsOf, openPage, phone, pillShows, Point, pressAt, same, sheetRow, tapOff, watchJudge } from "./stand-in-page.mjs";
+	bestMsOf, landingDeg, openPage, phone, pillShows, Point, pressAt, same, sheetRow, tapOff, watchJudge } from "./stand-in-page.mjs";
 import { COUNT_SLIDE, LEVEL_SHARE, ZONE, autoAimAt, batContact, lateOf, newTapShare, ovalContact, reaches, scalesOf } from "./swing-by-hand.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 // ---- The rows ----
+const FIVE_KINDS = ["four-seam", "changeup", "curveball", "sinker", "slider"], TIMINGS = ["early", "middle", "late"], FASTBALL_MPH = 94;
 // Off the best moment in time, ms, and off the ball in place, m: on it, near it, and too far from it to reach.
 const TAPS = [[0, 0, 0], [0, .05, 0], [0, -.05, 0], [0, 0, .04], [0, 0, -.04], [0, .2, 0], [-60, 0, 0], [-45, 0, 0], [35, 0, 0], [60, 0, 0], [85, 0, 0], [-12, .03, -.03], [15, -.04, .02]];
 
@@ -109,6 +110,30 @@ function everyCount(folder, hitting, wanted) {
 			wanted(room, { pitch, point: middle, elapsedMs, scales: { tap, slide: COUNT_SLIDE }, swing, meantMs, batOver: up / 8 }), { given: judged.at(-1)?.[3].tap, want: tap });
 	}
 	return tally.result(81);
+}
+// Work the Count's timing buttons under `hitting`, each with the words on it and where it sends five kinds of pitch down the middle, guessed
+// right and aimed at the ball: the bearing the ball lands at, deg, minus to left, or null for a miss. `rated`: a man of this one rating in
+// everything, or, with none, the mode's own hitter.
+function timingButtons(folder, hitting, rated) {
+	const room = openPage(folder, "?mode=slow&level=mlb&seed=slow", phone({ [HITTING_KEY]: hitting })), { look } = room, { arm } = look("mound"), own = arm.types;
+	if (rated !== undefined) look("order").pinned = { contact: rated, timing: rated, power: rated, speed: rated, aggressive: rated };
+	return TIMINGS.map((timing) => {
+		const landed = FIVE_KINDS.map((kind) => {
+			const { ratio, ...looks } = look("Staff.KINDS")[kind], type = { kind, ...looks, speedRatio: ratio };
+			arm.types = [...own.filter((one) => one.kind !== kind), type];   // the panel offers what the arm throws: this kind too, so he can name it
+			const { swing } = countSwing(room, { timing, swing: "normal", named: true }, { x: 0, y: 0, speed: FASTBALL_MPH * ratio, type });
+			if (Math.abs(swing.error) > .01) throw new Error(`${hitting}, ${timing}, ${kind}: ${swing.error} ms off a pitch he guessed`);
+			if (!swing.contact.contact || swing.contact.kind === "swinging_strike") return null;
+			return landingDeg(room, swing);
+		});
+		const words = room.find("deck").innerHTML.match(new RegExp(`data-pick="timing" data-value="${timing}"[^>]*>[^<]*<small>([^<]*)</small>`))?.[1] ?? "no words";
+		return { hitting, timing, words, landed };
+	});
+}
+// What a timing button says of a ball that goes `deg` from the middle, for a right-handed batter.
+function directionWords(deg) {
+	const [middle, gap] = [10, 15], off = Math.abs(deg);
+	return off <= middle ? "center" : off <= gap ? `${deg < 0 ? "left" : "right"}-center` : deg < 0 ? "pull" : "other way";
 }
 
 // tl-physics.js last changed for the reach off the plate (bb-2137): Contact.resolve takes a least weakness and "out of reach". Without them it gives what it gave (reach-check.mjs T21).
@@ -206,6 +231,16 @@ function checkAll(folder) {
 		const room = open("?mode=slow&seed=slow", { [HITTING_KEY]: hitting });
 		const seen = [-.8, 0, .8].map((x) => countSwing(room, { timing: "middle", swing: "normal", named: true }, { x, y: 0 }).swing.timingMs);
 		return [seen.every((ms) => Math.abs(ms) < 1e-6), `${seen.map((ms) => ms.toFixed(3)).join(", ")} ms`];
+	});
+	row("G19 Work the Count's timing buttons say where the ball goes, under each hitting", () => {
+		const buttons = ["standard", "new"].flatMap((hitting) => timingButtons(folder, hitting, 50)), wrong = [];
+		const told = buttons.map(({ hitting, timing, words, landed }) => {
+			const hit = landed.filter((deg) => deg !== null), mean = hit.reduce((sum, deg) => sum + deg, 0) / hit.length;
+			const want = hit.length ? directionWords(mean) : "nothing: he never hits it";
+			if (words !== want) wrong.push(`${hitting} ${timing} says "${words}", want "${want}"`);
+			return `${hitting} ${timing} ${mean.toFixed(1)} "${words}"`;
+		});
+		return [told.length === 6 && !wrong.length, `${told.join(", ")}${wrong.length ? `; wrong: ${wrong.join("; ")}` : ""}`];
 	});
 	row("N9 New, Work the Count: .41 of the time he means moves the swing, 30 ms early and 30 late", () => {
 		const room = open("?mode=slow&seed=slow", { [HITTING_KEY]: "new" });

@@ -26,7 +26,8 @@ function startPitch() {
   if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
-  const pitch=game.pitch=makePitch(game.balls,game.strikes,++game.pitchNumber,game.kinds,game.outs,game.bases);
+  const pitch=game.pitch=makePitch(game.balls,game.strikes,fullGame.on ? fullGame.nextNumber() : ++game.pitchNumber,game.kinds,game.outs,game.bases,
+    leverageInForce(game.outs,game.bases,game.balls,game.strikes),memoryInForce());
   game.kinds.push(pitch.type.kind);
   pitch.stretch=pitchStretch(L,slow && mode!=='slow');
   pitch.windupAt=performance.now();
@@ -62,6 +63,9 @@ function animatePitch(now) {
       now=pitch.frameAt=pitch.releaseAt;
       game.phase='flight';
       ui.park.dataset.phase='flight';
+      if(fullGame.on) fullGame.saveAhead();
+      // Another tab has moved the game on: this pitch is gone, and so is its next frame.
+      if(game.pitch!==pitch) return;
     }
     const realMs=sinceRelease(pitch,now), elapsed=realMs/pitch.stretch;
     const clipTime=RELEASE+realMs/1000;
@@ -95,6 +99,8 @@ function animatePitch(now) {
         finishPitch();
       }
     }
+    // The same, at the swing his time ran out on or at the end of the pitch.
+    if(game.pitch!==pitch) return;
     // Complete the follow-through and the batter's return behind the feedback.
     // A new pitch or level can interrupt them immediately.
     const batterSet=batterTime>=stanceReturnAt(batterTime)+STANCE_EASE_S;
@@ -110,6 +116,7 @@ function animatePitch(now) {
 // The next batter. The inning goes on, outs and runners as they are, until its third out; `newInning` starts another now.
 // Work the Count's at-bats each start one: every one of them is its own situation.
 function nextAtBat(newInning=false) {
+  L=LEVELS[levelInForce()];
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
   if(newInning || inningOver() || mode==='slow') Object.assign(game,{outs:0,bases:TL.Regulation.EMPTY_BASES});
@@ -119,6 +126,8 @@ function nextAtBat(newInning=false) {
   if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
   seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
+  // The full game's at-bat has a situation of its own.
+  if(fullGame.on) fullGame.load();
   placeFielders();
   delivery.pose(0);
   batterEase=null;

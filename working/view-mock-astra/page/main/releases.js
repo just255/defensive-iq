@@ -1,8 +1,15 @@
 // ---- The releases ----
 // Every version's build number, date, title and lines, newest first: the one list the splash and What's New both read, words only. A line is
-// [New | Changed | Fixed, the words]. The splash says those same words, five lines at most. An entry with more lines, or longer ones, gives the
+// [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 69, date: '2026-12-26', title: 'Nine innings',
+    lines: [
+      ['New', 'Play a full nine-inning game in Work the Count, with seven days to pick from'],
+      ['New', 'You bat ninth for the Herons and see the rest of the game go by'],
+      ['New', 'At the end you get a day score and see how each at-bat changed the game'],
+      ['New', '“Leave game” is in Settings now. A full game is kept, and you can go on later'],
+    ] },
   { build: 68, date: '2026-12-26', title: 'No two swings alike',
     lines: [
       ['Changed', 'With Hitting set to “New (testing)”, swings the game aims for you no longer all come out alike'],

@@ -40,8 +40,8 @@ const settings = (() => {
   }
   // The address values that a setting has replaced. The sheet is a step of its own in the history, so the address of the step
   // under it still has them: they are cleared there on leaving.
-  // `closing`: the step back is asked for and has not come yet.
-  let closing = false, backdropPress = false, editedAddress = [];
+  // `closing`: the step back is asked for and has not come yet. `afterwards` is what to do once it has.
+  let closing = false, afterwards = null, backdropPress = false, editedAddress = [];
   function addressEdited(name) {
     const edited = [...editedAddress, name];
     if (clearAddressValue(name, { ...history.state, editedAddress: edited })) editedAddress = edited;
@@ -54,15 +54,17 @@ const settings = (() => {
     syncPitchPause();
     paint();
   }
-  function leave() {
+  function leave(then = null) {
     if (closing) return;
     closing = true;
+    afterwards = then;
     history.back();
   }
   function onHistory(state) {
     // Over with this step in every case: the browser may have closed the sheet by itself before it came.
-    const left = closing;
+    const left = closing, then = afterwards;
     closing = false;
+    afterwards = null;
     if (state?.settings) {
       if (!sheet.open) show();
       return true;
@@ -75,6 +77,7 @@ const settings = (() => {
     editedAddress = [];
     syncPitchPause();
     if (!menu.open) drawOverlay();
+    then?.();
     return true;
   }
   function changed() {
@@ -87,7 +90,7 @@ const settings = (() => {
     if (!history.state?.settings) history.pushState({ ...history.state, settings: true }, '');
     show();
   };
-  $('settings-done').onclick = leave;
+  $('settings-done').onclick = () => leave();
   $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
   slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
   sheet.addEventListener('cancel', event => { event.preventDefault(); leave(); });
@@ -100,7 +103,7 @@ const settings = (() => {
   }
   sheet.addEventListener('pointerdown', event => { backdropPress = outside(event); });
   sheet.addEventListener('click', event => { if (backdropPress && outside(event)) leave(); });
-  return { get open() { return sheet.open; }, onHistory, addressEdited };
+  return { get open() { return sheet.open; }, onHistory, addressEdited, leave };
 })();
 
 function drawSettingsRing() {

@@ -52,7 +52,8 @@ const quiet = (make) => { const { warn } = console; console.warn = () => {}; try
 	const last = book(storage);
 	row("a reset clears one player and leaves the others", same(only(last.line("bell")), {}) && last.line("vargas").so === 1, storage.text);
 }
-for (const [what, text] of [["broken text", "{oops"], ["another version", '{"version":9,"players":{}}'], ["a line missing a number", '{"version":1,"players":{"bell":{"ab":3}}}']]) {
+for (const [what, text] of [["broken text", "{oops"], ["another version", '{"version":9,"players":{}}'], ["a line missing a number", '{"version":1,"players":{"bell":{"ab":3}}}'],
+	["a line with a negative number", '{"version":1,"players":{"bell":{"ab":3,"h":1,"d":0,"t":0,"hr":0,"r":0,"rbi":-1,"bb":0,"so":1,"sf":0}}}']]) {
 	const storage = shelf(text), kept = quiet(() => book(storage));
 	kept.add("bell", credit({ strikeout: true }));
 	row(`${what} is left alone and said`, storage.text === text && kept.problem !== null && kept.line("bell").so === 1, storage.text);
