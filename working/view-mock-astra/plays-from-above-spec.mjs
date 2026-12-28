@@ -1,24 +1,28 @@
-// Browser rows for the plays from above (page/main/plays-from-above.js, play-cards.js, play-view.js, play-men.js, park-from-above.js).
+// Browser rows for the plays from above (page/main/plays-from-above.js, play-cards.js, play-view.js, play-figure.js, play-marks.js, park-from-above.js).
 // Run with node shoot.mjs plays-from-above; T10-base needs another copy of the page: BASE=<its file> node shoot.mjs plays-from-above.
 // `--rows=T10-parks,T10-refresh` runs only those, each by the first word of its id.
-//   T9   at six sizes the bases, a man and a ring on each are whole and clear of the words at every zoom, a homer's ball never leaves the picture,
-//        and after a turn the same moment is there at the new size; the label, the words, the signs, the cards, the buttons and the list fit; with
-//        reduced motion a play is one still
+//   T9   at six sizes the scene with no play, the bases full, has every man, ring and bag whole and clear of the words and the team's label, a
+//        homer's ball never leaves the picture, and after a turn the same moment is there at the new size; the team's label, the words, the signs,
+//        the cards, the buttons and the list fit; with reduced motion a play is one still
+//   C7, C8, C14, C20  the plays played on a player's screen: plays-from-above-live.mjs
 //   T10  the picture is of the park that is in the scene now, it outlives the graphics memory and a refresh, and the at-bat is after it as it was before;
 //        every park he picks in Settings is in the open view at once, and after a refresh as soon as it is loaded
-// The game opens the view, and nothing moves by itself: the plays' clock runs only when a row lets it (`clock`). What the view draws is read off its
-// canvas's own calls. The timeline's rules are play-timeline-check.mjs's, the clock's and the presses' plays-from-above-check.mjs's.
+// The page is driven by plays-from-above-drive.mjs: the game opens the view, nothing moves by itself (the plays' clock runs only when a row lets it),
+// and a warning or an error of the page stops the run. The timeline's rules are play-timeline-check.mjs's, the clock's and the presses'
+// plays-from-above-check.mjs's.
 import { savedGames } from './full-game-spec.mjs';
 import { walkDay } from './full-game-walk.mjs';
-import { pageCaller } from './page-call.mjs';
 import { PARKS, TODAY } from './park/parks.mjs';
+import { ballBox, covered, figure, WORDS } from './play-stake.mjs';
+import { driver } from './plays-from-above-drive.mjs';
+import { liveRows, underChange } from './plays-from-above-live.mjs';
 import { option } from './results-spec.mjs';
 import { loadPage } from './tl-blocks.mjs';
 
 const SIZES = [[390, 844], [412, 807], [390, 664], [360, 740], [844, 340], [800, 330]], TURN = [[390, 844], [844, 340]];
 // The tallest box a phone may give the picture, px: here the infield's width, not its height, says how near it is seen.
 const TALL_BOX = 640;
-const WORDS = 66;   // px at the foot of the picture that belong to the words
+const NARROW = 360;   // px: a picture narrower than this has the team's label on two lines
 const FINGER = 44;   // px: no button is lower
 // More runs than any stretch between two of his at-bats brings, both of two digits: the longest that line can be.
 const MANY_RUNS = [12, 10];
@@ -30,96 +34,44 @@ const OTHER = .02, SAME = .005;
 const BLOCKS = ['tl-physics', 'tl-play', 'tl-pitching', 'staff', 'leaderboard-rivals', 'lineup', 'game-rules', 'game-endings', 'game-days', 'game-script', 'game-words'];
 const DAYS = [1, 2, 3, 4, 5, 6, 7], FIELDS = ['LF', 'CF', 'RF'];
 
-// What the scripts of all days hold: { homers: the first to each field, plays: one of each that looks different, words: every result, signs: one entry
-// for every run sign }.
+// What the scripts of all days hold: { homers: the first to each field, words: every result, signs: one entry for every run sign }.
 function scripted(pageFile) {
-  const page = loadPage(BLOCKS, pageFile), { runSign } = page.GameWords, homers = {}, plays = new Map(), words = new Set(), signs = new Map();
+  const page = loadPage(BLOCKS, pageFile), { runSign } = page.GameWords, homers = {}, words = new Set(), signs = new Map();
   for (const day of DAYS) walkDay(page, day, entry => {
     if ('scores' in entry) return;
-    const { play: { kind, fielder, outs, scored }, before } = entry, looks = [kind, fielder, outs, scored.length, before.outs, before.bases.map(slot => slot >= 0)];
+    const { play: { kind, fielder } } = entry;
     if (kind === 'homer') homers[fielder] ??= entry;
-    plays.set(JSON.stringify(looks), entry);
     words.add(entry.words);
     if (entry.runs) signs.set(JSON.stringify(runSign(entry)), entry);
   });
   const none = FIELDS.filter(field => !homers[field]);
   if (none.length) throw Error(`no day has a homer to ${none}`);
-  return { homers: FIELDS.map(field => homers[field]), plays: [...plays.values()], words: [...words], signs: [...signs.values()] };
+  return { homers: FIELDS.map(field => homers[field]), words: [...words], signs: [...signs.values()] };
 }
 
-// Page side, before the page itself runs: `window.clock`, the plays' own frames. clock.pass(ms) lets them go by; clock.until(test) lets them go by
-// until `test` gives true, and says whether it did.
-function ownClock() {
-  const FRAME_MS = 20, MOST_MS = 60000, ask = window.requestAnimationFrame.bind(window), drop = window.cancelAnimationFrame.bind(window), MINE = -1;
-  let now = 0, frame = null;
-  window.requestAnimationFrame = call => {
-    if (call.name !== 'playFrame') return ask(call);
-    frame = call;
-    return MINE;
-  };
-  window.cancelAnimationFrame = id => { if (id === MINE) frame = null; else drop(id); };
-  const pass = ms => {
-    for (const end = now + ms; now < end;) {
-      now += FRAME_MS;
-      const call = frame;
-      frame = null;
-      call?.(now);
-    }
-  };
-  window.clock = { pass, until: test => {
-    for (const end = now + MOST_MS; now < end && !test();) pass(FRAME_MS);
-    return test();
-  } };
+// Page side: the scene with no play, the bases full and a man at bat: the men and the bags as the page draws them, and the team's label, in the
+// picture's px.
+function standing() {
+  const moment = { play: null, t: 0, bases: [1, 2, 3], outs: 0, batting: 1, from: null, batter: 4 };
+  const { men } = seen.draw(moment), lens = PlayPlaces.lensOf(proof.playView.viewOf(moment), proof.parkFromAbove.toImage);
+  const picture = seen.sheet.getBoundingClientRect(), { left, top, width, height } = document.getElementById('play-team').getBoundingClientRect();
+  return { size: seen.size(), label: { x: left - picture.left, y: top - picture.top, w: width, h: height }, men, bags: PlayTimeline.BASES.slice(0, 4).map(base => lens.place(base, 0)) };   // home to third
 }
 
-// Page side: `window.seen` in the page. seen.marks(moment) draws it and gives everything drawn on the park as boxes, { left, top, right, bottom,
-// color, line: how wide an outline is, else 0, path: its points, corners: how many, 0 for a round one, man: the man it is part of }, in the picture's px. seen.meets(mark, box): they touch.
-function watchView() {
-  const sheet = document.querySelector('#plays-from-above canvas'), g = sheet.getContext('2d'), { playView, playMen } = proof;
-  let marks = [], path = [], round = false, man = null;
-  const instead = (name, first) => { const own = g[name]; g[name] = (...args) => { first(...args); return own.apply(g, args); }; };
-  const boxOf = (points, more) => ({ left: Math.min(...points.map(([x]) => x)) - more, right: Math.max(...points.map(([x]) => x)) + more,
-    top: Math.min(...points.map(([, y]) => y)) - more, bottom: Math.max(...points.map(([, y]) => y)) + more });
-  const mark = (color, line) => { if (path.length) marks.push({ ...boxOf(path, line / 2), color, line, path, corners: round ? 0 : path.length, man }); };
-  const oval = (x, y, rx, ry) => { round = true; path.push([x - rx, y - ry], [x + rx, y + ry]); };
-  instead('beginPath', () => { path = []; round = false; });
-  instead('moveTo', (x, y) => path.push([x, y]));
-  instead('lineTo', (x, y) => path.push([x, y]));
-  instead('ellipse', oval);
-  instead('arc', (x, y, r) => oval(x, y, r, r));
-  instead('fill', () => mark(g.fillStyle, 0));
-  instead('stroke', () => mark(g.strokeStyle, g.lineWidth));
-  instead('fillRect', (x, y, w, h) => { path = [[x, y], [x + w, y + h]]; round = false; mark(g.fillStyle, 0); });
-  const drawMan = playMen.draw;
-  playMen.draw = (...args) => { man = args[4]; drawMan(...args); man = null; };
-  window.seen = { sheet, size: () => { const { width, height } = sheet.getBoundingClientRect(); return [width, height]; },
-    meets({ left, top, right, bottom, line, path, corners }, box) {
-      // A line is each of its parts, not all that lies between them.
-      if (line && corners > 2) return path.slice(1).some((point, i) => seen.meets({ ...boxOf([path[i], point], line / 2), corners: 2 }, box));
-      if (right <= box.left || left >= box.right || bottom <= box.top || top >= box.bottom) return false;
-      // A round one leaves its corners free: how far the box's nearest point is from its middle, in its own half widths.
-      const x = (left + right) / 2, y = (top + bottom) / 2, away = (at, low, high, half) => (Math.max(low, Math.min(at, high)) - at) / half;
-      return corners > 0 || Math.hypot(away(x, box.left, box.right, right - x), away(y, box.top, box.bottom, bottom - y)) < 1;
-    },
-    marks(moment) { marks = []; playView.draw(moment); return marks; } };
-}
+// The ring on the ground round a man who runs: `ring` of his size to each side, as flat as the ground is seen.
+const ringBox = ({ at, size, ring, flat }) => ({ x: at.x - size * ring, y: at.y - size * ring * flat, w: 2 * size * ring, h: 2 * size * ring * flat });
 
-// Page side: the bases full and a man at bat, at zooms from the infield to the whole field. What is not whole above the words is a fault.
-function wholeInfield(words) {
-  const [width, height] = seen.size(), faults = [], figures = [];
-  for (const from of [0, .25, .5, .75, 1]) {
-    const marks = seen.marks({ play: null, t: 0, bases: [1, 2, 3], outs: 0, batting: 1, from, batter: 4 });
-    const rings = marks.filter(({ man, line, corners }) => !man && line && !corners), bases = marks.filter(({ man, line, corners }) => !man && !line && corners === 5);
-    const runners = new Set(marks.filter(({ man }) => man?.runner).map(({ man }) => man)), men = marks.filter(({ man }) => man?.runner);
-    if (rings.length !== 4 || bases.length !== 3 || runners.size !== 4) faults.push(`zoom ${from}: ${rings.length} rings, ${bases.length} bases, ${runners.size} men`);
-    for (const [what, all] of Object.entries({ rings, bases, men })) for (const { left, top, right, bottom } of all) {
-      const over = Math.max(-left, -top, right - width, bottom - (height - words));
-      if (over > 0) faults.push(`zoom ${from}: one of the ${what} is ${over.toFixed(1)} px out`);
-    }
-    const all = [...rings, ...bases, ...men];
-    figures.push(`${from}: ${Math.min(...all.map(({ left }) => left)).toFixed()} to ${Math.max(...all.map(({ right }) => right)).toFixed()} by ${Math.min(...all.map(({ top }) => top)).toFixed()} to ${Math.max(...all.map(({ bottom }) => bottom)).toFixed()}`);
+// What of the men who run, their rings and the four bags is not whole, clear of the words and of the label.
+function standingFaults({ size, label, men, bags }) {
+  const runners = men.filter(man => man.runs), faults = [];
+  if (runners.length !== 4 || bags.length !== 4 || runners.some(man => !(man.ring > 0 && man.flat > 0))) faults.push(`${runners.length} men with their rings, ${bags.length} bags`);
+  const boxes = [...runners.flatMap(man => [[`man ${man.slot}`, figure(man, false)], [`the ring of man ${man.slot}`, ringBox(man)]]), ...bags.map((at, i) => [`bag ${i}`, ballBox(at)])];
+  for (const [what, box] of boxes) {
+    const wrong = covered(box, size, label);
+    if (wrong) faults.push(`${what} ${wrong}`);
   }
-  return { faults, figures: `${width}x${height}, zoom ${figures.join('; ')}` };
+  for (const man of runners) if (man.alpha < .99) faults.push(`man ${man.slot} is faded to ${man.alpha.toFixed(2)}`);
+  return faults;
 }
 
 // Page side: the ball of each homer, every 50 ms of its way from the bat until it is down.
@@ -129,31 +81,15 @@ function wholeHomers(homers) {
   for (const entry of homers) {
     const play = PlayTimeline.make(entry, proof.TL.PlayCount.COUNT_PARK), { t: down } = play.events.find(({ what }) => what === 'gone');
     for (let t = play.contact; t < down; t += 50) {
-      const { bases, outs } = PlayMoment.boardAt(play, t), glow = seen.marks({ play, t, bases, outs, batting: entry.side, from: 0 }).filter(({ corners, line, right, left, color, man }) => !man && !corners && !line && right - left > 12 && color.startsWith('rgba(255, 243, 209'));
-      if (glow.length !== 1) { faults.push(`${entry.play.fielder} at ${t} ms: ${glow.length} balls`); continue; }
-      const [{ left, top, right, bottom }] = glow, room = Math.min(left, top, width - right, height - bottom);
+      const { bases, outs } = PlayMoment.boardAt(play, t), drawn = seen.draw({ play, t, bases, outs, batting: entry.side, from: null }).balls;
+      if (drawn.length !== 1) { faults.push(`${entry.play.fielder} at ${t} ms: ${drawn.length} balls`); continue; }
+      const [{ x, y, r }] = drawn, room = Math.min(x - r, y - r, width - x - r, height - y - r);
       balls++;
       nearest = Math.min(nearest, room);
       if (room < 0) faults.push(`${entry.play.fielder} at ${t} ms: the ball is ${(-room).toFixed(1)} px out`);
     }
   }
   return { faults, figures: `${balls} balls of ${homers.length} homers, never nearer than ${nearest.toFixed(1)} px to an edge` };
-}
-
-// Page side: what is drawn of each play, every `step` ms from the bat to its end, that touches the label of his team.
-function clearLabel(plays, step) {
-  const picture = seen.sheet.getBoundingClientRect(), { left, top, right, bottom } = document.getElementById('play-team').getBoundingClientRect(), faults = [];
-  const label = { left: left - picture.left, top: top - picture.top, right: right - picture.left, bottom: bottom - picture.top };
-  let moments = 0;
-  for (const entry of plays) {
-    const play = PlayTimeline.make(entry, proof.TL.PlayCount.COUNT_PARK);
-    for (let t = play.contact; t < play.dur; t += step) {
-      const { bases, outs } = PlayMoment.boardAt(play, t), over = seen.marks({ play, t, bases, outs, batting: entry.side, from: 0 }).filter(mark => seen.meets(mark, label));
-      moments++;
-      if (over.length) faults.push(`${entry.words} at ${Math.round(t)} ms: ${over[0].man ? 'a man' : over[0].corners ? 'the way or a tag' : 'a ring or the ball'} ${Math.round(over[0].left)} to ${Math.round(over[0].right)} by ${Math.round(over[0].top)} to ${Math.round(over[0].bottom)}`);
-    }
-  }
-  return { faults, figures: `${moments} moments of ${plays.length} plays, label ${Object.values(label).map(Math.round).join(' ')}, type ${parseFloat(getComputedStyle(document.getElementById('play-team')).fontSize)} px` };
 }
 
 // Page side: `window.fits`, for words on the picture. fits.box(element) says what of it lies outside of the picture, or "". fits.lines(node, from, to) is the
@@ -175,6 +111,29 @@ function watchWords() {
   // Every movement of the words is over.
   const still = () => document.getElementById('plays-from-above').getAnimations({ subtree: true }).forEach(each => each.finish());
   window.fits = { lines, box, still };
+}
+
+// Page side: his team's label with either half in it: inside the picture, on one line, or on two in a picture narrower than `narrow` px. Where one
+// line is asked for, its square sized as before build 75, by its flex-basis alone, must break it.
+function teamLabel(narrow) {
+  const { playCards } = proof, label = document.getElementById('play-team'), wanted = seen.size()[0] < narrow ? 2 : 1, faults = [], figures = [];
+  const lines = () => fits.lines(label.lastChild, 0, label.lastChild.length);
+  const put = half => { label.innerHTML = playCards.team(half); fits.still(); };
+  for (const half of [GameRules.AWAY, GameRules.HOME]) {
+    put(half);
+    const on = lines(), out = fits.box(label), said = label.textContent;
+    if (on !== wanted) faults.push(`"${said}" stands on ${on} lines, not ${wanted}`);
+    if (out) faults.push(out);
+    figures.push(`"${said}" on ${on}, ${Math.round(label.getBoundingClientRect().width)} px wide`);
+  }
+  if (wanted === 1) {
+    label.querySelector('i').style.cssText = 'width: auto; flex-basis: 12px';
+    const on = lines();
+    if (on === 1) faults.push('MISSED "the square sized by its basis alone"');
+    else figures.push(`caught "the square sized by its basis alone": ${on} lines`);
+    put(GameRules.HOME);
+  }
+  return { faults, figures: `picture ${Math.round(seen.size()[0])}: ${figures.join('; ')}` };
 }
 
 // Page side: the longest of every line of words, each put where the page puts it. `many`: runs of both teams since his last at-bat.
@@ -265,8 +224,15 @@ function wholeList() {
 // Page side: draws `entry` at `t` ms and keeps the moment for later.
 function drawPlay(entry, t) {
   const play = PlayTimeline.make(entry, proof.TL.PlayCount.COUNT_PARK), { bases, outs } = PlayMoment.boardAt(play, t);
-  window.moment = { play, t, bases, outs, batting: entry.side, from: 0 };
+  window.moment = { play, t, bases, outs, batting: entry.side, from: null };
   proof.playView.draw(moment);
+}
+
+// Page side: `window.otherPark(on)`: the purple tower beyond the wall in place of the wall's padding, or the park as it was.
+function watchPark() {
+  const { scene, THREE, padding } = proof, tower = new THREE.Mesh(new THREE.BoxGeometry(60, 20, 60), new THREE.MeshBasicMaterial({ color: 0xff00ff }));
+  tower.position.set(0, 10, -80);
+  window.otherPark = on => { padding.visible = !on; if (on) scene.add(tower); else tower.removeFromParent(); };
 }
 
 // Page side: pictures of the view. pictures.now() reads it, pictures.apart(a, b) is the share of px that differ clearly.
@@ -281,16 +247,7 @@ function watchPictures() {
   window.pictures = { now, apart };
 }
 
-// Page side: picks a park as a player does: the sheet opened, which fills the list, the list changed, the sheet closed.
-function pickPark(id) {
-  document.getElementById('open-settings').click();
-  const list = document.getElementById('pick-park');
-  list.value = id;
-  list.dispatchEvent(new Event('change'));
-  document.getElementById('settings-done').click();
-}
-
-// Page side, before the page itself runs, after ownClock: the plays' first frames go by as soon as the page is loaded, before anything it asked for
+// Page side, before the page itself runs, after the plays' own clock: the plays' first frames go by as soon as the page is loaded, before anything it asked for
 // can arrive. `window.early`: whether the view was open then, and the id of the park that was on, null for today's.
 function openEarly() {
   const watch = new MutationObserver(() => {
@@ -328,48 +285,32 @@ function atThePlate() {
 }
 
 export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, changeSize, shot, testPage, pageFile, baseFile, setPage }) {
-  const run = pageCaller(evaluate), { homers, plays, words, signs } = scripted(pageFile), saves = savedGames(pageFile), failed = [];
+  const drive = driver({ go, refresh, evaluate, call, until, changeSize, testPage }), { run, press, screenIs, toStep } = drive, under = underChange(run);
+  const { homers, words, signs } = scripted(pageFile), saves = savedGames(pageFile), failed = [];
   const rows = option('rows')?.split(','), isAsked = fits => !rows || rows.some(fits);
+  // The warning a lost graphics memory brings is the page's own, and the rows that take the memory away ask for it.
+  const LOST = /not taken: the graphics memory is gone$/;
   let count = 0;
-  const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(${ownClock})()` });
-  async function row(id, name, test) {
+  await drive.start();
+  async function row(id, name, test, expected) {
     if (!isAsked(asked => asked === id.split(' ')[0])) return;
     count++;
-    const [pass, told] = await test();
+    // A row that cannot be finished fails with what stopped it, and the next one goes on.
+    let pass = false, told;
+    try { [pass, told] = await test(); } catch (error) { told = `stopped: ${error.message.split('\n')[0]}`; }
+    await drive.check(id, expected);
     console.log(`${id} ${pass ? 'PASS' : 'FAIL'} | ${name} | ${told}`);
     if (!pass) failed.push(id);
   }
-  const screenIs = name => document.body.dataset.gameScreen === name && !document.body.hasAttribute('data-menu');
-  const press = selector => run(at => document.querySelector(at).click(), selector);
-  // The game has opened the view: its first frame does. It stands at the start of its first step.
-  async function opened() {
-    await until(() => run(screenIs, 'between'), 'The full game did not open');
-    await run(() => clock.pass(40));
-    if (await run(() => document.getElementById('plays-from-above').hidden)) throw Error('The first frame did not open the view');
-    await run(watchView);
-    await run(watchPictures);
-    await run(watchWords);
-  }
+  // What a row reads pictures and words with, on a page where the game has opened the view.
+  const readies = async () => { await run(watchPictures); await run(watchWords); };
+  const opened = async () => { await drive.opened(); await readies(); };
   // The full game going by, by the menu's signs: day 1 from its start, or on with day `goesOn` as the phone keeps it.
-  async function between(width, height, goesOn = null) {
-    await changeSize(width, height, 2);
-    await go(testPage);
-    // An unfinished game would be asked about first, and the page has read it by now.
-    if (goesOn === null && await run(() => { const kept = localStorage.getItem(GameSave.KEY) !== null; localStorage.removeItem(GameSave.KEY); return kept; })) await refresh();
-    for (const sign of ['[data-group=count]', '[data-group=days]', `#day-tabs [data-day="${goesOn ?? DAYS[0]}"]`, '#day-detail [data-do=play]']) await press(sign);
-    await opened();
-  }
-  // A tab that stands on day `day` of a phone that keeps `game`, or no game, is loaded again.
-  async function standOn(day, game = null) {
-    await go(testPage + SEED);
-    await run((day, game) => {
-      localStorage.removeItem(GameSave.KEY);
-      if (game) GameSave.open(localStorage).keep(game);
-      history.pushState({ mode: 'slow', day }, '');
-    }, day, game);
-    await refresh();
-  }
-  const openOn = async ({ day, game }) => { await standOn(day, game); await opened(); };
+  const between = async (width, height, goesOn = null) => {
+    await drive.between(width, height, { day: goesOn ?? DAYS[0], goesOn: goesOn !== null });
+    await readies();
+  };
+  const openOn = async save => { await drive.openOn(save, SEED); await readies(); };
   // "Go bat", once it takes a press.
   async function toPlate() {
     await run(() => clock.pass(600));
@@ -380,7 +321,6 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     await press('#full-game [data-do=skip]');
     await toPlate();
   }
-  const toStep = async kind => { if (!await run(kind => clock.until(() => document.body.dataset.playStep === kind), kind)) throw Error(`The step "${kind}" did not come`); };
   // The game opens the view anew, and the one moment that pictures are compared by is drawn.
   const picture = async () => {
     await run(() => { proof.fullGameScreen.follow(); clock.pass(40); });
@@ -389,13 +329,8 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
   // `window.last`: the picture kept to compare with. apart() is the share of px in which the one there is now differs from it.
   const keep = () => run(() => { window.last = pictures.now(); });
   const apart = () => run(() => pictures.apart(last, pictures.now()));
-  async function pick(id) {
-    await run(pickPark, id);
-    await isOn(id);
-  }
-  const isOn = id => until(() => run((id, today) => (proof.parkScene.shown?.id ?? today) === id, id, TODAY), `The park ${id} did not come on`);
   // Whatever comes of `test`, today's park is picked after it: the phone keeps the pick, and the next rows are about today's.
-  const thenTodays = test => async () => { try { return await test(); } finally { await pick(TODAY); } };
+  const thenTodays = test => async () => { try { return await test(); } finally { await drive.park(TODAY); } };
   async function loseMemory() {
     await run(() => {
       window.context = proof.renderer.getContext();
@@ -416,13 +351,18 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
   const percent = share => `${(share * 100).toFixed(3)} %`;
   // A tab of the first size on the full game that the phone keeps.
   async function goOn({ day, game }) {
-    await standOn(day, game);
+    await drive.standOn(day, game, SEED);
     await between(...SIZES[0], day);
   }
   const told = ({ faults, figures }) => [!faults.length, `${faults.length ? `${faults.length} faults, first ${faults.slice(0, 3).join('; ')}; ` : ''}${figures}`];
+  // A row that the page changed under it must fail as well: `found` is how many faults that brought.
+  const refused = ({ faults, figures }, found) => [!faults.length && found > 0, `${told({ faults, figures })[1]}; ${found ? `caught "the view half a picture low": ${found} faults` : 'MISSED "the view half a picture low"'}`];
 
-  const infieldRow = where => row(`T9-bases ${where}`, 'every base, the man and the ring on it are whole above the words, at every zoom', async () => {
-    return told(await run(wholeInfield, WORDS));
+  const infieldRow = where => row(`T9-bases ${where}`, 'with no play and the bases full, every man who runs, his ring and every bag are whole and clear of the words and the label', async () => {
+    const drawn = await run(standing), faults = standingFaults(drawn);
+    const found = await under('off', async () => standingFaults(await run(standing)).length);
+    const ys = drawn.bags.map(({ y }) => Math.round(y));
+    return refused({ faults, figures: `${drawn.size.map(Math.round).join(' x ')}, the bags from ${Math.min(...ys)} to ${Math.max(...ys)} down` }, found);
   });
 
   const isOfSizes = id => id.startsWith('T9-') && id !== 'T9-turn';
@@ -431,9 +371,11 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     const deck = async () => decks.push(await run(underPicture, FINGER));
     await between(width, height);
     await infieldRow(where);
-    await row(`T9-homers ${where}`, 'the ball of a homer to left, center and right stays in the picture', async () => told(await run(wholeHomers, homers)));
-    await row(`T9-label-homers ${where}`, 'nothing of a homer to left, center or right touches the label of his team', async () => told(await run(clearLabel, homers, 50)));
-    await row(`T9-label ${where}`, 'no man, ring, ball or tag of any play touches it', async () => told(await run(clearLabel, plays, 100)));
+    await row(`T9-homers ${where}`, 'the ball of a homer to left, center and right stays in the picture', async () => {
+      const seenNow = await run(wholeHomers, homers);
+      return refused(seenNow, await under('off', async () => (await run(wholeHomers, homers)).faults.length));
+    });
+    await row(`T9-label ${where}`, `his team's label, in both halves, stands in the picture on one line, or on two in a picture narrower than ${NARROW} px`, async () => told(await run(teamLabel, NARROW)));
     await deck();
     await toStep('play');
     await deck();
@@ -499,6 +441,8 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     return [off === 0 && !blank, `${was.map(Math.round).join('x')} to ${size.map(Math.round).join('x')}, ${off * 100} % of it differs from the moment drawn anew${blank ? ', and it is blank' : ''}`];
   });
 
+  await liveRows({ drive, row, go, changeSize, testPage, pageFile });
+
   if (isAsked(id => ['T10-at-bat', 'T10-park', 'T10-memory', 'T10-parks'].includes(id))) {
     await between(...SIZES[0]);
     await goBat();
@@ -523,12 +467,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     return [!differs.length && before.seen.includes('1'), differs.length ? `not the same: ${differs.join(', ')}; ${told}` : told];
   });
   await row('T10-park', 'another park in the scene is in the picture when the game opens the view again, and after retake() while it is open', async () => {
-    // The purple tower beyond the wall in place of the wall's padding, or the park as it was.
-    await run(() => {
-      const { scene, THREE, padding } = proof, tower = new THREE.Mesh(new THREE.BoxGeometry(60, 20, 60), new THREE.MeshBasicMaterial({ color: 0xff00ff }));
-      tower.position.set(0, 10, -80);
-      window.otherPark = on => { padding.visible = !on; if (on) scene.add(tower); else tower.removeFromParent(); };
-    });
+    await run(watchPark);
     await picture();
     await keep();
     await toPlate();
@@ -543,6 +482,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     return [said.again > .02 && said.back === 0, `opened again ${(said.again * 100).toFixed(1)} % differs, with the first park back and retaken ${said.back * 100} %`];
   });
   await row('T10-memory', 'with the graphics memory gone the last picture stays, and a new one is taken once it is back', async () => {
+    await run(watchPark);
     await picture();
     await keep();
     await loseMemory();
@@ -551,19 +491,19 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       proof.playView.draw(moment);
       const apart = pictures.apart(last, pictures.now());
       // Another park meanwhile: only a new picture can show it.
-      proof.padding.visible = false;
+      otherPark(true);
       return apart;
     });
     await memoryBack();
-    const back = await run(() => { const apart = pictures.apart(last, pictures.now()); proof.padding.visible = true; proof.playView.retake(); const same = pictures.apart(last, pictures.now()); return { apart, same }; });
-    return [lost === 0 && isNew(back.apart) && back.same < SAME, `gone: ${lost * 100} % differs; back, without the wall's padding: ${(back.apart * 100).toFixed(2)} %; with it again: ${(back.same * 100).toFixed(3)} %`];
-  });
+    const back = await run(() => { const apart = pictures.apart(last, pictures.now()); otherPark(false); proof.playView.retake(); const same = pictures.apart(last, pictures.now()); return { apart, same }; });
+    return [lost === 0 && isNew(back.apart) && back.same < SAME, `gone: ${lost * 100} % differs; back, with another park: ${(back.apart * 100).toFixed(2)} %; with the first again: ${(back.same * 100).toFixed(3)} %`];
+  }, LOST);
   await row('T10-parks', 'each park he picks in Settings is in the open view at once, as when the game opens it again, and it outlives the graphics memory', thenTodays(async () => {
     const faults = [], figures = [], openedAgain = async () => { await toPlate(); await picture(); };
     await picture();
     for (const id of [...PARKS.map(({ id }) => id), TODAY]) {
       await keep();
-      await pick(id);
+      await drive.park(id);
       const changed = await apart();
       await keep();
       await openedAgain();
@@ -586,7 +526,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       figures.push(`memory back without it ${percent(without)}, with it ${percent(whole)}`);
     }
     return told({ faults, figures: figures.join('; ') });
-  }));
+  }), LOST);
   await row('T10-refresh', 'a refresh between two of his at-bats opens the screen with the same picture of the park', async () => {
     await goOn(saves.changed);
     // As text, which outlives the page.
@@ -606,13 +546,13 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
   await row('T10-parks-refresh', 'after a refresh that opens the view before the park he picked is loaded, that park is in the picture once it is on', thenTodays(async () => {
     const { id } = PARKS.at(-1);
     await goOn(saves.changed);
-    await pick(id);
+    await drive.park(id);
     const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(${openEarly})()` });
     try { await refresh(); } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
     await opened();
     const early = await run(() => window.early ?? null), faults = [];
     if (!early?.isOpen || early.park !== null) faults.push(`the view did not open before the park was on: ${JSON.stringify(early)}`);
-    await isOn(id);
+    await drive.parkIsOn(id);
     await run(drawPlay, homers[0], 1500);
     await keep();
     await goBat();
@@ -627,7 +567,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     try {
       for (const file of [baseFile, pageFile]) {
         setPage(file);
-        await standOn(DAYS[0]);
+        await drive.standOn(DAYS[0], null, SEED);
         await until(() => run(screenIs, 'between'), 'The full game did not open');
         await run(() => clock.pass(40));
         await goBat();
@@ -640,7 +580,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     return [!differs.length && base.clear === 'true', `${differs.length ? `not the same: ${differs.map(key => `${key}: ${base[key].slice(0, 160)} / ${now[key].slice(0, 160)}`).join('; ')}; ` : ''}${now.canvas}, ${now.seen.split(',')[0]}, ${now.board}`];
   });
   else if (isAsked(id => id === 'T10-base')) console.log('T10-base LEFT OUT | no other copy of the page to compare with: give BASE=<its file>');
-  await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  await drive.stop();
   if (!count) throw Error('No row was run');
   if (failed.length) throw Error(`plays-from-above failed: ${failed.join(', ')}`);
 }

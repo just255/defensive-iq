@@ -43,7 +43,7 @@ const settled = () => new Promise((done) => { setImmediate(done); });
 function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu = false } = {}) {
 	const elements = {}, events = {}, warnings = [], pitches = [], timers = new Map(), loads = [], shown = [], takings = [], game = { phase: "ready", kinds: [], frame: 0 };
 	const settings = { open: false, leave() {} }, document = { hidden: false }, stepOut = { open: false }, scene = new Set();
-	const element = () => ({ hidden: false, textContent: "", value: "", options: [], handlers: {}, replaceChildren(...all) { this.options = all; }, prepend(one) { this.options = [one, ...this.options.filter((other) => other !== one)]; one.remove = () => { this.options = this.options.filter((other) => other !== one); }; }, addEventListener(name, handler) { this.handlers[name] = handler; } });
+	const element = () => ({ hidden: false, style: {}, textContent: "", value: "", options: [], handlers: {}, replaceChildren(...all) { this.options = all; }, prepend(one) { this.options = [one, ...this.options.filter((other) => other !== one)]; one.remove = () => { this.options = this.options.filter((other) => other !== one); }; }, addEventListener(name, handler) { this.handlers[name] = handler; } });
 	const sheet = { getContext: () => anything, getBoundingClientRect: () => ({ width: 390, height: 460 }) };
 	const words = { textContent: "" };
 	Object.assign(elements, { "park-cover": { ...element(), hidden: true, words, querySelector: () => words }, "park-failed": { ...element(), hidden: true } });
@@ -493,11 +493,11 @@ await holds("the view from above takes the park once for each change while it is
 	seen["back to today's"] = (await taken(() => page.pick(TODAY))).join();
 	// Told twice: that it failed, and that the pick is settled.
 	seen["one that throws"] = [...new Set(await taken(() => page.pick("big")))].join();
-	Object.assign(seen, { "on after that": page.on(), "its line": page.says() });
+	Object.assign(seen, { "on after that": page.on(), "its line": page.says(), "not taken": page.warnings.filter((line) => line.includes("was not taken")).join() });
 	page.playView.close();
 	seen["closed"] = (await taken(() => page.pick("classic"))).join();
 	seen["on behind it"] = page.on();
-	return differences({ "it opens": TODAY, "a ready park": "small", "back to today's": TODAY, "one that throws": TODAY, "on after that": TODAY, "its line": FAILED, closed: "", "on behind it": "classic" }, seen);
+	return differences({ "it opens": TODAY, "a ready park": "small", "back to today's": TODAY, "one that throws": TODAY, "on after that": TODAY, "its line": FAILED, "not taken": "", closed: "", "on behind it": "classic" }, seen);
 }, {
 	"the view is not told": [[VIEW, "  parkScene.onChange(retake);\n", ""]],
 	"a closed view takes it too": [[VIEW, "if (screen.hidden || !width) return;", "if (!width) return;"]],

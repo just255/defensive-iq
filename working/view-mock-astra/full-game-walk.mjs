@@ -61,6 +61,21 @@ function finish({ inning, runs }) {
 	if (inning < INNINGS || inning > LAST_INNING) throw new Error(`the game ends in inning ${inning}`);
 }
 
+// Every scripted play of `days` of `page` that the walk meets, each once, for the node checks of the plays from above: { all: [the entry, with its
+// day], met: how many times the walk came on one }.
+export function scriptedPlays(page, days) {
+	const found = new Map();
+	let met = 0;
+	for (const day of days) walkDay(page, day, (entry) => {
+		if ("scores" in entry) return;   // his own at-bat, which is not drawn
+		// The whole play is in the key: "GO3" and "RO3" are one kind and one fielder, and move a man on second differently.
+		const { play, before: { outs, bases }, slot, runs, side } = entry, key = JSON.stringify([play, outs, bases, slot, runs, side]);
+		met += 1;
+		if (!found.has(key)) found.set(key, { ...entry, day });
+	});
+	return { all: [...found.values()], met };
+}
+
 // Walks day `number` of `page` (loadPage's context). Gives { situations, endings, games, most: his most at-bats, last: the last inning,
 // kinds, moments: [{ inning, outs, bases, diff: home minus away }], each once }. Throws on the first broken rule. `each` is given every
 // entry of the log that is audited, his own too.

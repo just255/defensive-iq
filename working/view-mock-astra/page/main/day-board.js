@@ -5,7 +5,8 @@ const dayBoard = (() => {
   const board = $('day-board'), heading = $('days-heading'), problem = $('day-problem'), tabs = $('day-tabs'), detail = $('day-detail');
   const { sign, capital, clutch } = fullGameScreen;
   // The day he pressed, until he leaves the board or plays: with none the board picks one itself.
-  let picked = null, player;
+  // `ownName`: the name he saved, or nothing.
+  let picked = null, player, ownName;
 
   // The day on the board. It opens on the unfinished one, else the first not played, else the first.
   const dayNow = unfinished => picked ?? (unfinished ?? GameDays.DAYS.find(({ day }) => !fullGame.finished[day]) ?? GameDays.DAYS[0]).day;
@@ -116,8 +117,10 @@ const dayBoard = (() => {
       // He takes the ninth man's field position and uses the roster name if he has no saved name.
       const slot = GameDays.HIM, role = Lineup.POSITIONS[Lineup.PLAYERS[slot].pos];
       player = { name: name || GameDays.TEAMS[GameRules.HOME].men[slot].name, no: number ?? '–', role };
+      ownName = name;
       dayPortrait.reset();
     },
+    get ownName() { return ownName; },
     // The menu shows the board, or something else is on: then the day he pressed is forgotten.
     follow(onBoard) {
       if (!onBoard) picked = null;

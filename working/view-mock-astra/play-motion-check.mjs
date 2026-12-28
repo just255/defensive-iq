@@ -1,0 +1,558 @@
+// node play-motion-check.mjs [page]: what is seen of the full game's plays from above: what each man does (page/blocks/play-acts.js,
+// play-tell.js, play-poses.js), where he stands on the picture (play-places.js), which part of the park is in view (play-follow.js) and whose
+// name shows (play-labels.js). No browser: the projection is this file's own. The rows of C5 are run on one play of each kind for each side at
+// bat, every 5 ms; the others on every scripted play of the seven days, or on every one that moves differently. Each row is also run on a wrong
+// version of the code, which it must refuse; it says what it caught. Expected times and places are by hand. The first word of a row is its
+// case's id.
+import { scriptedPlays } from "./full-game-walk.mjs";
+import { argPage, checker, loadPage } from "./tl-blocks.mjs";
+import { brokenBlock } from "./wrong-versions.mjs";
+import { atStake, ballBox, covered, figure, gap, hitBalls, KNOWN, lookedFrom, moving, whoIs, WORDS } from "./play-stake.mjs";
+
+const PAGE = argPage(), { row, passed, failures } = checker();
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion",
+	"play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels"];
+const page = loadPage(BLOCKS, PAGE);
+const { min, max, abs, hypot, atan2, PI } = Math, most = (list) => max(...list), sum = (list) => list.reduce((a, b) => a + b, 0), text = JSON.stringify;
+const FT = 3.28084, MPH = 2236.94;
+
+// The projection of the camera of the plays: EYE [0, 58, 62], LOOK [0, 0, -42], FOV 60, a picture of 3000 x 3000, the plate's depth.
+const EYE = [0, 58, 62], LOOK = [0, 0, -42], FOV = 60, PICTURE = 3000, DEPTH = 17 * .0254;
+const sub = (a, b) => a.map((v, i) => v - b[i]), unit = (a) => { const d = hypot(...a); return a.map((v) => v / d); };
+const ahead = unit(sub(LOOK, EYE)), upward = [0, -ahead[2], ahead[1]], LENS = 1 / Math.tan(FOV * PI / 360);
+const image = ([x, y], h = 0) => {
+	const q = sub([x, h, DEPTH - y], EYE), z = q[1] * ahead[1] + q[2] * ahead[2], v = q[1] * upward[1] + q[2] * upward[2];
+	return [(q[0] / z * LENS + 1) / 2 * PICTURE, (1 - v / z * LENS) / 2 * PICTURE];
+};
+// Picture boxes, CSS px: the two phones of F12 first (411 x 741 and 360 x 640), then 390 x 844 and 412 x 807, 844 x 340 and a desktop.
+const PHONE = [385, 395], SMALL = [334, 300], SIZES = [PHONE, SMALL, [387, 460], [480, 300], [706, 500]];
+const measure = (words, px) => words.length * px * .56;
+const at = ([x, y], degrees) => [x * Math.sin(degrees * PI / 180), x * Math.cos(degrees * PI / 180) + y];
+
+// ---- The plays ----
+const EMPTY = -1, HIM = 8, AWAY = 0, HOME_SIDE = 1, DAYS = [1, 2, 3, 4, 5, 6, 7];
+const { all: ALL } = scriptedPlays(page, DAYS), called =({ day, before, words, runs, side }) => `day ${day} ${side ? "bottom" : "top"} ${before.inning}, ${before.outs} out, ${text(before.bases)}: ${words}, ${runs} in`;
+const men = (entry) => entry.before.bases.filter((slot) => slot !== EMPTY).length;
+// One of each kind for each side at bat: the one with the most men on base, then the most runs.
+const eachKind = [...ALL.reduce((kinds, entry) => {
+	const key = `${entry.play.kind} ${entry.side}`, best = kinds.get(key);
+	if (!best || men(entry) - men(best) > 0 || men(entry) === men(best) && entry.runs > best.runs) kinds.set(key, entry);
+	return kinds;
+}, new Map()).values()];
+const KINDS = 13;
+// The timeline of `entry` as the blocks of `world` make it, once.
+const made = new WeakMap();
+function timeline(world, entry) {
+	if (!made.has(world)) made.set(world, new Map());
+	const own = made.get(world);
+	if (!own.has(entry)) own.set(entry, world.PlayTimeline.make(entry, world.TL.PlayCount.COUNT_PARK));
+	return own.get(entry);
+}
+const MOVES = moving(ALL, (entry) => timeline(page, entry));
+const broken = ([what, id, edits]) => ({ what, world: brokenBlock(BLOCKS, PAGE, id, edits) });
+
+// One row over `entries`. `look(world, entry, say, note)` says what is wrong with a play; `note(name, value)` keeps what was measured. The page's
+// own blocks have nothing wrong; the wrong version `mutant`, [name, block id, edits], has, on the first play that shows it, `first` tried first.
+// `known`: what may be wrong, a reason (the second word to `say`) with the number of plays it may be said of; no wrong version is caught by one.
+function held(name, entries, look, mutant, { first = null, known = new Map() } = {}) {
+	row(name, () => {
+		const wrong = [], noted = new Map(), plays = new Map();
+		const seen = (world, entry, say, note) => {
+			try {
+				look(world, entry, say, note);
+			} catch (error) {
+				say(`threw ${error.message}`);
+			}
+		};
+		for (const entry of entries) seen(page, entry, (what, reason) => {
+			wrong.push([`${called(entry)}: ${what}`, reason]);
+			plays.set(reason, (plays.get(reason) ?? 0) + 1);
+		}, (key, value) => {
+			const [a, b] = noted.get(key) ?? [value, value];
+			noted.set(key, [min(a, value), max(b, value)]);
+		});
+		const over = wrong.filter(([, reason]) => !(plays.get(reason) <= known.get(reason))).map(([what]) => what);
+		const { what, world } = broken(mutant), caught = [];
+		for (const entry of first ? [...entries].sort((a, b) => (b.play.kind === first) - (a.play.kind === first)) : entries) {
+			seen(world, entry, (said, reason) => known.has(reason) || caught.push(said), () => {});
+			if (caught.length) break;
+		}
+		const says = [...noted].map(([key, [a, b]]) => `${key} ${a === b ? +a.toFixed(3) : `${+a.toFixed(3)} to ${+b.toFixed(3)}`}`).join(", ");
+		const excused = [...known.keys()].map((reason) => `${reason}: ${plays.get(reason) ?? 0} of ${known.get(reason)}`).join("; ");
+		return [entries.length > 0 && !over.length && caught.length > 0, [`${entries.length} plays, ${over.length} wrong${over.length ? `: ${over.slice(0, 4).join("; ")}` : ""}`, says, excused && `KNOWN ${excused}`,
+			caught.length ? `caught "${what}": ${caught[0]}` : `MISSED "${what}"`].filter(Boolean).join(" | ")];
+	});
+}
+
+// ---- A play as a list of moments ----
+const DT = 5, JOINTS = ["hip", "chest", "feet", "hands"], GLOVE = ["scoop", "reach", "up"];
+// The men of `play` at `t` in a box of `size`, placed on the picture: { told, lens, view }.
+function picture(world, entry, play, t, [width, height]) {
+	const told = world.Tell.men({ play, t, batting: entry.side }), view = world.Follow.cropAt(play, t, image, width, height), lens = world.PlayPlaces.lensOf(view, image);
+	world.PlayPlaces.put(told, lens);
+	return { told, lens, view };
+}
+const samples = new WeakMap();
+function sampled(world, entry) {
+	if (!samples.has(world)) samples.set(world, new Map());
+	const own = samples.get(world);
+	if (own.has(entry)) return own.get(entry);
+	const play = timeline(world, entry), all = [], C = play.contact;
+	for (let t = 0; t <= play.dur; t += DT) {
+		const { told, lens } = picture(world, entry, play, t, PHONE), now = {};
+		for (const man of told.list) {
+			const joints = world.PlayPoses.posed(man), meter = lens.meter(man.p), [i, j] = man.face, d = hypot(i, j) || 1, [s, c] = [i / d, j / d];
+			now[man.id] = { p: man.p, pose: man.pose, u: man.u, ball: man.ball, face: atan2(i, j), steps: man.steps,
+				joints: JOINTS.flatMap((n) => typeof joints[n][0] === "number" ? [joints[n]] : joints[n]),
+				feet: joints.feet.map(([x, y]) => [man.p[0] + (x * c + y * s) * man.size / meter, man.p[1] + (-x * s + y * c) * man.size / meter]) };
+		}
+		all.push({ t: t - C, men: now });
+	}
+	const moment = (ms) => all[min(all.length - 1, max(0, Math.round((ms + C) / DT)))], ids = [...new Set(all.flatMap((one) => Object.keys(one.men)))];
+	// Speed over a tenth of a second.
+	const speed = (id, ms) => { const a = moment(ms - 50).men[id], b = moment(ms + 50).men[id]; return a && b ? gap(a.p, b.p) / max(1, moment(ms + 50).t - moment(ms - 50).t) * 1000 : 0; };
+	const from = (id, test, start = -C) => all.find((m) => m.t >= start && m.men[id] && test(m.men[id], m.t))?.t ?? null;
+	// When he first comes to within 2 m of a base and is nearest to it.
+	const touches = (id, base) => {
+		const near = all.filter((m) => m.t > 0 && m.men[id]).map((m) => [gap(m.men[id].p, world.PlayTimeline.BASES[base]), m.t]), first = near.findIndex(([d], i) => d < 2 && d <= (near[i + 1]?.[0] ?? Infinity));
+		return first < 0 ? null : near[first][1];
+	};
+	const legs = play.ball.map((leg) => ({ ...leg, t0: leg.t0 - C, t1: leg.t1 - C }));
+	const out = { world, entry, kind: entry.play.kind, play, all, at: moment, ids, speed, from, touches, legs, throws: legs.filter((leg) => leg.kind === "throw"), bats: `r${entry.slot}`,
+		hit: legs.some((leg) => leg.t0 >= 0 && ["fly", "ground"].includes(leg.kind)) };
+	own.set(entry, out);
+	return out;
+}
+// A row of C5: `look(s, say, note)` on a sampled play.
+const timed = (name, look, mutant, how) => held(name, eachKind, (world, entry, say, note) => look(sampled(world, entry), say, note), mutant, how);
+const within = (say, note) => (what, value, low, high) => {
+	if (value === null) return say(`${what} never`);
+	note(what, value);
+	if (value < low || value > high) say(`${what} ${value.toFixed(2)}, not ${low} to ${high}`);
+};
+const sec = (ms) => ms === null ? null : ms / 1000;
+
+row("C5 one play of each kind for each side at bat", () => [new Set(eachKind.map((e) => e.play.kind)).size === KINDS && eachKind.length >= KINDS, `${eachKind.length} plays of ${KINDS} kinds, out of ${ALL.length}; ${MOVES.length} move differently`]);
+
+// ---- 1: one clock ----
+timed("C5 nobody runs faster than 30 ft/s", (s, say, note) => {
+	const top = most(s.ids.map((id) => most(s.all.map(({ t }) => s.speed(id, t))) * FT));
+	within(say, note)("fastest ft/s", top, 0, 30);
+}, ["a runner of 10 m/s", "play-timeline", [["RUN = 8.7", "RUN = 10"]]]);
+// Who runs as hard as he can: nobody is forced late or early by the script on these, and they are no trot or walk.
+const HARD = ["ground out", "double play", "fielder's choice", "error", "single", "double", "triple", "pop out", "fly out", "sacrifice fly"];
+timed("C5 runners' times, s: home to first", (s, say, note) => {
+	if (HARD.includes(s.kind)) within(say, note)("batter to first", sec(s.touches(s.bats, 1)), 4.1, 4.75);
+}, ["a runner of 7.5 m/s", "play-timeline", [["RUN = 8.7", "RUN = 7.5"]]]);
+timed("C5 runners' times, s: from a base to the next and from second home, on a hit", (s, say, note) => {
+	if (!["single", "double", "triple"].includes(s.kind)) return;
+	for (const r of s.play.runners) {
+		const id = `r${r.slot}`;
+		if (r.from === 1) within(say, note)("first to second", sec(s.touches(id, 2)), 2.9, 3.6);
+		if (r.from === 2) within(say, note)("second to home", sec(s.touches(id, 4)), 6, 7.3);
+	}
+}, ["a runner of 7 m/s", "play-timeline", [["RUN = 8.7", "RUN = 7"]]], { first: "single" });
+timed("C5 the ball's times: a grounder in ms a foot, what is in the air in s", (s, say, note) => {
+	const first = s.legs.find((leg) => leg.t0 >= 0 && ["fly", "ground"].includes(leg.kind)), check = within(say, note);
+	if (!first) return;
+	if (first.kind === "ground") return check("grounder ms/ft", (first.t1 - first.t0) / (gap(first.from, first.to) * FT), 11, 14);
+	const hangs = { "fly out": [4.6, 5.2], "sacrifice fly": [4.6, 5.2], "pop out": [4.4, 5], single: [2.2, 2.4], double: [3.6, 4.2], triple: [3.6, 4.2], homer: [4.1, 4.5] }[s.kind];
+	check(`${s.kind} in the air`, (first.t1 - first.t0) / 1000, ...hangs);
+}, ["a fly that hangs 3 s", "play-timeline", [["fly: [4900, 27]", "fly: [3000, 27]"]]], { first: "fly out" });
+timed("C5 throws, mph", (s, say, note) => {
+	for (const leg of s.throws) within(say, note)("mph", gap(leg.from, leg.to) / (leg.t1 - leg.t0) * MPH, 60, 92);
+}, ["a throw that floats", "play-timeline", [["ft * (8.2 + .0115 * ft)", "ft * (12 + .0115 * ft)"]]], { first: "ground out" });
+
+// ---- 2: no man before his cause ----
+const caught = (s) => s.legs.filter((leg) => leg.taker && leg.kind !== "carry" && leg.kind !== "pitch");
+const got = (s, leg) => s.legs.findLast((one) => one.taker === leg.sender && one.kind !== "carry" && one.t1 <= leg.t0 + 1)?.t1 ?? null;
+const begins = (s, leg) => { let t = leg.t0; while (t > -s.play.contact && s.at(t - DT).men[leg.sender].pose === "throw") t -= DT; return t; };
+timed("C5 no throw begins before the ball is in his hand", (s, say, note) => {
+	for (const leg of s.throws) within(say, note)("s after he has it", sec(begins(s, leg) - got(s, leg)), 0, 99);
+}, ["a wind-up of 2 s", "play-acts", [["WIND = 330", "WIND = 2000"], ["max(got.t1 + 60, leg.t0 - WIND)", "leg.t0 - WIND"]]], { first: "double play" });
+timed("C5 from glove to release, s", (s, say, note) => {
+	for (const leg of s.throws) within(say, note)("held s", sec(leg.t0 - got(s, leg)), .6, 1.21);
+}, ["a fielder who holds it 2 s", "play-timeline", [["PLAIN = 1200", "PLAIN = 2000"]]], { first: "ground out" });
+timed("C5 the glove is out as the ball comes, and stays 0.1 s", (s, say) => {
+	for (const leg of caught(s)) for (const d of [-DT, 0, 100]) {
+		const m = s.at(leg.t1 + d).men[leg.taker];
+		if (!GLOVE.includes(m.pose) || m.u < .9) return say(`${leg.taker}: ${m.pose} ${m.u.toFixed(2)} ${d} ms from the catch`);
+	}
+}, ["a glove put away at once", "play-acts", [["KEEPS = 240", "KEEPS = 0"]]]);
+// The catcher's pitch: caught in the crouch, and in his glove from then on.
+timed("C5 a pitch the batter does not hit is taken in the crouch, and stays in the glove", (s, say, note) => {
+	const pitch = s.legs.find((leg) => leg.kind === "pitch" && leg.taker);
+	if (!pitch) return;
+	for (let t = pitch.t1; t <= s.play.dur - s.play.contact; t += 20) {
+		const m = s.at(t).men.C;
+		if (m.pose === "reach") return say(`reaching at ${sec(t)}`);
+		if (t <= pitch.t1 + 60 && m.pose !== "crouch") return say(`${m.pose} as it comes`);
+		if (t >= pitch.t1 + 10 && !m.ball) return say(`no ball at ${sec(t)}`);
+	}
+	note("catches", 1);
+}, ["a pitch caught as a throw is", "play-acts", [[`&& kind !== "carry" && kind !== "pitch");`, `&& kind !== "carry");`]]], { first: "strikeout" });
+timed("C5 the stretch begins after the release and is full at most 0.12 s early", (s, say, note) => {
+	for (const leg of s.throws) {
+		const start = s.from(leg.taker, (m) => m.pose === "reach", leg.t1 - 1000), full = s.from(leg.taker, (m) => m.pose === "reach" && m.u > .99, leg.t1 - 1000);
+		if (start === null || start < leg.t0) say(`${leg.taker} stretches ${start === null ? "never" : sec(leg.t0 - start)} before the release`);
+		else if (full === null || full < leg.t1 - 120) say(`${leg.taker} is full ${full === null ? "never" : sec(leg.t1 - full)} early`);
+		else note("s early", sec(leg.t1 - full));
+	}
+}, ["a glove that goes out before a short throw leaves the hand", "play-acts", [["max(leg.t0, leg.t1 - GLOVE[takes(leg.kind)])", "leg.t1 - GLOVE[takes(leg.kind)]"]]], { first: "double play" });
+
+// ---- 3: nobody stands and watches ----
+const moved = (s, who) => sum(s.all.filter(({ t }) => t > 0).map(({ t, men: now }) => gap(now[who].p, s.at(t - DT).men[who].p)));
+timed("C5 on a ball in play whoever takes it, throws it or covers a base goes to it, and at least 7 of the 9 move", (s, say, note) => {
+	if (!s.hit) return;
+	const gone = Object.keys(s.play.fielders).filter((who) => moved(s, who) >= 1.5);
+	note("men who move", gone.length);
+	if (gone.length < 7) say(`only ${gone} move`);
+	for (const [who, base] of Object.entries(s.play.covers)) if (!(gap(s.all.at(-1).men[who].p, s.world.PlayTimeline.BASES[base]) < 4 || moved(s, who) >= 1.5)) say(`${who} covers ${base} from where he stood`);
+}, ["outfielders who stand", "play-timeline", [["const send = (who, from, points, how = {}) => men[who].go(from, points.map((p) => inside(p, park, MAN_SHORT)), { top: FIELD, ...how }).at(-1);",
+	`const send = (who, from, points, how = {}) => ["LF", "CF", "RF"].includes(who) ? from : men[who].go(from, points.map((p) => inside(p, park, MAN_SHORT)), { top: FIELD, ...how }).at(-1);`]]], { first: "ground out" });
+timed("C5 the catcher is up 0.6 s after the hit", (s, say) => {
+	if (s.hit && s.all.some((m) => m.t > 600 && m.men.C.pose === "crouch")) say("still down");
+}, ["a catcher who stays down", "play-acts", [["contact + 130", "contact + 3000"]]]);
+timed("C5 a runner on base has a lead at the hit, 9 to 24 ft", (s, say, note) => {
+	for (const r of s.play.runners) if (r.from) within(say, note)("lead ft", gap(s.at(0).men[`r${r.slot}`].p, s.world.PlayTimeline.BASES[r.from]) * FT, 9, 24);
+}, ["no lead", "play-timeline", [["[0, 11, 14, 9].map(feet)", "[0, 1, 1, 1].map(feet)"], ["SHUFFLES = feet(9)", "SHUFFLES = feet(1)"]]]);
+timed("C5 the batter swings through before he runs, 0.25 s; on ball four he does not swing", (s, say, note) => {
+	if (s.kind === "walk") {
+		if (s.all.some((m) => m.men[s.bats]?.pose === "bat" && m.men[s.bats].u > 0)) say("he swings at ball four");
+		return;
+	}
+	const off = s.from(s.bats, (m) => m.pose !== "bat");
+	within(say, note)("s before he runs", sec(off), .25, 9);
+	if (s.at(250).men[s.bats].u < .9) say("no swing");
+}, ["a swing on ball four", "play-acts", [[`play.entry.play.kind === "walk" ? 0 : ease`, "ease"]]], { first: "walk" });
+
+// ---- 4: through the bases ----
+const TROTS = ["walk", "homer"];
+timed("C5 over a base he does not stop at at 14 ft/s or more, and past first at least 7 ft",(s, say, note) => {
+	const { BASES } = s.world.PlayTimeline;
+	for (const r of s.play.runners) {
+		const id = `r${r.slot}`, through = r.to === 1 && gap(r.keys.at(-1).p, BASES[1]) > 1;
+		for (let base = r.from + 1; base <= r.to && r.there !== null; base++) {
+			if (base === r.to && !through) continue;
+			const t = s.touches(id, base % 4 || 4);
+			// A walk and a homer end while the men still go: a base one has not come to by then is not asked for.
+			if (t === null) { if (base < r.to && !TROTS.includes(s.kind)) say(`${id} never at ${base}`); continue; }
+			within(say, note)("ft/s over it", s.speed(id, t) * FT, 14, 30);
+			if (through && base === 1) within(say, note)("ft past first", most(s.all.filter((m) => m.t >= t && m.t < t + 2500 && m.men[id]).map((m) => gap(m.men[id].p, BASES[1]) * FT)), 7, 60);
+		}
+	}
+}, ["a runner who stops on first", "play-timeline", [["THROUGH = feet(21)", "THROUGH = feet(2)"]]], { first: "ground out" });
+timed("C5 the slide: begins 10 to 14 ft from the base and lasts 0.4 to 0.75 s", (s, say, note) => {
+	for (const r of s.play.runners) if (r.slide !== null) {
+		const id = `r${r.slot}`, start = s.from(id, (m) => m.pose === "slide"), base = s.world.PlayTimeline.BASES[r.to];
+		within(say, note)("ft from the base", gap(s.at(start).men[id].p, base) * FT, 10, 14);
+		within(say, note)("s to the base", sec(s.touches(id, r.to) - start), .4, .75);
+	}
+}, ["a slide from 30 ft", "play-timeline", [["SLIDE = feet(12)", "SLIDE = feet(30)"]]], { first: "fielder's choice" });
+// Feet that move against the body are stepping.
+timed("C5 nobody glides in a standing pose", (s, say) => {
+	for (const id of s.ids) {
+		let run = 0;
+		for (const { t, men: now } of s.all) {
+			const m = now[id], old = s.at(t - 50).men[id];
+			const glides = m && old && s.speed(id, t) > 1.5 && !["run", "slide", "pitch"].includes(m.pose) && gap(m.joints[2], old.joints[2]) + gap(m.joints[3], old.joints[3]) < .01;
+			run = glides ? run + DT : 0;
+			if (run === 60) return say(`${id} ${m.pose} at ${sec(t)}`);
+		}
+	}
+}, ["feet that do not step", "play-poses", [["if (!(stride > .005) || !way || STANDS.includes(pose)) return P;", "return P;"]]], { first: "ground out" });
+
+// ---- 5: no jumps ----
+const jumps = (name, limit, what, test, mutant, how) => timed(name, (s, say, note) => {
+	let worst = 0, whose = "";
+	for (const id of s.ids) for (let i = 1; i < s.all.length; i++) {
+		const a = s.all[i - 1].men[id], b = s.all[i].men[id], v = a && b ? test(a, b) : 0;
+		if (v > worst) worst = v, whose = `${id} at ${sec(s.all[i].t)}`;
+	}
+	note(what, worst);
+	if (worst > limit) say(`${whose} ${worst.toFixed(3)}`);
+}, mutant, how);
+jumps("C5 no pose jumps: hips, chest, hands, feet, at most .07 of his size in 5 ms", .07, "of his size", (a, b) => most(a.joints.map((q, i) => gap(q, b.joints[i]))),
+	["a pose taken at once", "play-acts", [["k = before ? ease((t - it.t0) / rise) : 1", "k = 1"]]]);
+jumps("C5 nobody spins: at most 4 degrees in 5 ms", 4, "degrees", (a, b) => { const d = abs(a.face - b.face) % (2 * PI); return min(d, 2 * PI - d) * 180 / PI; },
+	["a head that turns at once", "play-acts", [["angle += rate * TICK / 1000", "angle = to"]]]);
+jumps("C5 nobody leaps on the field: at most .06 m in 5 ms", .06, "m", (a, b) => gap(a.p, b.p),
+	["a runner of 13 m/s", "play-timeline", [["RUN = 8.7", "RUN = 13"]]]);
+timed("C5 legs turn at most 5 steps a second", (s, say, note) => {
+	for (const id of s.ids) {
+		const runs = s.all.filter((m) => m.men[id]?.pose === "run" && s.at(m.t + 100).men[id]?.pose === "run" && s.speed(id, m.t) > 5);
+		if (runs.length) within(say, note)("steps a second", most(runs.map((m) => (s.at(m.t + 100).men[id].steps - m.men[id].steps) * 10)), 0, 5);
+	}
+}, ["short steps", "play-acts", [["=> .5 + .175 * v", "=> .5 + .05 * v"]]]);
+timed("C5 the foot on the ground slides less than half as fast as he runs", (s, say, note) => {
+	for (const id of s.ids) {
+		const list = [];
+		for (const { t, men: now } of s.all) {
+			const a = now[id], b = s.at(t + 20).men[id], v = s.speed(id, t);
+			if (a?.pose === "run" && b?.pose === "run" && v > 4 && s.at(t + 20).t === t + 20) list.push(min(...a.feet.map((f, i) => gap(f, b.feet[i]))) / .02 / v);
+		}
+		if (list.length > 20) within(say, note)("share", sum(list) / list.length, 0, .5);
+	}
+}, ["feet that do not step", "play-poses", [["if (!(stride > .005) || !way || STANDS.includes(pose)) return P;", "return P;"]]]);
+
+// ---- 6 and 7: the pitch, the view, the results ----
+timed("C5 the pitcher's motion, s before he lets go and after", (s, say, note) => {
+	const first = s.all[0].men.P.joints, release = s.play.pitch - s.play.contact;
+	within(say, note)("before", sec(release - s.all.find((m) => most(m.men.P.joints.map((q, i) => gap(q, first[i]))) > .02).t), .75, 1.1);
+	within(say, note)("after", sec((s.from("P", (m) => m.pose !== "pitch") ?? release) - release), .3, .8);
+}, ["a delivery of 2 s", "play-acts", [["DELIVERY = 900", "DELIVERY = 2000"]]]);
+// How fast the picture's middle goes over the screen, px/s.
+const travel = (a, b, ms, [width, height]) => {
+	const c = [a.x + width / 2 / a.k, a.y + height / 2 / a.k];
+	return hypot((c[0] - b.x) * b.k - width / 2, (c[1] - b.y) * b.k - height / 2) * 1000 / ms;
+};
+timed("C5 the view: still before the hit, never faster than 300 px/s", (s, say, note) => {
+	for (const size of [PHONE, SMALL]) {
+		const view = (t) => s.world.Follow.cropAt(s.play, t, image, ...size), still = view(0);
+		let fast = 0;
+		for (let t = 0; t <= s.play.dur; t += 10) {
+			const a = view(t);
+			fast = max(fast, travel(a, view(t + 10), 10, size));
+			if (t < s.play.contact && (a.x !== still.x || a.y !== still.y || a.k !== still.k)) return say(`it moves before the hit at ${t}`);
+		}
+		within(say, note)("px/s", fast, 0, 300);
+	}
+}, ["a view that is there at once", "play-follow", [["LEAST = 1000, OPENS = 900", "LEAST = 100, OPENS = 100"]]], { first: "single" });
+const ON_THE_BASE = 1;   // m from the base that is on it
+timed("C5 the results: an OUT as a man takes the ball or comes to the base with it, or on strikes with it in the catcher's glove; told when decided", (s, say, note) => {
+	const C = s.play.contact;
+	for (const { what, t, p } of s.play.events) {
+		if (what !== "out") continue;
+		note("outs", 1);
+		if (s.kind === "strikeout") { if (!s.at(t - C + 10).men.C.ball) say("out with no ball in the catcher's glove"); }
+		else if (!caught(s).some((leg) => abs(leg.t1 - (t - C)) < 1) && !Object.values(s.at(t - C).men).some((man) => man.ball && gap(man.p, p) < ON_THE_BASE)) say(`out at ${sec(t - C)}, no ball taken then and nobody on the base with it`);
+	}
+	const call = s.play.events.find(({ what }) => what === "call").t - C, decides = s.throws.length ? s.throws.at(-1).t1 : null;
+	if (s.kind === "double play" && call < decides - 1) say("told before the second out");
+}, ["told as the ball is hit", "play-timeline", [["event(call, \"call\");", "event(CONTACT, \"call\");"]]], { first: "double play" });
+
+// ---- C2 and C26: every play draws; one start view ----
+const STEP = 100;
+const finite = (value) => typeof value === "number" ? Number.isFinite(value) || value === -Infinity : !value || typeof value !== "object" || Object.values(value).every(finite);
+const labelsOf = (world, entry, play, [width, height], own = null) => world.PlayLabels.of(play, { toImage: image, width, height, measure, names: { day: entry.day, own } });
+const standingOf = (world, entry) => world.PlayTimeline.standing({ bases: entry.before.bases, outs: entry.before.outs, half: entry.side, batter: entry.slot }, world.TL.PlayCount.COUNT_PARK);
+held("C2 every play every 100 ms: acts, places, view, poses and labels without an error, every number finite, and it starts from the view of a moment with no play", ALL, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE), standing = standingOf(world, entry);
+	for (let t = 0; t <= play.dur; t += STEP) {
+		const { told, view } = picture(world, entry, play, t, PHONE);
+		const got = [view, told.list.map((man) => [man.at, man.size, man.stride, man.face, man.u, world.PlayPoses.posed(man)]), play.runners.map((r) => labels.side(r.slot, t))];
+		labels.holder(t);
+		if (!finite(got)) return say(`not finite at ${t}`);
+		if (!t && text(view) !== text(world.Follow.cropAt(standing, 0, image, ...PHONE))) say("another view than with no play");
+	}
+	note("moments", play.dur / STEP);
+}, ["acts that throw on a homer", "play-acts", [["function of(play) {", `function of(play) {\n\t\tif (play.entry.play.kind === "homer") throw new Error("no acts for a homer");`]]], { first: "homer" });
+
+const corner = (world, size) => world.Follow.cropAt(timeline(world, MOVES[0]), 0, image, ...size);
+held("C26 one start view for every play and for every moment with no play", MOVES, (world, entry, say) => {
+	for (const size of SIZES) {
+		const one = corner(world, size);
+		for (const [what, play] of [["the play", timeline(world, entry)], ["no play", standingOf(world, entry)]]) {
+			const view = world.Follow.cropAt(play, 0, image, ...size);
+			if (abs(view.x - one.x) > 1e-6 || abs(view.y - one.y) > 1e-6 || abs(view.k - one.k) > 1e-9) say(`${what} begins on another view at ${size}`);
+		}
+	}
+}, ["a start view by the men on base", "play-follow", [["{ most: START })", "{ most: START - .01 * play.runners.length })"]]]);
+const GLIDES = 600;   // ms from one step's view to the next
+held("C26 from the view a step ended on to the start view there is no jump: it begins there, ends on the start view after 600 ms, and never goes faster than 2 widths a second", eachKind, (world, entry, say, note) => {
+	const play = timeline(world, entry), from = world.Follow.cropAt(play, play.dur, image, ...PHONE), to = world.Follow.cropAt(play, 0, image, ...PHONE), glide = (t) => world.Follow.glide(from, to, t);
+	const differs = (a, b) => abs(a.x - b.x) > 1e-6 || abs(a.y - b.y) > 1e-6 || abs(a.k - b.k) > 1e-9;
+	if (differs(glide(0), from)) say("it does not begin where the last step ended");
+	if (differs(glide(GLIDES), to)) say("it does not end on the start view");
+	if (differs(world.Follow.glide(null, to, 0), to)) say("with no view before it is not the start view");
+	const fast = most(Array.from({ length: GLIDES / 10 }, (_, i) => travel(glide(i * 10), glide(i * 10 + 10), 10, PHONE)));
+	note("px/s", fast);
+	if (fast > 2 * PHONE[0]) say(`${fast.toFixed(0)} px/s`);
+}, ["a view that jumps after 600 ms", "play-follow", [["between(from, to, eased(since / GLIDE_MS))", "between(from, to, since < GLIDE_MS ? 0 : 1)"]]]);
+
+// ---- C25: no view leaves the part of the park that is taken ----
+// The fence's corners and middle, on the grass, and the plate: what the part must hold, whatever its box.
+const FIELD = (world) => [[0, 0], ...[-45, 0, 45].map((degrees) => at([world.TL.PlayCount.COUNT_PARK.radius_at(degrees), 0], degrees))];
+const holds = (outer, view, [width, height]) => view.x >= outer.x - 1e-6 && view.y >= outer.y - 1e-6 && view.x + width / view.k <= outer.x + width / outer.k + 1e-6 && view.y + height / view.k <= outer.y + height / outer.k + 1e-6;
+const lastNews = (play) => play.events.filter(({ what }) => ["out", "run", "call"].includes(what)).at(-1).t;
+const insideLimits = (world, entry, say, note) => {
+	const play = timeline(world, entry);
+	for (const size of SIZES) {
+		const [width, height] = size, outer = world.Follow.limits(image, width, height);
+		for (const p of FIELD(world)) {
+			const [x, y] = image(p), sx = (x - outer.x) * outer.k, sy = (y - outer.y) * outer.k;
+			if (sx < 0 || sx > width || sy < 0 || sy > height) return say(`the part at ${size} does not hold ${p.map((v) => v.toFixed(0))}`);
+		}
+		for (let t = 0; t <= play.dur; t += STEP) {
+			const view = world.Follow.cropAt(play, t, image, width, height);
+			if (!holds(outer, view, size)) return say(`out of the part at ${t}, ${size}`);
+		}
+		if (!holds(outer, world.Follow.stillAt(play, lastNews(play), image, width, height), size)) return say(`the still is out of the part at ${size}`);
+		note("views", play.dur / STEP);
+	}
+};
+held("C25 the part of the park holds the plate and the fence, and no view and no still leaves it, at five sizes", MOVES, insideLimits,
+	["a view that is not held in", "play-follow", [["return inside(view, made.outer, width, height);", "return { ...view, k: view.k / 4 };"]]]);
+held("C25 the part is round the whole field, not the infield", eachKind, insideLimits,
+	["a part round the infield", "play-follow", [["[[BEHIND_PLATE], ...fence, ...arcs], toImage", "[[BEHIND_PLATE], [BASES[1]], [BASES[2]], [BASES[3]]], toImage"]]]);
+
+// ---- F12 and C24: what matters is in the picture and clear of the words and the team's label ----
+// Every reason of a play, each said once: `kind | size | who | what`.
+const clear = (world, entry, say, note) => {
+	const play = timeline(world, entry), gone = play.events.find(({ what }) => what === "gone"), first = lookedFrom(play);
+	const said = new Set();
+	for (const size of [PHONE, SMALL]) {
+		const named = labelsOf(world, entry, play, size), { left, bottom, width, height } = world.Follow.teamLabel(...size), label = { x: left, y: size[1] - bottom - height, w: width, h: height };
+		for (let t = first; t <= play.dur; t += STEP / 2) {
+			const { told, lens } = picture(world, entry, play, t, size), stake = atStake(world, play, t, told);
+			const tell = (who, wrong) => {
+				const reason = `${entry.play.kind} | ${size.join(" x ")} | ${who} | ${wrong}`;
+				if (!said.has(reason)) say(`${reason} at ${t}`, reason);
+				said.add(reason);
+			};
+			for (const man of told.list) {
+				if (!stake.includes(man.id)) continue;
+				const wrong = covered(figure(man, !man.runs && named.holder(t) === man.who), size, label);
+				if (wrong) tell(whoIs(man, entry), wrong);
+				else note("men seen", 1);
+			}
+			const ball = world.PlayMoment.ballAt(play.ball, t);
+			if (!ball || ball.kind === "carry" || gone && t >= gone.t) continue;
+			const wrong = covered(ballBox(lens.place(ball.p, ball.h)), size, label);
+			if (wrong) tell("ball", wrong);
+		}
+	}
+};
+held("F12 from 0.4 s after the bat, with none hit from the release: the ball and the men at stake are in the picture and clear of the words and the team's label, at 385 x 395 and 334 x 300", MOVES, clear,
+	["a view without its free foot", "play-follow", [["EDGE = { side: 44, top: 34, bottom: 112 }", "EDGE = { side: 44, top: 34, bottom: 34 }"]]], { known: KNOWN });
+const seen = (box, [width, height]) => box.x >= 0 && box.y >= 0 && box.x + box.w <= width && box.y + box.h <= height;
+held("C24 a homer: the batter is in view from the burst to first base", MOVES.filter((e) => e.play.kind === "homer"), (world, entry, say, note) => {
+	const play = timeline(world, entry), gone = play.events.find(({ what }) => what === "gone").t, first = play.events.find(({ what }) => what === "call").t;
+	for (const size of SIZES) for (let t = gone; t <= first; t += STEP / 2) {
+		const bats = picture(world, entry, play, t, size).told.list.find((man) => man.runs && man.slot === entry.slot);
+		if (!seen(figure(bats), size)) return say(`out of view at ${t}, ${size}`);
+	}
+	note("s from the burst to first", (first - gone) / 1000);
+}, ["a view of the ball's way and the fielder, held to the end", "play-follow", [["under, ...on], { most: OPEN, foot })", "under], { most: OPEN, foot })"], ["shots.push({ from: gone.t + COMES_HOME,", "if (false) shots.push({ from: gone.t + COMES_HOME,"]]]);
+held("C24 a triple: ball, thrower and taker are in view at each throw", MOVES.filter((e) => e.play.kind === "triple"), (world, entry, say, note) => {
+	const play = timeline(world, entry);
+	for (const size of SIZES) for (const leg of play.ball.filter((b) => b.kind === "throw")) for (let t = leg.t0; t <= leg.t1; t += STEP / 2) {
+		const { told, lens } = picture(world, entry, play, t, size), ball = world.PlayMoment.ballAt(play.ball, t), { x, y } = lens.place(ball.p, ball.h);
+		for (const id of [leg.sender, leg.taker]) if (!seen(figure(told.list.find((man) => man.id === id)), size)) return say(`${id} out of view at ${t}, ${size}`);
+		if (!seen({ x, y, w: 0, h: 0 }, size)) return say(`the ball out of view at ${t}, ${size}`);
+		note("looks", 1);
+	}
+}, ["a view that stays where the ball was picked up", "play-follow", [["throws.forEach((leg, i) => {", "throws.slice(0, 0).forEach((leg, i) => {"], ["const list = [...throws.map((leg) => [leg.to, 2]),", "const list = [...[],"]]]);
+
+held("C25 a homer's ball never leaves the picture on its way out, at five sizes", MOVES.filter((e) => e.play.kind === "homer"), (world, entry, say, note) => {
+	const play = timeline(world, entry), gone = play.events.find(({ what }) => what === "gone").t;
+	for (const size of SIZES) for (let t = play.contact; t < gone; t += STEP / 2) {
+		const [width, height] = size, view = world.Follow.cropAt(play, t, image, width, height), ball = world.PlayMoment.ballAt(play.ball, t), [x, y] = image(ball.p, ball.h);
+		if (!seen({ x: (x - view.x) * view.k, y: (y - view.y) * view.k, w: 0, h: 0 }, size)) return say(`the ball is out of view at ${t}, ${size}`);
+		note("looks", 1);
+	}
+}, ["a part without the homer's arc", "play-follow", [["[[BEHIND_PLATE], ...fence, ...arcs], toImage", "[[BEHIND_PLATE], ...fence], toImage"]]]);
+
+// ---- C28: nobody is pushed aside at once ----
+// Where his place on the picture differs from where the field gives it, px.
+const offsets = (world, entry, play, t) => {
+	const { told, lens } = picture(world, entry, play, t, PHONE);
+	return new Map(told.list.map((man) => { const foot = lens.place(man.p); return [man.id, [man.at.x - foot.x, man.at.y - foot.y]]; }));
+};
+const PUSHED = 1.1;   // px in 5 ms: a man passing close by on a pop up gives 1.09, and .1 px is not to be seen
+held(`C28 nobody is pushed aside more than ${PUSHED} px in 5 ms`, MOVES, (world, entry, say, note) => {
+	const play = timeline(world, entry), COARSE = 20;
+	let before = offsets(world, entry, play, 0), worst = 0;
+	for (let t = COARSE; t <= play.dur; t += COARSE) {
+		const now = offsets(world, entry, play, t);
+		// Looked at every 5 ms only where 20 ms move somebody more than 5 ms may.
+		if ([...now].some(([id, off]) => before.has(id) && gap(off, before.get(id)) > PUSHED)) {
+			let last = before;
+			for (let fine = t - COARSE + DT; fine <= t; fine += DT) {
+				const next = offsets(world, entry, play, fine);
+				for (const [id, off] of next) if (last.has(id)) {
+					const push = gap(off, last.get(id));
+					worst = max(worst, push);
+					if (push > PUSHED) return say(`${id} ${push.toFixed(2)} px at ${fine}`);
+				}
+				last = next;
+			}
+		}
+		before = now;
+	}
+	note("px in 5 ms where looked at", worst);
+}, ["a push of its whole length at once", "play-places", [["if (d < least) { const k = (least - d) * a.free", "if (d < least) { const k = (least - d + 6) * a.free"]]]);
+
+// ---- C18, C27: whose name shows ----
+// Who has the ball, or takes the throw, at `t`, by the flights alone: the pitcher until the bat.
+function hasIt(play, t) {
+	const leg = play.ball.findLast((one) => one.t0 <= t);
+	if (!leg || leg.kind === "pitch" && t < leg.t1) return "P";
+	if (leg.kind === "carry") return leg.sender;
+	return t < leg.t1 ? leg.kind === "throw" ? leg.taker : null : leg.taker;
+}
+const NAMED = 500;   // ms a name and its side stay at the least
+const spans = (play, read) => {
+	const list = [{ from: 0, value: read(0) }];
+	for (let t = 10; t <= play.dur; t += 10) if (read(t) !== list.at(-1).value) list.push({ from: t, value: read(t) });
+	return list.map((one, i) => ({ ...one, to: list[i + 1]?.from ?? play.dur }));
+};
+const short = (list, play) => list.find(({ from, to }, i) => i > 0 && to - from < NAMED - 10 && play.dur > NAMED);
+held("C18 only who has the ball, or takes a throw, has a fielder's name, each at least 0.5 s", ALL, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE), names = spans(play, (t) => labels.holder(t));
+	for (let t = 0; t <= play.dur; t += 50) {
+		const shown = labels.holder(t);
+		// A name may stay while it has not had its time: it was the man's, then.
+		if (shown !== null && !Array.from({ length: NAMED / 10 + 1 }, (_, i) => max(0, t - i * 10)).some((when) => hasIt(play, when) === shown)) return say(`${shown} is named at ${t}, who has not had it`);
+		if (shown !== null && !labels.fielders[shown].text.startsWith(`${shown} `)) return say(`${labels.fielders[shown].text} at ${shown}`);
+	}
+	const brief = short(names.filter(({ value }) => value !== null), play);
+	if (brief) say(`${brief.value} named for ${brief.to - brief.from} ms`);
+	note("names in a play", names.filter(({ value }) => value !== null).length);
+}, ["a name that stays on who had it", "play-labels", [["return holder ?? (live.kind === \"throw\" ? live.taker : null);", "return holder ?? (live.kind === \"throw\" ? live.sender : \"P\");"]]], { first: "ground out" });
+held("C27 no name and no side changes sooner than 0.5 s, and who has the ball keeps his name", ALL, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
+	const reads = [["the ball's name", (t) => labels.holder(t)], ...play.runners.map((r) => [`slot ${r.slot}'s side`, (t) => labels.side(r.slot, t)])];
+	for (const [what, read] of reads) {
+		const list = spans(play, read), brief = short(list, play);
+		if (brief) return say(`${what} ${brief.value} for ${brief.to - brief.from} ms from ${brief.from}`);
+		note("changes in a play", list.length - 1);
+	}
+	// Once it is his for 0.5 s he is named, until it is not.
+	for (let t = NAMED; t <= play.dur - NAMED; t += 50) {
+		const whose = hasIt(play, t);
+		if (whose !== null && [t - NAMED, t - NAMED / 2].every((when) => hasIt(play, when) === whose) && labels.holder(t) !== whose) return say(`${whose} has it at ${t}, ${labels.holder(t)} is named`);
+	}
+}, ["a name that moves at once", "play-labels", [["STAYS = 500", "STAYS = 40"]]], { first: "double play" });
+
+// ---- C19: his own player ----
+// A play of the Herons' defense with the ball to short, where he stands, and one of theirs at bat with him on base.
+const atShort = ALL.find((e) => e.side === AWAY && e.play.fielder === "SS" && e.play.kind === "ground out");
+const onBase = ALL.find((e) => e.side === HOME_SIDE && e.before.bases.includes(HIM));
+const LONG = "Alexandria Abcdefghijklmnopqrst";
+const own = (world, say, note) => {
+	for (const [saved, last] of [["Jo Vance", "Vance"], [LONG, "Abcdefghijklmnopqrst"], [null, "You"]]) {
+		const [short_, base] = [atShort, onBase].map((entry) => labelsOf(world, { ...entry }, world.PlayTimeline.make(entry, world.TL.PlayCount.COUNT_PARK), PHONE, saved));
+		for (const [name, whole] of [[short_.fielders.SS, `SS ${last}`], [base.runners[HIM], last]]) {
+			const cut = name.text.endsWith(".") && whole.startsWith(name.text.slice(0, -1));
+			if (saved === LONG ? !(cut && name.px === 10 && name.width <= 96 && measure(`${whole.slice(0, name.text.length)}.`, 10) > 96) : name.text !== whole || name.px !== 11) say(`"${name.text}" at ${name.px} px for "${whole}"`);
+			else note("px wide", name.width);
+		}
+	}
+};
+held("C19 his own player at short and on base: with his saved name, with one of 20 letters cut with a period, and with none", [atShort], (world, entry, say, note) => own(world, say, note),
+	["his saved name not used", "play-labels", [["PlayNames.batter(batting, slot, own)", "PlayNames.batter(batting, slot)"]]]);
+
+// ---- C29: every pose is known ----
+held("C29 every pose that Acts gives has joints of its own, and a ball that lies still is scooped up", MOVES, (world, entry, say, note) => {
+	const play = timeline(world, entry), acts = world.Acts.of(play);
+	for (const [id, track] of Object.entries(acts)) for (const { t0, pose } of track.poses) world.PlayPoses.posed(track.at(t0 + 10));
+	for (const leg of play.ball) if (leg.kind === "rest") {
+		const { pose } = acts[leg.taker].at(leg.t1);
+		if (pose !== "scoop") say(`${pose} for a ball that lies`);
+		note("balls that lie", 1);
+	}
+}, ["a ball that lies, reached for", "play-acts", [[`kind === "ground" || kind === "rest" ? "scoop"`, `kind === "ground" ? "scoop"`]]], { first: "triple" });
+
+console.log(failures.length ? `FAIL: ${failures.length} of ${passed() + failures.length} rows fail` : `PASS: ${passed()} rows`);
+process.exitCode = failures.length ? 1 : 0;

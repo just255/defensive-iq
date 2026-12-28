@@ -192,15 +192,17 @@ globalThis.GameDays = (() => {
 	// change how fast a man runs in a script that was proven at his own speed.
 	// His speed is an average man's. `BATTER` in main/tuning.js is the page's own value for him, which a block cannot read:
 	// full-game-page-check.mjs holds the two equal.
-	const HOME = { name: "Herons", men: [...Lineup.PLAYERS.slice(0, HIM).map((man) => ({ ...man })), { name: "You", speed: AVERAGE }] };
-	// The Lanterns are nine of the made-up hitters on the leaderboard, in batting order. They have no running speed there: AVERAGE.
-	const ORDER = ["sato", "ocampo", "calderon", "maddox", "brisco", "pike", "haverty", "lindqvist", "farrow"];
-	const AWAY = { name: "Lanterns", men: ORDER.map((id) => {
+	const HERONS_PITCHER = "Amos Tully";
+	const HOME = { name: "Herons", pitcher: HERONS_PITCHER, men: [...Lineup.PLAYERS.slice(0, HIM).map((man) => ({ ...man })), { name: "You", speed: AVERAGE, pos: Lineup.PLAYERS[HIM].pos }] };
+	// The Lanterns are nine of the made-up hitters on the leaderboard, in batting order, each with where he plays. They have no running speed there:
+	// AVERAGE. Who pitches for them is the day's `pitcher`.
+	const ORDER = [["sato", "2B"], ["ocampo", "SS"], ["calderon", "RF"], ["maddox", "1B"], ["brisco", "DH"], ["pike", "CF"], ["haverty", "3B"], ["lindqvist", "LF"], ["farrow", "C"]];
+	const AWAY = { name: "Lanterns", men: ORDER.map(([id, pos]) => {
 		const man = Rivals.rows.find((row) => row.id === id);
 		if (!man) {
 			throw new Error(`no hitter "${id}" on the leaderboard`);
 		}
-		return { name: man.name, speed: AVERAGE };
+		return { name: man.name, speed: AVERAGE, pos };
 	}) };
 	// By half: the team at bat.
 	const TEAMS = [AWAY, HOME];

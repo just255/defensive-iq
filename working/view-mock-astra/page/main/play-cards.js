@@ -43,10 +43,10 @@ const playCards = (() => {
     }
   }
 
-  // The words at the foot of the picture: of a play, its result once it is `told`.
+  // The words at the foot of the picture: of a play, its result alone, once it is `told`. The men are named on the picture itself.
   function words(entry, isTold) {
-    const good = isTold && entry.runs && entry.side === HOME;
-    return `<div class="${isTold ? 'told' : ''} ${good ? 'good' : ''}"><span class="micro">${GameWords.row(entry).name}</span><h2>${isTold ? entry.words : ''}</h2></div>`;
+    if (!isTold) return '';
+    return `<div class="told ${entry.runs && entry.side === HOME ? 'good' : ''}"><h2>${entry.words}</h2></div>`;
   }
   const upWords = line => `<div class="you"><span class="since">${line}</span><h2>You’re up</h2></div>`;
   // Which side is his.

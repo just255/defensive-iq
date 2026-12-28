@@ -72,7 +72,7 @@ const ROWS = [
 	["page/blocks/", "ring-size.js", "check game"],
 	["page/blocks/", "frame-times.js", "park"],
 	["page/blocks/", "game-rules.js game-endings.js game-days.js game-script.js game-save.js game-words.js result-points.js", "slow cards game full-game"],
-	["page/blocks/", "play-timeline.js play-moment.js", "full-game plays-from-above"],
+	["page/blocks/", "play-timeline.js play-moment.js motion.js play-acts.js play-tell.js play-poses.js play-places.js play-follow.js play-labels.js play-names.js", "full-game plays-from-above"],
 
 	// What is drawn over the field, and the panels.
 	["page/main/", "panels.js", `${EVERY_MODE} cards field-spot news`],   // news: when the update button shows
@@ -97,7 +97,7 @@ const ROWS = [
 	["page/main/", "full-game.js full-game-screen.js", "slow cards game full-game"],
 	["page/main/", "play-clock.js game-so-far.js play-told.js play-cards.js plays-from-above.js", "full-game plays-from-above"],
 	["page/main/", "day-board.js day-portrait.js", "full-game"],
-	["page/main/", "park-from-above.js play-men.js play-view.js", "full-game plays-from-above"],
+	["page/main/", "park-from-above.js play-men.js play-view.js play-figure.js play-marks.js", "full-game plays-from-above"],
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
 	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front
 	["page/main/", "menu.js", "check derby drawn-batter news"],
@@ -151,6 +151,7 @@ const ROWS = [
 	["", "field-spot-spec.mjs", "field-spot check"],   // check: the Hitting and Aim rows use its pill check
 	["", "full-game-spec.mjs", "full-game plays-from-above"],   // plays-from-above starts from its saved games
 	["", "plays-from-above-spec.mjs full-game-walk.mjs", "plays-from-above"],   // the walk gives it the scripted homers
+	["", "plays-from-above-drive.mjs plays-from-above-live.mjs plays-from-above-plays.mjs play-stake.mjs", "plays-from-above"],   // the spec's own files
 	["", "tl-blocks.mjs", "full-game plays-from-above"],   // the specs build their games with the page's blocks, which this loads
 	["", "drawn-batter-spec.mjs", "drawn-batter"],
 	["", "news-spec.mjs", "news check"],   // check: every spec's pages take the key of the version seen from it

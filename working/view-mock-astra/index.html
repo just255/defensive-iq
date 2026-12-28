@@ -656,7 +656,7 @@
   #plays-from-above h2 { margin: 0; font-weight: 850; line-height: 1.1; }
   #plays-from-above .micro { display: block; }
 
-  /* What happened: one large line at the foot, as the game's own "You win", under the man's name. */
+  /* What happened: one large line at the foot, as the game's own "You win". */
   #play-words { position: absolute; inset: auto 0 0; pointer-events: none; }
   #plays-from-above #play-words > div { padding: 34px 10px 10px; background: linear-gradient(transparent, #07121de6 62%); text-align: center; text-shadow: 0 2px 6px #04101a; white-space: nowrap; }
   #plays-from-above #play-words span { display: block; min-height: 1.2em; color: #e3ece6; font-size: .78rem; line-height: 1.35; }
@@ -666,13 +666,14 @@
   #plays-from-above #play-words .good h2 { color: var(--mint); }
   #plays-from-above #play-words .you h2 { color: var(--amber); font-size: 2.1rem; }
   @keyframes play-rise { from { opacity: 0; transform: translateY(12px) scale(.9); } }
-  /* Which side is his, clear of every ball's way. */
-  #plays-from-above #play-team { position: absolute; bottom: 68px; left: 10px; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
-  #plays-from-above #play-team i { width: 12px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
+  /* Which side is his, clear of every ball's way. Where it stands, how wide it may be and how high it is at least come from Follow.teamLabel
+     (main/play-view.js). In a box too narrow for one line the words take two, and the square gives them the room: it narrows to a stripe. */
+  #plays-from-above #play-team { position: absolute; display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; line-height: 1.2; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
+  #plays-from-above #play-team i { flex: 0 1000 auto; width: 12px; min-width: 4px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
 
   /* On a phone held upright the label's end is beside the plate: smaller, so a man who comes home does not run over it. */
   @media (max-width: 430px) {
-    #plays-from-above #play-team { gap: 4px; min-height: 22px; padding: 2px 6px 2px 5px; font-size: .6875rem; letter-spacing: 0; }
+    #plays-from-above #play-team { gap: 2px; padding: 0 2px; font-size: .6875rem; letter-spacing: 0; }
     #plays-from-above #play-team i { width: 10px; height: 10px; }
   }
 
@@ -763,7 +764,6 @@
     #plays-from-above .sign { min-width: 44%; }
     #plays-from-above #play-words > div { padding-bottom: 6px; }
     #plays-from-above #play-words h2 { font-size: 1.6rem; }
-    #plays-from-above #play-team { bottom: 62px; }
     #plays-from-above #play-list p { height: 22px; }
     [data-game-screen="between"] .moment h2 { font-size: .9rem; }
     [data-game-screen="between"] .moment p { font-size: .77rem; }
@@ -1612,7 +1612,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=75", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=75", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=75", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=75", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=75", "./park/light.mjs": "./park/light.mjs?v=75", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=75", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=75", "./park/original.mjs": "./park/original.mjs?v=75", "./park/parks.mjs": "./park/parks.mjs?v=75", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=75", "./park/people.mjs": "./park/people.mjs?v=75", "./player/player.mjs": "./player/player.mjs?v=75", "./park/park.mjs": "./park/park.mjs?v=75" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=76", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=76", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=76", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=76", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=76", "./park/light.mjs": "./park/light.mjs?v=76", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=76", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=76", "./park/original.mjs": "./park/original.mjs?v=76", "./park/parks.mjs": "./park/parks.mjs?v=76", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=76", "./park/people.mjs": "./park/people.mjs?v=76", "./player/player.mjs": "./player/player.mjs?v=76", "./park/park.mjs": "./park/park.mjs?v=76" } }
 </script>
 </head>
 <body>
@@ -8542,15 +8542,17 @@ globalThis.GameDays = (() => {
 	// change how fast a man runs in a script that was proven at his own speed.
 	// His speed is an average man's. `BATTER` in main/tuning.js is the page's own value for him, which a block cannot read:
 	// full-game-page-check.mjs holds the two equal.
-	const HOME = { name: "Herons", men: [...Lineup.PLAYERS.slice(0, HIM).map((man) => ({ ...man })), { name: "You", speed: AVERAGE }] };
-	// The Lanterns are nine of the made-up hitters on the leaderboard, in batting order. They have no running speed there: AVERAGE.
-	const ORDER = ["sato", "ocampo", "calderon", "maddox", "brisco", "pike", "haverty", "lindqvist", "farrow"];
-	const AWAY = { name: "Lanterns", men: ORDER.map((id) => {
+	const HERONS_PITCHER = "Amos Tully";
+	const HOME = { name: "Herons", pitcher: HERONS_PITCHER, men: [...Lineup.PLAYERS.slice(0, HIM).map((man) => ({ ...man })), { name: "You", speed: AVERAGE, pos: Lineup.PLAYERS[HIM].pos }] };
+	// The Lanterns are nine of the made-up hitters on the leaderboard, in batting order, each with where he plays. They have no running speed there:
+	// AVERAGE. Who pitches for them is the day's `pitcher`.
+	const ORDER = [["sato", "2B"], ["ocampo", "SS"], ["calderon", "RF"], ["maddox", "1B"], ["brisco", "DH"], ["pike", "CF"], ["haverty", "3B"], ["lindqvist", "LF"], ["farrow", "C"]];
+	const AWAY = { name: "Lanterns", men: ORDER.map(([id, pos]) => {
 		const man = Rivals.rows.find((row) => row.id === id);
 		if (!man) {
 			throw new Error(`no hitter "${id}" on the leaderboard`);
 		}
-		return { name: man.name, speed: AVERAGE };
+		return { name: man.name, speed: AVERAGE, pos };
 	}) };
 	// By half: the team at bat.
 	const TEAMS = [AWAY, HOME];
@@ -8618,205 +8620,589 @@ globalThis.GameScript = (() => {
 	return { RanOut, dayOf, start, waits, next, his };
 })();
 </script>
+<script id="motion">
+// How a man gets from one place to the next: a smooth path, a start that takes its time, a top speed, slower in a turn, braking before he stops.
+// Pure. Points are [x, y] in meters, times ms, speeds meters a second. It knows nothing of baseball.
+globalThis.Motion = (() => {
+	"use strict";
+
+	const { min, max, hypot, abs, sqrt, round } = Math;
+	const GETS_GOING = .7, BRAKE = 6.5, TURN = 19;   // s: how slowly he nears his top speed; m/s²: the most he brakes, and leans into a turn
+	const STEP = .15, KEY_MS = 40, LEAST = .12;   // m between two points of a path; ms between two keys; m/s, so that nobody needs forever for his last centimeter
+	const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], along = (p, way, d) => [p[0] + way[0] * d, p[1] + way[1] * d], gap = (a, b) => hypot(a[0] - b[0], a[1] - b[1]);
+	const unit = (v) => { const d = hypot(...v); return d < 1e-9 ? null : [v[0] / d, v[1] / d]; };
+
+	// The path through `knots`, begun the way `start` and ended the way `end` when they are given: points about STEP apart, and where on it each knot lies.
+	function curve(knots, start, end) {
+		const way = knots.map((p, i) => i === 0 ? start ?? unit(sub(knots[1], p)) : i === knots.length - 1 ? end ?? unit(sub(p, knots[i - 1])) : unit(sub(knots[i + 1], knots[i - 1])) ?? unit(sub(p, knots[i - 1])));
+		const pts = [knots[0]], at = [0];
+		for (let i = 0; i + 1 < knots.length; i++) {
+			const [a, b] = [knots[i], knots[i + 1]], long = gap(a, b), n = max(2, round(long / STEP));
+			for (let j = 1; j <= n; j++) {
+				const u = j / n, v = 1 - u, h = [(1 + 2 * u) * v * v, u * v * v * long, u * u * (3 - 2 * u), -u * u * v * long];
+				pts.push([0, 1].map((k) => a[k] * h[0] + way[i][k] * h[1] + b[k] * h[2] + way[i + 1][k] * h[3]));
+			}
+			at.push(pts.length - 1);
+		}
+		return { pts, at };
+	}
+
+	// The time at each point of a path for a man of top speed `top` who begins at `v0` and is at most `last` fast at its end.
+	function timed(pts, { top, v0, last }) {
+		const n = pts.length, long = pts.map((p, i) => i ? gap(p, pts[i - 1]) : 0), cap = pts.map((p, i) => {
+			if (!i || i === n - 1) return top;
+			const a = sub(p, pts[i - 1]), b = sub(pts[i + 1], p), bend = abs(a[0] * b[1] - a[1] * b[0]) / max(1e-9, hypot(...a) * hypot(...b)) / max(1e-6, (long[i] + long[i + 1]) / 2);
+			return min(top, sqrt(TURN / max(1e-6, bend)));
+		});
+		cap[n - 1] = min(cap[n - 1], last);
+		for (let i = n - 2; i >= 0; i--) cap[i] = min(cap[i], sqrt(cap[i + 1] ** 2 + 2 * BRAKE * long[i + 1]));
+		const speed = [v0], ms = [0];
+		for (let i = 1; i < n; i++) {
+			const v = speed[i - 1], pull = max(0, (top - v) / GETS_GOING), next = max(LEAST, v > top ? sqrt(max(top * top, v * v - 2 * BRAKE * long[i])) : sqrt(v * v + 2 * pull * long[i]));
+			speed.push(max(i === n - 1 ? 0 : LEAST, min(next, max(cap[i], sqrt(max(0, v * v - 2 * BRAKE * 1.6 * long[i]))))));
+			ms.push(ms[i - 1] + 2000 * long[i] / max(LEAST, v + speed[i]));
+		}
+		return { speed, ms };
+	}
+
+	// A man who stands at `p` from `t` on. `go` sends him on; what he was to do after its `from` is forgotten, and he keeps his speed and way.
+	function walker(p, t = 0) {
+		const keys = [{ t, p }], legs = [];
+		const at = (when) => {
+			const i = keys.findIndex((key) => key.t > when);
+			if (i <= 0) return { p: i ? keys.at(-1).p : keys[0].p, v: 0, way: null };
+			const [a, b] = [keys[i - 1], keys[i]], u = (when - a.t) / (b.t - a.t), way = unit(sub(b.p, a.p));
+			return { p: [0, 1].map((k) => a.p[k] + (b.p[k] - a.p[k]) * u), v: gap(a.p, b.p) / (b.t - a.t) * 1000, way };
+		};
+		// Off at `from` through `points`. `top`: his speed; `by`: when he wants to be there, at an easier speed if he can; `last`: how fast he still is at
+		// the end; `then`: where he goes after it. Gives when he is at each point.
+		function go(from, points, { top, by = null, last = 0, then = null }) {
+			const here = legs.length && abs(legs.at(-1).end.t - from) < 1 ? legs.at(-1).end : at(from), moves = here.v > .3;
+			while (keys.length > 1 && keys.at(-1).t >= from) keys.pop();
+			if (keys.at(-1).t < from) keys.push({ t: from, p: here.p });
+			points = points.filter((q, i) => gap(q, i ? points[i - 1] : here.p) > .05);
+			if (!points.length) return [from];
+			const { pts, at: spots } = curve([here.p, ...points], moves ? here.way : null, then && unit(sub(then, points.at(-1)))), v0 = moves ? here.v : 0;
+			let run = timed(pts, { top, v0, last });
+			if (by !== null && run.ms.at(-1) < by - from) {
+				let [slow, fast] = [.4, top];
+				for (let i = 0; i < 22; i++) { const mid = (slow + fast) / 2; run = timed(pts, { top: mid, v0, last }); if (run.ms.at(-1) > by - from) slow = mid; else fast = mid; }
+			}
+			const { ms, speed } = run, total = ms.at(-1);
+			for (let when = KEY_MS, i = 1; when < total - KEY_MS / 2; when += KEY_MS) {
+				while (ms[i] < when) i++;
+				const u = (when - ms[i - 1]) / (ms[i] - ms[i - 1]);
+				keys.push({ t: from + when, p: [0, 1].map((k) => pts[i - 1][k] + (pts[i][k] - pts[i - 1][k]) * u) });
+			}
+			keys.push({ t: from + total, p: pts.at(-1) });
+			legs.push({ end: { t: from + total, p: pts.at(-1), v: speed.at(-1), way: unit(sub(pts.at(-1), pts.at(-2))) } });
+			return spots.slice(1).map((i) => from + ms[i]);
+		}
+		return { keys, at, go };
+	}
+
+	return { walker, along, unit, sub, gap };
+})();
+</script>
 <script id="play-timeline">
-// One play of the full game's script as a timeline: who runs where, where the ball is, and when each fact becomes true. Pure. Uses tl-play.
-// It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back point: x toward first
-// base's side, y toward center field. Times are ms from the play's start.
+// One play of the full game's script as a timeline in real seconds: who runs where, where the ball is, and when each fact becomes true. Pure.
+// Uses tl-play and motion. It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back
+// point: x toward first base's side, y toward center field. Times are ms from the play's start.
 //
-// A timeline: { dur, contact, pitch (when the bat meets the ball, when the pitch leaves the hand), wide: the ball leaves the infield, entry,
-//   ball: [{ t0, t1, from, to, h0, h1 (meters up), peak, kind: "pitch", "ground", "fly", "throw" or "carry" }],
-//   runners: [{ slot, from: his base, 0 for the batter, keys: [{ t, p }], end: when he leaves the picture, null when he stays, out, swings }],
-//   fielders: { position: keys }, all but the catcher, who would stand on the batter,
-//   events: [{ t, what }], in order, by `what`: "leave" { base }, "reach" { base, slot }, "out" { p }, "run" { slot, p }, "gone" { p }: a homer
-//     comes down, "call": from here on words and list may tell the result }.
-// The script has only a result and a fielder. How deep a ball goes, how high, and every time are guesses, told nowhere as facts.
+// A timeline: { dur, contact, pitch (when the bat meets the ball, when the pitch leaves the hand), sign: when the sign for its runs comes, or null
+//   with no run, wide: the ball leaves the infield, entry,
+//   ball: [{ t0, t1, from, to, h0, h1 (meters up), peak, kind: "pitch", "ground", "fly", "throw", "carry" or "rest" (it lies still),
+//     sender, taker: positions or null }],
+//   runners: [{ slot, from: his base, 0 for the batter, to: the base he runs for, keys: [{ t, p }], breaks: when he runs, null when he does not
+//     (a batter who has not run stands at bat), there: when he touches base `to`, slide: when he goes down, or null, end: when he leaves the
+//     picture, or null, out, outAt, swings }],
+//   fielders: { position: keys }, all nine, covers: { position: the base he goes to, 1 to 4 },
+//   events: [{ t, what }] as the game has them: "leave" { base }, "reach" { base, slot }, "out" { p }, "run" { slot, p }, "gone" { p }: a homer
+//     is down past the wall, "call": from here on words and list may tell the result,
+//   bent: [what was made slower than a man would be, so that the script's result stands] }.
+// `standing` gives the same form for a moment with no play: everybody at his place, no ball and no events.
+// A runner's last key is where he ends, not his base: he runs through it, or round it and back. Keys are close together: speed is in them.
+// The script has only a result and a fielder. How deep a ball goes, how high, and every time are guesses, told nowhere as facts. The numbers are
+// real ones: a run home to first of 4.3 s, a throw of about 80 miles an hour, a fly that hangs 4.9 s. On a walk and a homer the game's facts
+// come at set moments, before every man is there.
 globalThis.PlayTimeline = (() => {
 	"use strict";
 
-	const { EMPTY, OUTS_PER_HALF, HOME_PLATE } = TL.Regulation, { Defense, Field, PlayCount, Units, Vec3 } = TL;
-	const flat = ({ x, z }) => [x, 0 - z];
+	const { EMPTY, OUTS_PER_HALF, HOME_PLATE } = TL.Regulation, { Defense, Field, PlayCount, Units, Vec3 } = TL, { along, unit, sub, gap, walker } = Motion;
+	const flat = ({ x, z }) => [x, 0 - z], feet = (n) => n / Units.M_TO_FT;
 	const at = (meters, degrees) => flat(Field.ground_point(degrees, meters));
 	const BASES = Array.from({ length: HOME_PLATE + 1 }, (_, base) => flat(Field.base_pos(base)));   // 0 and 4 are home
-	const [HOME, FIRST, SECOND] = BASES;
-	const BOX = [-1, .7], OUTSIDE = [.75, .4], SHALLOW = [4, 20];   // the batter's place, where ball four crosses, and what a pop out drifts to
+	const [HOME, FIRST, SECOND, THIRD] = BASES, MIDDLE = [0, SECOND[1] / 2];
+	const BOX = [-1, .7], CATCHER = [0, -1.2], AT_PLATE = [3.2, 2.8], SHALLOW = [4, 20];   // the batter's place, the catcher's before and after the hit, and what a pop out drifts to
+	const OUTSIDE = [.75, .4];   // where ball four crosses, on first base's side of the plate
+	// In Big park the roof hides the ground just behind home from the picture. So a man who leaves the plate's own places goes out in front of the
+	// plate, who backs up home stands in foul ground on first base's side, a scorer comes in a step inside the line, slows past home and turns, and a
+	// batter who is out steps out of his box, by who bats, before he goes to his dugout.
+	const HOME_IN = [[-3.5, 4.8], HOME], SHORT_OF_HOME = .92;   // the way onto the plate from third; how much of it a man goes who stops short
+	const OUT_FRONT = [.4, 1.4], COMES_UP = [OUT_FRONT, AT_PLATE], BACKS_HOME = [11, 4.5], PAST_HOME = [[.35, -.35], [.65, .8], [1.2, 1.85], [2.8, 2.3]], STEPS_OUT = [[-2.2, 2.1], [.2, 1.8]];
 	// Where a ball comes down, [feet, degrees from center], by the kind of play and who fields it. The wall of the park has the last word.
 	const FLY = { LF: [275, -21], CF: [330, 5], RF: [275, 21] };
 	const LANDS = { "fly out": FLY, "sacrifice fly": FLY,
 		single: { LF: [205, -22], CF: [215, 6], RF: [205, 23] }, double: { LF: [300, -36], CF: [330, 14], RF: [300, 36] },
 		triple: { LF: [330, -34], CF: [350, 16], RF: [330, 36] }, homer: { LF: [400, -27], CF: [432, 5], RF: [400, 27] } };
-	const TAKES = { single: 1, double: 2, triple: 3, homer: HOME_PLATE };   // bases
-	// Meters: how far short of the wall a ball in play stops and a fielder does, and how far past it a homer comes down at least.
-	const BALL_SHORT = 2, MAN_SHORT = 1, HOMER_PAST = 7;
-	const PITCH = 380, CONTACT = 720, PER_BASE = 620, ON_GROUND = PER_BASE + 120, TROT = 440, WALK = 760, THROW = 420;   // ms, the paces by the base
-	// ms from the last movement to the end, how much longer with a run, and how long a result stays to be read, a half's last out longer.
-	const LAST = 420, RUN_MORE = 1000, READ = 900, READ_THIRD = 1200;
+	const TAKES = { single: 1, double: 2, triple: 3 };   // bases
+	// In the air: [ms, meters up at the most]. A single is a low line, the balls that fall for more go higher.
+	const HANG = { fly: [4900, 27], pop: [4600, 24], single: [2300, 7], long: [3900, 17], homer: [4300, 34] };
+	// Meters: how far short of the wall a ball in play comes down or stops, and a fielder; how near it rolls on a triple; and how far past it a homer
+	// comes down at least.
+	const BALL_SHORT = 2, MAN_SHORT = 1, ROLL_SHORT = 1.5, HOMER_PAST = 7;
+	const PITCH = 1150, CONTACT = PITCH + 410;   // ms. The delivery takes the first 0.9 s of a pitch
 
-	// The point the share `u` of the way from `a` to `b`.
+	// ---- The ball ----
+	const GROUND_MS = 12.6, CHARGES = .07;   // ms a foot, for a ball hit hard on the ground; how far toward the plate he comes for it, in shares of his way there
+	const flightOf = (a, b) => { const ft = gap(a, b) * Units.M_TO_FT; return ft * (8.2 + .0115 * ft); };   // ms a throw takes: 0.68 s over 75 feet, 0.83 over 90, 1.14 over 119
+	const ROLLS = 13.5, ROLL_ON = 1.2;   // m/s of a ball that has landed in the outfield, and how far it gets, in shares of where it landed
+	// From glove to release, ms: with a man to double up, on a plain ground ball, the pivot at second, an outfielder, one with nobody to hurry for.
+	const HURRIED = 800, PLAIN = 1200, PIVOT = 650, OUTFIELD = 1000, NO_HURRY = 900;
+	const MARGIN = 120;   // ms: the least by which a man is out or safe in the picture
+	// A triple. The fielder goes for a spot this share of the way from where it comes down back to where he stood, and turns this long after it is
+	// past him. It rolls on at this many m/s. He has it this long after the hit, at the soonest and at the latest. The cut-off man stands this share
+	// of the way to third and holds it at the least and at the most this long; nobody who fields or relays a ball holds it longer.
+	const CUT_OFF = .25, TURNS_BACK = 250, ROLLS_SLOWING = 9, PICKS_UP = 7000, PICKS_UP_LAST = 8600, RELAY_AT = .55, RELAYS = 700, HOLDS_MOST = 1200;
+	// From the turn he runs after it at this pace or better, m/s, but for the last braking and bending down (ms). Where the wall is too near him for
+	// that, it comes off the wall and rolls on along it at this many m/s, this many meters at the least and at the most, never past this bearing.
+	const RUNS_AFTER = 6, STOOPS = 600, ROLLS_ALONG = 6, ALONG_LEAST = 8, ALONG_MOST = 18, FAIR = 44;
+	const STEP_IN = 2;   // meters an outfielder steps into the throw to the cut-off man
+	const OUTFIELDERS = ["LF", "CF", "RF"], COMES_IN = .15, GIVES_WAY = 3;   // under a pop up: how much of their way to it outfielders come in, and the pitcher's few steps, m
+	// A pitch the batter does not hit: where it ends and when, the catcher's on strikes, outside the plate on ball four.
+	const MISSED = { strikeout: [CATCHER, CONTACT + 30], walk: [OUTSIDE, CONTACT] };
+	// Then, ms from the plate: when it is told; how long the catcher pulls it in; when the batter turns away on strikes, and goes on ball four; and
+	// on a walk when a base is left, when the next one is the man's, and when a man forced in has scored.
+	const CALLED = 60, PULLS_IN = 120, TURNS_AWAY = 450, BALL_FOUR = 350, LEFT = 400, REACHED = 600, FORCED_IN = 1000;
+	// A homer: how soon the outfielder turns back; when he is at the wall, if it is near enough; and how fast he still is as he gets there.
+	const TURNS_UP = 150, AT_WALL = 3000, WALL_PACE = 3.5;
+
+	// ---- The men ----   speeds in m/s
+	const RUN = 8.7, FIELD = 8.2, JOG = 3.1, WALKS = 1.6;   // a runner's top speed (28.5 feet a second), a fielder's, and going off
+	const JOGS_ON = 4, TROT = 6;   // to a base nobody can take from him, and round the bases on a homer
+	const LEAD = [0, 11, 14, 9].map(feet), SHUFFLE = 2.8, SHUFFLES = feet(9);   // how far off each base a runner stands, and how he goes farther with the pitch
+	const BAT_DOWN = 350, READ = 150, READ_ON_GROUND = 200;   // ms after the hit: the batter's first step, a runner's when he goes anyway, and when he sees it go down
+	const FIRST_STEP = 250, OTHERS_STEP = 330, STAND_UP = 450, FOLLOW = 650;   // who fields it, who has another job, the catcher, the pitcher after his follow-through
+	const SLIDE = feet(12), THROUGH = feet(21), WIDE = 2.4, TURN = feet(17), SHORT_TURN = feet(8);   // from where he slides, how far he runs past first, how wide he comes round a base, how far past it he looks
+	const ASIDE = 2.6, DEEP = feet(40);   // how far from a base a man covers it when no throw comes there; how far behind it, in line with the throw, he backs it up
+	const DUGOUT = [[-23, 11], [23, 11]];   // where a man who is out goes, by who bats: away or home
+	const READING = 1000, READING_THIRD = 1300, SCORED = 1420;   // ms a result stays to be read, a half's last out does, a run does
+
 	const toward = (a, b, u) => a.map((from, i) => from + (b[i] - from) * u);
-	const wallAt = ([x, y], park) => park.radius_at(Field.bearing_of(new Vec3(x, 0, -y)));
-	// `p`, or the point on its bearing `gap` short of the wall when that is nearer.
-	const inside = (p, park, gap) => toward(HOME, p, Math.min(1, (wallAt(p, park) - gap) / Math.hypot(...p)));
+	const bearingOf = ([x, y]) => Field.bearing_of(new Vec3(x, 0, -y)), wallAt = (p, park) => park.radius_at(bearingOf(p));
+	const behind = (p, from, far = DEEP) => along(p, unit(sub(p, from)), far);   // in line with a throw from `from`, past `p`
+	// `p`, or the point on its bearing `short` of the wall when that is nearer. Foul ground has no wall here.
+	const inside = (p, park, short) => p[1] <= Math.abs(p[0]) ? p : toward(HOME, p, Math.min(1, (wallAt(p, park) - short) / Math.hypot(...p)));
 
-	// Where the fielders stand before the pitch, by position, with `bases` and `outs`.
+	// Where the fielders stand before the pitch, by position, with `bases` and `outs`. The catcher is not among them.
 	function spots(bases, outs, park) {
 		const { C, ...rest } = Defense.place(PlayCount.situation(bases, outs));
 		return Object.fromEntries(Object.entries(rest).map(([position, spot]) => [position, inside(flat(spot), park, MAN_SHORT)]));
 	}
 
+	// The men of a moment before anything happens, and the hand that puts a man on his base or in the batter's box. Every play starts from this, and
+	// `standing` is this with nobody moving.
+	function scene(bases, outs, park) {
+		const stand = { ...spots(bases, outs, park), C: CATCHER }, men = Object.fromEntries(Object.entries(stand).map(([who, p]) => [who, walker(p)])), runners = [];
+		// The man of slot `slot` on base `from`, 0 for the batter: with a lead.
+		function man(slot, from) {
+			const walk = walker(from ? along(BASES[from], unit(sub(BASES[from + 1], BASES[from])), LEAD[from]) : BOX);
+			const it = { slot, from, to: from, keys: walk.keys, walk, breaks: null, there: null, slide: null, end: null, out: false, outAt: null, swings: false };
+			runners.push(it);
+			return it;
+		}
+		// The timeline: `more`, and the men as they are by now.
+		const timeline = (more) => ({ contact: CONTACT, pitch: PITCH, ...more, runners: runners.map(({ walk, next, ...it }) => it),
+			fielders: Object.fromEntries(Object.entries(men).map(([who, { keys }]) => [who, keys])) });
+		return { stand, men, man, timeline };
+	}
+
 	// The play being built: its parts, and the hands that add to them. Every kind of play below is written with these.
 	function stage(entry, park) {
-		const { before, play, slot: batter } = entry, { kind, fielder } = play, stand = spots(before.bases, before.outs, park);
+		const { before, play, slot: batter, side } = entry, { kind, fielder } = play, { stand, men, man: placed, timeline } = scene(before.bases, before.outs, park);
 		const ends = before.outs + play.outs >= OUTS_PER_HALF, counted = play.scored.slice(0, entry.runs);
-		const ball = [], runners = [], events = [], fielders = Object.fromEntries(Object.entries(stand).map(([who, p]) => [who, [{ t: 0, p }]]));
+		const ball = [], events = [], covers = {}, bent = [];
 		let last = CONTACT;
-		const event = (t, what, more = {}) => events.push({ t, what, ...more });
-		const until = (t) => { last = Math.max(last, t); };
-		const flight = (t0, t1, from, to, more = {}) => ball.push({ t0, t1, from, to, h0: 1, h1: 1.2, peak: 0, kind: "throw", ...more });
-		const send = (who, ...keys) => fielders[who].push(...keys.map(([t, p]) => ({ t, p: inside(p, park, MAN_SHORT) })));
-		const out = (t, p) => { event(t, "out", { p }); until(t); };
-		// The man of slot `slot` goes from base `from` (0: he bats) to base `to`, and is safe. Gives when he is there. A run that does not count
-		// is no event, and neither is a base reached as the half ends.
-		function run(slot, from, to, t0, pace) {
-			const keys = [{ t: t0, p: from ? BASES[from] : BOX }];
-			for (let base = from + 1; base <= to; base++) keys.push({ t: t0 + pace * (base - from), p: BASES[base] });
-			const { t: there } = keys.at(-1), home = to === HOME_PLATE;
-			runners.push({ slot, from, keys, end: home ? there : null, out: false, swings: false });
-			if (from && to !== from) event(t0, "leave", { base: from });
-			if (home && counted.includes(slot)) event(there, "run", { slot, p: HOME });
-			if (!home && to !== from && !ends) event(there, "reach", { base: to, slot });
-			until(there);
+		const event = (t, what, more = {}) => events.push({ t, what, ...more }), until = (t) => { last = Math.max(last, t); }, where = (who, t) => men[who].at(t).p;
+		const flight = (t0, t1, from, to, more = {}) => ball.push({ t0, t1, from, to, h0: 1, h1: 1.2, peak: 0, kind: "throw", sender: null, taker: null, ...more });
+		// `who` goes through `points` from `from` on, and is there at the time this gives.
+		const send = (who, from, points, how = {}) => men[who].go(from, points.map((p) => inside(p, park, MAN_SHORT)), { top: FIELD, ...how }).at(-1);
+		// `aside`: no throw comes there, so he stands next to the base, toward that point, out of a runner's way.
+		const cover = (who, base, from = CONTACT + OTHERS_STEP, { through = [], aside = null, ...how } = {}) => { covers[who] = base; return send(who, from, [...through, aside ? along(BASES[base], unit(sub(aside, BASES[base])), ASIDE) : BASES[base]], how); };
+		// He has the ball from `t0` to `t1`, wherever he goes with it.
+		const carry = (who, t0, t1) => flight(t0, t1, where(who, t0), where(who, t1), { kind: "carry", h1: 1, sender: who, taker: who });
+		// `who` has caught it at `got`: a step toward `to`, and he throws at `release` to `taker`, who is there. Gives when it arrives.
+		function throwTo(who, got, release, to, taker, { step = 1.6, peak = 0 } = {}) {
+			if (step) send(who, got + 120, [along(where(who, got + 120), unit(sub(to, where(who, got + 120))), step)], { by: release, last: .8 });
+			carry(who, got, release);
+			const from = where(who, release), there = release + flightOf(from, to);
+			flight(release, there, from, to, { sender: who, taker, peak });
 			return there;
 		}
-		// He runs for the next base from `t0`, would be there at `there`, and is out at `t`, at `p`. He is gone at `end`.
-		function retire(slot, from, { t0, there, t, end, p = BASES[from + 1] }) {
-			runners.push({ slot, from, keys: [{ t: t0, p: from ? BASES[from] : BOX }, { t: there, p: BASES[from + 1] }], end, out: true, swings: false });
-			if (from) event(t0, "leave", { base: from });
-			out(t, p);
+		const out = (man, t, p) => { man.out = true; man.outAt = t; event(t, "out", { p }); until(t); };
+
+		// ---- Who bats ----
+		// The man of the scene, who goes farther off his base as the pitch goes.
+		function man(slot, from) {
+			const it = placed(slot, from);
+			if (from) it.walk.go(PITCH - 330, [along(it.keys[0].p, unit(sub(BASES[from + 1], BASES[from])), SHUFFLES)], { top: SHUFFLE, last: SHUFFLE });
+			return it;
 		}
+		// He runs from `t` to base `to`, touching each on the way. `after`: what he does there: "stop", "slide", "round" it and come back, or run "through".
+		// Gives when he is there. `turn`: how far he looks past it. `by`: he is not there before that. `top`: his speed.
+		function run(it, to, t, after, { turn = TURN, by = null, top = RUN } = {}) {
+			it.breaks = t; it.to = to;
+			for (let base = it.from + 1; base <= to; base++) {
+				const a = BASES[base - 1], b = BASES[base], goes = base < to || after === "round" && base < HOME_PLATE, next = goes ? BASES[base + 1] : along(b, unit(sub(b, a)), 5);
+				// He comes at a base he will turn at from outside, to leave it toward the next.
+				const line = toward(a, b, .7), wide = goes ? [along(line, unit(sub(toward(a, b, .5), MIDDLE)), WIDE)] : [];
+				t = it.walk.go(t, base === HOME_PLATE ? HOME_IN : [...wide, b], { top, last: base < to || after !== "stop" && after !== "slide" ? Infinity : after === "slide" ? 4.5 : 0, then: base === HOME_PLATE ? null : next, by: base === to ? by : null }).at(-1);
+				if (base === it.from + 1) it.next = t;   // when he touches the first base he runs for
+			}
+			it.there = t;
+			if (after === "slide") it.slide = it.keys.findLast(({ t: when, p }) => when < t && gap(p, BASES[to]) >= SLIDE).t;
+			if (after === "through") {
+				const [x, y] = unit(sub(BASES[to], BASES[to - 1]));
+				// Past first he bears off into foul ground; past home he slows, and turns before the ground the picture cannot show.
+				it.walk.go(t, to === 1 ? [along(BASES[to], unit([x + y * .16, y - x * .16]), THROUGH)] : PAST_HOME, { top });
+			}
+			if (after === "round") {
+				const way = unit(sub(BASES[to + 1], BASES[to])), stops = it.walk.go(t, [along(BASES[to], way, turn)], { top: RUN }).at(-1);
+				it.walk.go(stops + 120, [BASES[to]], { top: turn > SHORT_TURN ? JOG * 1.3 : RUN });
+			}
+			return t;
+		}
+		const jogsOff = (it, t, round = []) => it.walk.go(t, [...round, DUGOUT[side]], { top: JOG });   // `round`: past whom he goes first
+		// The facts of a run that ends safe: the base he left, and the one he is on, or his run. One that does not count is no event, nor is a base
+		// reached as the half ends. `left`, `at`: when the game has them, where that is not when he goes and arrives.
+		function safe(it, { left = it.breaks, at = it.there } = {}) {
+			const { from, to, there, slot } = it, home = to === HOME_PLATE;
+			if (from && to !== from) event(left, "leave", { base: from });
+			if (home && counted.includes(slot)) event(at, "run", { slot, p: HOME });
+			if (home) it.end = there + 1300;
+			if (!home && to !== from && !ends) event(at, "reach", { base: to, slot });
+			until(at);
+			return there;
+		}
+		// A runner who stays goes back to his base.
+		const back = (it) => it.walk.go(CONTACT + READ_ON_GROUND + 250, [BASES[it.from]], { top: JOGS_ON });
 		// The base the script leaves the man of `base` on, home when he scored. After the half's last out it leaves nobody on: he stays where he was.
 		function goes(slot, base) {
 			const to = play.scored.includes(slot) ? HOME_PLATE : play.bases.indexOf(slot) + 1 || (ends ? base : 0);
 			if (!to) throw new Error(`${entry.words}: the man on base ${base} is lost`);
 			return to;
 		}
-		// Every man on base goes where the script has him, but the one of slot `taken`, who is put out.
-		function others(t0, pace, taken = EMPTY) {
-			before.bases.forEach((slot, i) => {
-				if (slot !== EMPTY && slot !== taken) run(slot, i + 1, goes(slot, i + 1), t0, pace);
-			});
-		}
+		// The men on base, the nearest to home first, but the one of slot `taken`.
+		const onBase = (taken = EMPTY) => before.bases.map((slot, i) => ({ slot, base: i + 1 })).filter(({ slot }) => slot !== EMPTY && slot !== taken).reverse().map(({ slot, base }) => ({ it: man(slot, base), to: goes(slot, base) }));
+
 		// The timeline, once everything is on it. `call`: when the result may be told.
 		function finish(call, wide = false) {
 			const made = events.filter(({ what }) => what === "out").length;
 			if (made !== play.outs) throw new Error(`${entry.words}: ${made} out in the picture, ${play.outs} in the game`);
 			event(call, "call");
 			const told = Math.max(...events.filter(({ what }) => ["call", "out", "run"].includes(what)).map(({ t }) => t));
-			const dur = Math.max(last + LAST + (entry.runs ? RUN_MORE : 0), told + (ends ? READ_THIRD : READ));
-			return { dur, contact: CONTACT, pitch: PITCH, wide, ball, runners, fielders, events: events.sort((a, b) => a.t - b.t), entry };
+			// The sign for the runs waits until the play is over: every run is in and every throw has arrived. On a walk and a homer nothing is thrown, and
+			// a run is in when the game has it, before the man is home.
+			const scored = events.filter(({ what }) => what === "run").map(({ t }) => t);
+			const sign = scored.length ? Math.max(...scored, ...ball.filter(({ kind }) => kind === "throw").map(({ t1 }) => t1)) : null;
+			const dur = Math.max(last + 300, told + (ends ? READING_THIRD : READING), ...(sign === null ? [] : [sign + SCORED]));
+			return timeline({ dur, sign, wide, ball, covers, bent, entry, events: events.sort((a, b) => a.t - b.t) });
 		}
-		flight(PITCH, CONTACT, stand.P, kind === "walk" ? OUTSIDE : HOME, { h0: 1.7, h1: .9, kind: "pitch" });
-		return { entry, kind, fielder, before, batter, park, stand, runners, until, flight, send, event, out, run, retire, others, finish };
+		const [plate, over] = MISSED[kind] ?? [HOME, CONTACT];
+		flight(PITCH, over, stand.P, plate, { h0: 1.7, h1: .9, kind: "pitch", sender: "P", taker: kind in MISSED ? "C" : null });
+		return { entry, kind, fielder, before, batter, side, park, stand, ends, ball, until, flight, send, cover, carry, throwTo, where, event, out, man, run, safe, back, goes, jogsOff, onBase, bent, finish };
 	}
 
-	function strikeout({ batter, runners, until, out, others, finish }) {
-		const call = CONTACT + 60;
-		others(CONTACT, WALK);
-		runners.push({ slot: batter, from: 0, keys: [{ t: 0, p: BOX }], end: null, out: true, swings: true });
-		out(call, HOME);
-		until(CONTACT + 180);
-		return finish(call);
-	}
-
-	function walk({ batter, run, others, finish }) {
-		const off = CONTACT + 160;
-		others(off, WALK);
-		run(batter, 0, 1, off, WALK);
-		return finish(CONTACT + 60);
-	}
+	// Who takes the throw at second when `fielder` has the ball, and who of the two in the middle is free then.
+	const atSecond = (fielder) => ["1B", "2B", "RF"].includes(fielder) ? "SS" : "2B", other = (who) => who === "SS" ? "2B" : "SS";
 
 	// A ball on the ground to an infielder: a ground out, a double play, a fielder's choice or an error.
-	function grounder({ kind, fielder, before, batter, stand, flight, send, run, retire, others, finish }) {
-		const from = toward(stand[fielder], HOME, .1), off = CONTACT + 60, got = CONTACT + 460, thrown = got + 170, atSecond = got + 420;
-		const twice = kind === "double play", taken = twice || kind === "fielder's choice" ? before.bases[0] : EMPTY;
-		flight(CONTACT, got, HOME, from, { kind: "ground", h0: .8, h1: .3 });
-		send(fielder, [off, stand[fielder]], [got, from]);
-		others(off, ON_GROUND, taken);
-		if (taken !== EMPTY) {
-			const cover = ["1B", "2B"].includes(fielder) ? "SS" : "2B";
-			send(cover, [CONTACT + 80, stand[cover]], [atSecond - 60, SECOND]);
-			flight(thrown - 40, atSecond, from, SECOND);
-			retire(taken, 1, { t0: off, there: atSecond + 100, t: atSecond, end: atSecond + 90 });
-		}
+	function grounder(play) {
+		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, where, out, man, run, safe, back, jogsOff, onBase, bent, event, finish } = play;
+		const twice = kind === "double play", force = twice || kind === "fielder's choice", taken = force ? before.bases[0] : EMPTY, holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15), hit = holds && fielder === "1B" ? off : toward(stand[fielder], HOME, CHARGES);
+		if (holds) send("1B", PITCH - 150, [off], { top: 3.4 });   // off the bag with the pitch: the runner has to go now
+		const got = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS;
+		if (send(fielder, CONTACT + FIRST_STEP, [hit], { by: got, last: 1.2 }) > got + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		flight(CONTACT, got, HOME, hit, { kind: "ground", h0: .8, h1: .3, taker: kind === "error" ? null : fielder });
+
+		// Their jobs: a base each, or behind one in line with the throw.
+		const second = atSecond(fielder), free = other(second), nobody = before.bases.every((slot) => slot === EMPTY), alone = fielder === "1B" && !twice, first = fielder !== "1B" ? "1B" : twice ? "P" : "1B";
+		if (fielder !== second) cover(second, 2, CONTACT + FIRST_STEP, { aside: force ? null : MIDDLE });
+		if (first !== fielder) cover(first, 1, CONTACT + (first === "P" ? STAND_UP : OTHERS_STEP));
+		if (fielder !== "3B") cover("3B", 3, CONTACT + OTHERS_STEP, { aside: MIDDLE });
+		else cover(free, 3, CONTACT + OTHERS_STEP, { through: [along(hit, unit(hit), 9)], aside: MIDDLE });   // well behind the man who fields it, then on to the base he left
+		if (fielder !== "P" && first !== "P") send("P", CONTACT + FOLLOW, [[6.5, 13.8]], { top: 5 });   // off the mound toward first, clear of the throws and of the line
+		if (nobody) send("C", CONTACT + STAND_UP, [OUT_FRONT, [4.5, 2.6], toward(HOME, FIRST, .62).map((v, i) => v + [1.8, -1.8][i])], { top: 7 });   // he trails the batter and is behind first
+		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
+		const last = twice ? SECOND : hit, left = hit[0] < 0;
+		send("RF", CONTACT + OTHERS_STEP, [behind(FIRST, last)]);
+		send("CF", CONTACT + OTHERS_STEP, [force ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
+		send("LF", CONTACT + OTHERS_STEP, [left ? along(hit, unit(hit), feet(60)) : along(THIRD, [-.35, .94], DEEP)]);
+
+		for (const { it, to } of onBase(taken)) if (to !== it.from) { run(it, to, CONTACT + READ_ON_GROUND, to === HOME_PLATE ? "through" : "stop"); safe(it); } else back(it);
+		const bats = man(batter, 0);
 		if (kind === "error") {
-			flight(got, got + 330, from, toward(from, stand.LF, .12), { kind: "ground", h0: .4, h1: .2 });
-			return finish(run(batter, 0, 1, off, ON_GROUND));
+			const away = toward(hit, stand.LF, .12);
+			flight(got, got + 700, hit, away, { kind: "ground", h0: .4, h1: .2, taker: fielder });
+			send(fielder, got + 350, [away], { top: 5 });
+			run(bats, 1, CONTACT + BAT_DOWN, "through");
+			return finish(safe(bats));
 		}
-		if (kind === "fielder's choice") {
-			run(batter, 0, 1, off, PER_BASE + 260);
-			return finish(atSecond);
+		let throwing = fielder, caught = got, call;
+		if (force) {
+			const relay = throwTo(fielder, got, got + HURRIED, SECOND, second), runner = man(taken, 1);
+			run(runner, 2, CONTACT + READ_ON_GROUND, "slide", { by: relay + MARGIN });
+			event(runner.breaks, "leave", { base: 1 });
+			out(runner, relay, SECOND);
+			jogsOff(runner, runner.there + 1100, [[SECOND[0] + 1.2, SECOND[1] - 3.3]]);   // not through the man who made the pivot
+			throwing = second; caught = relay; call = relay;
+			if (!twice) {
+				carry(second, relay, relay + 900); send(second, relay + 350, [along(SECOND, [-.5, -.87], 2)], { top: 3 });
+				run(bats, 1, CONTACT + BAT_DOWN, "through", { by: relay + MARGIN });
+				safe(bats); until(relay + 900);
+				return finish(call);
+			}
 		}
-		// The batter at first: the first baseman takes his own ground ball there, any other is thrown.
-		const alone = fielder === "1B" && !twice, start = twice ? atSecond + 120 : thrown, caught = alone ? got + 330 : start + 380;
+		// At first: the first baseman takes his own ground ball there, any other is thrown. On the pivot he comes across the bag to the side of the mound, out of the slide.
+		let there;
 		if (alone) {
-			send("1B", [caught, FIRST]);
-			flight(got, caught, from, FIRST, { kind: "carry" });
-		} else {
-			send("1B", fielder === "1B" ? [thrown, from] : [off, stand["1B"]], [caught - 160, FIRST]);
-			flight(start, caught, twice ? SECOND : from, FIRST);
-		}
-		retire(batter, 0, { t0: off, there: caught + 90, t: caught, end: caught + 420 });
-		return finish(caught);
+			there = send("1B", got + 200, [FIRST], { top: 6 });
+			carry("1B", got, there);
+		} else if (twice) {
+			send(second, caught + 80, [along(SECOND, unit([-1, -.75]), 1.7)], { by: caught + PIVOT });
+			there = throwTo(second, caught, caught + PIVOT, FIRST, first, { step: 0 });
+		} else there = throwTo(fielder, got, got + PLAIN, FIRST, first);
+		const touches = run(bats, 1, CONTACT + BAT_DOWN, "through", { by: there + MARGIN });
+		if (touches < there + MARGIN - 1) throw new Error(`${play.entry.words}: the batter would be safe`);
+		if (touches > CONTACT + 4400) bent.push(`batter to first in ${((touches - CONTACT) / 1000).toFixed(2)} s`);
+		out(bats, there, FIRST);
+		jogsOff(bats, bats.keys.at(-1).t + 250);
+		// He comes off the bag with it.
+		const walked = there + 1200;
+		send(first, there + 450, [along(FIRST, unit(sub(MIDDLE, FIRST)), 3)], { top: 2.6 });
+		carry(first, there, walked);
+		return finish(there);
 	}
 
-	// The wish of LANDS for this play, as [meters, degrees]. A ball no fielder of that table goes for cannot be drawn.
+	// A wish of LANDS, [meters, degrees].
+	const spot = ([far, degrees]) => [feet(far), degrees];
+	// The ball of a homer that goes `far` m at `degrees` in `park`: over the wall, however far out that is.
+	function overWall([far, degrees], park) {
+		const [hang, peak] = HANG.homer, to = at(Math.max(far, park.radius_at(degrees) + HOMER_PAST), degrees);
+		return { t0: CONTACT, t1: CONTACT + hang, from: HOME, to, h0: 1, h1: 7, peak, kind: "fly" };
+	}
+	// The balls of every homer a timeline can draw in `park`, for who has to keep them in view.
+	const homerBalls = (park) => Object.values(LANDS.homer).map((wished) => overWall(spot(wished), park));
+
+	// The wish of LANDS for this play, [meters, degrees]. A ball no fielder of that table goes for cannot be drawn.
 	function wish({ entry, kind, fielder }) {
-		const [feet, degrees] = LANDS[kind][fielder] ?? [];
-		if (feet === undefined) throw new Error(`${entry.words}: no picture of a ${kind} to "${fielder}"`);
-		return [feet / Units.M_TO_FT, degrees];
+		const [far, degrees] = LANDS[kind][fielder] ?? [];
+		if (far === undefined) throw new Error(`${entry.words}: no picture of a ${kind} to "${fielder}"`);
+		return spot([far, degrees]);
+	}
+	// Where a ball that stays in the park comes down.
+	function landing(play) {
+		const [far, degrees] = wish(play);
+		return inside(at(far, degrees), play.park, BALL_SHORT);
+	}
+	// The two other outfielders: the center fielder is behind any ball, the one of a corner behind him; the far corner comes in behind the bases.
+	function outfieldersBackUp({ send, stand }, fielder, spot, aside) {
+		for (const who of OUTFIELDERS) if (who !== fielder) {
+			const own = Math.sign(stand[who][0] - spot[0]) || 1, near = who === "CF" || fielder === "CF";
+			send(who, CONTACT + OTHERS_STEP, [near ? along(along(spot, unit(spot), 13), [own, 0], aside) : along(who === "LF" ? THIRD : FIRST, unit([who === "LF" ? -.3 : .3, 1]), DEEP)]);
+		}
 	}
 
 	function caughtFly(play) {
-		const { kind, fielder, batter, park, stand, flight, send, retire, others, finish } = play, pop = kind === "pop out";
-		const to = inside(pop ? toward(stand[fielder], SHALLOW, .25) : at(...wish(play)), park, BALL_SHORT), down = CONTACT + (pop ? 1150 : 1300);
-		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 1.8, peak: pop ? 24 : 27 });
-		send(fielder, [CONTACT + 150, stand[fielder]], [down - 120, to]);
-		retire(batter, 0, { t0: CONTACT + 80, there: CONTACT + 1580, t: down, end: down + 200, p: to });
-		others(down + 60, PER_BASE);
-		return finish(down, !pop);
+		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, out, man, run, safe, jogsOff, onBase, finish } = play, pop = kind === "pop out";
+		const to = pop ? toward(stand[fielder], SHALLOW, .25) : landing(play), [hang, peak] = pop ? HANG.pop : HANG.fly, down = CONTACT + hang, nobody = before.bases.every((slot) => slot === EMPTY);
+		if (send(fielder, CONTACT + FIRST_STEP + 50, [to]) > down) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 1.8, peak, taker: fielder });
+
+		const second = atSecond(fielder === "CF" ? "LF" : fielder), free = other(second), men = onBase(), scores = men.some(({ to: base }) => base === HOME_PLATE);
+		if (fielder !== second) cover(second, 2, CONTACT + OTHERS_STEP, { top: 5.5, aside: MIDDLE });
+		cover(fielder === "1B" ? free : "1B", 1, CONTACT + OTHERS_STEP, { top: 5.5, aside: MIDDLE });   // a corner man who has the ball has his base covered by the free man of the middle
+		cover(fielder === "3B" ? free : "3B", 3, CONTACT + OTHERS_STEP + 60, { top: 5, aside: MIDDLE });
+		const relay = toward(SECOND, to, .45);
+		if (!pop) { send(free, CONTACT + OTHERS_STEP, [relay], { top: 6.5 }); outfieldersBackUp(play, fielder, to, 12); }
+	else for (const who of [...OUTFIELDERS].sort((a, b) => gap(stand[a], to) - gap(stand[b], to)).slice(0, 2)) send(who, CONTACT + OTHERS_STEP, [toward(stand[who], to, COMES_IN)], { top: 5 });   // under a pop up the two nearest come in
+		if (nobody) send("C", CONTACT + STAND_UP + 100, [OUT_FRONT, [4.5, 2.6], [8.5, 6]], { top: 3.4 });   // nobody to guard: he goes up the line behind the batter
+		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
+		if (scores) send("P", CONTACT + FOLLOW, [BACKS_HOME]);
+	else if (pop) send("P", CONTACT + FOLLOW, [along(stand.P, unit(sub(to, stand.P)), GIVES_WAY)], { top: WALKS });   // a few steps after it, out of the way
+
+		// Before it is caught a runner who will go stands on his base; the others come some way and go back.
+		for (const { it, to: base } of men) {
+			const from = BASES[it.from];
+			if (ends) { it.walk.go(CONTACT + READ, [toward(from, BASES[it.from + 1], it.from + 1 === HOME_PLATE ? SHORT_OF_HOME : .95)], { top: RUN * .8 }); jogsOff(it, down + 250); continue; }
+			it.walk.go(CONTACT + READ + 250, base > it.from ? [from] : [toward(from, BASES[it.from + 1], .35)], { top: 4 });
+			if (base > it.from) { run(it, base, down + 90, base === HOME_PLATE ? "through" : "stop"); safe(it); } else it.walk.go(down + 100, [from], { top: 5.5 });
+		}
+		const bats = man(batter, 0), first = run(bats, 1, CONTACT + BAT_DOWN, "round", { turn: feet(34) });
+		out(bats, down, to);
+		if (first > down) throw new Error(`${play.entry.words}: caught before the batter is at first`);
+		jogsOff(bats, down + 260);
+		if (pop) { carry(fielder, down, down + 900); return finish(down, false); }
+		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it.
+		const goal = scores ? HOME : relay, there = scores ? men.find(({ to: base }) => base === HOME_PLATE).it.there + MARGIN : 0;
+		if (scores) play.cover("C", 4, down - 600, { top: 3, through: [OUT_FRONT] });
+		const inHand = throwTo(fielder, down, Math.max(down + NO_HURRY, there - flightOf(to, goal)), goal, scores ? "C" : free, { step: 2, peak: scores ? 5 : 2.5 });
+		until(inHand);
+		return finish(down, true);
+	}
+
+	// A single or a double rolls on to the man under it. Gives where he picks it up, and when.
+	function picksUp({ fielder, park, send, flight }, lands, down) {
+		const rolls = inside(toward(HOME, lands, ROLL_ON), park, BALL_SHORT), stops = down + gap(lands, rolls) / ROLLS * 1000;
+		const got = Math.max(stops, send(fielder, CONTACT + FIRST_STEP + 50, [rolls], { by: stops, last: 3 }));
+		flight(down, got, lands, rolls, { kind: "ground", h0: .3, h1: .3, taker: fielder });
+		return { rolls, got };
+	}
+	// A triple gets past him: it bounces on to just short of the wall, slowing. He went for where he hoped to cut it off, and runs after it; where
+	// that is no run, it rolls on along the wall, away from the side he comes from. It lies there until he has it, later when the throws would else be
+	// at third before the runner, who is there at `there`. Gives where he picks it up, when, and where the cut-off man stands.
+	function pastHim({ entry, fielder, park, stand, send, flight }, lands, down, there) {
+		const turn = down + TURNS_BACK, cut = toward(lands, stand[fielder], CUT_OFF), bearing = bearingOf(lands);
+		const short = (degrees) => at(park.radius_at(degrees) - ROLL_SHORT, degrees), wall = short(bearing), stops = down + gap(lands, wall) / ROLLS_SLOWING * 1000;
+		const relayOf = (spot) => toward(spot, THIRD, RELAY_AT);
+		const soonest = (spot) => Math.max(CONTACT + PICKS_UP, there + MARGIN - (OUTFIELD + flightOf(along(spot, unit(sub(relayOf(spot), spot)), STEP_IN), relayOf(spot)) + HOLDS_MOST + flightOf(relayOf(spot), THIRD)));
+
+		const lies = (spot) => stops + gap(wall, spot) / ROLLS_ALONG * 1000, side = Math.sign(bearing - bearingOf(stand[fielder])) || 1;
+		const near = (spot) => gap(cut, spot) < RUNS_AFTER * (Math.max(soonest(spot), lies(spot)) - STOOPS - turn) / 1000;   // no run for him
+		let rolls = wall;
+		for (let on = ALONG_LEAST; on <= ALONG_MOST && near(rolls); on++) {
+			const degrees = bearing + side * on / Math.hypot(...wall) * 180 / Math.PI;
+			const spot = short(Math.max(-FAIR, Math.min(FAIR, degrees)));
+			if (gap(wall, spot) > ALONG_MOST) break;
+			rolls = spot;
+		}
+		const still = lies(rolls), by = Math.max(soonest(rolls), still);
+		// Nobody waits longer than this for the runner's sake; behind a wall farther out he has it when he gets there.
+		if (soonest(rolls) > CONTACT + PICKS_UP_LAST) throw new Error(`${entry.words}: the runner is too late to be safe`);
+		send(fielder, CONTACT + FIRST_STEP + 50, [cut], { by: turn });
+		const got = Math.max(by, send(fielder, turn, [rolls], { by, last: 1 }));
+		flight(down, stops, lands, wall, { kind: "ground", h0: .3, h1: .1 });
+		if (still > stops) flight(stops, still, wall, rolls, { kind: "ground", h0: .1, h1: .1, taker: got > still ? null : fielder });
+		if (got > still) flight(still, got, rolls, rolls, { kind: "rest", h0: .1, h1: .1, taker: fielder });
+		return { rolls, got, relay: relayOf(rolls) };
+	}
+	// In to third by way of the cut-off man `free`, who holds it as long as the runner needs to be there first. Gives when the fielder lets go, when
+	// the last throw does, and when it is at third.
+	function relays({ entry, fielder, throwTo, where }, got, relay, free, there) {
+		const lets = got + OUTFIELD, inRelay = throwTo(fielder, got, lets, relay, free, { step: STEP_IN, peak: 3 });
+		const release = Math.min(inRelay + HOLDS_MOST, Math.max(inRelay + RELAYS, there + MARGIN - flightOf(where(free, inRelay), THIRD)));
+		const inHand = throwTo(free, inRelay, release, THIRD, "3B", { step: 0, peak: 3 });
+		if (inHand < there + MARGIN - 1) throw new Error(`${entry.words}: the runner would be out`);
+		return { lets, release, inHand };
 	}
 
 	function hit(play) {
-		const { kind, fielder, batter, park, stand, until, flight, send, run, others, finish } = play, took = TAKES[kind];
-		const down = CONTACT + (took === 1 ? 640 : 860), off = CONTACT + 60, to = inside(at(...wish(play)), park, BALL_SHORT);
-		const rolls = inside(toward(HOME, to, took === 1 ? 1.098 : 1.1925), park, BALL_SHORT), got = down + (took === 1 ? 380 : 520);
-		const back = took === 3 ? 3 : 2, arrives = Math.max(got + THROW, CONTACT + PER_BASE * took + 180);
-		flight(CONTACT, down, HOME, to, { kind: "fly", h1: .3, peak: took === 1 ? 7 : 17 });
-		flight(down, got, to, rolls, { kind: "ground", h0: .3, h1: .3 });
-		send(fielder, [CONTACT + 120, stand[fielder]], [got, rolls]);
-		if (back === 2) {
-			const cover = fielder === "RF" ? "SS" : "2B";
-			send(cover, [CONTACT + 200, stand[cover]], [got, SECOND]);
+		const { kind, fielder, batter, until, flight, send, cover, carry, throwTo, where, man, run, safe, onBase, finish } = play, took = TAKES[kind], [hang, peak] = HANG[took === 1 ? "single" : "long"];
+		const down = CONTACT + hang, lands = landing(play);
+		flight(CONTACT, down, HOME, lands, { kind: "fly", h1: .3, peak });
+
+		const men = onBase(), bats = man(batter, 0), back = took === 3 ? 3 : 2, second = atSecond(fielder), free = other(second), scores = men.filter(({ to }) => to === HOME_PLATE);
+		for (const { it, to } of men) { run(it, to, CONTACT + READ, to === HOME_PLATE ? "through" : "round", { turn: to === back ? SHORT_TURN : TURN }); safe(it); }
+		const there = run(bats, took, CONTACT + BAT_DOWN, took === back ? "stop" : "round");
+		safe(bats);
+
+		const { rolls, got, relay = null } = took === 3 ? pastHim(play, lands, down, there) : picksUp(play, lands, down);
+		cover(second, 2, CONTACT + FIRST_STEP + 50, { aside: MIDDLE });
+		cover("3B", 3, CONTACT + OTHERS_STEP, { aside: MIDDLE });
+		// The other man of the middle goes out to cut off a triple's throw, else out on the line of the throw, a step beside it.
+		const line = toward(rolls, BASES[back], .5), beside = unit([-(BASES[back][1] - rolls[1]), BASES[back][0] - rolls[0]]);
+		send(free, CONTACT + OTHERS_STEP, [relay ?? along(line, beside, 1.8)]);
+
+		// The throw goes ahead of the batter. It is late for a man who gets that far himself.
+		const taker = back === 3 ? "3B" : second;
+		let thrown;
+		if (relay) thrown = relays(play, got, relay, free, there);
+		else {
+			const close = took === back ? there + MARGIN : 0, from = along(rolls, unit(sub(BASES[back], rolls)), 2.6);
+			const release = Math.max(got + OUTFIELD, close - flightOf(from, BASES[back]));
+			thrown = { lets: release, release, inHand: throwTo(fielder, got, release, BASES[back], taker, { step: 2.6, peak: 3 }) };
 		}
-		flight(arrives - THROW, arrives, rolls, BASES[back], { peak: 3 });
-		until(arrives - 120);
-		others(off, PER_BASE);
-		const there = run(batter, 0, took, off, PER_BASE);
-		return finish(took === 1 ? down : there - 160, true);
+		const { lets, release, inHand } = thrown;
+		// The first baseman goes to the line home, and back to first once the ball is on its way in.
+		if (scores.length && fielder !== "LF") { send("1B", CONTACT + OTHERS_STEP, [toward(HOME, rolls, .3)], { top: 6 }); cover("1B", 1, lets + 180, { top: 6, aside: HOME, through: [along(toward(HOME, FIRST, .68), unit(sub(MIDDLE, FIRST)), 2.5)] });   // from below, clear of the batter on his way back to it
+		 } else cover("1B", 1, CONTACT + OTHERS_STEP, { aside: MIDDLE });
+		send(taker, release - 100, [BASES[back]], { top: 4 });   // onto the base for the throw
+		outfieldersBackUp(play, fielder, rolls, 13);
+		send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
+		send("P", CONTACT + FOLLOW, [scores.length ? BACKS_HOME : [-7, 15.5]], { top: scores.length ? 7 : 4 });   // behind home when a man comes in; else off toward third
+		send(fielder, lets + 250, [along(where(fielder, lets + 250), unit(sub(relay ?? BASES[back], rolls)), 2)], { top: JOG });
+		// He has it, looks at the runners, and walks in with it.
+		const walksIn = inHand + 900, on = Math.max(inHand + 1400, scores.length ? Math.max(...scores.map(({ it }) => it.there)) + SCORED : 0);
+		send(taker, walksIn, [along(BASES[back], unit(sub(MIDDLE, BASES[back])), 6)], { top: WALKS });
+		carry(taker, inHand, walksIn); carry(taker, walksIn, on);
+		until(inHand + 500);
+		return finish(took === 1 ? down : there, true);
 	}
 
+	// Over the wall. The man under it runs back to the wall; the others take a few steps, then stand and watch, and nobody covers a base: no throw
+	// comes. Everybody trots round, and the game has the runs the moment the batter is at first.
 	function homer(play) {
-		const { fielder, batter, park, stand, flight, send, event, run, others, finish } = play, [far, degrees] = wish(play);
-		const to = at(Math.max(far, park.radius_at(degrees) + HOMER_PAST), degrees), down = CONTACT + 1050, off = CONTACT + 420;
-		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 7, peak: 34 });
-		send(fielder, [CONTACT + 200, stand[fielder]], [down - 100, toward(stand[fielder], to, .62)]);
-		event(down, "gone", { p: to });
-		others(off, TROT);
-		run(batter, 0, HOME_PLATE, off, TROT);
-		return finish(down - 150, true);
+		const { fielder, batter, park, stand, flight, send, event, man, run, safe, onBase, finish } = play;
+		const ball = overWall(wish(play), park), { to } = ball;
+		flight(ball.t0, ball.t1, ball.from, to, ball);
+		event(ball.t1, "gone", { p: to });
+		send(fielder, CONTACT + TURNS_UP, [to], { by: CONTACT + AT_WALL, last: WALL_PACE });
+		for (const who of [...OUTFIELDERS, "2B", "SS"]) if (who !== fielder) send(who, CONTACT + OTHERS_STEP, [toward(stand[who], to, .05)], { top: WALKS });
+		// The corner men step back off the base paths, the pitcher off the mound, the catcher out in front of the plate.
+		send("1B", CONTACT + OTHERS_STEP, [along(stand["1B"], unit([1, 1]), 3)], { top: WALKS });
+		send("3B", CONTACT + OTHERS_STEP, [along(stand["3B"], unit([-1, 1]), 2)], { top: WALKS });
+		send("P", CONTACT + FOLLOW, [along(stand.P, unit([-1, -.3]), 2.5)], { top: WALKS });
+		send("C", CONTACT + STAND_UP, [OUT_FRONT, [.3, 3.2]], { top: WALKS });
+
+		const men = onBase().map(({ it }) => it), bats = man(batter, 0);
+		for (const it of men) run(it, HOME_PLATE, CONTACT + READ, "through", { top: TROT });
+		run(bats, HOME_PLATE, CONTACT + BAT_DOWN, "through", { top: TROT });
+		for (const it of [...men, bats]) safe(it, { left: bats.next, at: bats.next });
+		return finish(bats.next, true);
 	}
 
-	const DRAWN = { strikeout, walk, "ground out": grounder, "double play": grounder, "fielder's choice": grounder, error: grounder,
-		"pop out": caughtFly, "fly out": caughtFly, "sacrifice fly": caughtFly, single: hit, double: hit, triple: hit, homer };
+	// The catcher has a pitch the batter did not hit, and pulls it in.
+	function pullsIn({ ball, flight }) {
+		const [{ t1, to }] = ball;
+		flight(t1, t1 + PULLS_IN, to, CATCHER, { kind: "carry", h0: .9, h1: 1, sender: "C", taker: "C" });
+	}
+
+	// Three strikes: the batter turns to his dugout.
+	function strikeout(play) {
+		const { batter, side, man, onBase, back, jogsOff, out, finish } = play;
+		pullsIn(play);
+		for (const { it } of onBase()) back(it);
+		const bats = man(batter, 0);
+		bats.breaks = CONTACT + TURNS_AWAY;
+		jogsOff(bats, bats.breaks, [STEPS_OUT[side]]);
+		out(bats, CONTACT + CALLED, HOME);
+		return finish(CONTACT + CALLED);
+	}
+
+	// Four balls: the batter jogs to first and the men he forces jog on. The game has it all before anybody is there.
+	function walk(play) {
+		const { batter, man, onBase, goes, back, safe, until, finish } = play;
+		pullsIn(play);
+		for (const { it, to } of [...onBase(), { it: man(batter, 0), to: goes(batter, 0) }]) {
+			if (to === it.from) { back(it); continue; }
+			it.to = to; it.breaks = CONTACT + BALL_FOUR;
+			it.there = it.walk.go(it.breaks, to === HOME_PLATE ? HOME_IN : [BASES[to]], { top: JOGS_ON }).at(-1);
+			safe(it, { left: CONTACT + LEFT, at: CONTACT + (to === HOME_PLATE ? FORCED_IN : REACHED) });
+		}
+		until(CONTACT + FORCED_IN);
+		return finish(CONTACT + CALLED);
+	}
+
+	// The moment before anything: every fielder at his spot, the catcher, the men on base with their leads, and the batter when there is one
+	// (`batter` is his slot, or EMPTY). `half`: who bats.
+	function standing({ bases, outs, half, batter }, park) {
+		const { man, timeline } = scene(bases, outs, park);
+		bases.forEach((slot, i) => { if (slot !== EMPTY) man(slot, i + 1); });
+		if (batter !== EMPTY) man(batter, 0);
+		return timeline({ dur: 0, sign: null, wide: false, ball: [], covers: {}, bent: [], entry: { side: half, before: { half, outs, bases }, play: {} }, events: [] });
+	}
+
+	const DRAWN = { strikeout, walk, "ground out": grounder, "double play": grounder, "fielder's choice": grounder, error: grounder, "pop out": caughtFly, "fly out": caughtFly, "sacrifice fly": caughtFly, single: hit, double: hit, triple: hit, homer };
 	const NOBODY_FIELDS = ["strikeout", "walk"];
 
 	// The timeline of `entry`, a scripted at-bat of GameScript's log, in `park`: anything with `radius_at(degrees)`, the wall in meters. Throws
@@ -8828,7 +9214,7 @@ globalThis.PlayTimeline = (() => {
 		return DRAWN[kind](stage(entry, park));
 	}
 
-	return { make, spots, toward, BASES, BOX };
+	return { make, standing, spots, homerBalls, toward, BASES, BOX };
 })();
 </script>
 <script id="play-moment">
@@ -8889,6 +9275,684 @@ globalThis.PlayMoment = (() => {
 	}
 
 	return { boardAt, tagsAt, toldAt, manAt, ballAt };
+})();
+</script>
+<script id="play-acts">
+// What each man does through a play and why: his poses one after another, the way he faces, and his steps. Read once from the play's timeline.
+// Pure. A pose follows from its cause: a glove opens because a ball comes to him, a throw begins only while he has the ball. Uses motion,
+// play-timeline's form and play-moment.
+//
+// Acts.of(play): { position, or runner's slot as "r3": { poses: [{ t0, t1, pose, leg }], at(t): { pose, was, k, u, wasU, face, steps, speed,
+//   way, stepLong, leg } } }. `was`, `k`: the pose before, and how much of the way to this one he has come; `u`: how far on the pose itself is,
+//   0 to 1; `face`, `way`: where he looks and where he goes, [x, y]; `steps`: how many steps he has taken; `speed`: m/s; `stepLong`: m a step;
+//   `leg`: the flight of the ball the pose is for, or null.
+globalThis.Acts = (() => {
+	"use strict";
+
+	const { min, max, atan2, sin, cos, hypot, PI, floor, ceil } = Math, { gap } = Motion, HOME = [0, 0], MOUND = [0, 12];
+	const TICK = 20, SMOOTH = 60, PACE = 12;   // ms between two looks at the play; around a moment, for a speed; and looks around it for a pace
+	const DELIVERY = 900, FOLLOW = 520, LETS_GO = .6;   // ms of a pitch before and after the ball leaves the hand; and at what share of the pose that is
+	const WIND = 330, AFTER = 420, THROWS = .46;   // the same for a throw
+	const GLOVE = { scoop: 480, reach: 420, up: 620 }, KEEPS = 240;   // ms before the ball that a glove goes out, by how it comes; and how long it stays at the ball
+	const SWING = [-90, 170], RUNS = .9, UP = 620;   // ms round the hit; m/s from which a man runs; ms a man who slid stays down
+	const GLIDE = { ready: 220, stand: 260, run: 200, slide: 230, throw: 250, hold: 220, target: 260, scoop: 160, reach: 160, up: 200, crouch: 200, pitch: 200, bat: 200 };   // ms to come into a pose
+	const RISES = 420;   // ms out of a crouch or off the ground
+	const FLASH = 150;   // a pose shorter than this is none
+	const TURNS = 75, FASTEST = 11;   // ms: how soon he has turned; radians a second at the most
+	const stepLong = (v) => .5 + .175 * v;   // m: about 2 at a sprint, so 4.3 steps a second
+
+	const clamp = (v) => min(1, max(0, v)), ease = (v) => { const u = clamp(v); return u * u * (3 - 2 * u); };
+	const turned = (from, to) => { const d = (to - from) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
+	const kept = new WeakMap();
+
+	// The man's own movement at every tick: place, speed, way.
+	function movement(keys, dur) {
+		const n = ceil(dur / TICK) + 2, p = [];
+		for (let i = 0, k = 0; i < n + 6; i++) {
+			const t = (i - 3) * TICK;
+			while (k + 1 < keys.length && keys[k + 1].t <= t) k++;
+			const a = keys[k], b = keys[k + 1];
+			p.push(!b || t <= a.t ? a.p : [0, 1].map((j) => a.p[j] + (b.p[j] - a.p[j]) * (t - a.t) / (b.t - a.t)));
+		}
+		return Array.from({ length: n }, (_, i) => { const a = p[i], b = p[i + 6], d = gap(a, b); return { p: p[i + 3], v: d / (2 * SMOOTH) * 1000, way: d > .004 ? [(b[0] - a[0]) / d, (b[1] - a[1]) / d] : null }; });
+	}
+	const takes = (kind) => kind === "ground" || kind === "rest" ? "scoop" : kind === "fly" ? "up" : "reach";
+
+	// ---- Why he does it ----
+	// A fielder's pose at `t`: the first cause that holds. A pitch is no catch of his own kind: the catcher takes it in his crouch.
+	function fielding(who, play, legs) {
+		const { pitch, contact } = play, thrown = legs.filter(({ kind, sender }) => kind === "throw" && sender === who);
+		const caught = legs.filter(({ kind, taker }) => taker === who && kind !== "carry" && kind !== "pitch");
+		// From when nobody waits bent for the ball: somebody takes it, or with no ball to field it is over the wall or told.
+		const decided = legs.find(({ kind, taker }) => taker && kind !== "pitch")?.t1 ?? play.events.find(({ what }) => what === "gone" || what === "call")?.t ?? Infinity;
+		for (const leg of thrown) {
+			const got = caught.findLast(({ t1 }) => t1 <= leg.t0);
+			if (!got) throw new Error(`${play.entry.words}: ${who} throws a ball he never caught`);
+			leg.begins = max(got.t1 + 60, leg.t0 - WIND);
+		}
+		// When his glove goes out to a ball: a while before it, by how it comes, and to a short throw not before it leaves the hand.
+		for (const leg of caught) leg.opens = leg.kind === "throw" ? max(leg.t0, leg.t1 - GLOVE[takes(leg.kind)]) : leg.t1 - GLOVE[takes(leg.kind)];
+		return (t, { v }) => {
+			if (who === "P" && t < pitch + FOLLOW) return { pose: "pitch" };
+			const sent = thrown.find(({ begins, t0 }) => t >= begins && t < t0 + AFTER);
+			if (sent) return { pose: "throw", leg: sent };
+			const comes = caught.find(({ opens, t1 }) => t >= opens && t < t1 + KEEPS);
+			if (comes) return { pose: takes(comes.kind), leg: comes };
+			if (who === "C" && t < contact + 130) return { pose: "crouch" };
+			const has = legs.find(({ kind, sender, t0, t1 }) => kind === "carry" && sender === who && t >= t0 && t <= t1 + 1) ?? (t > (legs.at(-1)?.t1 ?? Infinity) && legs.at(-1).taker === who);
+			if (has) return { pose: v > 2 && !thrown.some(({ t0 }) => t0 > t) ? "run" : "hold" };   // the step into a throw is no run
+			if (v > RUNS && t > contact) return { pose: "run" };
+			// He is where a throw will come: upright, his glove up for it.
+			const next = caught.find(({ kind, t1 }) => kind === "throw" && t1 > t && t > contact);
+			if (next) return { pose: "target", leg: next };
+			// Bent and ready until it is decided; upright then, and under a fly he waits for.
+			return { pose: who === "C" || t > decided || t > contact + 900 && caught.some(({ kind, t1 }) => kind === "fly" && t1 > t) ? "stand" : "ready" };
+		};
+	}
+	// A runner's. A batter who does not run, or not yet, is at bat.
+	const running = (man, play) => (t, { v }) => {
+		if (!man.from && (man.breaks === null || t < man.breaks)) return { pose: "bat" };
+		if (man.slide !== null && t >= man.slide && t < man.there + UP) return { pose: "slide" };
+		if (man.from && t < (man.breaks ?? play.contact)) return { pose: "ready" };
+		return { pose: v > RUNS ? "run" : "stand" };
+	};
+
+	// ---- How far on a pose is ----
+	function shareOf({ pose, leg, t0 }, t, play) {
+		if (pose === "pitch") return t < play.pitch ? LETS_GO * clamp((t - play.pitch + DELIVERY) / DELIVERY) : LETS_GO + (1 - LETS_GO) * clamp((t - play.pitch) / FOLLOW);
+		if (pose === "throw") return t < leg.t0 ? THROWS * clamp((t - leg.begins) / (leg.t0 - leg.begins)) : THROWS + (1 - THROWS) * clamp((t - leg.t0) / AFTER);
+		if (pose in GLOVE) return ease((t - leg.opens) / ((leg.t1 - leg.opens) * .8));
+		if (pose === "bat") return play.entry.play.kind === "walk" ? 0 : ease((t - play.contact - SWING[0]) / (SWING[1] - SWING[0]));
+		return pose === "slide" ? ease((t - t0) / 420) : 0;
+	}
+
+	// ---- Where he looks ----
+	function lookOf(who, man, play, legs, ballAt) {
+		const to = (p, q) => { const d = gap(p, q); return d < .4 ? null : atan2(q[0] - p[0], q[1] - p[1]); }, safe = play.runners.filter(({ out }) => !out);
+		return (t, { pose, leg }, { p, v, way }) => {
+			const goes = way && atan2(way[0], way[1]);
+			if (man) return pose === "bat" ? PI / 2 : pose === "slide" ? null : pose === "ready" ? to(p, MOUND) : pose === "run" ? goes : v > .4 ? null : to(p, ballAt(t));
+			if (pose === "pitch") return PI;
+			if (who === "C" && t < play.contact) return 0;
+			if (pose === "throw") return to(leg.from, leg.to);
+			const next = legs.find(({ kind, sender, t0 }) => kind === "throw" && sender === who && t0 > t), has = legs.find(({ kind, sender, t0, t1 }) => kind === "carry" && sender === who && t >= t0 && t < t1);
+			// With the ball: first a moment as he caught it, then toward whom he throws to; with nobody to throw to, at the runner nearest to him.
+			if (has && next) return t > legs.findLast(({ taker, kind, t1 }) => taker === who && kind !== "carry" && t1 <= t).t1 + 90 ? to(p, next.to) : null;
+			if (has) {
+				const near = safe.filter(({ end }) => end === null || end > t).map(({ keys }) => PlayMoment.manAt(keys, t).p).sort((a, b) => gap(a, p) - gap(b, p)).find((q) => gap(q, p) > 1.5);
+				return pose === "run" ? goes : to(p, near ?? MOUND);
+			}
+			if (pose === "run" && !(leg && t > leg.t1 - 300)) return goes;
+			return to(p, ballAt(t)) ?? (leg ? to(p, leg.from) : null);
+		};
+	}
+
+	function track(who, keys, man, play, legs, ballAt) {
+		const moves = movement(keys, play.dur), cause = man ? running(man, play) : fielding(who, play, legs), poses = [];
+		moves.forEach((move, i) => {
+			const { pose, leg = null } = cause(i * TICK, move), last = poses.at(-1);
+			if (last?.pose === pose && last.leg === leg) last.t1 = (i + 1) * TICK; else poses.push({ t0: i * TICK, t1: (i + 1) * TICK, pose, leg });
+		});
+		// No flashes between two poses: the one before goes on.
+		for (let i = 1; i < poses.length - 1; i++) if (poses[i].t1 - poses[i].t0 < FLASH) { poses[i - 1].t1 = poses[i].t1; poses.splice(i, 1); if (poses[i - 1].pose === poses[i].pose && poses[i - 1].leg === poses[i].leg) { poses[i - 1].t1 = poses[i].t1; poses.splice(i, 1); } i--; }
+		const poseAt = (t) => max(0, poses.findLastIndex(({ t0 }) => t0 <= t)), look = lookOf(who, man, play, legs, ballAt);
+		// He turns toward what he looks at, the faster the farther, and steps by the ground he covers.
+		const face = [], steps = [];
+		let to = null, angle = null, taken = 0, rate = 0;
+		moves.forEach((move, i) => {
+			const t = i * TICK; to = look(t, poses[poseAt(t)], move) ?? to ?? 0;
+			angle ??= to;
+			const want = turned(angle, to) / TURNS * 1000, wish = max(-FASTEST, min(FASTEST, want)), most = FASTEST * TICK / 90;
+			rate += max(-most, min(most, wish - rate)); angle += rate * TICK / 1000; face.push(angle);
+			taken += move.v * TICK / 1000 / stepLong(move.v); steps.push(taken);
+		});
+		// His pace: the speed he has over a while, for what others do about him: a stop or a turn does not change it at once.
+		const run = [0];
+		for (const { v } of moves) run.push(run.at(-1) + v);
+		const pace = moves.map((_, i) => { const from = max(0, i - PACE), to = min(moves.length, i + PACE + 1); return (run[to] - run[from]) / (to - from); });
+		function at(t) {
+			const i = min(moves.length - 1, max(0, t / TICK)), a = floor(i), b = min(moves.length - 1, a + 1), u = i - a, now = poseAt(t), it = poses[now], before = poses[now - 1], mix = (list) => list[a] + (list[b] - list[a]) * u, q = mix(face);
+			// He has come into a pose before the next one begins, else what is left of the way would go by at once; and a glove is out by the time the
+			// ball is there.
+			const slow = before && it.pose !== "slide" && ["crouch", "slide"].includes(before.pose) ? RISES : GLIDE[it.pose], done = (it.pose in GLOVE ? it.leg.t1 : it.t1) - it.t0;
+			const rise = min(slow, max(1, done)), k = before ? ease((t - it.t0) / rise) : 1;
+			// His movement as one arrow between the two looks: a man who turns back comes to a stop on the way, and his feet do not leap across.
+			const [from, to] = [a, b].map((i) => (moves[i].way ?? [0, 0]).map((c) => c * moves[i].v)), going = [0, 1].map((i) => from[i] + (to[i] - from[i]) * u), speed = hypot(...going);
+			return { pose: it.pose, u: shareOf(it, t, play), was: k < 1 ? before.pose : null, wasU: k < 1 ? shareOf(before, it.t0, play) : 0, k, face: [sin(q), cos(q)], steps: mix(steps), speed, pace: mix(pace), way: speed > 0 ? going.map((c) => c / speed) : null, stepLong: stepLong(speed), leg: it.leg };
+		}
+		return { poses, at };
+	}
+
+	function of(play) {
+		if (kept.has(play)) return kept.get(play);
+		const legs = play.ball.map((leg) => ({ ...leg })), ballAt = (t) => PlayMoment.ballAt(play.ball, t)?.p ?? MOUND, all = {};
+		for (const [who, keys] of Object.entries(play.fielders)) all[who] = track(who, keys, null, play, legs, ballAt);
+		for (const man of play.runners) all[`r${man.slot}`] = track(null, man.keys, man, play, legs, ballAt);
+		kept.set(play, all);
+		return all;
+	}
+
+	return { of, ease };
+})();
+</script>
+<script id="play-tell">
+// What each man of a play does at a moment, read from the timeline and from Acts: where he is, his pose, who holds the ball and who takes it.
+// Pure. Uses tl-play, motion, play-timeline, play-moment, play-acts.
+globalThis.Tell = (() => {
+	"use strict";
+
+	const { BASES } = PlayTimeline, FADE = 250, ON_BASE = .4;   // ms a man takes to leave the picture; m from a bag that is on it
+
+	// Who has the ball at `t`: { live: the flight that has begun last, or undefined; flying: it is on its way, or lies free; holder: the position
+	// that has it, "P" before the pitch, null while nobody does }.
+	function ballWith({ ball }, t) {
+		const live = ball.findLast((leg) => leg.t0 <= t), flying = Boolean(live) && t < live.t1 && live.kind !== "carry";
+		return { live, flying, holder: !live ? "P" : flying ? null : live.kind === "carry" ? live.sender : live.taker };
+	}
+
+	// Every man of the moment: { list: the fielders and then the runners still on the picture, legs: the ball's flights with their number, live,
+	// flying, t, play }. `batting`: the side at bat.
+	function men({ play, t, batting }) {
+		const acts = Acts.of(play), legs = play.ball.map((leg, i) => ({ ...leg, i })), { live, flying, holder } = ballWith(play, t);
+		const fielders = Object.entries(play.fielders).map(([who, keys]) => ({
+			...acts[who].at(t), id: who, who, team: 1 - batting, runs: false, p: PlayMoment.manAt(keys, t).p, start: keys[0].p, covers: play.covers[who] ?? null,
+			ball: who === holder, waits: flying && live.taker === who, alpha: 1, out: false }));
+		const runners = play.runners.filter(({ end }) => end === null || t <= end + FADE).map(({ slot, from, to, keys, end, out, outAt }) => {
+			const id = `r${slot}`, act = acts[id].at(t);
+			return { ...act, id, who: act.pose === "bat" ? "bat" : "run", team: batting, runs: true, p: PlayMoment.manAt(keys, t).p,
+				start: keys[0].p, from, slot, goal: BASES[to], path: keys, now: t, ball: false, waits: false, out: out && t >= outAt, outAge: out ? t - outAt : -Infinity, safe: !out,
+				alpha: end !== null && t > end ? 1 - Acts.ease((t - end) / FADE) : 1 };
+		});
+		return { list: [...fielders, ...runners], legs, live, flying, t, play };
+	}
+
+	// The man `man` as he is at `t` to the ms, at the place he stands on the picture now.
+	const poseOf = (told, man, t) => man && { ...man, ...Acts.of(told.play)[man.id].at(t), was: null, shown: null };
+
+	return { men, poseOf, ballWith };
+})();
+</script>
+<script id="play-poses">
+// The joints of a small man's pose: a hip, a chest, two feet and two hands; knees and elbows follow where he is drawn. A man's own frame: x to
+// his right, y ahead, z up, in shares of his size. Pure numbers, no canvas. Uses play-acts.
+//
+// PlayPoses.posed(man): { hip, chest, feet, hands, yaw, look, knee, elbow, up, out, bat: { grip, way } or null } of a man as Acts has him at a
+// moment, on the way from the pose before to this one. `man.stride`, when given, is how far a foot goes from its place as he moves.
+globalThis.PlayPoses = (() => {
+	"use strict";
+
+	const { cos, sin, PI, max, min, abs } = Math, { ease } = Acts;
+	const mix = (a, b, u) => a + (b - a) * u, blend = ([x, y, z], [a, b, c], u) => [mix(x, a, u), mix(y, b, u), mix(z, c, u)], add = ([x, y, z], [a, b, c], k = 1) => [x + a * k, y + b * k, z + c * k];
+	const norm = ([x, y, z]) => { const d = Math.sqrt(x * x + y * y + z * z) || 1; return [x / d, y / d, z / d]; };
+
+	// `k` of the way from one set of joints to another.
+	function between(was, now, k) {
+		const some = (a, b) => typeof a === "number" ? mix(a, b, k) : typeof a?.[0] === "number" ? blend(a, b, k) : a.map((v, i) => blend(v, b[i], k));
+		return Object.fromEntries(Object.keys(now).filter((n) => n !== "bat").map((n) => [n, some(was[n], now[n])]));
+	}
+
+	function poseOf({ pose, u, steps = 0, speed = 0 }) {
+		const P = { hip: [0, -.03, .45], chest: [0, .03, .8], yaw: 0, look: 0, feet: [[-.12, 0, .03], [.12, 0, .03]], hands: [[-.22, .06, .46], [.22, .06, .46]], knee: [0, 1, 0], elbow: [0, -1, -.3] };
+		const ready = { ...P, hip: [0, -.1, .37], chest: [0, .08, .69], feet: [[-.19, 0, .03], [.19, 0, .03]], hands: [[-.13, .25, .42], [.15, .23, .42]], knee: [0, 1, .1] };
+		if (pose === "stand") return { ...P, hands: [[-.21, .04, .43], [.21, .04, .43]] };
+		if (pose === "ready") return ready;
+		if (pose === "run") {
+			const a = steps * PI, arms = .24 * min(1, .35 + speed / 9), rise = min(1, speed / 7);   // his legs come from `stepped`
+			return { ...P, hip: [0, 0, .44 + .02 * abs(cos(a))], chest: [0, .04 + .08 * rise, .78], yaw: -arms * sin(a), feet: [[-.07, 0, .04], [.07, 0, .04]], hands: [[-.2, .06 - arms * sin(a), .6 - .1 * sin(a)], [.2, .06 + arms * sin(a), .6 + .1 * sin(a)]], elbow: [0, -1, -.9] };
+		}
+		if (pose === "target") return { ...P, hip: [0, -.05, .42], chest: [0, .05, .76], feet: [[-.13, .06, .03], [.13, -.04, .03]], hands: [[-.09, .4, .74], [.13, .24, .56]], elbow: [0, -.3, -1] };
+		if (pose === "reach") return { ...P, hip: blend(ready.hip, [0, .04, .31], u), chest: blend(ready.chest, [0, .2, .63], u), yaw: .5 * u, feet: [blend(ready.feet[0], [-.05, .42, .03], u), blend(ready.feet[1], [.09, -.26, .03], u)], hands: [blend(ready.hands[0], [-.04, .6, .68], u), blend(ready.hands[1], [.27, .02, .5], u)] };
+		if (pose === "scoop") return { ...P, hip: blend(ready.hip, [0, -.14, .29], u), chest: blend(ready.chest, [0, .14, .54], u), feet: [[-.22, 0, .03], [.2, -.05, .03]], hands: [blend(ready.hands[0], [-.05, .36, .1], u), blend(ready.hands[1], [.1, .34, .16], u)], knee: [0, 1, .3] };
+		if (pose === "up") return { ...P, chest: [0, 0, .81], feet: [[-.14, .1, .03], [.14, -.08, .03]], hands: [blend(ready.hands[0], [-.1, .14, 1.2], u), blend(ready.hands[1], [.13, .15, 1.08], u)], elbow: [0, .4, -1], up: u };
+		if (pose === "hold") return { ...P, hip: [0, -.05, .43], chest: [0, .02, .77], feet: [[-.14, .05, .03], [.14, -.03, .03]], hands: [[-.03, .23, .66], [.09, .2, .62]], elbow: [0, -.3, -1] };
+		if (pose === "throw" || pose === "pitch") {
+			const free = pose === "pitch" ? .5 : .34, tall = pose === "pitch";
+			const set = { ...P, feet: [[-.09, .02, .03], [.1, 0, .03]], hands: [[-.03, .2, .68], [.07, .18, .66]], elbow: [0, -.3, -1] };
+			const load = (w) => {
+				const lift = tall ? sin(w * PI) * .3 : .05 * sin(w * PI);
+				return { ...P, hip: [0, .05 * w, .42], chest: [0, .0, .77], yaw: -1.1 * w, look: 1.1 * w, feet: [[-.08, .36 * w, .03 + lift], [.1, -.14, .03]], hands: [blend([-.03, .2, .68], [-.1, .42, .8], w), blend([.07, .18, .66], [.2, -.36, .94], min(1, w * 1.5))], elbow: [.3, -.6, -.4] };
+			};
+			if (u < free) return tall && u < .15 ? between(set, load(u / free), ease(u / .15)) : load(u / free);
+			const f = min(1, (u - free) / .32), e = min(1, f * 1.7);
+			const strike = { ...P, hip: [0, .15, .38], chest: [0, .15 + .13 * f, mix(.73, .66, f)], yaw: mix(-.6, .75, f), look: mix(.6, -.75, f), feet: [[-.08, .42, .03], [.12, mix(-.16, -.08, f), .03 + .09 * f]], hands: [blend([-.12, .42, .76], [-.24, .06, .56], f), e < 1 ? blend([.22, -.12, 1.02], [.12, .58, .84], e) : blend([.12, .58, .84], [-.06, .54, .42], (f - .588) / .412)], elbow: [.6, -.5, .2] };
+			return between(load(1), strike, ease(min(1, (u - free) / .12)));   // out of the one into the other
+		}
+		if (pose === "crouch") return { ...P, hip: [0, -.12, .2], chest: [0, .02, .5], feet: [[-.18, 0, .03], [.18, 0, .03]], hands: [[-.03, .36, .42], [.22, .0, .26]], knee: [0, 1, .5], out: 1.1 };
+		if (pose === "slide") return { ...P, hip: [0, -.12, .12], chest: [.04, -.36, .32], yaw: .1, feet: [[-.06, .4, .06], [.12, .2, .05]], hands: [[-.3, -.36, .42], [.3, -.46, .14]], knee: [0, .2, 1], elbow: [0, -1, -.2] };
+		if (pose === "bat") {
+			const w = mix(.55, -2.3, u), low = sin(min(1, u) * PI), grip = u < .5 ? blend([.2, .1, .8], [.0, .34, .62], u * 2) : blend([.0, .34, .62], [-.24, .14, .84], u * 2 - 1);
+			const bat = norm(blend([.15, -.62, .78], [sin(w + PI / 2) * .9, cos(w + PI / 2) * .9 + .1, .25 - .3 * low], min(1, u * 3)));
+			return { ...P, hip: [0, -.04, .41], chest: [0, .03, .75], yaw: mix(-.3, 1.0, u), look: mix(1.35, .1, u), feet: [[-.2, mix(0, .04, u), .03], [.19, 0, .03]], hands: [add(grip, bat, .0), add(grip, bat, .07)], bat: { grip, way: bat }, knee: [0, 1, .1], elbow: [0, .2, -1] };
+		}
+		throw new Error(`no joints for the pose "${pose}"`);
+	}
+
+	// Feet that step while he moves, the way he goes: up and forward through the air, down and back as fast as the ground goes by under him.
+	const STANDS = ["bat", "slide", "pitch", "crouch"], NONE = { up: 0, out: .12, bat: null };
+	function stepped(P, { pose, face, way, steps, stride = 0 }) {
+		if (!(stride > .005) || !way || STANDS.includes(pose)) return P;
+		const lift = pose === "run" ? .2 * min(1, .3 + stride * 3) : .06, x = way[0] * face[1] - way[1] * face[0], y = way[0] * face[0] + way[1] * face[1];
+		return { ...P, feet: P.feet.map((foot, i) => { const b = (steps + i) * PI, far = sin(b) * stride; return [foot[0] + x * far, foot[1] + y * far, foot[2] + lift * max(0, cos(b)) ** 1.3]; }) };
+	}
+	// His joints now: on the way from the pose before to this one.
+	function posed(man) {
+		const now = { ...NONE, ...stepped(poseOf(man), man) };
+		if (!man.was) return now;
+		return { ...between({ ...NONE, ...stepped(poseOf({ ...man, pose: man.was, u: man.wasU }), { ...man, pose: man.was }) }, now, man.k), bat: now.bat };
+	}
+
+	return { posed, STANDS, mix, blend, add, norm };
+})();
+</script>
+<script id="play-places">
+// Where each small man of a moment stands on the picture: at the place the field gives him, moved only so far that nobody is on anybody and no
+// label is hidden. Pure: the picture is handed in. Uses motion, play-timeline, play-acts.
+//
+// PlayPlaces.lensOf(crop, toImage): { place(p, h): { x, y } in CSS px of the field point p, h m up; meter(p): CSS px a meter is there;
+//   flat(p): how flat a circle on the grass looks there; size(p): a man's size there, CSS px }. `crop`: { x, y, k }.
+// PlayPlaces.put(told, lens): gives each man of Tell's list `at` { x, y } (his feet), `size`, `flat`, `stride` and, a runner, `ring`.
+globalThis.PlayPlaces = (() => {
+	"use strict";
+
+	const { BASES } = PlayTimeline, { ease } = Acts, { gap } = Motion, { max, min, hypot, abs, PI } = Math;
+	const EYE = [0, 58, 62];   // m: where the camera of the plays stands, [x, height, behind the plate]
+	const SIZE = 26, AT = 7.6, SHRINK = .3;   // a man's size in px where a meter is AT px, and how much of the distance it follows
+	const FLATTEST = .58;   // true would be .34 in center field
+	// Shares of a man's size, x right and y down: who covers a bag that a runner comes to stands on one side of it.
+	const WITH = [[0, .92], [-1.06, .1], [.58, .2], [1.06, .1]], ON = [[0, 0], [.08, .42], [-.58, .22], [-.08, .42]];
+	const BEHIND = [0, -.42], A_LITTLE = .3;   // on a bag: just behind it, so the bag shows in front of him
+	const COMING = [[1.2, 0], [.55, .75], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out
+	const LABEL = { down: .42, high: 14, font: 10.5, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
+	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
+	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
+	const RING = .5, RING_IN_BOX = .3;   // a runner's gold ring, in shares of his size; in the box it leaves the plate free
+	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of the batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
+
+	function lensOf(crop, toImage) {
+		const place = (p, h = 0) => { const [x, y] = toImage(p, h); return { x: (x - crop.x) * crop.k, y: (y - crop.y) * crop.k }; };
+		const meter = ([x, y]) => place([x + 1, y]).x - place([x, y]).x;
+		return { place, meter, flat: ([x, y]) => max(FLATTEST, EYE[1] / hypot(EYE[1], EYE[2] + y, x)), size: (p) => SIZE * (meter(p) / AT) ** SHRINK };
+	}
+
+	// Everybody's place: on his bag, in his box, and nobody on anybody.
+	function put(told, lens) {
+		const close = (p, q, far) => ease(1 - gap(p, q) / far), runners = told.list.filter((m) => m.runs), slow = (m) => 1 - ease(m.pace / 5);   // who runs by does not step aside
+		for (const man of told.list) {
+			const { x, y } = lens.place(man.who === "P" ? man.p.map((v, i) => v + (RUBBER[i] - man.start[i]) * close(man.p, man.start, 4)) : man.p), at = { x, y }, w = man.size = lens.size(man.p);
+			man.flat = lens.flat(man.p); man.at = at; man.free = man.runs || man.who === "C" ? 0 : slow(man);   // how much he gives way to others: not at all on his bag, nor at a run
+			man.stride = min(.29, man.stepLong * lens.meter(man.p) / PI / w) * min(1, man.speed / .8);   // his feet stay where they step
+			const push = ([a, b], k) => { at.x += a * w * k; at.y += b * w * k; };
+			if (man.who === "C") push(WITH[0], close(man.p, man.start, 3));
+			else if (!man.runs) {
+				const i = BASES.findIndex((b, n) => n && n < 4 && gap(b, man.p) < 4.4);
+				if (i > 0) {
+					// How far the bag is his: all the way when he covers it or plays on it, else by how far he has come onto it, so that it is not his all at once.
+					const his = man.covers === i || gap(BASES[i], man.start) < .1 ? 1 : close(man.p, BASES[i], COMES_ONTO);
+					man.free *= ease((gap(BASES[i], man.p) - .5) / 1);
+					push(BEHIND, his * A_LITTLE * close(man.p, BASES[i], 3));
+					push(WITH[i], his * (i === 1 ? APART : 1) * close(man.p, BASES[i], 4.4) * max(0, ...runners.map((r) => r.safe ? close(r.p, BASES[i], 4) * slow(r) * r.alpha : 0)));
+				}
+			} else {
+				const goal = BASES.findIndex((b, n) => n && gap(b, man.goal) < .1), coming = close(man.p, man.goal, 5);
+				man.ring = RING;
+				if (!man.from) {
+					const k = close(man.p, man.start, 3), box = lens.place(BOX_MIDDLE), plate = lens.place(BASES[0]), here = lens.place(man.p);
+					at.x += (min(box.x, plate.x - PLATE * lens.meter(BASES[0]) - 1.5) - here.x) * k; at.y += (box.y - here.y) * k;
+					man.ring = RING + (RING_IN_BOX - RING) * k;
+				}
+				const shared = (b) => max(0, ...told.list.filter((m) => !m.runs && m.who !== "C").map((m) => close(m.p, b, 4)));
+				BASES.slice(1, 4).forEach((b, i) => { if (man.safe) { push(BEHIND, A_LITTLE * close(man.p, b, 3)); push(ON[i + 1], close(man.p, b, 4) * shared(b) * slow(man)); } });
+				if (goal > 0 && !man.safe) push(COMING[goal % 4], coming);
+			}
+		}
+		// A man who plays behind first or third stands a step toward second, so that his label is not on the bag.
+		for (const man of told.list) if (man.free) for (const [n, way] of [[1, -1], [3, 1]]) {
+			const bag = lens.place(BASES[n]), low = abs(man.at.y + man.size * LABEL.down + LABEL.high / 2 - bag.y), aside = (man.at.x - bag.x) * way, FREE = 21;
+			if (aside > -FREE && aside < FREE) man.at.x += man.free * way * (FREE - aside) * ease((24 - low) / 9) * ease((aside + FREE) / 8);
+		}
+		// A fielder whose label a runner would hide stands clear of him.
+		for (const a of told.list) if (a.free) for (const r of runners) {
+			const side = a.start[0] < r.start[0] ? -1 : 1, aside = (a.at.x - r.at.x) * side, top = a.at.y + a.size * LABEL.down, over = min(top + LABEL.high - r.at.y + r.size * 1.05, r.at.y + r.size * .35 - top), ROOM = 30;
+			if (aside < ROOM) a.at.x += a.free * side * (ROOM - aside) * ease((aside + ROOM) / ROOM) * ease(over / 12) * slow(r) * r.alpha;   // to the side he came from, so he never changes over
+		}
+		// Who plays beside a bag that another man comes to cover makes room, so that his label is clear of the other's ring.
+		for (const b of told.list) for (const bag of BASES.slice(1, 4)) if (!b.runs && b.covers !== null && gap(BASES[b.covers], bag) < .1) for (const a of told.list) if (a !== b && a.free) {
+			const side = a.start[0] < bag[0] ? -1 : 1, aside = (a.at.x - lens.place(bag).x) * side, dy = abs(a.at.y - b.at.y), ROOM = 54;
+			if (aside < ROOM) a.at.x += a.free * side * (ROOM - aside) * ease((aside + ROOM) / ROOM) * close(b.p, bag, 8) * ease((44 - dy) / 14);
+		}
+		// A runner who comes right through a man's place pushes him by nothing there, so that he is not thrown from one side to the other.
+		for (let round = 0; round < 6; round++) for (const a of told.list) for (const b of told.list) {
+			if (a === b || !a.free) continue;   // only a fielder who is not at a bag gives way
+			const dx = a.at.x - b.at.x, dy = (a.at.y - b.at.y) / a.flat, d = hypot(dx, dy) || 1, least = (a.size + b.size) / 2 + (b.waits ? 9 : 3);
+			if (d < least) { const k = (least - d) * a.free * (1 - .5 * b.free) * (b.runs ? slow(b) * ease(d / least) : 1) * b.alpha; a.at.x += dx / d * k; a.at.y += dy / d * k * a.flat; }
+		}
+	}
+
+	return { lensOf, put, EYE, LABEL, BOX_MIDDLE };
+})();
+</script>
+<script id="play-follow">
+// Which part of the park is in view at a moment of a play. One still view until the bat meets the ball, the same whatever is hit; then one view
+// until the ball is fielded, with every runner who matters in it; then a closer one for the throws. Pure: the same moment gives the same view,
+// and the projection is handed in: toImage(p, h) is where the field point p, h m up, lies on the whole picture, [x, y] in picture px.
+// A view is a crop { x, y, k }: the picture px at the box's left top corner, and CSS px to a picture px. Uses tl-play, motion, play-timeline,
+// play-moment, play-acts.
+//
+// Follow.limits(toImage, width, height): the crop that shows the whole field in a box of `width` by `height` CSS px; no view leaves it.
+// Follow.cropAt(play, t, toImage, width, height): the view at `t`.
+// Follow.stillAt(play, t, toImage, width, height): one view of the whole of the ball's way and of the men as they are at `t`.
+// Follow.glide(from, to, since): on the way from the view `from`, or none, to `to`, `since` ms after it set out. GLIDE_MS: how long that takes.
+// Follow.teamLabel(width, height): where the team's label stands over the picture and how large it is, { left, bottom, width, height } in CSS px.
+globalThis.Follow = (() => {
+	"use strict";
+
+	const { BASES } = PlayTimeline, { gap } = Motion, { min, max, sin, cos, sign, PI } = Math, HOME = BASES[0];
+	const BEHIND_PLATE = [0, -2.5];   // m: the ground behind the plate that a view of the plate holds
+	const CLOSEST = .5, START = .35, OPEN = .3, WIDEST = .18, DEEP = 70;   // CSS px to a picture px; m from the plate from which a fly is followed for itself
+	const EDGE = { side: 44, top: 34, bottom: 112 }, KEEP = 26;   // free room round what must be seen; the ball is never closer to an edge than KEEP
+	const RAMP = .22, LEAST = 1000, OPENS = 900, STAYS = 700, WORDS = 14;   // share of a move spent getting going, and stopping; ms a move takes at least, the one that begins at the bat, and how long a man who reaches his base stays in view; px more under home plate when a run comes in, for the result's words
+	const COMES_HOME = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view leaves for home, where it is as the batter touches first; ms from one step's view to the next
+	const FENCE_STEP = 9, CLEARS = 8, ARC = 24;   // degrees between two points of the fence; m: how high a homer's ball is as it goes over; looks along its arc
+	const NARROW = 360;   // CSS px: a picture narrower than this has the team's label in two lines
+	const TAKER = 14;   // px more at the foot of a view of the throws (in a relay, of the last one), for the name under who takes it
+	const kept = new WeakMap();
+
+	// The box of the team's label, px from the picture's left edge and foot, above the words: in one line, but in two on a picture as small as the
+	// smallest phone's, where one line lies on the catcher. The page's style is set from it.
+	const teamLabel = (width) => width < NARROW ? { left: 6, bottom: 68, width: 76, height: 30 } : { left: 10, bottom: 68, width: 170, height: 22 };
+
+	// The crop that shows the points `list` ([field point, height]) with the free room round them.
+	function around(list, toImage, width, height, { most = CLOSEST, least = WIDEST, high = false, foot = EDGE.bottom } = {}) {
+		const q = list.map(([p, h = 0]) => toImage(p, h)), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), [a, b, c, d] = [min(...xs), min(...ys), max(...xs), max(...ys)];
+		const k = max(least, min(most, (width - 2 * EDGE.side) / (c - a), (height - EDGE.top - foot) / (d - b)));
+		return { x: (a + c) / 2 - width / 2 / k, y: high ? b - EDGE.top / k : (b + d) / 2 - (EDGE.top + (height - EDGE.top - foot) / 2) / k, k };
+	}
+	const steps = (a, b, n = 6) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
+
+	// The fence of the park the timelines are made in, from one corner to the other, on the grass and as high as a homer goes over it, and the whole
+	// arc of every homer, so that no box loses the ball at the top.
+	function limits(toImage, width, height) {
+		const park = TL.PlayCount.COUNT_PARK, corner = TL.Field.FOUL_LINE_DEG;
+		const fence = steps(-corner, corner, 2 * corner / FENCE_STEP).flatMap((degrees) => {
+			const far = park.radius_at(degrees), a = degrees * PI / 180, p = [far * sin(a), far * cos(a)];
+			return [[p], [p, CLEARS]];
+		});
+		const arcs = PlayTimeline.homerBalls(park).flatMap((ball) => steps(ball.t0, ball.t1, ARC).map(ballAt({ ball: [ball] })));
+		return around([[BEHIND_PLATE], ...fence, ...arcs], toImage, width, height, { most: Infinity, least: 0 });
+	}
+
+	// `view` held inside `outer`, both for a box of `width` by `height`.
+	function inside(view, outer, width, height) {
+		const k = max(view.k, outer.k), hold = (at, from, size) => min(max(at, from), from + size / outer.k - size / k);
+		return { x: hold(view.x, outer.x, width), y: hold(view.y, outer.y, height), k };
+	}
+	// `u` of the way from one view to another: the corner goes straight, and so does the part of the picture that is in view.
+	const between = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, k: 1 / (1 / a.k + (1 / b.k - 1 / a.k) * u) });
+
+	// From 0 to 1: gets going over RAMP, goes on evenly, stops over RAMP.
+	function eased(u) {
+		const x = min(1, max(0, u)), v = 1 / (1 - RAMP), part = (q) => v * q * q / 2 / RAMP;
+		return x < RAMP ? part(x) : x > 1 - RAMP ? 1 - part(1 - x) : v * (x - RAMP / 2);
+	}
+	const glide = (from, to, since) => from ? between(from, to, eased(since / GLIDE_MS)) : to;
+
+	// What a play's views are about: the flights of the hit, its throws, when it is over the wall, and when it is fielded.
+	function factsOf(play) {
+		const hit = play.ball.filter((b) => b.t0 >= play.contact && ["fly", "ground", "rest"].includes(b.kind));
+		return { hit, throws: play.ball.filter((b) => b.kind === "throw"), gone: play.events.find(({ what }) => what === "gone"), fielded: hit.at(-1)?.t1 };
+	}
+	const manAt = (man, t) => [PlayMoment.manAt(man.keys, t).p], ballAt = (play) => (t) => { const b = PlayMoment.ballAt(play.ball, t); return [b.p, b.h]; };
+
+	// The views of a play with the time each move to one begins and ends.
+	function shotsOf(play, toImage, width, height) {
+		const box = (list, how) => around(list, toImage, width, height, how), ball = ballAt(play), { contact } = play;
+		const shots = [{ from: 0, to: 0, view: box([[BEHIND_PLATE], [BASES[1]], [BASES[2], 3], [BASES[3]]], { most: START }) }];
+		const { hit, throws, gone, fielded } = factsOf(play);
+		if (!hit.length) return shots;
+		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = EDGE.bottom + (home.length ? WORDS : 0);
+		if (gone) {
+			// With the ball to the fence, then back to the batter and first base: no throw comes, and nothing else can happen.
+			const bats = play.runners.find((r) => !r.from), first = play.events.find(({ what }) => what === "call").t, on = steps(gone.t, first).map((t) => manAt(bats, t));
+			const under = Object.values(play.fielders).map((keys) => [PlayMoment.manAt(keys, gone.t).p]).sort((a, b) => gap(a[0], gone.p) - gap(b[0], gone.p))[0];
+			shots.push({ from: contact, to: contact + OPENS, view: box([...steps(contact + 140, gone.t, 12).map(ball), under, ...on], { most: OPEN, foot }) });
+			shots.push({ from: gone.t + COMES_HOME, to: first, view: box([[BEHIND_PLATE], [BASES[1]], ...on], { foot }) });   // the view so far holds his way already, so it may take its time
+			return shots;
+		}
+		const caught = hit.length === 1 && hit[0].kind === "fly", end = hit.at(-1).to;
+		if (caught && gap(end, HOME) > DEEP) {
+			const [x, y] = end;
+			// A fly climbs faster than the view may slide: it opens first, then goes close on who catches it, and follows his throw.
+			shots.push({ from: contact, to: contact + LEAST, view: box(steps(contact + 140, fielded).map(ball), { most: OPEN, high: true }) });
+			shots.push({ from: contact + (fielded - contact) * .4, to: fielded - STAYS, view: box([...steps(contact + (fielded - contact) * .6, fielded).map(ball), [[x - 12, y - 14]], [[x + 12, y - 14]]], { high: true }) });   // `high`: the ball's highest point near the top edge, no sky over it
+			// The view of a throw is there by the middle of its flight: from then both men at its far end must be seen.
+			for (const leg of throws) shots.push({ from: leg.t0 - 400, to: (leg.t0 + leg.t1) / 2, view: box([[leg.from, 2], [leg.to, 2], [[leg.to[0] - 9, leg.to[1]]], [[leg.to[0] + 9, leg.to[1]]], ...(gap(leg.to, HOME) < 1 ? [[BEHIND_PLATE]] : []), ...play.runners.filter((r) => !r.out && gap(BASES[r.to], leg.to) < 1).flatMap((r) => [manAt(r, leg.t0), manAt(r, min(play.dur, r.there + STAYS))])], { most: OPEN, foot: foot + TAKER }) });
+			return shots;
+		}
+		// Until it is fielded: the ball's way, and all who run.
+		const out = sign(end[0]), taker = gap(end, HOME) > 50 ? [[[end[0] + 5 * out, end[1] + 11], 3.5]] : [];   // who comes in for it, whole
+		const running = steps(contact, fielded).flatMap((t) => play.runners.map((r) => manAt(r, t)));
+		// A batter still on his way when the ball is fielded stays until he is at his base: with the throws, or with no throw from the first.
+		const going = play.runners.filter((r) => !r.from && !r.out && r.there > fielded).flatMap((r) => [manAt(r, fielded), manAt(r, r.there)]);
+		shots.push({ from: contact, to: contact + OPENS, view: box([...steps(contact, fielded, 12).map(ball), ...taker, ...running, [BASES[2], 3.5], ...(throws.length ? [] : going)], { foot }) });
+		if (!throws.length) return shots;
+		const runsTo = (base) => play.runners.filter((r) => gap(BASES[r.to], base) < 1);
+		if (throws.length > 1 && play.entry.play.kind !== "double play") {
+			// By way of a cut-off man: each throw with its two ends and the runner it is after, the last one with his base.
+			const base = throws.at(-1).to, after = runsTo(base);
+			throws.forEach((leg, i) => {
+				const from = i ? throws[i - 1].t1 : fielded, last = i === throws.length - 1;
+				const near = after.flatMap((r) => steps(from, last ? min(play.dur, r.there + STAYS) : leg.t1).map((t) => manAt(r, t)));
+				shots.push({ from, to: max(from + LEAST, leg.t0), view: box([[leg.from, 2], [leg.to, 2], ...(last ? [[base, 2]] : []), ...near], { foot: foot + (last ? TAKER : 0) }) });
+			});
+			return shots;
+		}
+		// For the throws: the ends of each, who runs to one of them until he is there and a little past it, and the whole way of a run that comes in.
+		const near = throws.flatMap((leg) => runsTo(leg.to).flatMap((r) => [manAt(r, leg.t0), manAt(r, min(play.dur, r.there + STAYS))]));
+		const list = [...throws.map((leg) => [leg.to, 2]), ...going, ...(throws.length > 1 ? [] : [[throws[0].from, 2], ...taker]), ...near, ...home.flatMap((r) => [...steps(fielded, r.there).map((t) => manAt(r, t)), [BEHIND_PLATE]])];   // the first of two throws is short: the ball itself stays in, its thrower need not
+		const goes = throws.length > 1 ? throws[0].t0 - 150 : fielded;   // with two throws it goes along with the first, not before it
+		shots.push({ from: goes, to: max(goes + LEAST, throws[0].t1), view: box(list, { foot: foot + TAKER }) });
+		return shots;
+	}
+
+	function cropAt(play, t, toImage, width, height) {
+		let made = kept.get(play);
+		if (made?.width !== width || made.height !== height) kept.set(play, made = { width, height, outer: limits(toImage, width, height), shots: shotsOf(play, toImage, width, height) });
+		let view = made.shots[0].view;
+		for (const shot of made.shots.slice(1)) view = between(view, shot.view, eased((t - shot.from) / (shot.to - shot.from)));
+		// The ball in play stays in the picture, whatever the views give.
+		const { gone } = factsOf(play), ball = t >= play.contact && !(gone && t >= gone.t) && PlayMoment.ballAt(play.ball, t);
+		if (ball) {
+			const [x, y] = toImage(ball.p, ball.h), sx = (x - view.x) * view.k, sy = (y - view.y) * view.k, dx = sx - min(width - KEEP, max(KEEP, sx)), dy = sy - min(height - KEEP - 40, max(KEEP, sy));
+			view = { x: view.x + dx / view.k, y: view.y + dy / view.k, k: view.k };
+		}
+		return inside(view, made.outer, width, height);
+	}
+
+	// With no ball hit it is the view every play starts with.
+	function stillAt(play, t, toImage, width, height) {
+		const { hit, throws, gone } = factsOf(play);
+		if (!hit.length) return cropAt(play, 0, toImage, width, height);
+		const there = play.runners.filter(({ end }) => end === null || t <= end).map((r) => manAt(r, t));
+		const fields = [...new Set(play.ball.filter((b) => b.t0 >= play.contact).flatMap(({ sender, taker }) => [sender, taker]).filter(Boolean))].map((who) => [PlayMoment.manAt(play.fielders[who], t).p]);
+		const way = steps(play.contact, gone ? gone.t : play.dur, 24).map(ballAt(play)), ends = throws.flatMap((leg) => [[leg.from], [leg.to]]);
+		return inside(around([[HOME], [BEHIND_PLATE], ...way, ...ends, ...there, ...fields, ...(gone ? [[BASES[1]]] : [])], toImage, width, height, { least: 0 }), limits(toImage, width, height), width, height);
+	}
+
+	return { cropAt, stillAt, limits, glide, teamLabel, GLIDE_MS };
+})();
+</script>
+<script id="play-names">
+// Who is named on the picture of a play: a last name for a position in the field and for a slot in the order. Pure. Uses lineup, staff,
+// game-rules, game-days. `side`: the team, by its half. `day`: the day's number. `own`: his saved name, or nothing: it stands for his own man,
+// who is called "You" without it.
+globalThis.PlayNames = (() => {
+	"use strict";
+
+	const { lastName } = Lineup, { HOME } = GameRules, { TEAMS, DAYS, HIM } = GameDays;
+
+	// The man of slot `slot` in the order of `side`.
+	function batter(side, slot, own) {
+		const man = TEAMS[side]?.men[slot];
+		if (!man) throw new Error(`no batter in slot ${slot} of side ${side}`);
+		return lastName(side === HOME && slot === HIM && own ? { name: own } : man);
+	}
+
+	// Who pitches for `side`: the Herons' own man, or for the other team the one of the day.
+	function pitcher(side, day) {
+		if (side === HOME) return lastName({ name: TEAMS[side].pitcher });
+		const id = DAYS.find((it) => it.day === day)?.pitcher, man = TEAMS[side] && Staff.PITCHERS.find((it) => it.id === id);
+		if (!man) throw new Error(`nobody pitches for side ${side} on day ${day}`);
+		return lastName(man);
+	}
+
+	// Who plays `position` for `side`.
+	function fielder(side, position, day, own) {
+		if (position === "P") return pitcher(side, day);
+		const slot = TEAMS[side]?.men.findIndex((man) => man.pos === position) ?? -1;
+		if (slot < 0) throw new Error(`nobody of side ${side} plays "${position}"`);
+		return batter(side, slot, own);
+	}
+
+	return { fielder, batter };
+})();
+</script>
+<script id="play-labels">
+// Whose name shows on the picture of a play, when, and on which side of him it stands. Worked out once for a play and a size of box, before it
+// starts. Pure: the projection and the measure of a text are handed in. Uses motion's form of point, play-timeline, play-tell, play-places,
+// play-follow, play-names.
+//
+// PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
+//   { holder(t): the position whose name shows, "P" before the bat, or null; side(slot, t): "left", "right" or null, where the name of the
+//   runner or batter of that slot stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted "Navarro" };
+//   fitted(text): { text, px, width } }.
+// PlayLabels.under(man, textWidth), PlayLabels.beside(man, textWidth, side): the box { x, y, w, h } of a man's label, CSS px: below his feet,
+//   beside him. `man`: of Tell's list, after PlayPlaces.put. PlayLabels.inside(box, width, height): the box moved into the picture by what is missing.
+globalThis.PlayLabels = (() => {
+	"use strict";
+
+	const { BASES } = PlayTimeline, { max, min, floor } = Math;
+	const SIZES = [11, 10], WIDEST = 96;   // px: a name's type, at most and at least; the longest a name is
+	const STAYS = 500, TICK = 20, SAMPLES = 4;   // ms a name or its side stays at the least; between two looks at who has the ball; looks at the picture in STAYS
+	const BESIDE = .42, UP = .55;   // where a name stands beside a man: from his middle, and above his feet, in shares of his size
+	// What it costs to lie on something, a px² of it: a man, a bag, a position's label, a name, or out of sight. In the same measure, what it
+	// costs to show no name, to change sides, and for the batter in the box to show it right of him.
+	const COSTS = { man: 1, base: 1, position: 1.5, name: 12, hidden: 3, none: 260, change: 90, right: 40 };
+	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
+	const BAG = { half: .24, high: .64 };   // a bag as drawn: half its width in shares of the size of a man there, half its height in shares of that
+	const kept = new WeakMap();
+
+	function under(man, textWidth) {
+		const { LABEL } = PlayPlaces, w = textWidth + 2 * LABEL.side;
+		return { x: man.at.x - w / 2, y: man.at.y + man.size * LABEL.down, w, h: LABEL.high };
+	}
+	function beside(man, textWidth, side) {
+		const { LABEL } = PlayPlaces, w = textWidth + 2 * LABEL.side;
+		return { x: side === "right" ? man.at.x + man.size * BESIDE : man.at.x - man.size * BESIDE - w, y: man.at.y - man.size * UP - LABEL.high / 2, w, h: LABEL.high };
+	}
+	const inside = (box, width, height) => ({ ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) });
+	const shared = (a, b) => max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x)) * max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y));
+
+	// A text at 11 px, at 10, or cut with a period.
+	const fitter = (measure) => (text) => {
+		for (const px of SIZES) {
+			const width = measure(text, px);
+			if (width <= WIDEST) return { text, px, width };
+		}
+		const px = SIZES.at(-1);
+		let cut = text;
+		while (cut.length > 1 && measure(`${cut}.`, px) > WIDEST) cut = cut.slice(0, -1).trimEnd();
+		return { text: `${cut}.`, px, width: measure(`${cut}.`, px) };
+	};
+
+	// Who is named for the ball, and from when: the pitcher until the bat or the catch, who has it, and who takes a throw.
+	function holders(play) {
+		const at = (t) => {
+			const { live, holder } = Tell.ballWith(play, t);
+			if (!live || live.kind === "pitch" && t < live.t1) return "P";
+			return holder ?? (live.kind === "throw" ? live.taker : null);
+		};
+		const changes = [{ t: 0, who: at(0) }];
+		for (let t = TICK; t <= play.dur; t += TICK) {
+			const who = at(t), last = changes.at(-1);
+			if (who !== last.who && t - last.t >= STAYS && play.dur - t >= STAYS) changes.push({ t, who });
+		}
+		return (t) => changes.findLast((change) => change.t <= t).who;
+	}
+
+	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost }] }.
+	function sceneAt(play, t, { toImage, width, height, measure }, holder, fielders) {
+		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
+		PlayPlaces.put(told, lens);
+		const solid = [], men = {}, held = holder(t);
+		for (const base of BASES.slice(0, 4)) {
+			const { x, y } = lens.place(base), r = lens.size(base) * BAG.half;
+			solid.push({ box: { x: x - r, y: y - r * BAG.high, w: 2 * r, h: 2 * BAG.high * r }, cost: COSTS.base });
+		}
+		for (const man of told.list) {
+			if (man.alpha <= 0) continue;
+			const { at: { x, y }, size } = man;
+			solid.push({ id: man.id, box: { x: x - size * .3, y: y - size * 1.05, w: size * .6, h: size * 1.1 }, cost: COSTS.man });
+			if (man.runs) men[man.slot] = man;
+			else solid.push({ box: under(man, man.who === held ? fielders[man.who].width : measure(man.who, PlayPlaces.LABEL.font)), cost: man.who === held ? COSTS.name : COSTS.position });
+		}
+		return { men, solid };
+	}
+
+	// What it costs to have the box there.
+	function price(box, man, scene, width, height) {
+		const team = Follow.teamLabel(width, height);
+		const seen = shared(box, { x: 0, y: 0, w: width, h: height - WORDS_HIGH }) - shared(box, { x: team.left, y: height - team.bottom - team.height, w: team.width, h: team.height });
+		return scene.solid.reduce((sum, one) => one.id === man.id ? sum : sum + shared(box, one.box) * one.cost, (box.w * box.h - seen) * COSTS.hidden);
+	}
+
+	// The side of one name in each block, by the least cost of the whole play.
+	function sidesOf(slot, name, blocks, width, height) {
+		const SIDES = ["left", "right", null];
+		let best = SIDES.map(() => ({ cost: 0, path: [] }));
+		for (const [b, block] of blocks.entries()) {
+			const here = block.filter((scene) => scene.men[slot]);
+			const cost = SIDES.map((side) => !here.length ? 0 : here.reduce((sum, scene) => {
+				const man = scene.men[slot];
+				if (side === null) return sum + COSTS.none;
+				return sum + price(beside(man, name.width, side), man, scene, width, height) + (side === "right" && man.pose === "bat" ? COSTS.right : 0);
+			}, 0) / here.length);
+			best = SIDES.map((side, i) => {
+				const from = best.map((one, j) => ({ cost: one.cost + (b && i !== j ? COSTS.change : 0), path: one.path })).reduce((a, c) => c.cost < a.cost ? c : a);
+				return { cost: from.cost + cost[i], path: [...from.path, side] };
+			});
+		}
+		return best.reduce((a, c) => c.cost < a.cost ? c : a).path;
+	}
+
+	function work(play, how) {
+		const { width, height, measure, names: { day, own } } = how, batting = play.entry.side, fitted = fitter(measure);
+		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, fitted(`${position} ${PlayNames.fielder(1 - batting, position, day, own)}`)]));
+		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, fitted(PlayNames.batter(batting, slot, own))]));
+		const holder = holders(play), count = max(1, floor(play.dur / STAYS));
+		// The last block takes what is left over, so that no side shows for less than STAYS.
+		const blocks = Array.from({ length: count }, (_, b) => {
+			const from = b * STAYS, span = (b === count - 1 ? play.dur : from + STAYS) - from;
+			return Array.from({ length: SAMPLES }, (_, i) => sceneAt(play, from + span * (i + .5) / SAMPLES, how, holder, fielders));
+		});
+		const sides = {};
+		for (const { slot } of play.runners) {
+			sides[slot] = sidesOf(slot, runners[slot], blocks, width, height);
+			// The names after this one keep off it.
+			blocks.forEach((block, b) => {
+				const side = sides[slot][b];
+				if (side) for (const scene of block) if (scene.men[slot]) scene.solid.push({ box: beside(scene.men[slot], runners[slot].width, side), cost: COSTS.name });
+			});
+		}
+		return { holder, side: (slot, t) => sides[slot][min(count - 1, floor(t / STAYS))], fielders, runners, fitted };
+	}
+
+	function of(play, how) {
+		let made = kept.get(play);
+		if (made?.width !== how.width || made.height !== how.height) kept.set(play, made = { width: how.width, height: how.height, labels: work(play, how) });
+		return made.labels;
+	}
+
+	return { of, under, beside, inside, BAG };
 })();
 </script>
 <script id="game-save">
@@ -9649,7 +10713,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 75;
+const VERSION = 76;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -9658,6 +10722,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 76, date: '2026-12-28', title: 'Watch every play',
+    lines: [
+      ['New', 'The plays between your at-bats have small animated players. They pitch, swing, run, catch and throw in real time'],
+      ['New', 'Fielders show their positions. Whoever has the ball, the runners and the batter show their names'],
+      ['Changed', 'Plays take about as long as real ones. You can still skip a play, or skip to your at-bat'],
+    ] },
   { build: 75, date: '2026-12-28', title: 'The parks, rebuilt',
     lines: [
       ['New', 'All four parks are rebuilt with far more detail. The new ones have dugouts, streets and parking lots'],
@@ -14296,10 +15366,10 @@ const playCards = (() => {
     }
   }
 
-  // The words at the foot of the picture: of a play, its result once it is `told`.
+  // The words at the foot of the picture: of a play, its result alone, once it is `told`. The men are named on the picture itself.
   function words(entry, isTold) {
-    const good = isTold && entry.runs && entry.side === HOME;
-    return `<div class="${isTold ? 'told' : ''} ${good ? 'good' : ''}"><span class="micro">${GameWords.row(entry).name}</span><h2>${isTold ? entry.words : ''}</h2></div>`;
+    if (!isTold) return '';
+    return `<div class="told ${entry.runs && entry.side === HOME ? 'good' : ''}"><h2>${entry.words}</h2></div>`;
   }
   const upWords = line => `<div class="you"><span class="since">${line}</span><h2>You’re up</h2></div>`;
   // Which side is his.
@@ -14326,8 +15396,8 @@ const playCards = (() => {
 // The game going by between his at-bats, a step at a time: a card, a play, or "You're up". What comes next is worked out from the game's state
 // alone, so coming back needs nothing kept. A play counts once, when its step ends or is pressed away; left before that, it is shown again.
 //
-// A step: { kind, dur: ms, or Infinity when it waits for him, play: its timeline, from: how far out the picture was as it began, since: the runs on the
-// board as it began, still: with reduced motion, one picture for the whole of it }. `kind`: "opening", "his" (what his at-bat changed), "sides",
+// A step: { kind, dur: ms, or Infinity when it waits for him, play: its timeline, from: the view the picture was on as it began, since: the runs on
+// the board as it began, still: with reduced motion, one picture for the whole of it }. `kind`: "opening", "his" (what his at-bat changed), "sides",
 // "play", "up", or "stuck" when the script ran out.
 const playsFromAbove = (() => {
   const CARD_MS = 2300, SIDES_MS = 1900, LATE_SIDES_MS = 1200, LATE = 4;   // LATE: from this inning on the sides card is shorter
@@ -14356,7 +15426,7 @@ const playsFromAbove = (() => {
   function moment() {
     const { kind, play = null, from, still } = step, { half, outs, bases } = boardNow(), up = kind === 'up';
     return { play, t: play ? at() : t, bases, outs, batting: half, from, fresh: kind === 'sides' && !still ? clamp((t - FRESH_FROM) / FRESH_MS) : 1,
-      batter: up ? GameDays.HIM : EMPTY, him: up, still };
+      batter: up ? GameDays.HIM : EMPTY, him: up, still, step };
   }
   // What of the play may be told: { told, runs, all: with every run that counts }.
   function toldNow() {
@@ -14391,7 +15461,7 @@ const playsFromAbove = (() => {
     paintDeck();
     write($('play-words'), kind === 'up' ? playCards.upWords(GameWords.sinceHis(fullGame.state.log)) : play ? playCards.words(entry, told) : '');
     write($('play-team'), playCards.team(boardNow().half));
-    write($('play-sign'), all && entry.runs ? playCards.runs(entry) : '');
+    write($('play-sign'), play && play.sign !== null && at() >= play.sign ? playCards.runs(entry) : '');
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
     playView.draw(moment());
@@ -14403,12 +15473,15 @@ const playsFromAbove = (() => {
     return kind === 'opening' || kind === 'his' ? CARD_MS : Infinity;
   }
   function go(kind) {
-    const last = step && moment(), still = calm.matches, from = last && !still ? playView.zoomAt(last.play, last.t, last.from) : 0;
+    const last = step && moment(), still = calm.matches, from = last && !still ? playView.viewOf(last) : null;
     const next = { kind, dur: durationOf(kind), from, since: runs, still };
     if (kind === 'play') {
       const entry = whileItGoes(fullGame.ahead);
       if (!entry) return;
-      try { next.play = PlayTimeline.make(entry, COUNT_PARK); } catch (error) {
+      try {
+        next.play = PlayTimeline.make(entry, COUNT_PARK);
+        playView.ready(next.play);
+      } catch (error) {
         // The game never sticks at a play that cannot be drawn: it counts, and the next step comes.
         console.warn(`A play is not shown: day ${fullGame.day}, ${GameWords.moment(entry.before)}, ${entry.words}: ${error.message}`);
         return count(entry);
@@ -14453,7 +15526,7 @@ const playsFromAbove = (() => {
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
-  const rests = () => step.dur === Infinity && t >= HOLD_MS && !playView.zoomAt(null, t, step.from);
+  const rests = () => step.dur === Infinity && t >= Math.max(HOLD_MS, step.from ? Follow.GLIDE_MS : 0);
   function tick(ms) {
     if (!opened) openView();
     // The park he picked is not there yet: everything stands still under its cover. park-loading.js lets it go.
@@ -14824,7 +15897,8 @@ const dayBoard = (() => {
   const board = $('day-board'), heading = $('days-heading'), problem = $('day-problem'), tabs = $('day-tabs'), detail = $('day-detail');
   const { sign, capital, clutch } = fullGameScreen;
   // The day he pressed, until he leaves the board or plays: with none the board picks one itself.
-  let picked = null, player;
+  // `ownName`: the name he saved, or nothing.
+  let picked = null, player, ownName;
 
   // The day on the board. It opens on the unfinished one, else the first not played, else the first.
   const dayNow = unfinished => picked ?? (unfinished ?? GameDays.DAYS.find(({ day }) => !fullGame.finished[day]) ?? GameDays.DAYS[0]).day;
@@ -14935,8 +16009,10 @@ const dayBoard = (() => {
       // He takes the ninth man's field position and uses the roster name if he has no saved name.
       const slot = GameDays.HIM, role = Lineup.POSITIONS[Lineup.PLAYERS[slot].pos];
       player = { name: name || GameDays.TEAMS[GameRules.HOME].men[slot].name, no: number ?? '–', role };
+      ownName = name;
       dayPortrait.reset();
     },
+    get ownName() { return ownName; },
     // The menu shows the board, or something else is on: then the day he pressed is forgotten.
     follow(onBoard) {
       if (!onBoard) picked = null;
@@ -16882,32 +17958,25 @@ function selectCamera(key) {
   cameraSettings();
 }
 // ---- The park from above ----
-// A picture of the park that stands in the scene now, seen from high over it, and where a point of the field lies on it. The game's own camera has
-// no part in it. Points are PlayTimeline's, [x, y] in meters. "Picture px" are those of the whole picture this camera could take, WIDTH by HEIGHT;
-// only the part a box can show is taken. playView draws the plays on it.
+// A picture of the park that stands in the scene now, seen from high behind the plate, and where a point of the field lies on it. The game's own
+// camera has no part in it. Points are PlayTimeline's, [x, y] in meters. "Picture px" are those of the whole picture this camera could take, WIDTH
+// by HEIGHT; only the part a box can show is taken, which may begin below 0 and end past them (Follow.limits). playView draws the plays on it.
 const parkFromAbove = (() => {
-  const WIDTH = 3000, HEIGHT = 1900;
-  // What has to be seen, [left, top, right, bottom] in picture px: the whole field, and the infield alone. ROOM is what stays free round it, CSS px:
-  // the words stand at the bottom. FOOT is what a man at the plate has under him before they begin, for the ring he stands in.
-  const FRAMES = { far: [745, 300, 2255, 1640], near: [1160, 1010, 1840, 1660] }, ROOM = { top: 6, bottom: 66, side: 4 }, FOOT = 14;
-  // The picture is taken in TILES by TILES pieces, each as large as the field's canvas, so the near frame is sharp too.
-  const TILES = 2;
-  const above = new THREE.PerspectiveCamera(40, WIDTH / HEIGHT, 1, 900);
-  above.position.set(0, 250, 8);
-  above.lookAt(0, 0, -60);
+  const WIDTH = 3000, HEIGHT = 3000;
+  const LOOK = [0, 0, -42], FOV = 60;   // where the camera looks and how wide; it stands at PlayPlaces.EYE
+  const SHARP = 1.05;   // real px to a picture px of the picture that is taken
+  const MOST_PX = 12e6;   // the canvas of the picture holds at most: some phones give a blank one above 16.7 million
+  const above = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 1, 900);
+  above.position.set(...PlayPlaces.EYE);
+  above.lookAt(...LOOK);
   above.updateMatrixWorld();
+  // What a park's drawing is made of, in its order; which of it can hang between this camera and the play; and the glow of the lamps up there.
+  const LEVELS = ['field', 'seats', 'concourse', 'club', 'upper', 'roof', 'towers', 'glow'], OVERHEAD = ['upper', 'roof'], GLOW = 'glow';
+  // m: a level covers the play when it hides ground this near fair ground. Not looked at farther from the plate than FAR: the fences begin there.
+  const NEAR = 5, FAR = 75;
   const picture = document.createElement('canvas');
+  let judged = null, cut = [];   // the park that was looked at last, and the names of what is cut away of it
   let part = null;   // the part that was taken, { x, y, width, height } in picture px; null: none
-
-  // The crop that shows frame `which` in a box of `width` by `height` CSS px: { x, y } its corner in picture px, `k` CSS px to a picture px.
-  function frameOf(which, width, height) {
-    const [left, top, right, bottom] = FRAMES[which], wide = width - 2 * ROOM.side, tall = height - ROOM.top - ROOM.bottom;
-    const k = Math.max(Math.min(wide / (right - left), tall / (bottom - top)), width / WIDTH, height / HEIGHT);
-    // The frame's near edge stands on the free room; what is left over shows more of the park beyond the wall. In a low box the plate's ring stands
-    // on it instead, and the crop ends below HEIGHT, which this camera can show as well.
-    const [, plate] = toImage(PlayTimeline.BASES[0]), free = (height - ROOM.bottom) / k;
-    return { k, x: clamp((left + right) / 2 - width / 2 / k, 0, WIDTH - width / k), y: Math.max(clamp(bottom - free, 0, HEIGHT - height / k), plate + FOOT / k - free) };
-  }
 
   // Where the field point `p`, `h` m up, lies: [x, y] in picture px.
   function toImage([x, y], h = 0) {
@@ -16915,9 +17984,40 @@ const parkFromAbove = (() => {
     return [(at.x + 1) / 2 * WIDTH, (1 - at.y) / 2 * HEIGHT];
   }
 
-  // Runs `work` with the men, the ball and the zone out of the scene, and puts each back as it was.
+  // Whether a corner of `level` hides ground of the play.
+  function covers(level) {
+    const eye = above.position, plate = fromTL({ x: 0, y: 0, z: 0 }), at = new THREE.Vector3();
+    let found = false;
+    level.updateWorldMatrix(true, true);
+    level.traverse(({ isMesh, isInstancedMesh, geometry, matrixWorld }) => {
+      if (!isMesh || isInstancedMesh) return;
+      const { position } = geometry.attributes;
+      for (let i = 0; i < position.count && !found; i++) {
+        at.fromBufferAttribute(position, i).applyMatrix4(matrixWorld);
+        if (at.y >= eye.y) continue;
+        // On the line from the eye through the corner, down to the grass: x to the right of the plate, y toward center field.
+        const k = eye.y / (eye.y - at.y), x = eye.x + (at.x - eye.x) * k - plate.x, y = plate.z - eye.z - (at.z - eye.z) * k;
+        found = Math.hypot(x, y) < FAR && (Math.abs(x) - y) / Math.SQRT2 < NEAR;
+      }
+    });
+    return found;
+  }
+
+  // The levels of the park that is on that are cut away. None in today's park: nothing hangs over its field.
+  function overhead() {
+    const { on, shown } = parkScene, level = name => on.object.children[LEVELS.indexOf(name)];
+    if (!on) return [];
+    if (shown !== judged) {
+      cut = OVERHEAD.filter(name => covers(level(name)));
+      if (cut.length) cut.push(GLOW);
+      judged = shown;
+    }
+    return cut.map(level);
+  }
+
+  // Runs `work` with the men, the ball, the zone and what hangs over the field out of the scene, and puts each back as it was.
   function onEmptyField(work) {
-    const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body], seen = things.map(({ visible }) => visible);
+    const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body, ...overhead()], seen = things.map(({ visible }) => visible);
     try {
       for (const thing of things) thing.visible = false;
       batterShadow();
@@ -16928,24 +18028,35 @@ const parkFromAbove = (() => {
     }
   }
 
+  // The size of the canvas that holds `wide` by `tall` picture px: SHARP real px to each, or less when that would be more than MOST_PX.
+  function sizeFor(wide, tall) {
+    if (Math.ceil(wide * SHARP) * Math.ceil(tall * SHARP) <= MOST_PX) return [Math.ceil(wide * SHARP), Math.ceil(tall * SHARP)];
+    const sharp = Math.sqrt(MOST_PX / (wide * tall));
+    return [Math.floor(wide * sharp), Math.floor(tall * sharp)];
+  }
+
   // Takes the park for a box of `width` by `height` CSS px, on the game's own canvas, which has its own picture back before the browser shows
-  // anything. With the graphics memory gone there is nothing to take it from: the last one stays, and webglcontextrestored is when to ask again.
+  // anything. In as many pieces as that canvas needs for the picture's sharpness. With the graphics memory gone there is nothing to take it from:
+  // the last one stays, and webglcontextrestored is when to ask again.
   function take(width, height) {
     if (renderer.getContext().isContextLost()) {
       console.warn('The park from above was not taken: the graphics memory is gone');
       return;
     }
-    const crops = ['far', 'near'].map((which) => frameOf(which, width, height)), x = Math.min(...crops.map((crop) => crop.x)), y = Math.min(...crops.map((crop) => crop.y));
-    part = { x, y, width: Math.max(...crops.map((crop) => crop.x + width / crop.k)) - x, height: Math.max(...crops.map((crop) => crop.y + height / crop.k)) - y };
-    picture.width = TILES * canvas.width;
-    picture.height = TILES * canvas.height;
-    const brush = picture.getContext('2d'), wide = part.width / TILES, tall = part.height / TILES;
+    const { x, y, k } = Follow.limits(toImage, width, height), wide = width / k, tall = height / k;
+    part = { x, y, width: wide, height: tall };
+    [picture.width, picture.height] = sizeFor(wide, tall);
+    const brush = picture.getContext('2d'), across = Math.ceil(picture.width / canvas.width), down = Math.ceil(picture.height / canvas.height);
+    // The edges of the pieces are whole px of the picture, so no seam shows.
+    const edges = (size, pieces) => Array.from({ length: pieces + 1 }, (_, i) => Math.round(i * size / pieces)), lefts = edges(picture.width, across), tops = edges(picture.height, down);
+    brush.imageSmoothingQuality = 'high';
     try {
       onEmptyField(() => {
-        for (let column = 0; column < TILES; column++) for (let row = 0; row < TILES; row++) {
-          above.setViewOffset(WIDTH, HEIGHT, x + column * wide, y + row * tall, wide, tall);
+        for (let column = 0; column < across; column++) for (let row = 0; row < down; row++) {
+          const left = lefts[column], top = tops[row], w = lefts[column + 1] - left, h = tops[row + 1] - top;
+          above.setViewOffset(WIDTH, HEIGHT, x + left / picture.width * wide, y + top / picture.height * tall, w / picture.width * wide, h / picture.height * tall);
           renderer.render(scene, above);
-          brush.drawImage(canvas, column * canvas.width, row * canvas.height);
+          brush.drawImage(canvas, left, top, w, h);
         }
       });
     } finally {
@@ -16969,58 +18080,52 @@ const parkFromAbove = (() => {
     g.drawImage(picture, (x - part.x) * across, (y - part.y) * down, width / k * across, height / k * down, 0, 0, width, height);
   }
 
-  return { take, drop, paintOn, frameOf, toImage };
+  return { take, drop, paintOn, toImage };
 })();
 // ---- The small men ----
-// The people of the plays from above, drawn small: a cap, a shirt in the team's color, light trousers.
+// The man of the sides card, and the colors of the small men: a cap, a shirt in the team's color, light trousers. The men of the plays themselves
+// are play-figure.js's.
 const playMen = (() => {
-  // By side, as GameRules.AWAY and HOME.
-  const KITS = [{ shirt: '#fff2d5', cap: '#2b9488', sock: '#0c4547' }, { shirt: '#b2384a', cap: '#1b3358', sock: '#1b3358' }];
+  // By side, as GameRules.AWAY and HOME. `trim`: the edge of the shirt. `ink`: the letters on a label in the shirt's color.
+  const KITS = [{ shirt: '#fff2d5', cap: '#2b9488', sock: '#0c4547', trousers: '#d3cab4', trim: '#2b9488', ink: '#0b3b40' },
+    { shirt: '#b2384a', cap: '#1b3358', sock: '#1b3358', trousers: '#f1ebdd', trim: '#fff2d5', ink: '#fff8ea' }];
   const INK = '#0a1620', TROUSERS = '#f3e7cb', SHOE = '#101d27', SKIN = '#e59a65', BAT = '#d99a52', GLOVE = '#a05428';
   const HIP = .43, NECK = .74;   // every length here is a share of the man's height
 
   // His limbs as thick lines, in the order they are drawn: [{ color, width, points }], from his feet, x to the right and y up.
-  function limbsOf({ team, pose, side, phase, swing, glove }) {
-    const kit = KITS[team], limbs = [], run = pose === 'run', stride = sin(phase * PI), lean = run ? .07 * side : 0;
+  function limbsOf({ team, pose, glove }) {
+    const kit = KITS[team], limbs = [];
     const limb = (color, width, ...points) => limbs.push({ color, width, points });
-    const leg = (out, reach, lift) => {
-      const knee = [out * .5 + reach * .55, .23 + lift * .5], foot = [out + reach, .035 + lift], ankle = [foot[0], foot[1] + .1];
+    const leg = (out) => {
+      const knee = [out * .5, .23], foot = [out, .035], ankle = [foot[0], foot[1] + .1];
       limb(TROUSERS, .135, [out * .4, HIP], knee, ankle);
       limb(kit.sock, .115, [(knee[0] + ankle[0]) / 2, (knee[1] + ankle[1]) / 2], [foot[0], foot[1] + .05]);
-      limb(SHOE, .1, [foot[0] - .01, foot[1]], [foot[0] + .07 * side, foot[1]]);
+      limb(SHOE, .1, [foot[0] - .01, foot[1]], [foot[0] + .07, foot[1]]);
     };
     const arm = (shoulder, elbow, hand) => {
       limb(kit.shirt, .11, shoulder, elbow);
       limb(SKIN, .085, elbow, hand);
     };
-    if (run) {
-      leg(-.03, -stride * .2 * side, Math.max(0, stride) * .13);
-      leg(.03, stride * .2 * side, Math.max(0, -stride) * .13);
-    } else for (const out of pose === 'ready' ? [-.17, .17] : [-.12, .12]) leg(out, 0, 0);
-    limb(kit.shirt, .3, [lean * .4, HIP + .08], [lean * .9, NECK - .1]);
-    if (run) for (const out of [-1, 1]) {
-      const reach = stride * -out;
-      arm([lean + out * .13, NECK - .05], [lean + out * .16 + reach * .06, .54], [lean + out * .1 + reach * .17 * side, .52]);
-    } else if (pose === 'bat' || pose === 'swing') {
-      const turn = pose === 'swing' ? swing : 0, angle = 2 - turn * 2.3, hands = [.13 * side + turn * .1, .66 - turn * .1];
-      arm([-.1, NECK - .06], [.02 * side, .6], hands);
-      arm([.12, NECK - .06], [.2 * side, .58], hands);
-      limb(BAT, .055, hands, [hands[0] + cos(angle) * .46 * side, hands[1] + sin(angle) * .46]);
+    for (const out of pose === 'ready' ? [-.17, .17] : [-.12, .12]) leg(out);
+    limb(kit.shirt, .3, [0, HIP + .08], [0, NECK - .1]);
+    if (pose === 'bat') {
+      const angle = 2, hands = [.13, .66];
+      arm([-.1, NECK - .06], [.02, .6], hands);
+      arm([.12, NECK - .06], [.2, .58], hands);
+      limb(BAT, .055, hands, [hands[0] + cos(angle) * .46, hands[1] + sin(angle) * .46]);
     } else {
       for (const out of [-1, 1]) arm([out * .14, NECK - .05], [out * .22, .56], [out * .13, .43]);
       if (glove) limb(GLOVE, .15, [.13, .42], [.14, .4]);
     }
-    return { limbs, lean };
+    return limbs;
   }
 
-  // Draws a man of `team` on `g`, his feet at (x, y), `size` tall. `pose`: "run", "ready" (a fielder), "bat", "swing" (`swing` 0 to 1) or "stand".
-  // `side`: -1 faces left, 1 right. `phase`: strides so far.
-  function draw(g, x, y, size, { team, pose, side = 1, phase = 0, swing = 0, glove = false, alpha = 1 }) {
-    const { limbs, lean } = limbsOf({ team, pose, side, phase, swing, glove }), head = [x + lean * 1.5 * size, y - .86 * size], r = .115 * size;
+  // Draws a man of `team` on `g`, his feet at (x, y), `size` tall. `pose`: "bat" or "ready" (a fielder).
+  function draw(g, x, y, size, { team, pose, glove = false }) {
+    const limbs = limbsOf({ team, pose, glove }), head = [x, y - .86 * size], r = .115 * size;
     const edge = Math.max(1.6, .07 * size), brim = r * 1.75;
     const line = ({ points, width }, color, more) => shape(g, points.map(([px, py]) => [x + px * size, y - py * size]), null, color, width * size + more);
     g.save();
-    g.globalAlpha = alpha;
     g.lineCap = g.lineJoin = 'round';
     // His outline first, whole, then his colors over it.
     for (const limb of limbs) line(limb, INK, edge);
@@ -17031,11 +18136,11 @@ const playMen = (() => {
     g.beginPath();
     g.arc(head[0], head[1] - r * .1, r * 1.08, PI, 0);
     g.fill();
-    g.fillRect(Math.min(head[0], head[0] + side * brim), head[1] - r * .28, brim, r * .36);
+    g.fillRect(head[0], head[1] - r * .28, brim, r * .36);
     g.restore();
   }
 
-  return { draw, INK };
+  return { draw, KITS, INK, SKIN, SHOE, BAT, GLOVE };
 })();
 // ---- Where the coaches and the umpires stand ----
 // In Tin League's frame, m: from the plate's back point, x toward first base's side, z below zero toward center field. The coach's box is that of the
@@ -17436,137 +18541,514 @@ const parkCameras = (() => {
     followRise: past => top === null ? 0 : RISE_M * smoothstep(past, -RISE_FROM_M, 0)
   };
 })();
-// ---- A play seen from above ----
-// Draws one moment of a play on the park from above: bases, small men, ball and tags. It decides nothing: the play is a PlayTimeline's, read by
-// PlayMoment, and the same moment always gives the same picture.
+// ---- One small man of the plays from above ----
+// The small men seen from above, drawn flat on a canvas; play-figures.js is the 3D field's men, another thing. A man is pieces with flat faces,
+// seen from as high up as the park is, with one light. His joints are PlayPoses'; his frame is x to his right, y ahead, z up, in shares of his size.
+// A man here is one of Tell's list after PlayPlaces.put.
 //
-// A moment: { play: a timeline, or null between two plays; t: ms from its start; bases, outs: the board's now; batting: the side at bat;
-//   from: how far out the picture was as the play began, 0 the infield, 1 the whole field (zoomAt of the moment before);
-//   fresh: 0 to 1, how far a new side has come on, 1 when left out; batter: whose turn it is, his slot or EMPTY, with no play on;
-//   him: the player himself bats; still: one picture that stands for the whole play, the ball's way in full, nothing on its way in or out }.
-const playView = (() => {
-  const { AWAY, HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES, BOX } = PlayTimeline, [PLATE] = BASES, { INK } = playMen;
-  const screen = $('plays-from-above'), sheet = screen.querySelector('canvas'), g = sheet.getContext('2d');
-  const palette = getComputedStyle(document.documentElement), [AMBER, MINT] = ['--amber', '--mint'].map((name) => palette.getPropertyValue(name).trim());
-  const CORAL = '#ff8f7d', CREAM = '#fff6dc', SHADE = '#04101a';
-  const ZOOM_OUT_MS = 420, ZOOM_BACK_MS = 600, GONE_MS = 220, BURST_MS = 900;   // GONE_MS: a man who is out or home fades
-  const RUNNER = 27, FIELDER = 22, RING = .46, FLAT = .62;   // px tall with the whole field in view; his ring as a share of that; a circle on the grass
-  const RISE = .5;   // of a ball's height is added on the picture: from so high up it would hardly show
-  const GLOW = 3.2;   // px round the ball
-  const DENSEST = 3;   // device px to a CSS px, at most
-  const ease = (u) => THREE.MathUtils.smoothstep(u, 0, 1);
-  let width = 0, height = 0, last = null;
+// playFigure.pose(play, told, view): before any is drawn, tells the men of a play how they are drawn: in the pose of the nearest of POSES moments
+//   a second. man(g, man): draws him. under(g, men): under all of them, runners' rings, dust and shadows. letGo(play, t, men): first of all, when the
+//   batter let his bat go, or null. dropped(g, { x, y }, size, age): the bat let go `age` ms ago. hand(man, what): where the ball is at his
+//   throwing hand ("throw") or in his glove, { x, y }. held(man): the same for the
+//   ball he has now. prepare(play, view, t, ms): makes drawings for the moments after `t`, until this frame's
+//   have taken about `ms`, those it had to make itself among them. `view`: { toImage, width, height }.
+//   fit(dense): the drawings are for `dense` real px to a CSS px from now on; those there are forgotten. AMBER: the page's gold.
+const playFigure = (() => {
+  const { KITS, INK, SKIN, SHOE, BAT, GLOVE } = playMen, { posed, blend, add, norm, STANDS } = PlayPoses, { max, min, hypot } = Math;
+  const AMBER = getComputedStyle(document.documentElement).getPropertyValue('--amber').trim();
+  const HIGH = Math.atan2(PlayPlaces.EYE[1], PlayPlaces.EYE[2]), SE = sin(HIGH), CE = cos(HIGH);   // as high up as the camera of the park stands
+  const LIGHT = norm([-.62, -.12, .8]), VIEW = [0, -CE, SE];
+  const HAIR = '#4a2d1c', POCKET = '#6d3a18', MASK = { bars: '#93a1ab', dark: '#2a3640' };
+  // A man who is out is grey all over.
+  const OUT = { shirt: '#a6adb0', cap: '#76828a', trim: '#c9cdcf', trousers: '#979ea1', sock: '#5f6b73', skin: '#a79e97', shoe: '#4c565d', belt: '#59636a', hair: '#6a6f73' };
+  const BELT = '#17222d', SHADOW = 'rgba(4,16,20,.46)', DUST = '226,170,120';
+  const TURNS = 48, STEPS = 20, KEEPS = 500, GROWS = 1.15;   // the kept drawings: ways a man is turned, steps of a pose, how many are kept (at 3 real px to a CSS px each is about 50 KB), and from one size to the next
+  const POSES = 24, GROUPS = 2, AHEAD = 2000, QUICK = ['bat', 'pitch', 'throw'];   // a man takes a new pose so many times a second, while he moves with every frame; the men take turns in so many groups, so that not all need a drawing in one frame, but whoever swings or throws takes every turn, or his arm is behind the ball; ms that drawings are made ahead
 
-  // How far out the picture is at `t` of `play`, when it was `from` as the play began: out as a ball leaves the infield, in again for the next man.
-  const zoomAt = (play, t, from) => Math.max(play?.wide ? ease((t - play.contact) / ZOOM_OUT_MS) : 0, from * (1 - ease(t / ZOOM_BACK_MS)));
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+  const scaled = (v, k) => min(255, k > 1 ? v + (255 - v) * (k - 1) : v * k);
+  // Warm in the light, blue in the shade.
+  const toned = (hex, k) => `rgb(${rgb(hex).map((v, i) => Math.round(k > 1 ? scaled(v, k) : v * (k + (1 - k) * [0, .08, .2][i]))).join()})`;
+  const shaded = (hex, k) => `#${rgb(hex).map((v) => Math.round(scaled(v, k)).toString(16).padStart(2, '0')).join('')}`;
 
-  // The part of the park in view at `zoom`, 0 to 1, and what lies where on it: { crop, grown: how much larger than the whole field, place(p, h) }.
-  function lensAt(zoom) {
-    const [near, far] = ['near', 'far'].map((which) => parkFromAbove.frameOf(which, width, height)), k = mix(near.k, far.k, zoom);
-    // The bottom's middle goes straight from one to the other, so the picture does not swing.
-    const crop = { k, x: mix(near.x + width / 2 / near.k, far.x + width / 2 / far.k, zoom) - width / 2 / k, y: mix(near.y + height / near.k, far.y + height / far.k, zoom) - height / k };
-    const flat = (p, h) => parkFromAbove.toImage(p, h).map((at, i) => (at - [crop.x, crop.y][i]) * k);
-    const perMeter = flat([1, 30])[0] - flat([0, 30])[0];
-    const place = (p, h = 0) => { const [x, y] = flat(p, h); return { x, y: y - Math.max(0, h - 1.5) * perMeter * RISE }; };
-    return { crop, grown: k / far.k, place };
+  // ---- Pieces ----
+  function bend(root, end, l1, l2, pole) {   // the joint between two bones
+    const way = sub(end, root), d = min(hypot(...way), (l1 + l2) * .995), n = norm(way), a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(max(0, l1 * l1 - a * a)), side = norm(sub(pole, n.map((v) => v * dot(pole, n))));
+    return { joint: add(add(root, n, a), side, h), end: add(root, n, d) };
+  }
+  const right = (yaw) => [cos(yaw), sin(yaw), 0], ahead = (yaw) => [-sin(yaw), cos(yaw), 0];
+  // The corners of a ring of `sides`, and the ways the faces between them look.
+  const rounds = new Map();
+  function round(sides) {
+    const on = (shift) => Array.from({ length: sides }, (_, i) => { const q = (i + shift) / sides * 2 * PI; return [cos(q), sin(q)]; });
+    if (!rounds.has(sides)) rounds.set(sides, { corners: on(.5), looks: on(1) });
+    return rounds.get(sides);
+  }
+  // A piece through `rings`, [middle, half width, half depth], across the ways `u` and `v`; `color(k, way)`: of the band after ring k where it looks `way`.
+  // `points`: its corners, ring by ring; a face's `at` are the numbers of its own among them.
+  function loft(rings, u, v, sides, color, more = 0) {
+    const { corners, looks } = round(sides), points = rings.flatMap(([c, a, b]) => corners.map(([x, y]) => add(add(c, u, x * a), v, y * b))), faces = [], last = points.length - sides;
+    for (let k = 0; k + 1 < rings.length; k++) {
+      const from = blend(rings[k][0], rings[k + 1][0], .5);
+      for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; faces.push({ at: [k * sides + i, k * sides + j, (k + 1) * sides + j, (k + 1) * sides + i], color: color(k, looks[i]), from }); }
+    }
+    faces.push({ at: corners.map((_, i) => i), color: color(0, [0, 0]), from: rings[1][0] }, { at: corners.map((_, i) => last + i), color: color(rings.length - 2, [0, 0]), from: rings.at(-2)[0] });
+    const middle = rings.reduce((sum, [c]) => add(sum, c, 1 / rings.length), [0, 0, 0]);
+    return { points, faces, middle, more };
+  }
+  function limb(a, b, ra, rb, color, more, sides = 6) {
+    const n = norm(sub(b, a)), u = norm(cross(n, Math.abs(n[1]) > .8 ? [1, 0, 0] : [0, 1, 0]));
+    return loft([[a, ra, ra], [b, rb, rb]], u, cross(n, u), sides, () => color, more);
   }
 
-  // The ball of PlayMoment.ballAt on the picture, larger the higher it is. Its glow never leaves the top edge.
-  function ballOn({ place }, { p, h }) {
-    const r = 3.4 + Math.min(4.5, Math.max(0, h - 2) * .16), { x, y } = place(p, h);
-    return { x, y: Math.max(r + GLOW, y), r };
+  // The bat a man who struck out takes with him: in his right hand, its end down and ahead. It comes there from where the swing left it.
+  const CARRIED = norm([.12, .55, -.55]);
+  function carried(man, grip) {
+    if (man.was !== 'bat' || man.k >= 1) return { grip, way: CARRIED };
+    return { grip, way: norm(blend(posed({ ...man, pose: 'bat', u: man.wasU, was: null }).bat.way, CARRIED, man.k)) };
   }
 
-  function drawBases({ place, grown }, bases) {
-    const r = 3.4 * grown ** .6;
-    bases.forEach((slot, i) => {
-      const { x, y } = place(BASES[i + 1]), on = slot !== EMPTY;
-      shape(g, [[x, y - r], [x + r, y], [x, y + r], [x - r, y], [x, y - r]], on ? AMBER : '#fff8e6', `${SHADE}99`);
-      if (on) ellipse(g, x, y, 11, 11 * FLAT, `${AMBER}55`);
+  // His arms, neck and head, and what he has in his hands: what the ball needs to know of him, and what his pieces are built on. The left hand is first.
+  function jointsOf(man) {
+    const P = posed(man), { hip, chest } = P, R = right(P.yaw), up = norm(sub(chest, hip)), Y = P.yaw + P.look;
+    const arms = P.hands.map((hand, i) => {
+      const side = i ? 1 : -1, root = add(add(chest, R, side * .165), up, -.035);
+      return { root, ...bend(root, hand, .185, .185, [side * .7 + (P.elbow[0] ?? 0), P.elbow[1], P.elbow[2]]) };
     });
+    if (man.runs) return { P, R, up, Y, arms };
+    const at = add(arms[0].end, norm(add(ahead(Y), [0, 0, .25 + .95 * P.up])), .045), way = norm(blend([0, 1, .35], [0, .5, .8], P.up));
+    return { P, R, up, Y, arms, glove: { at, way, pocket: add(at, way, .05) } };
   }
 
-  // The fielders of the moment, each with `out`: the side of the field he belongs to, -1 left, 1 right.
-  function fieldersOf({ play, t, bases, outs, batting }) {
-    const men = play ? Object.values(play.fielders) : Object.values(PlayTimeline.spots(bases, outs, COUNT_PARK)).map((p) => [{ t: 0, p }]);
-    return men.map((keys) => {
-      const { p, moving, toward } = PlayMoment.manAt(keys, t);
-      return { p, team: AWAY + HOME - batting, pose: moving ? 'run' : 'ready', side: Math.sign(toward[0] - p[0]) || 1, glove: true, phase: t / 130, alpha: 1,
-        out: Math.sign(keys[0].p[0]) || 1, tall: FIELDER };
+  function build(man) {
+    const { P, R, up, Y, arms, glove } = jointsOf(man), masked = man.pose === 'crouch' || man.was === 'crouch' && man.k < .35, C = man.who === 'C';
+    const kit = man.out ? OUT : KITS[man.team], trousers = kit.trousers, skin = man.out ? OUT.skin : SKIN, sock = man.out ? OUT.sock : kit.cap;
+    const list = [], F = ahead(P.yaw), Rh = right(P.yaw * .4), Fh = ahead(P.yaw * .4), { hip, chest } = P;
+    // The trunk: seat, belt, shirt with its trim, neck. The catcher's guard covers the front.
+    const spine = (k) => blend(hip, chest, k), front = norm(sub(F, up.map((v) => v * dot(F, up)))), belt = man.out ? OUT.belt : BELT;
+    list.push(loft([[add(hip, up, -.045), .1, .085], [spine(.06), .125, .095], [spine(.17), .118, .088]], Rh, norm(sub(Fh, up.map((v) => v * dot(Fh, up)))), 8, () => trousers));
+    list.push(loft([[spine(.15), .121, .091], [spine(.23), .119, .089], [spine(.5), .14, .1], [spine(.82), .178, .112], [spine(1), .15, .09], [add(chest, up, .026), .088, .072], [add(chest, up, .042), .058, .052]], R, front, 8,
+      (k, [, y]) => k === 0 ? belt : k === 5 ? kit.trim : C && y > .3 ? k === 2 ? shaded(kit.cap, 1.18) : kit.cap : kit.shirt, .012));
+    // Legs.
+    P.feet.forEach((foot, i) => {
+      const side = i ? 1 : -1, root = add(hip, Rh, side * .07), pole = [side * P.out, P.knee[1], P.knee[2]], { joint, end } = bend(root, add(foot, [0, 0, .035]), .225, .225, pole), low = blend(joint, end, .5), toe = norm([side * .16, 1, man.pose === 'slide' ? .9 * man.u : -min(.8, max(0, foot[2] - .06) * 8)]);
+      list.push(limb(root, joint, .082, .064, trousers), limb(joint, low, .064, .054, C ? kit.cap : trousers), limb(low, end, .049, .04, C ? kit.cap : sock));
+      const across = norm(cross(toe, [0, 0, 1])), tall = cross(across, toe);
+      list.push(loft([[add(end, toe, -.05), .036, .034], [add(end, toe, .03), .045, .034], [add(add(end, toe, .1), tall, -.012), .036, .02]], across, tall, 6, () => man.out ? OUT.shoe : SHOE));
     });
+    // Arms: a sleeve to the elbow, then skin.
+    for (const { root, joint, end } of arms) list.push(limb(root, blend(root, joint, .92), .064, .056, kit.shirt, .02), limb(joint, end, .042, .036, skin, .03), limb(add(end, norm(sub(end, joint)), -.02), add(end, norm(sub(end, joint)), .045), .044, .036, skin, .035, 5));
+    // Head and cap. Its far side has hair.
+    const h = add(add(chest, up, .13), [0, .02, .02]), Rx = right(Y), tip = P.up ? .7 * P.up : 0, Fx = norm(add(ahead(Y), [0, 0, 1], tip)), Ux = norm(cross(Rx, Fx)), at = (y, z) => add(add(h, Fx, y), Ux, z);
+    const helmet = man.runs || C, cap = kit.cap, face = (k, [x, y]) => k >= 3 ? k === 3 && helmet ? shaded(cap, .9) : cap : y < -.1 || helmet && k === 2 && Math.abs(x) > .8 ? helmet ? cap : HAIR : skin;
+    list.push(loft([[at(.012, -.1), .05, .055], [at(.006, -.055), .083, .088], [at(0, .0), .098, .102], [at(0, .03), .108, .114], [at(-.004, .085), .1, .104], [at(-.008, .125), .06, .064], [at(-.01, .137), .02, .02]], Rx, Fx, 8, man.out ? (k, w) => k >= 3 ? cap : w[1] < -.1 ? OUT.hair : skin : face, .03));
+    if (C && masked) list.push(loft([[at(.09, -.09), .058, .02], [at(.115, -.03), .082, .026], [at(.1, .035), .086, .03]], Rx, Fx, 6, (k, w) => w[1] > .2 ? MASK.dark : MASK.bars, .09));
+    if (!C) list.push(loft([[at(.075, .032), .1, .014], [at(.15, .026), .092, .012], [at(.2, .014), .056, .008]], Rx, Ux, 6, () => shaded(cap, .82), .06));
+    // Glove, or bat.
+    if (glove) {
+      const { at: g, way: Gy } = glove, Gz = norm(cross([1, 0, 0], Gy)), k = C ? 1.22 : 1.05;
+      list.push(loft([[add(g, Gy, -.045), .05 * k, .055 * k], [g, .088 * k, .1 * k], [add(g, Gy, .03), .078 * k, .09 * k], [add(g, Gy, .034), .045 * k, .052 * k]], [1, 0, 0], Gz, 8, (n) => n >= 2 ? POCKET : GLOVE, .07));
+    } else if (P.bat || man.carries) { const { grip, way } = P.bat ?? carried(man, arms[1].end); list.push(limb(add(grip, way, -.05), add(grip, way, .22), .017, .019, BAT, .05, 5), limb(add(grip, way, .22), add(grip, way, .56), .021, .038, BAT, .05, 6)); }
+    return list;
   }
 
-  // The batter and the men on base, but for those who have been gone for GONE_MS.
-  function runnersOf({ play, t, bases, batting, batter = EMPTY, him = false }) {
-    const stands = (p, from) => ({ from, keys: [{ t: 0, p }], end: null, out: false, swings: false });
-    const men = play ? play.runners : bases.flatMap((slot, i) => slot === EMPTY ? [] : [stands(BASES[i + 1], i + 1)]).concat(batter === EMPTY ? [] : [stands(BOX, 0)]);
-    const swing = play && play.entry.play.kind !== 'walk' ? ease((t - play.contact + 70) / 130) : 0;
-    return men.filter(({ end }) => end === null || t - end <= GONE_MS).map(({ from, keys, end, out, swings }) => {
-      const { p, moving, toward } = PlayMoment.manAt(keys, t), bats = !from && (!play || swings || t < keys[0].t), over = end !== null && t > end;
-      return { p, team: batting, pose: bats ? swing ? 'swing' : 'bat' : moving && !(out && over) ? 'run' : 'stand', swing, side: bats ? 1 : Math.sign(toward[0] - p[0]) || -1,
-        phase: t / 115, alpha: over ? 1 - ease((t - end) / GONE_MS) : 1, runner: true, you: him && !from, tall: RUNNER };
+  // ---- On the picture ----
+  const world = (man) => { const [i, j] = man.face, d = hypot(i, j) || 1, s = i / d, c = j / d; return ([x, y, z]) => [x * c + y * s, -x * s + y * c, z]; };
+  const flat = (man, [X, Y, Z]) => [man.at.x + X * man.size, man.at.y - (Z * CE + Y * SE) * man.size];
+  function hand(man, what) {
+    const as = man.shown ?? man, { arms, glove } = jointsOf(as), [x, y] = flat(man, world(as)(what === 'throw' ? add(arms[1].end, [0, .04, .04]) : glove?.pocket ?? arms[0].end));
+    return { x, y };
+  }
+  const held = (man) => {
+    const { pose, u } = man.shown ?? man;
+    return hand(man, ['throw', 'pitch'].includes(pose) && u > .1 ? 'throw' : 'take');
+  };
+  // Round `pts` and back to the first. Not closePath(): the browser measures the whole path at each, so a path of many faces takes ever longer; a line
+  // round it needs round ends instead.
+  function trace(g, pts) {
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.lineTo(pts[0][0], pts[0][1]);
+  }
+  function traced(g, faces) {
+    g.beginPath();
+    for (const pts of faces) trace(g, pts);
+  }
+
+  const TONES = 25;   // steps of light from 0 to 1: so fine that none is seen, and many faces of a piece share one
+
+  // A man of one pose, turned one way, in shares of his size round his feet: { parts: his pieces, the farthest first, [{ tone, faces: [{ px, tone }] }],
+  // shadow: the faces of his shadow }.
+  function shapesOf(man) {
+    const turn = world(man), shadow = [];
+    const parts = build(man).map(({ points, faces, middle, more }) => {
+      const turned = points.map(turn), flat = turned.map(([x, y, z]) => [x, -(z * CE + y * SE)]), fallen = turned.map(([x, y, z]) => [x + z * .72, -(y * SE + z * .1)]), seen = [];
+      faces.forEach(({ at, color, from }, i) => {
+        // Of its sides those toward the light are enough for the shadow: they cover the others. Its two ends count whichever way they look.
+        let area = 0, x = 0, y = 0, z = 0;
+        for (let n = 0; n < at.length; n++) {
+          const p = turned[at[n]], a = fallen[at[n]], b = fallen[at[(n + 1) % at.length]];
+          area += a[0] * b[1] - b[0] * a[1]; x += p[0]; y += p[1]; z += p[2];
+        }
+        if (area >= 0 || i >= faces.length - 2) { const fell = at.map((n) => fallen[n]); shadow.push(area < 0 ? fell.reverse() : fell); }
+        const a = turned[at[0]], mid = [x / at.length, y / at.length, z / at.length], across = norm(cross(sub(turned[at[1]], a), sub(turned[at[2]], a))), out = dot(across, sub(mid, turn(from))) < 0 ? -1 : 1;
+        if (out * dot(across, VIEW) > .001) seen.push({ near: dot(mid, VIEW), px: at.map((n) => flat[n]), tone: toned(color, .6 + Math.round(.62 * TONES * max(0, out * dot(across, LIGHT))) / TONES) });
+      });
+      seen.sort((a, b) => a.near - b.near);
+      return { depth: dot(turn(middle), VIEW) + more, faces: seen, tone: seen[seen.length >> 1]?.tone };
+    }).filter(({ faces }) => faces.length).sort((a, b) => a.depth - b.depth);
+    return { parts, shadow };
+  }
+
+  // The box { x, y, w, h } round all points of `faces`, with `room` round it.
+  function boxOf(faces, room) {
+    let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const pts of faces) for (const [x, y] of pts) { a = min(a, x); b = min(b, y); c = max(c, x); d = max(d, y); }
+    return { x: a - room, y: b - room, w: c - a + 2 * room, h: d - b + 2 * room };
+  }
+
+  function paintMan(g, parts, outline) {
+    g.lineJoin = g.lineCap = 'round';
+    g.strokeStyle = INK; g.lineWidth = outline; traced(g, parts.flatMap(({ faces }) => faces.map(({ px }) => px))); g.stroke();
+    for (const { tone, faces } of parts) {
+      traced(g, faces.map(({ px }) => px));
+      g.strokeStyle = `${INK}b0`; g.lineWidth = .026; g.stroke();
+      g.fillStyle = tone; g.fill();   // no grass shows between two faces
+      for (const other of new Set(faces.map((face) => face.tone))) if (other !== tone) { traced(g, faces.filter((face) => face.tone === other).map(({ px }) => px)); g.fillStyle = other; g.fill(); }
+    }
+  }
+
+  // Pictures of a man and of his shadow, side by side on a canvas of their own: { sheet, man, shadow: { left, w, h: its part of the canvas in real px,
+  // box: the same in shares of his size round his feet } }. Kept: to put a picture down costs next to nothing, to draw a man takes some 150 faces, and
+  // most men of a frame stand as they did in the one before.
+  let dense = 1, spent = 0;   // spent: ms of this frame that went into drawings it had to make itself
+  const kept = new Map();
+  function fit(now) {
+    dense = now;
+    kept.clear();
+  }
+  function make(man, tall) {
+    const { parts, shadow } = shapesOf(man), outline = max(2.2 / tall, .078), k = tall * dense, sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+    let left = 0;
+    const [him, his] = [boxOf(parts.flatMap(({ faces }) => faces.map(({ px }) => px)), outline / 2 + 1.5 / k), boxOf(shadow, 1.5 / k)].map((box) => {
+      const w = Math.ceil(box.w * k), h = Math.ceil(box.h * k), part = { left, w, h, box: { ...box, w: w / k, h: h / k } };
+      left += w;
+      return part;
     });
+    sheet.width = left;
+    sheet.height = max(him.h, his.h);
+    const on = ({ left, box }) => g.setTransform(k, 0, 0, k, left - box.x * k, -box.y * k);
+    on(him);
+    paintMan(g, parts, outline);
+    on(his);
+    traced(g, shadow); g.fillStyle = SHADOW; g.fill();
+    return { sheet, man: him, shadow: his };
+  }
+  function drawn(man) {
+    const step = (v, n) => Math.round(v * n) / n, quarter = step(Math.atan2(man.face[0], man.face[1]) / (2 * PI), TURNS), u = step(man.u, STEPS), k = man.was ? step(man.k, 6) : 1, wasU = step(man.wasU, STEPS), stride = step(man.stride, 25), goes = stride && man.way && !STANDS.includes(man.pose), steps = goes || man.pose === 'run' ? step(man.steps % 2, STEPS / 2) : 0;
+    const from = goes ? step((Math.atan2(man.way[0], man.way[1]) / (2 * PI) - quarter + 2) % 1, 12) : 0, turnedTo = (quarter + from) * 2 * PI, was = k < 1 ? man.was : null, speed = man.pose === 'run' || was === 'run' ? step(min(9, man.speed), 1) : 0, mask = man.who === 'C' && was === 'crouch' && man.k < .35;
+    const tall = Math.round(Math.log(man.size) / Math.log(GROWS));
+    const key = [man.team, man.runs, man.who === 'C', man.out, man.carries, man.pose, quarter, u, steps, stride, from, speed, was, was && wasU, k, mask, tall].join();
+    let made = kept.get(key);
+    if (made) kept.delete(key);   // it goes to the end of the line: the one not shown for the longest is dropped first
+    else {
+      const begun = performance.now();
+      made = make({ ...man, u, was, wasU, k, steps, stride, speed, way: goes ? [sin(turnedTo), cos(turnedTo)] : null, face: [sin(quarter * 2 * PI), cos(quarter * 2 * PI)] }, GROWS ** tall);
+      if (kept.size >= KEEPS) kept.delete(kept.keys().next().value);
+      spent += performance.now() - begun;
+    }
+    kept.set(key, made);
+    return made;
   }
 
-  // How far to the side a fielder steps for the runners `near` him: closer than half a figure he stands that far outside of the runner. He begins to
-  // step at twice that, and steps back as a runner fades, so that he never jumps.
-  function stepAside({ at, out }, near) {
-    const steps = near.map(({ at: his, size, alpha }) => {
-      const gap = size / 2, far = Math.hypot(at.x - his.x, at.y - his.y) / gap;
-      return Math.max(0, gap - out * (at.x - his.x)) * ease(2 - far) * alpha;
-    });
-    return out * Math.max(0, ...steps);
+  // Puts the picture `what` of `man`, "man" or "shadow", where he stands.
+  function put(g, man, what) {
+    const { sheet, [what]: { left, w, h, box } } = drawn(man.shown ?? man), { at: { x, y }, size } = man;
+    g.save();
+    g.globalAlpha = man.alpha;
+    g.imageSmoothingQuality = 'low';   // it is as large as it is shown, or nearly
+    g.drawImage(sheet, left, 0, w, h, x + box.x * size, y + box.y * size, box.w * size, box.h * size);
+    g.restore();
+  }
+  function figure(g, man) {
+    if (man.alpha > 0) put(g, man, 'man');
   }
 
-  // Every man of the moment where he is drawn, the ones farther off first.
-  function menOn({ place, grown }, moment) {
-    const { fresh = 1 } = moment, put = (man) => ({ ...man, at: place(man.p), size: man.tall * grown ** .5 });
-    const runners = runnersOf(moment).map(put), fielders = fieldersOf(moment).map(put);
-    for (const man of fielders) man.at.x += stepAside(man, runners);
-    return [...fielders, ...runners].map((man) => ({ ...man, alpha: man.alpha * fresh })).sort((a, b) => b.p[1] - a.p[1]);
+  function dust(g, x, y, r, strength) {
+    const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+    cloud.addColorStop(0, `rgba(${DUST},${strength})`);
+    cloud.addColorStop(1, `rgba(${DUST},0)`);
+    ellipse(g, x, y, r, r, cloud);
   }
 
-  // The men's shadows, and a ring round every runner, under everything that stands up.
-  function drawFeet({ at: { x, y }, size, alpha, runner, you }) {
-    g.globalAlpha = alpha;
-    ellipse(g, x + size * .06, y, size * .34, size * .34 * FLAT, `${SHADE}70`);
-    if (runner) ellipse(g, x, y, size * RING, size * RING * FLAT, null, you ? '#ffe0a6' : AMBER, you ? 3 : 1.8);
-    g.globalAlpha = 1;
+  function under(g, men) {
+    for (const man of men) {
+      if (!(man.alpha > 0)) continue;
+      const { x, y } = man.at, s = man.size;
+      g.save();
+      g.globalAlpha = man.alpha;
+      if (man.runs && !man.out) {
+        const r = s * man.ring;
+        ellipse(g, x, y, r, r * SE, `${AMBER}30`, `${INK}80`, 3.6);
+        ellipse(g, x, y, r, r * SE, null, AMBER, 2);
+      }
+      if (man.pose === 'slide') dust(g, x + man.face[0] * s * .25, y - man.face[1] * s * .2, s * .6, .75 * min(1, man.speed / 4));
+      if (man.pose === 'run' && man.speed > 4) for (const k of [.4, .75]) dust(g, x - man.face[0] * s * k, y + man.face[1] * s * k * SE, s * .2, .34 * min(1, (man.speed - 4) / 3));
+      g.restore();
+      put(g, man, 'shadow');   // his own, on the grass, thrown to the right
+    }
   }
 
-  // The way of the ball since it was hit, thin at its start, and its shadow's under a fly. Once it is down it fades, but not in a still.
-  function drawWay(lens, play, t, still) {
-    const hit = play.ball.find(({ t0 }) => t0 >= play.contact);
-    if (!hit || t < hit.t0) return;
-    const STEPS = 40, until = Math.min(t, hit.t1), fade = still ? 1 : 1 - .75 * ease((t - hit.t1 - 250) / 500);
-    const way = Array.from({ length: STEPS + 1 }, (_, i) => PlayMoment.ballAt([hit], mix(hit.t0, until, i / STEPS)));
+  // What becomes of the batter's bat at `t`, told before any man is drawn: after a strikeout he keeps it, and is marked so; else he lets it go
+  // as he leaves. The time he let it go, or null while none lies on the grass.
+  function letGo({ entry, runners }, t, men) {
+    const bats = runners.find((man) => !man.from);
+    if (!bats || bats.breaks === null || t <= bats.breaks) return null;
+    if (entry.play.kind !== 'strikeout') return bats.breaks;
+    const batter = men.find((man) => man.runs && !man.from);
+    if (batter) batter.carries = true;
+    return null;
+  }
+
+  // The bat he let go: from his hands to the grass beside the box, where it stays.
+  function dropped(g, { x, y }, size, age) {
+    const u = min(1, age / 300), h = .8 * (1 - u * u), at = [x + (.1 + .5 * u) * size, y - h * size * CE + .12 * u * size], w = -.5 - 1.1 * u, d = [cos(w) * size * .3, -sin(w) * size * .3 * SE];
     g.save();
     g.lineCap = 'round';
-    if (hit.kind === 'fly') {
-      g.globalAlpha = fade;
-      g.setLineDash([1, 5]);
-      shape(g, way.map(({ p }) => { const { x, y } = lens.place(p); return [x, y]; }), null, `${SHADE}88`, 2);
+    for (const [color, k] of [[INK, .1], [BAT, .055]]) shape(g, [[at[0] - d[0], at[1] - d[1]], [at[0] + d[0], at[1] + d[1]]], null, color, size * k);
+    g.restore();
+  }
+
+  // ---- Made ahead ----
+  // The men who take a new pose at the turn `n` of a play, that of the turn's middle, and keep it until their next: every frame between the two, and what is made ahead for them,
+  // asks for the same drawings.
+  function menAt(play, n, { toImage, width, height }) {
+    const t = min(play.dur, (max(0, n) + .5) * TURN_MS), group = (n + GROUPS) % GROUPS, told = Tell.men({ play, t, batting: play.entry.side });
+    PlayPlaces.put(told, PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage));
+    letGo(play, t, told.list);
+    return told.list.filter((man, i) => QUICK.includes(man.pose) || (man.runs ? man.slot : i) % GROUPS === group);
+  }
+  const TURN_MS = 1000 / POSES / GROUPS, turnAt = (t) => Math.floor(t / TURN_MS);
+  let asked = null;   // the turn that was asked for last, { play, n, width, height, men: by id }
+  function pose(play, { t, list }, view) {
+    const n = turnAt(t), { width, height } = view;
+    const same = asked?.play === play && asked.width === width && asked.height === height;
+    if (!same || asked.n !== n) {
+      const men = same && asked.n === n - 1 ? asked.men : new Map();
+      for (let turn = men.size ? n : n - GROUPS + 1; turn <= n; turn++) for (const man of menAt(play, turn, view)) men.set(man.id, man);
+      asked = { play, n, width, height, men };
+    }
+    for (const man of list) man.shown = asked.men.get(man.id);
+  }
+
+  // How far each play is made: { width, height, n: the last turn looked at, men: those of it still to be drawn }.
+  const making = new WeakMap();
+  function prepare(play, view, now, ms) {
+    let made = making.get(play);
+    if (made?.width !== view.width || made.height !== view.height || made.n < turnAt(now)) making.set(play, made = { width: view.width, height: view.height, n: turnAt(now), men: [] });
+    for (const end = performance.now() + ms - spent, last = turnAt(min(play.dur, now + AHEAD)); performance.now() < end;) {
+      if (made.men.length) drawn(made.men.pop());
+      else if (made.n >= last) break;
+      else made.men = menAt(play, ++made.n, view).filter(({ at: { x, y } }) => x > 0 && y > 0 && x < view.width && y < view.height);
+    }
+    spent = 0;
+  }
+
+  return { pose, man: figure, under, letGo, dropped, hand, held, prepare, fit, AMBER };
+})();
+// ---- The marks of the plays from above ----
+// Everything on the picture but the park and the men themselves: the bags, the ball, its shadow and its ways, the runners' tails, the rings, the
+// labels, the OUT and +N tags and the burst of a homer. It decides nothing: the men are Tell's after PlayPlaces.put, the names PlayLabels'. `lens`:
+// PlayPlaces.lensOf's.
+//
+// playMarks.measure(g): (text, px) => a label's width, for PlayLabels. bags(g, lens, bases). flights(told, lens): the ball's flights with where
+//   the ball is on each, at(t) => { x, y, ground, h }. ways(g, flights, t, dur, still). tail(g, man, lens). rings(g, man, taker).
+//   air(told, flights, lens): the ball in the air, or null; shadow(g, air); ball(g, air, t). held(g, man): the ball in his hand or glove.
+//   labels(g, men, names, t, you, width, height): `you`, a runner who gets no name. burst(g, at, age). tags(g, scene, width, height). you(g, man, width, height).
+const playMarks = (() => {
+  const { HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES } = PlayTimeline, { gap } = Motion, { ease } = Acts, { LABEL } = PlayPlaces;
+  const { KITS, INK } = playMen, { AMBER } = playFigure, { max, min, hypot } = Math;
+  const MINT = getComputedStyle(document.documentElement).getPropertyValue('--mint').trim();
+  const CORAL = '#ff8f7d', CREAM = '#fff6dc', WHITE = '#ffffff';
+  const BURST_MS = 900;
+
+  const font = (px) => `850 ${px}px system-ui, "Segoe UI", sans-serif`;
+  const measure = (g) => (text, px) => {
+    g.font = font(px);
+    return g.measureText(text).width;
+  };
+  function line(g, pts, color, width, dash) {
+    g.save();
+    g.lineCap = dash ? 'butt' : 'round';
+    g.lineJoin = 'round';
+    if (dash) g.setLineDash(dash);
+    shape(g, pts, null, color, width);
+    g.restore();
+  }
+
+  function bags(g, lens, bases) {
+    BASES.slice(1, 4).forEach((p, i) => {
+      const { x, y } = lens.place(p), { half, high: f } = PlayLabels.BAG, r = lens.size(p) * half, on = bases[i] !== EMPTY, square = (s, d = 0) => [[x, y - s * f + d], [x + s, y + d], [x, y + s * f + d], [x - s, y + d]];
+      if (on) {
+        ellipse(g, x, y, r * 3.1, r * 3.1 * f, `${AMBER}3c`);
+        shape(g, square(r * 1.75, 1), AMBER, INK, 1.2);
+      }
+      shape(g, square(r, 2.2), '#a99d84', INK, 1.6);
+      shape(g, square(r), '#fffaf0');
+    });
+  }
+
+  // ---- The ball ----
+  // From the hand as it lets go to the glove as it closes, wherever the two men are by now.
+  function flightOf(told, leg, lens) {
+    const off = (id, p, h, t, what) => {
+      const now = told.list.find((man) => man.id === id);
+      if (!now) return [0, 0];
+      const near = lens.place(now.p), foot = lens.place(p), k = ease(1 - gap(now.p, p) / 4), then = { ...Tell.poseOf(told, now, t), at: { x: foot.x + (now.at.x - near.x) * k, y: foot.y + (now.at.y - near.y) * k } };
+      const a = playFigure.hand(then, what), b = lens.place(p, h);
+      return [a.x - b.x, a.y - b.y];
+    };
+    const a = off(leg.sender, leg.from, leg.h0, leg.t0, 'throw'), b = off(leg.taker, leg.to, leg.h1, leg.t1, 'take');
+    return (t) => {
+      const now = PlayMoment.ballAt([leg], t), u = min(1, max(0, (t - leg.t0) / (leg.t1 - leg.t0))), at = lens.place(now.p, now.h), ground = lens.place(now.p), aside = a[0] * (1 - u) + b[0] * u;
+      return { x: at.x + aside, y: at.y + a[1] * (1 - u) + b[1] * u, ground: { x: ground.x + aside, y: ground.y }, h: now.h };
+    };
+  }
+  const flights = (told, lens) => told.legs.map((leg) => ({ leg, at: flightOf(told, leg, lens) }));
+
+  function way(g, { leg, at }, t, old) {
+    const until = min(t, leg.t1), STEPS = 36, live = t < leg.t1, span = (a, b) => Array.from({ length: STEPS + 1 }, (_, i) => at(a + (b - a) * i / STEPS));
+    const done = span(leg.t0, until), pts = done.map(({ x, y, ground }) => leg.kind === 'ground' ? [ground.x, ground.y] : [x, y]);
+    g.save();
+    if (old) {
+      g.globalAlpha = .5;
+      line(g, pts, `${INK}80`, 3);
+      line(g, pts, CREAM, 1.4);
+    } else {
+      if (leg.kind === 'fly') line(g, done.map(({ ground }) => [ground.x, ground.y]), '#03101470', 4);
+      if (live && leg.kind === 'throw') {
+        const rest = span(until, leg.t1).map(({ x, y }) => [x, y]);
+        line(g, rest, `${INK}a0`, 4.2, [5, 4]);
+        line(g, rest, WHITE, 2, [5, 4]);
+      }
+      line(g, pts, `${INK}c8`, 6.6);
+      line(g, pts, WHITE, 3.8);
+    }
+    g.restore();
+  }
+  // The ways of the hit and the throws. The newest is bright; near the play's end it alone is left. A pitch, a carried ball and a ball that lies
+  // on the grass have none. `still`: every way in full.
+  function ways(g, all, t, dur, still) {
+    const begun = all.filter(({ leg }) => (still || leg.t0 <= t) && !['carry', 'pitch', 'rest'].includes(leg.kind)), newest = begun.at(-1);
+    for (const flight of begun) {
+      if (still) way(g, flight, Infinity, false);
+      else if (t < dur - 500 || flight === newest) way(g, flight, t, flight !== newest || t > flight.leg.t1 + 700);
+    }
+  }
+
+  function seams(g, x, y, r, turn) {
+    ellipse(g, x, y, r + 1.2, r + 1.2, INK);
+    ellipse(g, x, y, r, r, '#fffdf4');
+    g.save();
+    g.translate(x, y);
+    g.rotate(turn);
+    g.beginPath();
+    g.arc(0, 0, r, 0, 2 * PI);
+    g.clip();
+    for (const side of [-1, 1]) ellipse(g, side * r * 1.15, 0, r * .78, r * .78, null, '#d0392f', r * .2);
+    g.restore();
+  }
+  function air(told, all, lens) {
+    if (!told.flying) return null;
+    const at = all[told.play.ball.indexOf(told.live)].at(told.t);
+    return { ...at, r: 4.2 * (lens.meter(BASES[0]) / 9) ** .2 + min(1.6, at.h * .05) };
+  }
+  const shadow = (g, { ground, r }) => ellipse(g, ground.x, ground.y, r * 1.05, r * .65, '#02090cb0');
+  function ball(g, { x, y, r }, t) {
+    ellipse(g, x, y, r + 4, r + 4, '#fff3d14a');
+    seams(g, x, y, r, t / 60);
+  }
+  function held(g, man) {
+    const { x, y } = playFigure.held(man);
+    g.save();
+    g.globalAlpha = man.alpha;
+    seams(g, x, y, max(3.4, man.size * .082), .4);
+    g.restore();
+  }
+
+  // ---- About the men ----
+  // Where a runner has just come from: gold, thin and gone after some meters.
+  function tail(g, man, lens) {
+    if (man.out || man.pose !== 'run' || man.speed < 3) return;
+    const LONG = 420, PARTS = 10, pts = Array.from({ length: PARTS + 1 }, (_, i) => { const { x, y } = lens.place(PlayMoment.manAt(man.path, man.now - LONG * i / PARTS).p); return [x, y]; }), [a, b] = [pts[0], pts.at(-1)];
+    if (hypot(a[0] - b[0], a[1] - b[1]) < 3) return;
+    const fade = g.createLinearGradient(...a, ...b);
+    fade.addColorStop(0, AMBER);
+    fade.addColorStop(1, `${AMBER}00`);
+    g.save();
+    g.globalAlpha = man.alpha * min(1, (man.speed - 3) / 2);
+    line(g, pts, fade, 4);
+    g.restore();
+  }
+
+  // Round who has the ball, and dashed round `taker`, who goes for it.
+  function rings(g, man, taker) {
+    const { x, y } = man.at, r = man.size / 2 + 5, ring = (color, width) => ellipse(g, x, y - 2, r, r * man.flat + 1, null, color, width);
+    g.save();
+    g.globalAlpha = man.alpha;
+    if (man === taker) {
+      g.setLineDash([5, 4]);
+      ring(INK, 4);
+      ring(WHITE, 2);
       g.setLineDash([]);
     }
-    const points = way.map((ball) => { const { x, y } = ballOn(lens, ball); return [x, y]; });
-    for (let i = 1; i <= STEPS; i++) {
-      g.globalAlpha = fade * (.25 + .75 * i / points.length);
-      shape(g, [points[i - 1], points[i]], null, CREAM, 1.4 + 2.6 * i / points.length);
+    if (man.ball) {
+      ring(INK, 4.2);
+      ring(WHITE, 2.2);
     }
     g.restore();
   }
 
-  function drawBall(lens, play, t) {
-    const ball = PlayMoment.ballAt(play.ball, t);
-    // In a glove it is not seen, nor is a pitch that has been hit or caught.
-    if (!ball || ball.kind === 'carry' || (ball.kind === 'pitch' && t > play.contact + 40)) return;
-    const { x, y, r } = ballOn(lens, ball), ground = lens.place(ball.p);
-    ellipse(g, ground.x, ground.y, r, r * FLAT, `${SHADE}90`);
-    for (const [more, color] of [[GLOW, '#fff3d13d'], [1, INK], [0, '#fffdf2']]) ellipse(g, x, y, r + more, r + more, color);
+  function label(g, { x, y, w, h }, { text, px }, { team, alpha }) {
+    const { shirt, ink } = KITS[team];
+    g.save();
+    g.globalAlpha = alpha;
+    g.beginPath();
+    g.roundRect(x, y, w, h, 3);
+    g.strokeStyle = INK;
+    g.lineWidth = 2.4;
+    g.stroke();
+    g.fillStyle = shirt;
+    g.fill();
+    g.font = font(px);
+    g.fillStyle = ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.fillText(text, x + w / 2, y + h / 2 + px * .36);
+    g.restore();
+  }
+  // Position labels, then the runners' and the batter's names, then the name of the fielder who has the ball, so a name is on top. A
+  // name stays whole in the picture of `width` by `height`.
+  function labels(g, men, names, t, you, width, height) {
+    const holder = names.holder(t), wide = measure(g);
+    let named = null;
+    for (const man of men) {
+      if (man.runs) continue;
+      if (man.who === holder) named = man;
+      else label(g, PlayLabels.under(man, wide(man.who, LABEL.font)), { text: man.who, px: LABEL.font }, man);
+    }
+    for (const man of men) {
+      const side = man.runs && man !== you ? names.side(man.slot, t) : null;
+      if (side) label(g, PlayLabels.inside(PlayLabels.beside(man, names.runners[man.slot].width, side), width, height), names.runners[man.slot], man);
+    }
+    if (named) label(g, PlayLabels.inside(PlayLabels.under(named, names.fielders[holder].width), width, height), names.fielders[holder], named);
   }
 
+  // ---- Signs ----
   // Sparks where a homer came down, `age` ms ago.
-  function drawBurst({ x, y }, age) {
+  function burst(g, { x, y }, age) {
     const u = age / BURST_MS, SPARKS = 18, WIDE = 3.4;
     if (u > 1) return;
     g.save();
@@ -17579,11 +19061,11 @@ const playView = (() => {
     g.restore();
   }
 
-  // A small sign with its foot at (x, y), kept in the picture. It pops in during its first ms, by its `age`.
-  function drawTag(text, { x, y }, color, age = Infinity) {
+  // A small sign with its foot at (x, y), kept in the picture of `width` by `height`. It pops in during its first ms, by its `age`.
+  function drawTag(g, text, { x, y }, color, width, height, age = Infinity) {
     const size = 15 * (age < 160 ? .6 + .55 * ease(age / 160) : 1.15 - .15 * ease((age - 160) / 140)), CUT = 4;
     g.save();
-    g.font = `850 ${size}px system-ui, "Segoe UI", sans-serif`;
+    g.font = font(size);
     const w = g.measureText(text).width + size * 1.1, h = size * 1.55, left = clamp(x - w / 2, 5, width - w - 5), top = clamp(y - h, 6, height - h - 6), right = left + w, foot = top + h;
     const corners = [[left + CUT, top], [right - CUT, top], [right, top + CUT], [right, foot - CUT], [right - CUT, foot], [left + CUT, foot], [left, foot - CUT], [left, top + CUT], [left + CUT, top]];
     shape(g, corners, '#0b1823f2', color, 1.6);
@@ -17594,30 +19076,169 @@ const playView = (() => {
     g.restore();
   }
 
-  // The OUT and +N tags: an out is good when the rival makes it, a run when his team does.
-  function drawTags({ place, grown }, tags, { t, batting, still }) {
+  // The OUT and +N tags of a play at `t`: an out is good when the rival makes it, a run when his team does. An OUT stands under its man and goes
+  // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
+  // was made.
+  function tags(g, { told, lens, play, t, batting, still }, width, height) {
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
-    for (const { what, text, p, t: since } of tags) {
-      const { x, y } = place(p), up = what === 'run' ? 12 : RUNNER * grown ** .5 + 5;
-      drawTag(text, { x, y: y - up }, COLORS[what], still ? undefined : t - since);
+    for (const tag of PlayMoment.tagsAt(play, t)) {
+      if (tag.what === 'gone') continue;
+      const age = t - tag.t, show = (at) => drawTag(g, tag.text, at, COLORS[tag.what], width, height, still ? undefined : age);
+      if (tag.what === 'run') {
+        const { x, y } = lens.place(BASES[0]);
+        show({ x: x - 42, y: y + 10 });
+        continue;
+      }
+      const dead = told.list.find((man) => man.runs && man.out && Math.abs(man.outAge - age) < 1);
+      if (!dead) {
+        if (still) {
+          const { x, y } = lens.place(tag.p);
+          show({ x, y: y + 25 });
+        }
+        continue;
+      }
+      const seen = dead.at.x > 8 && dead.at.x < width - 8 && dead.at.y > 8 && dead.at.y < height - 50, taken = told.legs.find((leg) => leg.taker && leg.kind !== 'carry' && Math.abs(leg.t1 - tag.t) < 1);
+      const by = (!seen || taken?.kind === 'fly') && told.list.find((man) => man.id === taken?.taker);
+      if (by) show({ x: by.at.x + by.size * .5 + 38, y: by.at.y + 26 });
+      else {
+        g.save();
+        g.globalAlpha = dead.alpha;
+        show({ x: dead.at.x, y: dead.at.y + dead.size * .5 + 25 });
+        g.restore();
+      }
     }
   }
 
-  function paint(moment) {
-    const { play, t, from, still = false } = moment, lens = lensAt(still ? Number(!!play?.wide) : zoomAt(play, t, from)), men = menOn(lens, moment);
-    parkFromAbove.paintOn(g, lens.crop, width, height);
-    drawBases(lens, moment.bases);
-    men.forEach(drawFeet);
-    if (play) drawWay(lens, play, t, still);
-    for (const man of men) playMen.draw(g, man.at.x, man.at.y, man.size, man);
-    if (play) {
-      const tags = PlayMoment.tagsAt(play, t), gone = tags.find(({ what }) => what === 'gone');
-      if (gone) drawBurst(ballOn(lens, PlayMoment.ballAt(play.ball, gone.t)), t - gone.t);
-      else drawBall(lens, play, t);
-      drawTags(lens, tags.filter((tag) => tag !== gone), { ...moment, still });
+  const you = (g, man, width, height) => drawTag(g, 'YOU', { x: man.at.x, y: man.at.y - man.size - 6 }, AMBER, width, height);
+
+  return { measure, bags, flights, ways, tail, rings, air, shadow, ball, held, labels, burst, tags, you };
+})();
+// ---- A play seen from above ----
+// Puts one moment of a play on the park from above: bags, the ball's ways, shadows, labels, the small men, the ball and the tags, each drawn by
+// playMarks and playFigure. It decides nothing: the play is a PlayTimeline's, and who is where, which part of the park is in view and who is named
+// come from the blocks. The same moment always gives the same picture.
+//
+// A moment: { play: a timeline, or null between two plays; t: ms from its start, or from the step's; bases, outs: the board's now; batting: the
+//   side at bat; batter: whose turn it is, his slot or EMPTY, with no play on; him: the player himself bats; from: the view (viewOf) the step
+//   before ended on, or null; fresh: 0 to 1, how far a new side has come on, 1 when left out; still: one picture that stands for the whole play,
+//   the men as at its last out, run or call, the ball's ways in full; step: the step it belongs to, which is warned of once when it cannot be
+//   drawn }.
+const playView = (() => {
+  const screen = $('plays-from-above'), sheet = screen.querySelector('canvas'), g = sheet.getContext('2d');
+  const DENSEST = 3;   // device px to a CSS px, at most
+  const PREPARE_MS = 2.5;   // how long a frame of a play goes on with the drawings of the moments after it
+  let width = 0, height = 0, dense = 1, last = null;
+  let idle = null;   // the scene with no play that was made last, { key, play }
+  let warned = null;   // the step whose picture was last warned of
+
+  const box = () => ({ toImage: parkFromAbove.toImage, width, height });
+  const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: { day: fullGame.day, own: dayBoard.ownName } });
+
+  // Makes what a play is drawn from, for the box as it is now. Throws on a play that cannot be drawn.
+  function ready(play) {
+    Acts.of(play);
+    if (!width) return;
+    Follow.cropAt(play, 0, parkFromAbove.toImage, width, height);
+    labelsOf(play);
+  }
+
+  // The play of the moment, or with none the one in which nobody moves.
+  function playOf({ play, bases, outs, batting, batter }) {
+    if (play) return play;
+    const key = JSON.stringify([fullGame.day, bases, outs, batting, batter]);
+    if (idle?.key !== key) idle = { key, play: PlayTimeline.standing({ bases, outs, half: batting, batter }, COUNT_PARK) };
+    return idle.play;
+  }
+  // When in it the men are.
+  const timeOf = ({ play, t, still }) => !play ? 0 : still ? play.events.findLast(({ what }) => ['out', 'run', 'call'].includes(what)).t : t;
+
+  function cropOf(moment) {
+    const play = playOf(moment), how = [parkFromAbove.toImage, width, height];
+    const to = moment.still && moment.play ? Follow.stillAt(play, timeOf(moment), ...how) : Follow.cropAt(play, timeOf(moment), ...how);
+    const from = moment.from?.width === width && moment.from.height === height ? moment.from : null;
+    return { ...Follow.glide(from, to, moment.t), width, height };
+  }
+
+  function complain({ step }, error) {
+    if (warned === step) return;
+    warned = step;
+    console.warn(`The play from above is not drawn: ${error.message}`);
+  }
+
+  // The view of `moment` and the size of box it is for, which a later step glides from; null when there is none.
+  function viewOf(moment) {
+    if (!width) return null;
+    try {
+      return cropOf(moment);
+    } catch (error) {
+      complain(moment, error);
+      return null;
     }
-    const you = !play && men.find((man) => man.you);
-    if (you) drawTag('YOU', { x: you.at.x, y: you.at.y - you.size - 6 }, AMBER);
+  }
+
+  // A man is seen whole: he is gone before the picture's edge would cut him.
+  function whole({ at: { x, y }, size, runs }) {
+    const { LABEL } = PlayPlaces, FADES = 7, side = size / 2 + 2, under = runs ? side : size * LABEL.down + LABEL.high + 2;
+    return clamp(Math.min(x - side, width - x - side, y - size * 1.1, height - y - under) / FADES);
+  }
+
+  function compose(moment) {
+    const { bases, batting, fresh = 1, him = false, still = false } = moment, play = playOf(moment), t = timeOf(moment), lens = PlayPlaces.lensOf(cropOf(moment), parkFromAbove.toImage);
+    const told = Tell.men({ play, t, batting }), names = labelsOf(play);
+    PlayPlaces.put(told, lens);
+    if (!still) playFigure.pose(play, told, box());   // the one picture of a still is exact
+    const batDown = playFigure.letGo(play, t, told.list);
+    for (const man of told.list) man.alpha = (still && man.runs ? 1 : man.alpha) * fresh * whole(man);
+    const men = [...told.list].sort((a, b) => a.at.y - b.at.y), all = playMarks.flights(told, lens), air = playMarks.air(told, all, lens);
+    const taker = told.flying && told.live.kind !== 'pitch' ? men.find((man) => man.id === told.live.taker) : null;
+    const you = him && !moment.play ? men.find((man) => man.runs && !man.from) : null;
+    const gone = PlayMoment.tagsAt(play, t).find(({ what }) => what === 'gone');
+
+    parkFromAbove.paintOn(g, cropOf(moment), width, height);
+    playMarks.bags(g, lens, bases);
+    if (!still) for (const man of men) if (man.runs) playMarks.tail(g, man, lens);
+    playMarks.ways(g, all, t, play.dur, still);
+    if (air) playMarks.shadow(g, air);
+    playFigure.under(g, men);
+    if (batDown !== null) playFigure.dropped(g, lens.place(PlayPlaces.BOX_MIDDLE), lens.size(PlayPlaces.BOX_MIDDLE), t - batDown);
+    playMarks.labels(g, men, names, t, you, width, height);
+    for (const man of men) {
+      playMarks.rings(g, man, taker);
+      playFigure.man(g, man);
+    }
+    if (!gone && air) playMarks.ball(g, air, t);
+    for (const man of men) if (man.ball) playMarks.held(g, man);
+    if (gone && !still) {
+      const at = PlayMoment.ballAt(play.ball, gone.t);
+      playMarks.burst(g, lens.place(at.p, at.h), t - gone.t);
+    }
+    playMarks.tags(g, { told, lens, play, t, batting, still }, width, height);
+    if (you) playMarks.you(g, you, width, height);
+
+    if (moment.play && !still) playFigure.prepare(play, box(), t, PREPARE_MS);
+  }
+
+  // Sizes the canvas for the box, which also makes it as new.
+  function dress() {
+    sheet.width = Math.round(width * dense);
+    sheet.height = Math.round(height * dense);
+    g.setTransform(dense, 0, 0, dense, 0, 0);
+  }
+
+  // A moment that cannot be drawn never stops the game: the park alone is painted.
+  function paint(moment) {
+    try {
+      compose(moment);
+    } catch (error) {
+      complain(moment, error);
+      // Nothing half drawn stays, nor a setting of the canvas.
+      dress();
+      try {
+        parkFromAbove.paintOn(g, Follow.limits(parkFromAbove.toImage, width, height), width, height);
+      } catch (second) {
+        console.warn(`Nor is the park: ${second.message}`);
+      }
+    }
   }
 
   // Draws `moment`, which stays on the screen, at whatever size, until the next one.
@@ -17629,17 +19250,27 @@ const playView = (() => {
   // Takes the park that is in the scene now, and draws the last moment on it again. Nothing while the view is closed.
   function retake() {
     if (screen.hidden || !width) return;
-    parkFromAbove.take(width, height);
+    playFigure.fit(dense);   // the drawings are gone with the graphics memory, too
+    try {
+      parkFromAbove.take(width, height);
+    } catch (error) {
+      console.warn(`The park from above was not taken: ${error.message}`);
+    }
     if (last) paint(last);
+  }
+
+  // The team's label stands and is as large as the views leave room for.
+  function placeTeam() {
+    const { left, bottom, width: wide, height: high } = Follow.teamLabel(width, height);
+    Object.assign($('play-team').style, { left: `${left}px`, bottom: `${bottom}px`, maxWidth: `${wide}px`, minHeight: `${high}px` });
   }
 
   // Fits the drawing to its box. A box that is hidden has no size; the observer tells when it has one again.
   function fit() {
     ({ width, height } = sheet.getBoundingClientRect());
-    const dense = Math.min(DENSEST, devicePixelRatio);
-    sheet.width = Math.round(width * dense);
-    sheet.height = Math.round(height * dense);
-    g.setTransform(dense, 0, 0, dense, 0, 0);
+    dense = Math.min(DENSEST, devicePixelRatio);
+    dress();
+    if (width) placeTeam();
     retake();
   }
 
@@ -17647,8 +19278,8 @@ const playView = (() => {
   // park on it. It calls at once when it starts to watch: open() has fitted by then.
   let watch = null;
   function onBox() {
-    const box = sheet.getBoundingClientRect();
-    if (box.width !== width || box.height !== height) fit();
+    const now = sheet.getBoundingClientRect();
+    if (now.width !== width || now.height !== height) fit();
   }
 
   function open() {
@@ -17661,14 +19292,15 @@ const playView = (() => {
   function close() {
     watch?.disconnect();
     screen.hidden = true;
-    last = null;
+    last = idle = warned = null;
+    playFigure.fit(dense);
     parkFromAbove.drop();
   }
 
   canvas.addEventListener('webglcontextrestored', retake);
   parkScene.onChange(retake);
 
-  return { open, close, retake, draw, zoomAt };
+  return { open, close, retake, draw, ready, viewOf };
 })();
 const controlSelect = $('batting-controls');
 const keptControls = keptChoice({ key: 'count.batting-controls', name: 'Controls', was: 'were', values: ['tap', 'hold'] });

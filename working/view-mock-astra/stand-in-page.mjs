@@ -2,6 +2,7 @@
 // something, with stand-ins for the browser (its elements, storage, history and clock) and for what is drawn, and gives the
 // player's hands. It plays the page of any folder given to it: that folder's index.html and its page/. The New judge's geometry
 // is always the one beside this script (`./geom/`), whatever the folder.
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import vm from "node:vm";
@@ -11,7 +12,7 @@ import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
-	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "play-timeline", "play-moment", "game-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
+	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels", "game-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
@@ -260,7 +261,9 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
 		whatsNew: { onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
 		// The picture of the plays from above: the moment it was given last, and whether it is open.
-		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, zoomAt: () => 0 },
+		// `ready` is the real one, with the real blocks behind it: a play that cannot be drawn throws here as it does in the game.
+		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,
+			ready(play) { (drawing ??= drawingParts(room)).view.ready(play); } },
 		playMen: { draw: nothing }, parkFromAbove: anything,
 		// Original park, always there; park-game-check.mjs plays the real parts.
 		parkScene: { coming: () => null, settle: nothing }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
@@ -273,8 +276,9 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 	const parts = pagePieces(folder).filter(({ file }) => PLAYED.has(file));
 	vm.runInContext(`"use strict";\n${parts.map(({ text }) => text).join("\n")}\nglobalThis.look = (code) => eval(code);`, page, { filename: "the page's parts" });
 	const { look } = page, game = look("game"), canvas = find("field");
+	let drawing = null;   // the page's own drawing parts, made when a play is first made ready
 	const press = (name, spot, time) => { touch = spot; now = time; canvas.fire(name, { isPrimary: true, button: 0, buttons: 1, pointerId: 1, clientX: 0, clientY: 0, timeStamp: time }); };
-	const room = { TL, look, game, find, warnings, errors, drawn, storage,
+	const room = { TL, look, game, find, warnings, errors, drawn, storage, folder, page,
 		get params() { return Object.fromEntries(new URL(steps[at].href).searchParams); },
 		// The page loaded again in the same tab, as the browser's refresh does.
 		refresh() { return openPage(folder, "", storage, { steps, at }); },
@@ -338,6 +342,63 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 	// As page/main/open-page.js does: a step with Settings open opens the sheet.
 	if (history.state?.settings) look("settings").onHistory(history.state);
 	return room;
+}
+
+// ---- The parts that draw the plays from above ----
+const THREE = createRequire(import.meta.url)("./player/node_modules/three/build/three.cjs");
+
+// A 2D canvas that draws nothing and keeps what is wrong with what it is told: a number that is none, a radius below 0. `calls`: { count, bad }.
+export function standInCanvas(width, height) {
+	const calls = { count: 0, bad: [] }, RADII = { ellipse: [2, 3], arc: [2], createRadialGradient: [2, 5] };
+	const check = (name, args) => {
+		calls.count += 1;
+		const numbers = args.flat(3).filter((a) => typeof a === "number");
+		if (numbers.some((a) => !Number.isFinite(a)) || args.some((a) => typeof a === "string" && /NaN|undefined/.test(a)) || RADII[name]?.some((i) => args[i] < 0)) calls.bad.push(`${name}(${args.join()})`);
+	};
+	const gradient = { addColorStop: (...args) => check("addColorStop", args) };
+	const context = new Proxy({}, {
+		get: (kept, name) => name in kept ? kept[name] : (...args) => {
+			check(name, args);
+			if (name === "measureText") return { width: args[0].length * 6.5 };
+			if (name.startsWith("create")) return gradient;
+		},
+		set(kept, name, value) { check(name, [value]); return true; },
+	});
+	const Path = class { moveTo(...args) { check("moveTo", args); } lineTo(...args) { check("lineTo", args); } closePath() { check("closePath", []); } };
+	const sheet = { width, height, box: { width, height }, getContext: () => context, getBoundingClientRect: () => ({ ...sheet.box }) };
+	return { sheet, context, Path, calls };
+}
+
+// The page's own play-view, play-marks, play-figure, play-men and park-from-above in the page of `room`, drawing on a canvas of stand-ins for a box of
+// `width` by `height`, opened. The camera is the real one; with no `park`, nothing is taken from a scene and painting the park is kept in `painted`.
+// `given`: what else the parts see in place of the page's, any name of theirs. Gives { view, marks, figure, park, canvas, painted, resize(width, height) }.
+export function drawingParts(room, { width = 385, height = 395, park, given = {} } = {}) {
+	const { page, folder } = room, parts = Object.fromEntries(pagePieces(folder).map(({ file, text }) => [file, text])), canvas = standInCanvas(width, height), painted = [];
+	const elements = { "plays-from-above": { hidden: true, querySelector: () => canvas.sheet }, "play-team": { style: {} } };
+	const part = (name) => {
+		const text = parts[`page/main/${name}.js`];
+		if (!text) throw new Error(`the page has no part main/${name}`);
+		return text;
+	};
+	const real = `const realPark = (() => {\n${part("park-from-above")}\nreturn parkFromAbove; })();`;
+	const depth = room.look("PLATE_DEPTH"), things = {
+		$: (id) => elements[id], THREE, Path2D: canvas.Path, devicePixelRatio: 2, ResizeObserver: class { observe() {} disconnect() {} },
+		// The page's own, but with a point the real camera can project.
+		fromTL: ({ x, y, z }) => new THREE.Vector3(x, y, z + depth),
+		document: { documentElement: {}, createElement: () => standInCanvas(0, 0).sheet }, getComputedStyle: () => ({ getPropertyValue: (name) => ({ "--amber": "#ffc56e", "--mint": "#9edcb7" })[name] }),
+		canvas: { addEventListener() {} }, parkScene: { onChange() {} }, fullGame: room.look("fullGame"), dayBoard: room.look("dayBoard"), console: { warn: (line) => room.warnings.push(line) },
+		park: park ?? ((its) => ({ toImage: its.toImage, take() {}, drop() {}, paintOn: (g, crop, w, h) => painted.push({ ...crop, width: w, height: h }) })),
+		...given,
+	};
+	const text = `(given) => { const { ${Object.keys(things).join(", ")} } = given;
+		${real}
+		const parkPart = park(realPark);
+		return ((parkFromAbove) => {
+		${["drawing", "play-men", "play-figure", "play-marks", "play-view"].map(part).join("\n")}
+		return { view: playView, marks: playMarks, figure: playFigure, park: parkFromAbove, el: $ }; })(parkPart); }`;
+	const made = vm.runInContext(text, page)(things);
+	made.view.open();
+	return { ...made, canvas, painted, elements, resize(w, h) { canvas.sheet.box = { width: w, height: h }; made.view.open(); } };
 }
 
 // ---- What the rows of more than one check share ----

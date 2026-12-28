@@ -2,8 +2,8 @@
 // The game going by between his at-bats, a step at a time: a card, a play, or "You're up". What comes next is worked out from the game's state
 // alone, so coming back needs nothing kept. A play counts once, when its step ends or is pressed away; left before that, it is shown again.
 //
-// A step: { kind, dur: ms, or Infinity when it waits for him, play: its timeline, from: how far out the picture was as it began, since: the runs on the
-// board as it began, still: with reduced motion, one picture for the whole of it }. `kind`: "opening", "his" (what his at-bat changed), "sides",
+// A step: { kind, dur: ms, or Infinity when it waits for him, play: its timeline, from: the view the picture was on as it began, since: the runs on
+// the board as it began, still: with reduced motion, one picture for the whole of it }. `kind`: "opening", "his" (what his at-bat changed), "sides",
 // "play", "up", or "stuck" when the script ran out.
 const playsFromAbove = (() => {
   const CARD_MS = 2300, SIDES_MS = 1900, LATE_SIDES_MS = 1200, LATE = 4;   // LATE: from this inning on the sides card is shorter
@@ -32,7 +32,7 @@ const playsFromAbove = (() => {
   function moment() {
     const { kind, play = null, from, still } = step, { half, outs, bases } = boardNow(), up = kind === 'up';
     return { play, t: play ? at() : t, bases, outs, batting: half, from, fresh: kind === 'sides' && !still ? clamp((t - FRESH_FROM) / FRESH_MS) : 1,
-      batter: up ? GameDays.HIM : EMPTY, him: up, still };
+      batter: up ? GameDays.HIM : EMPTY, him: up, still, step };
   }
   // What of the play may be told: { told, runs, all: with every run that counts }.
   function toldNow() {
@@ -67,7 +67,7 @@ const playsFromAbove = (() => {
     paintDeck();
     write($('play-words'), kind === 'up' ? playCards.upWords(GameWords.sinceHis(fullGame.state.log)) : play ? playCards.words(entry, told) : '');
     write($('play-team'), playCards.team(boardNow().half));
-    write($('play-sign'), all && entry.runs ? playCards.runs(entry) : '');
+    write($('play-sign'), play && play.sign !== null && at() >= play.sign ? playCards.runs(entry) : '');
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
     playView.draw(moment());
@@ -79,12 +79,15 @@ const playsFromAbove = (() => {
     return kind === 'opening' || kind === 'his' ? CARD_MS : Infinity;
   }
   function go(kind) {
-    const last = step && moment(), still = calm.matches, from = last && !still ? playView.zoomAt(last.play, last.t, last.from) : 0;
+    const last = step && moment(), still = calm.matches, from = last && !still ? playView.viewOf(last) : null;
     const next = { kind, dur: durationOf(kind), from, since: runs, still };
     if (kind === 'play') {
       const entry = whileItGoes(fullGame.ahead);
       if (!entry) return;
-      try { next.play = PlayTimeline.make(entry, COUNT_PARK); } catch (error) {
+      try {
+        next.play = PlayTimeline.make(entry, COUNT_PARK);
+        playView.ready(next.play);
+      } catch (error) {
         // The game never sticks at a play that cannot be drawn: it counts, and the next step comes.
         console.warn(`A play is not shown: day ${fullGame.day}, ${GameWords.moment(entry.before)}, ${entry.words}: ${error.message}`);
         return count(entry);
@@ -129,7 +132,7 @@ const playsFromAbove = (() => {
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
-  const rests = () => step.dur === Infinity && t >= HOLD_MS && !playView.zoomAt(null, t, step.from);
+  const rests = () => step.dur === Infinity && t >= Math.max(HOLD_MS, step.from ? Follow.GLIDE_MS : 0);
   function tick(ms) {
     if (!opened) openView();
     // The park he picked is not there yet: everything stands still under its cover. park-loading.js lets it go.

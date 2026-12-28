@@ -5,7 +5,7 @@
   #plays-from-above h2 { margin: 0; font-weight: 850; line-height: 1.1; }
   #plays-from-above .micro { display: block; }
 
-  /* What happened: one large line at the foot, as the game's own "You win", under the man's name. */
+  /* What happened: one large line at the foot, as the game's own "You win". */
   #play-words { position: absolute; inset: auto 0 0; pointer-events: none; }
   #plays-from-above #play-words > div { padding: 34px 10px 10px; background: linear-gradient(transparent, #07121de6 62%); text-align: center; text-shadow: 0 2px 6px #04101a; white-space: nowrap; }
   #plays-from-above #play-words span { display: block; min-height: 1.2em; color: #e3ece6; font-size: .78rem; line-height: 1.35; }
@@ -15,13 +15,14 @@
   #plays-from-above #play-words .good h2 { color: var(--mint); }
   #plays-from-above #play-words .you h2 { color: var(--amber); font-size: 2.1rem; }
   @keyframes play-rise { from { opacity: 0; transform: translateY(12px) scale(.9); } }
-  /* Which side is his, clear of every ball's way. */
-  #plays-from-above #play-team { position: absolute; bottom: 68px; left: 10px; display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
-  #plays-from-above #play-team i { width: 12px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
+  /* Which side is his, clear of every ball's way. Where it stands, how wide it may be and how high it is at least come from Follow.teamLabel
+     (main/play-view.js). In a box too narrow for one line the words take two, and the square gives them the room: it narrows to a stripe. */
+  #plays-from-above #play-team { position: absolute; display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; line-height: 1.2; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
+  #plays-from-above #play-team i { flex: 0 1000 auto; width: 12px; min-width: 4px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
 
   /* On a phone held upright the label's end is beside the plate: smaller, so a man who comes home does not run over it. */
   @media (max-width: 430px) {
-    #plays-from-above #play-team { gap: 4px; min-height: 22px; padding: 2px 6px 2px 5px; font-size: .6875rem; letter-spacing: 0; }
+    #plays-from-above #play-team { gap: 2px; padding: 0 2px; font-size: .6875rem; letter-spacing: 0; }
     #plays-from-above #play-team i { width: 10px; height: 10px; }
   }
 
@@ -112,7 +113,6 @@
     #plays-from-above .sign { min-width: 44%; }
     #plays-from-above #play-words > div { padding-bottom: 6px; }
     #plays-from-above #play-words h2 { font-size: 1.6rem; }
-    #plays-from-above #play-team { bottom: 62px; }
     #plays-from-above #play-list p { height: 22px; }
     [data-game-screen="between"] .moment h2 { font-size: .9rem; }
     [data-game-screen="between"] .moment p { font-size: .77rem; }
