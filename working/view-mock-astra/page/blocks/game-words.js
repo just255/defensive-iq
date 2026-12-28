@@ -92,16 +92,23 @@ globalThis.GameWords = (() => {
 	const MEASURES = "Day score: how well you read and played each pitch. Clutch: runs that tie it, take the lead or keep it close. More late in the game.";
 	// Clutch points, an at-bat's or a day's. Nothing is said of none.
 	const clutch = (points) => points > 0 ? `+${points} clutch` : "";
-	// Each side's runs by inning, null for one it did not bat in.
-	function lineScore(log, { inning: last }) {
+	// A scripted play says what it came to in `kind`; his own has a batting line in place of that.
+	const HIT_KINDS = ["single", "double", "triple", "homer"];
+	const hitsOf = ({ play, line }) => line ? line.h : Number(HIT_KINDS.includes(play.kind));
+	// Each side's runs by inning, its hits and its errors. An inning it did not bat in is null, but the half now on is 0 unless the game is over.
+	function lineScore(log, { inning: last, half, over }) {
 		return GameDays.TEAMS.map(({ name }, side) => {
 			const innings = Array(Math.max(INNINGS, last)).fill(null);
-			let total = 0;
-			for (const { before, runs } of log.filter((entry) => entry.side === side)) {
-				innings[before.inning - 1] += runs;
-				total += runs;
+			if (side === half && !over) innings[last - 1] = 0;
+			let total = 0, hits = 0;
+			for (const entry of log.filter((one) => one.side === side)) {
+				innings[entry.before.inning - 1] += entry.runs;
+				total += entry.runs;
+				hits += hitsOf(entry);
 			}
-			return { name, innings, runs: total };
+			// An error is the mistake of the side in the field, not of the one at bat.
+			const errors = log.filter((entry) => entry.side !== side && entry.play.kind === "error").length;
+			return { name, innings, runs: total, hits, errors };
 		});
 	}
 	// Add the batting lines of at-bats or days without changing the records.

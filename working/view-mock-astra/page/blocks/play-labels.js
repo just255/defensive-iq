@@ -1,24 +1,31 @@
-// Whose name shows on the picture of a play, when, and on which side of him it stands. Worked out once for a play and a size of box, before it
+// Whose name shows on the picture of a play, when, and at which place by him it stands. Worked out once for a play and a size of box, before it
 // starts. Pure: the projection and the measure of a text are handed in. Uses motion's form of point, play-timeline, play-tell, play-places,
 // play-follow, play-names.
 //
 // PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
-//   { holder(t): the position of the one fielder who has a label, who has the ball, "P" before the bat, or null; side(slot, t): "left", "right"
-//   or null, where the label of the runner or batter of that slot stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted
-//   "LF Lindqvist" }; fitted(text): { text, px, width } }.
+//   { holder(t): the position of the one fielder who has a label, who has the ball, "P" before the bat, or null; side(slot, t): "left", "right",
+//   "low left", "low right", "upper left", "upper right", "above", "below" or null, where the label of the runner or batter of that slot
+//   stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted "LF Lindqvist" }; fitted(text): { text, px, width } }.
 // PlayLabels.under(man, textWidth), PlayLabels.beside(man, textWidth, side): the box { x, y, w, h } of a man's label, CSS px: below his feet,
-//   beside him. `man`: of Tell's list, after PlayPlaces.put. PlayLabels.inside(box, width, height): the box moved into the picture by what is missing.
+//   at `side`: left or right of his middle, "low" beside his feet, "upper" beside his head, above his head or below his feet; any other throws.
+//   `man`: of Tell's list, after PlayPlaces.put. PlayLabels.inside(box, width, height): the box moved into the picture by what is missing.
 // PlayLabels.ringOf(man): the ring round who has the ball, { x, y, rx, ry, line }.
 globalThis.PlayLabels = (() => {
 	"use strict";
 
 	const { BASES } = PlayTimeline, { max, min, floor } = Math;
 	const SIZES = [11, 10], WIDEST = 96;   // px: a name's type, at most and at least; the longest a name is
-	const STAYS = 500, TICK = 20, SAMPLES = 4;   // ms a name or its side stays at the least; between two looks at who has the ball; looks at the picture in STAYS
+	const STAYS = 500, TICK = 20;   // ms a name or its side stays at the least; between two looks at who has the ball
+	const HOLD = 4, SAMPLES = 2;   // a runner's side can change at HOLD steps in STAYS, and stands that many of them; looks at the picture in a step
+	const NAME_UNDER = .3;   // the share of its box a name may lie on another name at the most, so that both are read
 	const BESIDE = .42, UP = .55;   // where a name stands beside a man: from his middle, and above his feet, in shares of his size
+	const TALL = 1.05;   // how high a man is drawn above his feet, in shares of his size
+	// Where a runner's name can stand, or nowhere: beside his middle, low beside his feet or up beside his head, above his head, below his feet.
+	// Of two that cost the same, the first.
+	const SIDES = ["left", "right", "above", "below", "low left", "low right", "upper left", "upper right", null];
 	// What it costs to lie on something, a px² of it: a man, a bag, a name, or out of sight. In the same measure, what it costs to show no name,
-	// to change sides, and for the batter in the box to show it right of him.
-	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 260, change: 90, right: 40 };
+	// to change sides, and for the batter in the box to show it anywhere but left of him.
+	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 8000, change: 150, boxed: 40 };
 	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
 	const BAG = { half: .24, high: .64 };   // a bag as drawn: half its width in shares of the size of a man there, half its height in shares of that
 	const kept = new WeakMap();
@@ -28,8 +35,20 @@ globalThis.PlayLabels = (() => {
 		return { x: man.at.x - w / 2, y: man.at.y + man.size * LABEL.down, w, h: LABEL.high };
 	}
 	function beside(man, textWidth, side) {
-		const { LABEL } = PlayPlaces, w = textWidth + 2 * LABEL.side;
-		return { x: side === "right" ? man.at.x + man.size * BESIDE : man.at.x - man.size * BESIDE - w, y: man.at.y - man.size * UP - LABEL.high / 2, w, h: LABEL.high };
+		const { LABEL } = PlayPlaces, w = textWidth + 2 * LABEL.side, h = LABEL.high;
+		const left = man.at.x - man.size * BESIDE - w, right = man.at.x + man.size * BESIDE;
+		const level = man.at.y - man.size * UP - h / 2, feet = man.at.y - h / 2, over = man.at.y - man.size * TALL - h;
+		switch (side) {
+			case "left": return { x: left, y: level, w, h };
+			case "right": return { x: right, y: level, w, h };
+			case "low left": return { x: left, y: feet, w, h };
+			case "low right": return { x: right, y: feet, w, h };
+			case "upper left": return { x: left, y: over, w, h };
+			case "upper right": return { x: right, y: over, w, h };
+			case "above": return { x: man.at.x - w / 2, y: over, w, h };
+			case "below": return under(man, textWidth);
+			default: throw new Error(`No place "${side}" for a label`);
+		}
 	}
 	const inside = (box, width, height) => ({ ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) });
 	// The ring round who has the ball: its middle, its half width and height, and how wide its line is.
@@ -37,13 +56,17 @@ globalThis.PlayLabels = (() => {
 		const rx = size / 2 + 5;
 		return { x, y: y - 2, rx, ry: rx * flat + 1, line: 4.2 };
 	}
-	// A man as a label can lie on him. On the man with the ball, who must be seen with his ring, it costs what it costs to lie on a name.
+	// A man as a label can lie on him, in parts. The man with the ball must be seen with his ring: no label lies on him or on it, `most` 0, the
+	// share of its box that may.
 	function body(man) {
-		const { at: { x, y }, size } = man, top = y - size * 1.05, foot = y + size * .05;
-		if (!man.ball) return { box: { x: x - size * .3, y: top, w: size * .6, h: foot - top }, cost: COSTS.man };
-		const ring = ringOf(man), aside = ring.rx + ring.line / 2, up = ring.ry + ring.line / 2, head = min(top, ring.y - up);
-		return { box: { x: x - aside, y: head, w: 2 * aside, h: max(foot, ring.y + up) - head }, cost: COSTS.name };
+		const { at: { x, y }, size } = man, top = y - size * TALL, foot = y + size * .05;
+		const figure = (half) => ({ x: x - size * half, y: top, w: 2 * size * half, h: foot - top });
+		if (!man.ball) return [{ box: figure(.3), cost: COSTS.man }];
+		const ring = ringOf(man), aside = ring.rx + ring.line / 2, up = ring.ry + ring.line / 2;
+		return [figure(.36), { x: x - aside, y: ring.y - up, w: 2 * aside, h: 2 * up }].map((box) => ({ box, cost: COSTS.name, most: 0 }));
 	}
+	// A name's box as another name can lie on it.
+	const named = (box) => ({ box, cost: COSTS.name, most: NAME_UNDER });
 	const shared = (a, b) => max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x)) * max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y));
 
 	// A text at 11 px, at 10, or cut with a period.
@@ -74,7 +97,7 @@ globalThis.PlayLabels = (() => {
 		return (t) => changes.findLast((change) => change.t <= t).who;
 	}
 
-	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost }] }.
+	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost, most }] }, `most` left out where any share may lie.
 	function sceneAt(play, t, { toImage, width, height }, holder, fielders) {
 		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
 		PlayPlaces.put(told, lens);
@@ -85,37 +108,48 @@ globalThis.PlayLabels = (() => {
 		}
 		for (const man of told.list) {
 			if (man.alpha <= 0) continue;
-			solid.push({ id: man.id, ...body(man) });
+			solid.push(...body(man).map((part) => ({ id: man.id, ...part })));
 			if (man.runs) men[man.slot] = man;
-			else if (man.who === held) solid.push({ box: under(man, fielders[held].width), cost: COSTS.name });
+			else if (man.who === held) solid.push(named(inside(under(man, fielders[held].width), width, height)));
 		}
 		return { men, solid };
 	}
 
-	// What it costs to have the box there.
+	// What it costs to have the box there: Infinity where, moved into the picture as it is drawn, it lies on more of something than may.
 	function price(box, man, scene, width, height) {
-		const team = Follow.teamLabel(width, height);
+		const team = Follow.teamLabel(width, height), drawn = inside(box, width, height);
 		const seen = shared(box, { x: 0, y: 0, w: width, h: height - WORDS_HIGH }) - shared(box, { x: team.left, y: height - team.bottom - team.height, w: team.width, h: team.height });
-		return scene.solid.reduce((sum, one) => one.id === man.id ? sum : sum + shared(box, one.box) * one.cost, (box.w * box.h - seen) * COSTS.hidden);
+		return scene.solid.reduce((sum, one) => {
+			if (one.id === man.id) return sum;
+			const lain = shared(drawn, one.box);
+			return lain > box.w * box.h * (one.most ?? 1) ? Infinity : sum + lain * one.cost;
+		}, (box.w * box.h - seen) * COSTS.hidden);
 	}
 
-	// The side of one name in each block, by the least cost of the whole play.
-	function sidesOf(slot, name, blocks, width, height) {
-		const SIDES = ["left", "right", null];
-		let best = SIDES.map(() => ({ cost: 0, path: [] }));
-		for (const [b, block] of blocks.entries()) {
-			const here = block.filter((scene) => scene.men[slot]);
-			const cost = SIDES.map((side) => !here.length ? 0 : here.reduce((sum, scene) => {
+	// The place of one name in each step, by the least cost of the whole play; a place stands HOLD steps at the least. From the step `outFrom`
+	// on the man is out, and his OUT tag, drawn over the names, stands below him: no name stands there.
+	function sidesOf(slot, name, steps, outFrom, width, height) {
+		// The cheapest way to each end: a place, held for so many steps, HOLD standing for HOLD or more.
+		let ends = SIDES.map((side) => ({ side, held: 0, cost: 0, path: [] }));
+		for (const [b, step] of steps.entries()) {
+			const here = step.filter((scene) => scene.men[slot]);
+			// What a step at each place costs, so that STAYS costs what one look at it does.
+			const cost = SIDES.map((side) => side === "below" && b >= outFrom ? Infinity : !here.length ? 0 : here.reduce((sum, scene) => {
 				const man = scene.men[slot];
 				if (side === null) return sum + COSTS.none;
-				return sum + price(beside(man, name.width, side), man, scene, width, height) + (side === "right" && man.pose === "bat" ? COSTS.right : 0);
-			}, 0) / here.length);
-			best = SIDES.map((side, i) => {
-				const from = best.map((one, j) => ({ cost: one.cost + (b && i !== j ? COSTS.change : 0), path: one.path })).reduce((a, c) => c.cost < a.cost ? c : a);
-				return { cost: from.cost + cost[i], path: [...from.path, side] };
-			});
+				return sum + price(beside(man, name.width, side), man, scene, width, height) + (side !== "left" && man.pose === "bat" ? COSTS.boxed : 0);
+			}, 0) / here.length / HOLD);
+			const next = new Map();
+			for (const end of ends) for (const [i, side] of SIDES.entries()) {
+				const stays = side === end.side;
+				if (!stays && end.held < HOLD) continue;
+				const held = stays ? min(HOLD, end.held + 1) : 1, total = end.cost + cost[i] + (stays ? 0 : COSTS.change), key = `${i} ${held}`;
+				if (!next.has(key) || total < next.get(key).cost) next.set(key, { side, held, cost: total, path: [...end.path, side] });
+			}
+			ends = [...next.values()];
 		}
-		return best.reduce((a, c) => c.cost < a.cost ? c : a).path;
+		// Nor does the last place stand for less, where the play is long enough.
+		return ends.filter(({ held }) => held === min(HOLD, steps.length)).reduce((a, c) => c.cost < a.cost ? c : a).path;
 	}
 
 	function work(play, how) {
@@ -124,22 +158,22 @@ globalThis.PlayLabels = (() => {
 		const tagged = (position, name) => fitted(`${position} ${name}`);
 		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, PlayNames.fielder(1 - batting, position, day, own))]));
 		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
-		const holder = holders(play), count = max(1, floor(play.dur / STAYS));
-		// The last block takes what is left over, so that no side shows for less than STAYS.
-		const blocks = Array.from({ length: count }, (_, b) => {
-			const from = b * STAYS, span = (b === count - 1 ? play.dur : from + STAYS) - from;
+		const holder = holders(play), long = STAYS / HOLD, count = max(1, floor(play.dur / long)), stepAt = (t) => min(count - 1, floor(t / long));
+		// The last step takes what is left over.
+		const steps = Array.from({ length: count }, (_, b) => {
+			const from = b * long, span = (b === count - 1 ? play.dur : from + long) - from;
 			return Array.from({ length: SAMPLES }, (_, i) => sceneAt(play, from + span * (i + .5) / SAMPLES, how, holder, fielders));
 		});
 		const sides = {};
-		for (const { slot } of play.runners) {
-			sides[slot] = sidesOf(slot, runners[slot], blocks, width, height);
+		for (const { slot, out, outAt } of play.runners) {
+			sides[slot] = sidesOf(slot, runners[slot], steps, out ? stepAt(outAt) : count, width, height);
 			// The names after this one keep off it.
-			blocks.forEach((block, b) => {
+			steps.forEach((step, b) => {
 				const side = sides[slot][b];
-				if (side) for (const scene of block) if (scene.men[slot]) scene.solid.push({ box: beside(scene.men[slot], runners[slot].width, side), cost: COSTS.name });
+				if (side) for (const scene of step) if (scene.men[slot]) scene.solid.push(named(inside(beside(scene.men[slot], runners[slot].width, side), width, height)));
 			});
 		}
-		return { holder, side: (slot, t) => sides[slot][min(count - 1, floor(t / STAYS))], fielders, runners, fitted };
+		return { holder, side: (slot, t) => sides[slot][stepAt(t)], fielders, runners, fitted };
 	}
 
 	function of(play, how) {

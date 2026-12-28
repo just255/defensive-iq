@@ -13,7 +13,7 @@ export const PAGE = "index.html", MARKUP = "page/page.html";
 export const MARKER = /<!-- part: (\S+) -->/g;
 export const MODULES = "<!-- modules -->";
 export const VERSION_FILE = "page/main/version.js", VERSION_LINE = /^const VERSION = (\d+);$/m;   // what `node version.mjs stamp` writes
-const PART = /^(?:\w[\w.-]*\/)*\w[\w.-]*\.(?:js|css|b64)$/;   // a script, a style or data, inside the folder
+const PART = /^(?:\w[\w.-]*\/)*\w[\w.-]*\.(?:js|css|b64|svg)$/;   // a script, a style, data or a drawing, inside the folder
 const SHOWN = 100;   // characters of a differing line in a message: a data line has 300,000
 
 // The text of `path` and the version on its VERSION line, which it must have.
@@ -25,7 +25,7 @@ export function withVersion(path) {
 
 // The text of part `file`, without its last line break: the marker's own line has one. `line` is the marker's, for the error.
 function partText(folder, file, line) {
-	if (!PART.test(file)) throw new Error(`${MARKUP} line ${line} names ${file}: a part is a .js, .css or .b64 file in this folder`);
+	if (!PART.test(file)) throw new Error(`${MARKUP} line ${line} names ${file}: a part is a .js, .css, .b64 or .svg file in this folder`);
 	let text;
 	try {
 		text = readText(join(folder, file));

@@ -1,23 +1,32 @@
 // ---- What the picked park's scoreboard says ----
-// In a full game the score over the count, in the park itself; anywhere else the park's name alone. It follows that score (fullGameScreen.board), so
-// no run stands on it before its play is told, and "Final" once the final screen is there. Nothing of it changes from the windup to contact, behind the pitcher: a change waits for the
-// updateUI after that.
+// In a full game the score over the count, the count and the line score, in the park itself; in Swing Away his runs and hits, the count and the bases; in Practice and
+// the derby null, which shows PLAY BALL. The menu says what the mode behind it does. A full game's board follows the score over the count (fullGameScreen.board), so no
+// run, hit or error stands on it before its play is told, and "Final" once the final screen is there. Nothing of it changes from the windup to contact, behind the
+// pitcher, or under the plays from above: a change waits for the updateUI after that.
 const parkBoard = (() => {
   // How often a board was painted anew since the page opened, for the tests.
   let repaints = 0;
   function textNow() {
-    if (!fullGame.on) return null;
-    const { runs, ...at } = fullGameScreen.board;
-    return { rows: GameDays.TEAMS.map(({ name }, side) => [name, String(runs[side])]), inning: fullGameScreen.name === 'final' ? 'Final' : GameWords.inning(at) };
+    const count = { balls: game.balls, strikes: game.strikes, outs: game.outs };
+    if (fullGame.on) {
+      const { runs, ...at } = fullGameScreen.board, { log, game: { over } } = fullGame.state, ended = fullGameScreen.name === 'final';
+      return { rows: GameDays.TEAMS.map(({ name }, side) => [name, String(runs[side])]), inning: ended ? 'Final' : GameWords.inning(at),
+        count: ended ? null : count, line: GameWords.lineScore(log, { ...at, over }) };
+    }
+    if (mode !== 'live') return null;
+    const { runs, hits } = game.tally;
+    return { rows: [['Runs', String(runs)], ['Hits', String(hits)]], count, bases: TL.Bases.occupied(game.bases) };
   }
-  // Original park has no board, and between the pitches the picture stands still: a change draws it at once. The plays from above lie over it
-  // until they are over, and what comes after them draws it.
-  function paint() {
-    if (['windup', 'flight'].includes(game.phase) || !parkScene.on?.board(textNow())) return;
+  // Original park has no board, and between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
+  // the board whole, so a change waits for their end; in the menu the full game is off already, and is told before the plays stop. `isNew`: a park just
+  // put on, which is told under the plays too, for their picture of the park is taken with its board, and is not drawn then.
+  function paint(isNew) {
+    const covered = fullGame.on && playsFromAbove.board;
+    if (['windup', 'flight'].includes(game.phase) || covered && !isNew || !parkScene.on?.board(textNow())) return;
     repaints++;
-    if (!playsFromAbove.board) drawNow();
+    if (!covered) drawNow();
   }
   // Another park, or one that was just made, has not been told yet.
-  parkScene.onChange(paint);
+  parkScene.onChange(() => paint(true));
   return { paint, get repaints() { return repaints; } };
 })();

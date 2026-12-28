@@ -604,6 +604,78 @@ row("C35 a runner's or the batter's label keeps off the man with the ball and hi
 		`${now.looks} moments with a man with the ball, ${said(now)}${now.first ? `, first ${now.first}` : ""} | ${caught ? "caught" : "MISSED"} "${what}": ${said(before)} of ${before.looks}`];
 });
 
+// ---- C36 to C39: a runner's and the batter's label is there, and at its place ----
+// Over all plays at PHONE every 100 ms, the moments with a runner or the batter whole in the picture: the share of them in which one of them has
+// no label, and the longest one of them goes without, ms.
+function unlabeled(world) {
+	const found = { looks: 0, bare: 0, longest: 0 };
+	for (const entry of ALL) {
+		const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE), since = new Map();
+		for (let t = 0; t <= play.dur; t += STEP) {
+			const runners = picture(world, entry, play, t, PHONE).told.list.filter((man) => man.runs && man.alpha > .5 && seen(figure(man), PHONE));
+			let bare = false;
+			for (const { slot } of play.runners) {
+				if (!runners.some((man) => man.slot === slot) || labels.side(slot, t)) { since.delete(slot); continue; }
+				bare = true;
+				if (!since.has(slot)) since.set(slot, t);
+				found.longest = max(found.longest, t - since.get(slot) + STEP);
+			}
+			if (runners.length) { found.looks++; if (bare) found.bare++; }
+		}
+	}
+	return found;
+}
+const MISSING = { share: .02, longest: 1000 };   // under this share of the moments, and no longer than this at a stretch, ms
+row("C36 a runner or the batter is without a label in under 2% of the moments, and never for over 1 s", () => {
+	const fits = ({ looks, bare, longest }) => looks > 0 && bare < looks * MISSING.share && longest <= MISSING.longest;
+	const said = ({ looks, bare, longest }) => `${bare} of ${looks} moments (${(100 * bare / looks).toFixed(2)}%), ${longest} ms at the longest`;
+	const now = unlabeled(page), { what, world } = broken(["a label left, right or nowhere", "play-labels", [['"above", "below", "low left", "low right", "upper left", "upper right", ', ""]]]), before = unlabeled(world);
+	return [fits(now) && !fits(before), `without one in ${said(now)} | ${fits(before) ? "MISSED" : "caught"} "${what}": ${said(before)}`];
+});
+// Room: the box left of him is whole, clear of the words and the team's label, and on no other man nor the fielder's label.
+held("C37 the batter in the box has his label left of him where it has room", MOVES, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
+	const { left, bottom, width, height } = world.Follow.teamLabel(...PHONE), team = { x: left, y: PHONE[1] - bottom - height, w: width, h: height };
+	for (let t = 0; t <= play.dur; t += STEP / 2) {
+		const { told } = picture(world, entry, play, t, PHONE), batter = told.list.find((man) => man.runs && man.pose === "bat");
+		if (!batter) continue;
+		const box = world.PlayLabels.beside(batter, labels.runners[batter.slot].width, "left"), holder = labels.holder(t);
+		const others = told.list.filter((man) => man !== batter && man.alpha > 0).flatMap((man) => [figure(man),
+			...!man.runs && man.who === holder ? [world.PlayLabels.under(man, labels.fielders[holder].width)] : []]);
+		if (covered(box, PHONE, team) || others.some((other) => meets(box, other))) continue;
+		if (labels.side(batter.slot, t) !== "left") return say(`${labels.side(batter.slot, t)} at ${t}, with room on the left`);
+		note("looks with room", 1);
+	}
+}, ["the extra cost for right alone", "play-labels", [["side !== \"left\" && man.pose === \"bat\"", "side === \"right\" && man.pose === \"bat\""]]]);
+held("C38 a man who is out never has his label below him, where his OUT tag stands", MOVES, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
+	for (const { slot, out, outAt } of play.runners) if (out) for (let t = outAt; t <= play.dur; t += STEP / 2) {
+		if (labels.side(slot, t) === "below") return say(`slot ${slot} below at ${t}, out at ${outAt}`);
+		note("looks at a man who is out", 1);
+	}
+}, ["no thought of the OUT tag", "play-labels", [["side === \"below\" && b >= outFrom ? Infinity : ", ""]]]);
+// A man of size 40 at (100, 200) and a text 50 px wide, a box of 59 x 14: its corner at each place, by hand.
+const PLACED = { left: [24.2, 171], right: [116.8, 171], "low left": [24.2, 193], "low right": [116.8, 193], "upper left": [24.2, 144], "upper right": [116.8, 144],
+	above: [70.5, 144], below: [70.5, 216.8] };
+const misplaced = ({ PlayLabels }) => {
+	const man = { at: { x: 100, y: 200 }, size: 40 };
+	const wrong = Object.entries(PLACED).flatMap(([side, [x, y]]) => {
+		const box = PlayLabels.beside(man, 50, side);
+		return abs(box.x - x) < 1e-9 && abs(box.y - y) < 1e-9 && box.w === 59 && box.h === 14 ? [] : [`${side}: ${text(box)}`];
+	});
+	try {
+		PlayLabels.beside(man, 50, "middle");
+		wrong.push(`a place "middle" is drawn`);
+	} catch (error) {
+		if (!error.message.includes("middle")) wrong.push(error.message);
+	}
+	return wrong;
+};
+row("C39 each place of a label has a box of its own, and a place that is none throws", () => {
+	const now = misplaced(page), { what, world } = broken(["above falling through to left", "play-labels", [["case \"above\":", "case \"over\":"], ["default: throw new Error(`No place \"${side}\" for a label`);", "case \"above\": return beside(man, textWidth, \"left\");\n\t\t\tdefault: throw new Error(`No place \"${side}\" for a label`);"]]]), before = misplaced(world);
+	return [!now.length && before.length > 0, `${Object.keys(PLACED).length} places${now.length ? `, wrong: ${now.join("; ")}` : ""} | ${before.length ? "caught" : "MISSED"} "${what}": ${before.join("; ")}`];
+});
+
 // ---- C29: every pose is known ----
 held("C29 every pose that Acts gives has joints of its own, and a ball that lies still is scooped up", MOVES, (world, entry, say, note) => {
 	const play = timeline(world, entry), acts = world.Acts.of(play);

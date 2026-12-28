@@ -1,11 +1,12 @@
 // node full-game-words-check.mjs [folder]: what Work the Count's full game says (GameWords) and what its screens show, on the page of `folder`
 // (stand-in-page.mjs), this file's when left out. The first word of a row is its case's id. Every expected word and number here is worked out
 // by this check from the game's own outs, bases and runs, never by asking GameWords. The rules and the scripts are full-game-check.mjs's.
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { boardOf, boxMove, boxWait, daysOn, openPage, playDay, pressButton, toHisCard } from "./stand-in-page.mjs";
 import { readText } from "./read-text.mjs";
 import { checker } from "./tl-blocks.mjs";
+import { brokenBlock } from "./wrong-versions.mjs";
 
 const FOLDER = process.argv[2] ?? dirname(fileURLToPath(import.meta.url));
 const { row, passed, failures } = checker(), text = JSON.stringify, same = (a, b) => text(a) === text(b);
@@ -157,15 +158,22 @@ row("G17 what each at-bat of his changed: the score just before and just after, 
 	}
 	return verdict(drives.true > 0 && drives.false > 0 && changes > 0, `${drives.true} driven in by a teammate, ${drives.false} not, ${changes} changed the score`, wrong);
 });
-row("G17 the end of each game and its line score: who won, and the innings add up to the final runs", () => {
-	const wrong = [], met = { won: 0, lost: 0, extra: 0, "not batted in": 0 };
+// A hit and an error by the words of a play.
+const HIT_WORDS = /^(Single|Double(?! play)|Triple|Home run|\d-run homer|Grand slam)/, ERROR_WORDS = /on an error/;
+row("G17 the end of each game and its line score: who won, the innings add up to the final runs, and the hits and errors are the plays'", () => {
+	const wrong = [], met = { won: 0, lost: 0, extra: 0, "not batted in": 0, hits: 0, errors: 0 };
 	for (const { day, log, game } of games) {
 		const { runs } = game, won = runs[HOME] > runs[AWAY], last = Math.max(...log.map(({ before }) => before.inning)), at = `day ${day}`;
 		met[won ? "won" : "lost"] += 1; met.extra += last > INNINGS;
 		holds(wrong, at, GameWords.final(game), { title: `You ${won ? "win" : "lose"}, ${scoreline(runs)}`, won, innings: last });
 		const lines = GameWords.lineScore(log, game), length = Math.max(INNINGS, last);
 		holds(wrong, at, lines.map(({ name }) => name), ["Lanterns", "Herons"]);
-		lines.forEach(({ innings, runs: total }, side) => {
+		const told = (side, words) => log.filter((entry) => entry.before.half === side && words.test(entry.words)).length;
+		lines.forEach(({ innings, runs: total, hits, errors }, side) => {
+			// An error stands with the side in the field.
+			const plays = [told(side, HIT_WORDS), told(side === AWAY ? HOME : AWAY, ERROR_WORDS)];
+			met.hits += plays[0]; met.errors += plays[1];
+			holds(wrong, `${at}, ${TEAMS[side].name}, hits and errors`, [hits, errors], plays);
 			// An inning's runs by the score as its half began and as it ended.
 			const want = Array.from({ length }, (_, i) => {
 				const half = log.filter((entry) => entry.side === side && entry.before.inning === i + 1);
@@ -178,6 +186,40 @@ row("G17 the end of each game and its line score: who won, and the innings add u
 		holds(wrong, `${at}, the script's line`, lines[AWAY].innings.slice(0, last), DAYS.find((one) => one.day === day).line.slice(0, last));
 	}
 	return verdict(Object.values(met).every((n) => n > 0), Object.entries(met).map(([what, n]) => `${what} ${n}`).join(", "), wrong);
+});
+
+// Logs made up by hand, with each side's line. An entry: [side, inning, runs, the play's kind, his batting line's hits when the at-bat is his].
+const made = (entries) => entries.map(([side, inning, runs, kind, h]) => ({ side, before: { inning, half: side }, runs, play: { kind }, ...h !== undefined && { line: { h } } }));
+const sideLine = (name, innings, runs, hits, errors) => ({ name, innings, runs, hits, errors });
+const _ = null, LINES = {
+	// Top of the 11th with nobody done: a scoreless half, a hit without a run, an error, his own hit and his own out, and extra innings.
+	"in extra innings": [made([[AWAY, 1, 0, "single"], [HOME, 1, 0, "error"], [HOME, 1, 2, "homer"], [AWAY, 2, 0, "strikeout"], [HOME, 9, 0, undefined, 1], [HOME, 9, 0, undefined, 0],
+		[AWAY, 10, 1, "double"], [HOME, 10, 1, "triple"]]), { inning: 11, half: AWAY, over: false },
+		[sideLine("Lanterns", [0, 0, _, _, _, _, _, _, _, 1, 0], 1, 2, 1), sideLine("Herons", [2, _, _, _, _, _, _, _, 0, 1, _], 3, 3, 0)]],
+	// The home team ahead after the top of the 9th: it does not bat, and the game is over.
+	"a home win without the last of the 9th": [made([[AWAY, 1, 0, "walk"], [HOME, 1, 1, "homer"], [AWAY, 9, 0, "ground out"]]), { inning: 9, half: HOME, over: true },
+		[sideLine("Lanterns", [0, _, _, _, _, _, _, _, 0], 0, 0, 0), sideLine("Herons", [1, _, _, _, _, _, _, _, _], 1, 1, 0)]],
+};
+// Wrong versions of GameWords, one for each case: [the text it has, the wrong one].
+const LINE_WRONGS = {
+	"a scoreless half left empty": ["innings[entry.before.inning - 1] += entry.runs;", "if (entry.runs) innings[entry.before.inning - 1] += entry.runs;"],
+	"no zero for the half now on": ["if (side === half && !over) innings[last - 1] = 0;", ""],
+	"zero for an inning not begun": ["Array(Math.max(INNINGS, last)).fill(null)", "Array(Math.max(INNINGS, last)).fill(0)"],
+	"the line cut at nine": ["return { name, innings, runs: total, hits, errors };", "return { name, innings: innings.slice(0, INNINGS), runs: total, hits, errors };"],
+	"hits counted from runs": ["hits += hitsOf(entry);", "hits += entry.runs;"],
+	"an error for the side at bat": ["entry.side !== side && entry.play.kind", "entry.side === side && entry.play.kind"],
+	"a finished game taken for one going on": ["if (side === half && !over)", "if (side === half)"],
+};
+const LINE_BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-days", "game-words"];
+row(`G17 the line score of logs made up by hand: ${Object.keys(LINES).join("; ")}`, () => {
+	const off = (words) => Object.entries(LINES).flatMap(([what, [log, game, want]]) => {
+		const wrong = [];
+		holds(wrong, what, words.lineScore(log, game), want);
+		return wrong;
+	});
+	const wrong = off(GameWords), missed = Object.entries(LINE_WRONGS).filter(([, edit]) => !off(brokenBlock(LINE_BLOCKS, join(FOLDER, "index.html"), "game-words", [edit]).GameWords).length);
+	wrong.push(...missed.map(([name]) => `not caught: ${name}`));
+	return verdict(true, `${Object.keys(LINES).length} logs, wrong versions caught: ${Object.keys(LINE_WRONGS).length - missed.length} of ${Object.keys(LINE_WRONGS).length} (${Object.keys(LINE_WRONGS).join("; ")})`, wrong);
 });
 
 row("T9 the words for clutch points: none for none", () => {

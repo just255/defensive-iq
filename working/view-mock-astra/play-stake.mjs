@@ -27,7 +27,7 @@ export const NAMED = 500;   // ms a name and its side stay at the least
 export const hadLately = (play, t, who) => Array.from({ length: NAMED / 10 + 1 }, (_, i) => max(0, t - i * 10)).some((when) => hasIt(play, when) === who);
 // A label too long for its place is cut and ends in a period: whether `text` is `whole` cut so.
 export const cutOf = (text, whole) => text.endsWith(".") && whole.startsWith(text.slice(0, -1));
-export const hitBalls =(play) => play.ball.filter((b) => b.t0 >= play.contact && ["fly", "ground", "rest"].includes(b.kind));
+export const hitBalls = (play) => play.ball.filter((b) => b.t0 >= play.contact && ["fly", "ground", "rest"].includes(b.kind));
 const AFTER = 400;   // ms after the bat from which a ball that is hit is looked for; with none hit, it is looked for from the release
 export const lookedFrom = (play) => hitBalls(play).length ? play.contact + AFTER : play.pitch;
 export const ballBox = ({ x, y }) => ({ x: x - 5, y: y - 5, w: 10, h: 10 });

@@ -3,9 +3,10 @@
 // of those files too, and a row passes only when the real files hold and every wrong version is caught.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import { readText } from "./read-text.mjs";
-import { boxMove, openPage, playDay, strikeOut, toHisCard } from "./stand-in-page.mjs";
+import { boxMove, openPage, playDay, putInPlay, strikeOut, toHisCard } from "./stand-in-page.mjs";
 import { anything, checker, loadPage, runWith, withThree } from "./tl-blocks.mjs";
 import { withPage } from "./wrong-versions.mjs";
 
@@ -520,40 +521,65 @@ await holds("a park changed under the same id is drawn anew, and one that is as 
 });
 
 // ---- The scoreboard: the park's own drawing and main/park-board.js, in the page as stand-in-page.mjs plays it ----
-// Every canvas keeps the words of each of its paintings; the board's is known by its size.
-const BOARD_SIZE = "512x304", paintings = [];
-globalThis.document = { createElement() {
-	const canvas = { width: 0, height: 0 }, size = () => `${canvas.width}x${canvas.height}`;
-	let words = null;
-	const pen = { fillRect(x, y, w, h) { if (size() === BOARD_SIZE && w === canvas.width && h === canvas.height) paintings.push(words = []); }, fillText: (text) => words?.push(text) };
-	canvas.getContext = () => new Proxy(pen, { get: (target, key) => target[key] ?? anything, set: () => true });
-	return canvas;
-} };
+// The park's canvases draw nothing here: what stands on a board is kept on its texture.
+globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => anything }) };
 const { makePark: makeRealPark } = await import(pathToFileURL(join(FOLDER, "park", "park.mjs")).href), BOARD = "park-board.js";
-const classic = PARKS.find(({ id }) => id === "classic"), NAME = "CLASSIC PARK";
-// The page at `search` with a park on, or the one `page` as it is. `says`: the words on the board; `count`: how often it was painted, and how often the picture was drawn for it.
+const classic = PARKS.find(({ id }) => id === "classic");
+// The one mesh a park's scoreboards make, its face: the only one whose texture says what stands on it. Null in a park without a board.
+function faceIn(object) {
+	let face = null;
+	object.traverse((one) => { if (one.material?.map?.userData.says) face = one; });
+	return face;
+}
+// The page at `search` with a park on, or the one `page` as it is. `says`: what stands on the board. `take`: how often it was painted, by its texture's
+// version (a new texture is at 1 before anything is painted), and how often the picture was drawn for it.
 function withBoard(edits, page, park = classic) {
-	const scene = page.look("parkScene"), listeners = [], count = { paints: paintings.length, draws: 0 };
+	const scene = page.look("parkScene"), listeners = [];
+	let map = null, version = 1, draws = 0;
 	Object.assign(scene, { on: null, onChange(listener) { listeners.push(listener); } });
-	page.look("globalThis").drawNow = () => { count.draws++; };
+	page.look("globalThis").drawNow = () => { draws++; };
 	Object.assign(page.look("parkBoard"), page.look(`${edited(BOARD, edits)}\nparkBoard`));
 	const put = (next) => {
 		scene.on ??= makeRealPark();
 		scene.on.show(next);
+		map ??= faceIn(scene.on.object).material.map;
 		for (const listener of listeners) listener();
 	};
 	put(park);
-	return { page, put, says: () => paintings.at(-1).join(" "), take() { const was = { paints: paintings.length - count.paints, draws: count.draws }; Object.assign(count, { paints: paintings.length, draws: 0 }); return was; } };
+	return { page, put, says: () => JSON.parse(JSON.stringify(map.userData.says)),
+		take() { const was = { paints: map.version - version, draws }; version = map.version; draws = 0; return was; } };
 }
-// What the board must say in a full game, from the log alone: every run that has counted, and the half that is on.
-const HALVES = ["Top", "Bottom"], TEAMS = ["LANTERNS", "HERONS"], ordinal = (n) => `${n}${["st", "nd", "rd"][n - 1] ?? "th"}`;
-function wantedBoard(page) {
-	const { log, game } = page.look("fullGame").state, runs = [0, 0];
-	for (const { before, runs: scored } of log) runs[before.half] += scored;
-	return `${NAME} ${TEAMS.map((team, side) => `${team} ${runs[side]}`).join(" ")} ${HALVES[game.half]} of the ${ordinal(game.inning)}`;
+// What the board of `classic` says with `words` on it; with none, PLAY BALL and dark lamps.
+const NO_SCORE = { rows: [["Play", ""], ["Ball", ""]], half: null, now: null, isFinal: false, bases: null, count: null, first: 1, line: null };
+const saying = (words) => ({ name: classic.name, ...NO_SCORE, ...words });
+// Swing Away before a pitch of it.
+const SWING_AWAY = { rows: [["Runs", "0"], ["Hits", "0"]], count: { balls: 0, strikes: 0, outs: 0 }, bases: [] };
+// What the board must say in a full game: the score, the innings, the hits and the errors from the log alone, a hit and an error by the words of the
+// play; the count and the half that is on as the game has them. At "Final" neither.
+const HALVES = ["Top", "Bottom"], TEAMS = ["Lanterns", "Herons"], INNINGS = 9;
+const HIT_WORDS = /^(Single|Double(?! play)|Triple|Home run|\d-run homer|Grand slam)/, ERROR_WORDS = /on an error/;
+const runsIn = (entries) => entries.reduce((sum, { runs }) => sum + runs, 0);
+function wantedBoard(page, isFinal = false) {
+	const { log, game } = page.look("fullGame").state, { balls, strikes, outs, result } = page.game;
+	// After the pitch that ends an at-bat of his, the screen keeps that at-bat's inning until he goes on.
+	const { inning, half } = !isFinal && page.find("full-game").hidden && result?.terminal ? log.at(-1).before : game;
+	const first = Math.max(INNINGS, inning) - INNINGS + 1;
+	const line = TEAMS.map((_, side) => {
+		const bats = log.filter(({ before }) => before.half === side), fields = log.filter(({ before }) => before.half !== side);
+		const innings = Array.from({ length: INNINGS }, (_, i) => {
+			const batted = bats.filter(({ before }) => before.inning === first + i);
+			if (batted.length) return runsIn(batted);
+			return !game.over && first + i === inning && side === half ? 0 : null;
+		});
+		return { innings, runs: runsIn(bats), hits: bats.filter(({ words }) => HIT_WORDS.test(words)).length, errors: fields.filter(({ words }) => ERROR_WORDS.test(words)).length };
+	});
+	return saying({ rows: TEAMS.map((team, side) => [team, String(line[side].runs)]), now: isFinal ? null : inning, half: isFinal ? null : HALVES[half], isFinal,
+		count: isFinal ? null : { balls, strikes, outs }, first, line });
 }
+// What of `wanted` the board does not say, or "".
+const unlike = (what, seen, wanted) => isDeepStrictEqual(seen, wanted) ? "" : `${what}: ${Object.keys(wanted).filter((key) => !isDeepStrictEqual(seen[key], wanted[key])).map((key) => `${key} ${JSON.stringify(seen[key])}, not ${JSON.stringify(wanted[key])}`).join(", ")}`;
 const overTheCount = (page) => { const html = page.find("game-score").innerHTML; return [...html.matchAll(/<strong[^>]*>(\d+)</g)].map(([, n]) => n).join(" "); };
-const runsOn = (board) => [...board.says().matchAll(/(?:LANTERNS|HERONS) (\d+)/g)].map(([, n]) => n).join(" ");
+const runsOn = (board) => board.says().rows.map(([, n]) => n).join(" ");
 await holds("C11 the speed test hears no mark of a frame after a drawing that throws", async (edits) => {
 	let now = 0, drawn = 0;
 	const SPEED = "speed-test.js", page = runWith(`${["frame-steps.js", SPEED].map((file) => edited(file, [...edits, [SPEED, "return { run,", "return { frames, run,"]])).join("\n")}\n\t\treturn { frameSteps, speedTest };`, {
@@ -564,47 +590,70 @@ await holds("C11 the speed test hears no mark of a frame after a drawing that th
 	return differences({ drawn: 3, told: "no room for it", heard: "null" }, { drawn, told, heard: JSON.stringify(page.frameSteps.end()) });
 }, { "the frame is not ended": [["speed-test.js", "try { draw?.((now - from) / 1000, (now - times.at(-1)) / 1000); } finally { steps.push(frameSteps.end()); }", "draw?.((now - from) / 1000, (now - times.at(-1)) / 1000); steps.push(frameSteps.end());"]] });
 
-await holds("C6 the park's board: its name alone in the menu, Exhibition, the derby and Practice; in a full game the score over the count, at 0 to 0, in and after every play, right after a refresh and at the end", async (edits) => {
-	const faults = [], same = (what, seen, wanted) => { if (seen !== wanted) faults.push(`${what}: ${JSON.stringify(seen)}, not ${JSON.stringify(wanted)}`); };
-	for (const [name, search] of Object.entries({ "the menu": "", Exhibition: "?mode=live", "the derby": "?mode=derby", Practice: "?mode=slow" })) {
-		const board = withBoard(edits, openPage(FOLDER, search));
-		same(name, board.says(), NAME);
-	}
+// A day with hits and errors in its script.
+const BOARD_DAY = 4;
+await holds("C6 the park's board: Swing Away's runs, hits, count and bases; PLAY BALL in the derby and Practice; in a full game the score, the count and the line score at the start, at every end of the plays from above, after an at-bat, after a refresh and at the end; nothing painted under those plays but for a park just put on; no old score in the menu", async (edits) => {
+	const faults = [], same = (what, seen, wanted) => { const fault = unlike(what, seen, wanted); if (fault) faults.push(fault); };
+	for (const [name, search] of Object.entries({ "the derby": "?mode=derby", Practice: "?mode=slow" })) same(name, withBoard(edits, openPage(FOLDER, search)).says(), saying());
+	same("the menu on a fresh start", withBoard(edits, openPage(FOLDER)).says(), saying(SWING_AWAY));
+	// A single in Swing Away, and then a ball: a hit and no run.
+	const live = openPage(FOLDER, "?mode=live"), swings = withBoard(edits, live);
+	same("Swing Away", swings.says(), saying(SWING_AWAY));
+	live.pitch();
+	putInPlay(live, { hit: true, bases: 1, scoring: "single", outs: 0, scored: [], bases_after: [0, -1, -1] });
+	live.pitch();
+	live.game.pitch.inZone = false;
+	live.finish();
+	same("Swing Away, a single and a ball", swings.says(), saying({ rows: [["Runs", "0"], ["Hits", "1"]], count: { balls: 1, strikes: 0, outs: 0 }, bases: [1] }));
+	// Left for the menu while the plays from above are on.
+	const left = openPage(FOLDER), away = withBoard(edits, left);
+	playDay(left, BOARD_DAY);
+	left.pass(1000);
+	if (!left.look("playsFromAbove.board")) faults.push("nothing was tried: no plays from above to leave");
+	left.look("toMenu")();
+	same("in the menu, left during the plays", away.says(), saying());
 	let room = openPage(FOLDER), board = withBoard(edits, room);
-	playDay(room, 1);
-	same("at its start", board.says(), `${NAME} LANTERNS 0 HERONS 0 Top of the 1st`);
-	const { AWAY, HOME } = room.look("GameRules"), seen = { plays: 0, runs: 0, during: 0 };
+	playDay(room, BOARD_DAY);
+	same("at its start", board.says(), wantedBoard(room));
+	const { AWAY, HOME } = room.look("GameRules"), seen = { plays: 0, during: 0, bats: 0 };
 	if (AWAY !== 0 || HOME !== 1) faults.push("the sides are other numbers");
-	// To his first at-bat after a run, a tenth of a second at a time: the board is never ahead of the score over the count, nor behind it.
+	// At-bat by at-bat until a run has counted and he has batted once, a tenth of a second at a time: nothing is painted under the plays.
 	const isScored = () => room.look("fullGame").state.game.runs.some(Boolean);
-	for (let turn = 0; turn < 9 && !isScored(); turn++) {
+	for (let turn = 0; turn < 9; turn++) {
 		board.take();
 		const box = room.find("full-game"), length = () => room.look("fullGame").state.log.length;
 		for (let i = 0, at = length(); i < 6000 && room.find("body").dataset.playStep !== "up"; i++) {
 			room.pass(100);
-			if (runsOn(board) !== overTheCount(room)) { faults.push(`a play from above: the board has ${runsOn(board)}, over the count ${overTheCount(room)}`); break; }
-			if (runsOn(board) !== room.look("fullGame").state.game.runs.join(" ")) seen.during++;
-			if (length() !== at) { at = length(); seen.plays++; same(`after play ${at}`, board.says(), wantedBoard(room)); }
+			const { paints, draws } = board.take();
+			if (paints || draws) { faults.push(`under the plays from above: painted ${paints} times, drawn ${draws}`); break; }
+			if (length() !== at) { at = length(); seen.plays++; }
+			// A run is over the count before its play is in the game: a park put on then is told that score, and is not drawn.
+			if (!seen.during && overTheCount(room) !== room.look("fullGame").state.game.runs.join(" ")) {
+				seen.during++;
+				board.put(classic);
+				if (runsOn(board) !== overTheCount(room)) faults.push(`a park put on under the plays: the board has ${runsOn(board)}, over the count ${overTheCount(room)}`);
+				if (board.take().draws) faults.push("a park put on under the plays is drawn");
+			}
 		}
 		if (faults.length) return faults.slice(0, 3).join("; ");
-		const drawn = board.take().draws;
-		if (drawn) faults.push(`drawn ${drawn} times under the plays from above`);
-		if (isScored()) break;
+		if (isScored() && seen.bats) break;
 		toHisCard(room);
 		boxMove(room, "step");
 		if (!box.hidden) throw new Error("he is not at the plate");
+		seen.bats++;
+		same("the plays end, he bats", board.says(), wantedBoard(room));
+		if (!board.take().draws) faults.push("the plays end: it is not drawn");
 		strikeOut(room);
-		same("his at-bat is over", board.says(), wantedBoard(room).replace(/(Top|Bottom).*/, `Bottom of the ${ordinal(room.look("fullGame").state.log.at(-1).before.inning)}`));
-		room.look("fullGameScreen").step();
-		boxMove(room, "step", () => {});
+		same("his at-bat is over", board.says(), wantedBoard(room));
+		// The page's main button, on to the plays.
+		room.look("slowMode").step();
 	}
-	if (!seen.plays || !seen.during) faults.push(`nothing was tried: ${JSON.stringify(seen)}`);
+	if (!seen.plays || !seen.during || !seen.bats) faults.push(`nothing was tried: ${JSON.stringify(seen)}`);
 	// The page is loaded again between his at-bats, and then at the plate with a pitch behind him. There the score must be on the screen before any press.
 	const again = (where) => {
-		const before = board.says();
 		room = room.refresh();
 		board = withBoard(edits, room);
-		same(`${where}, after a refresh`, board.says(), before);
+		same(`${where}, after a refresh`, board.says(), wantedBoard(room));
 	};
 	again("between");
 	toHisCard(room);
@@ -612,21 +661,35 @@ await holds("C6 the park's board: its name alone in the menu, Exhibition, the de
 	strikeOut(room, 1);
 	again("at bat");
 	if (!room.find("full-game").hidden || !board.take().draws) faults.push("at bat, after a refresh: it is not drawn");
-	for (let i = 0; i < 40 && room.look("fullGameScreen").name !== "final"; i++) {
+	for (let i = 0; i < 80 && room.look("fullGameScreen").name !== "final"; i++) {
 		if (!room.find("full-game").hidden) { boxMove(room, "skip"); if (room.look("fullGame").up) { toHisCard(room); boxMove(room, "step"); } }
 		else { const { game } = room; if (!game.result?.terminal) strikeOut(room, 3 - game.strikes); room.look("slowMode").step(); }
 	}
-	same("the final screen", board.says(), wantedBoard(room).replace(/(Top|Bottom).*/, "Final"));
+	const wanted = wantedBoard(room, true);
+	same("the final screen", board.says(), wanted);
+	// The day has what the line is checked for.
+	const tried = { hits: wanted.line[0].hits + wanted.line[1].hits, errors: wanted.line[0].errors + wanted.line[1].errors };
+	if (!Object.values(tried).every(Boolean)) faults.push(`nothing was tried: ${JSON.stringify(tried)}`);
+	room.look("toMenu")();
+	same("in the menu after the end", board.says(), saying());
 	return faults.slice(0, 4).join("; ");
 }, {
-	"the runs of the game, not of the screen": [[BOARD, "fullGameScreen.board;", "fullGame.state.game;"]],
-	"a made-up score": [[BOARD, "if (!fullGame.on) return null;", "if (!fullGame.on) return { rows: [['Away', '2'], ['Home', '3']], inning: '' };"]],
-	"the last half at the end": [[BOARD, "fullGameScreen.name === 'final' ? 'Final' : ", ""]],
-	"painted, not drawn": [[BOARD, "    if (!playsFromAbove.board) drawNow();\n", ""]],
-	"a new park is not told": [[BOARD, "  parkScene.onChange(paint);\n", ""]],
+	"the runs of the game, not of the screen": [[BOARD, "fullGameScreen.board,", "fullGame.state.game,"]],
+	"a made-up score": [[BOARD, "if (mode !== 'live') return null;", "if (mode !== 'live') return { rows: [['Away', '2'], ['Home', '3']] };"]],
+	"the last half at the end": [[BOARD, "ended ? 'Final' : ", ""]],
+	"a count at the end": [[BOARD, "ended ? null : count", "count"]],
+	"painted, not drawn": [[BOARD, "    if (!covered) drawNow();\n", ""]],
+	"a new park is not told": [[BOARD, "  parkScene.onChange(() => paint(true));\n", ""]],
+	"a new park waits under the plays too": [[BOARD, "covered && !isNew", "covered"]],
+	"painted under the plays": [[BOARD, "covered && !isNew || ", ""]],
+	"the wait without fullGame.on": [[BOARD, "fullGame.on && playsFromAbove.board;", "playsFromAbove.board;"]],
+	"runs in place of hits": [[BOARD, "String(hits)", "String(runs)"]],
+	"the count left out": [[BOARD, "{ balls: game.balls, strikes: game.strikes, outs: game.outs };", "null;"]],
 });
 await holds("C7 the board is painted anew only when it says something else, never from the windup to contact, once for all boards of a park, and never in a park without one", async (edits) => {
 	const room = openPage(FOLDER, "?mode=slow"), board = withBoard(edits, room), { look, game } = room, update = () => look("updateUI")(), counts = {}, take = (name) => { counts[name] = board.take().paints; };
+	// The corners of what stands on the park's boards, all of them.
+	const corners = () => faceIn(look("parkScene").on.object)?.geometry.attributes.position.count ?? 0;
 	take("a new park");
 	for (let i = 0; i < 5; i++) update();
 	take("nothing changed");
@@ -634,16 +697,17 @@ await holds("C7 the board is painted anew only when it says something else, neve
 	for (const phase of ["windup", "flight"]) { game.phase = phase; update(); take(phase); }
 	game.phase = "play"; update(); update();
 	take("after contact");
-	const says = board.says(), signs = () => { let corners = 0; look("parkScene").on.object.traverse(({ material, geometry }) => { if (material?.map?.image?.width === 512) corners += geometry.attributes.position.count; }); return corners / 6; };
-	board.put({ ...classic, name: "Two boards", left: "board 1, seats 3" });
+	const says = JSON.stringify(board.says()), one = corners();
+	// Under the same name, so that a second board is all that is new.
+	board.put({ ...classic, left: "board 1, seats 3" });
 	take("a park with two");
-	counts["its boards"] = signs();
+	counts["its boards"] = corners() / one;
 	board.put({ ...classic, name: "No board", right: "seats 4" });
 	update();
 	take("a park with none");
-	counts["none there"] = signs();
+	counts["none there"] = corners();
 	board.put(classic);
-	counts["back to the first, its words"] = Number(board.says() === says && says.includes("LANTERNS 0"));
+	counts["back to the first, its words"] = Number(JSON.stringify(board.says()) === says && says.includes('["Lanterns","0"]'));
 	return differences({ "a new park": 1, "nothing changed": 0, windup: 0, flight: 0, "after contact": 1, "a park with two": 1, "its boards": 2, "a park with none": 0, "none there": 0, "back to the first, its words": 1 }, counts);
 }, {
 	"painted at every call": [[BOARD, "!parkScene.on?.board(textNow())", "(parkScene.on?.board({ rows: [], inning: '' }), !parkScene.on?.board(textNow()))"]],

@@ -9,10 +9,10 @@
 {
  "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "./park/builder.mjs": "./park/builder.mjs?v=77",
-  "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=77",
-  "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=77",
-  "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=77"
+  "./park/builder.mjs": "./park/builder.mjs?v=78",
+  "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=78",
+  "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=78",
+  "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=78"
  }
 }
 </script>
@@ -128,6 +128,20 @@ header h1 { font-size: 1.18rem; font-weight: 800; text-shadow: 0 1px 6px #020b12
 .words b { font-size: 1.16rem; font-weight: 850; }
 .words em { font-style: normal; color: #d3dfdc; font-size: .9rem; }
 
+/* the speed test: a strip at the foot over a sheet that takes every touch, then its text */
+#speed { position: fixed; inset: 0; z-index: 2; display: grid; grid: minmax(0, 1fr) / minmax(0, 1fr); align-items: end; justify-items: center; padding: var(--top) var(--side) max(12px, env(safe-area-inset-bottom)); }
+#speed > div { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 530px; max-height: 100%; padding: 10px 12px; border: 1px solid var(--trim); border-radius: 12px; background: #0f1f2af7; }
+body:has(#speed:not([hidden])) :is(#foot, #hint) { visibility: hidden; }
+#speed p { flex: 1; font-weight: 700; }
+#speed p:empty { display: none; }
+#speed pre { flex: 1; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; font: 650 min(12px, 2.9vw)/1.4 ui-monospace, Menlo, Consolas, "Roboto Mono", monospace; }
+#speed .feet { display: flex; flex: none; gap: 8px; }
+#speed .feet button { min-width: 100px; }
+#speed[data-over] { align-items: center; background: #050d14d9; }
+#speed[data-over] > div { flex-direction: column; align-items: stretch; }
+#speed[data-over] p { flex: none; }
+#speed[data-over] .feet button { flex: 1; }
+
 body:not([data-screen=start]) #start, [data-screen=start] :is(header, #hint, #rail, #tags) { display: none; }
 [data-screen=start] #foot { z-index: 1; background: none; }
 body:not([data-screen=look]) :is(#lookbar, #tags), body:not([data-screen=edit]) :is(#editbar, #rail), body:not([data-screen=seat]) #seatbar, body:not([data-screen=walk]) #walkbar, :is([data-screen=seat], [data-screen=walk]) header { display: none; }
@@ -163,6 +177,9 @@ body:not([data-screen=look]) :is(#lookbar, #tags), body:not([data-screen=edit]) 
 	<p>Pick one to look at. You can change it into your own.</p>
 	<div id="cards" class="cards"></div>
 </main>
+<section id="speed" role="dialog" aria-modal="true" aria-label="Speed test" hidden>
+	<div><p role="status"></p><pre hidden></pre><div class="feet"><button type="button" class="gold big" data-do="copy" hidden>Copy</button><button type="button" class="sign" data-do="leave">Stop</button></div></div>
+</section>
 <script type="module">import "./park/builder.mjs";</script>
 </body>
 </html>

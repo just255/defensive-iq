@@ -10,6 +10,6 @@ function cardFace({ photo, no, role, name, mark = false, key = '' }) {
   const [top, bottom] = PHOTO_HEADS[photo] ?? [0, 1];
   const style = photo ? `style="background-image:url(cards/${photo}.jpg);--head:${(top + bottom) / 2};--head-tall:${bottom - top}"` : '';
   return `<div class="shot" ${style}>${
-    mark ? '<svg class="mark" viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg>' : ''}<span class="no">${no}</span>
+    mark ? '<svg class="mark" viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg>' : ''}<span class="no">${no}</span>
       <div class="name"><span class="role">${role}</span><h2 dir="auto">${cardName(name)}</h2>${key && `<div class="key">${key}</div>`}</div></div>`;
 }

@@ -17,6 +17,7 @@ of every module it loads (`../geom/`, `../player/`), at `<!-- modules -->` in th
 | `derby/` | Home Run Derby rules (`derby.js`), mode (`mode.js`), the hitter's card with its sliders and the nine names (`hitter-card.js`), the sheet it is on before a round and after Step out (`step-out.js`), result words (`words.js`), smoke and ignition (`fire.js`), flame (`flame.js`), trail of glows (`tail.js`), soft smoke points (`cloud.js`), and styles. |
 | `styles/` | The styles, in order: a later file wins over an earlier one. |
 | `data/` | The two motion clips, as base64 text. |
+| `art/` | Drawings the markup holds, each a file that opens by itself: `logo.svg` is the game's logo, inside `<g id="logo">`. |
 | `../leaderboard/` | The leaderboard's rules, rounds, rivals, screens and styles. |
 | `../park-home.js` | The stand behind home plate, Astra's file. |
 

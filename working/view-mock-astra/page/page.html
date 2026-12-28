@@ -49,37 +49,8 @@
 <!-- The logo, drawn once for the menu and the game's header: outside both, since a hidden gradient paints nothing. -->
 <svg class="art" width="0" height="0" aria-hidden="true">
   <defs>
-      <!-- Five cut-block letters laid out on a shallow arch. -->
-      <g id="count-letters" fill-rule="evenodd">
-        <path d="M24 62H82L95 75V97H72V86H44V144H72V131H95V155L82 168H24L11 155V75Z"/>
-        <path d="M119 55H177L190 68V147L177 160H119L106 147V68ZM137 79L133 83V133L137 137H159L163 133V83L159 79Z"/>
-        <path d="M200 51H242V66H235V129L239 133H256L260 129V66H253V51H295V66H287V141L274 155H221L208 141V66H200Z"/>
-        <path d="M302 55H335L367 112V70H360V55H398V70H391V160H365L333 102V145H340V160H302V145H309V70H302Z"/>
-        <path d="M408 62H491V98H475V86H463V152H473V168H426V152H436V86H424V98H408Z"/>
-      </g>
-      <linearGradient id="count-enamel" x2="0" y2="1">
-        <stop stop-color="var(--ink)"/><stop offset=".62" stop-color="#fff2cf"/><stop offset="1" stop-color="#f5d49a"/>
-      </linearGradient>
     <g id="logo">
-      <g fill="var(--amber)">
-        <path d="M47 41L180 25H194L188 29ZM453 41L320 25H306L312 29Z"/>
-        <path d="M98 41L180 32L178 35ZM402 41L320 32L322 35Z" opacity=".65"/>
-      </g>
-      <text x="253" y="32" fill="var(--ink)" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="25" letter-spacing="7">THE</text>
-      <g stroke-linejoin="round">
-        <use href="#count-letters" transform="translate(0 7)" fill="var(--night)" stroke="var(--night)" stroke-width="10"/>
-        <use href="#count-letters" transform="translate(0 5)" fill="#936d38" stroke="var(--amber)" stroke-width="5"/>
-        <use href="#count-letters" fill="url(#count-enamel)" stroke="var(--night)" stroke-width="3" paint-order="stroke"/>
-      </g>
-      <!-- The keystone beneath the arch is a ball set into home plate. -->
-      <path d="M34 187Q125 168 219 174L225 180Q137 173 34 187ZM466 187Q375 168 281 174L275 180Q363 173 466 187Z" fill="var(--amber)"/>
-      <path d="M82 185Q159 175 220 182M418 185Q341 175 280 182" fill="none" stroke="var(--mint)" stroke-width="1.5"/>
-      <path d="M230 169H270V192L250 208L230 192Z" fill="var(--night)" stroke="var(--amber)" stroke-width="2"/>
-      <g transform="rotate(-27 250 185)">
-        <circle cx="250" cy="185" r="12" fill="var(--ink)"/>
-        <path d="M243 175Q252 185 243 195M257 175Q248 185 257 195" fill="none" stroke="#775139" stroke-width="1.2"/>
-        <path d="M243 175Q252 185 243 195M257 175Q248 185 257 195" fill="none" stroke="#775139" stroke-width="4" stroke-dasharray="1 3.5"/>
-      </g>
+<!-- part: page/art/logo.svg -->
     </g>
   </defs>
 </svg>
@@ -173,7 +144,7 @@
 </section>
 <main>
   <header>
-    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span></div>
+    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span></div>
     <div class="header-tools" id="header-tools">
       <label class="level"><span class="micro">Level</span>
         <select id="level" aria-label="Level">

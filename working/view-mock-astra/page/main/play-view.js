@@ -1,5 +1,5 @@
 // ---- A play seen from above ----
-// Puts one moment of a play on the park from above: bags, the ball's ways, shadows, labels, the small men, the ball and the tags, each drawn by
+// Puts one moment of a play on the park from above: bags, the ball's ways, shadows, the small men, the labels, the ball and the tags, each drawn by
 // playMarks and playFigure. It decides nothing: the play is a PlayTimeline's, and who is where, which part of the park is in view and who is named
 // come from the blocks. The same moment always gives the same picture.
 //

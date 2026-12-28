@@ -46,8 +46,18 @@ holds("U8 the beat is the middle gap: one late frame does not move it", (times) 
 	try { times.beatOf([5]); } catch { isTold = true; }
 	return differences({ beat: 8 }, { beat: times.beatOf([0, 8, 16, 66, 74, 82]) }) || (isTold ? "" : "no gap at all must be an error");
 }, {
-	"the mean": ["return gaps[Math.floor(gaps.length / 2)]", "return gaps.reduce((sum, ms) => sum + ms, 0) / gaps.length"],
+	"the mean": ["return rank(gaps, MIDDLE)", "return gaps.reduce((sum, ms) => sum + ms, 0) / gaps.length"],
 	"no error": ["if (!gaps.length) {\n\t\t\tthrow", "if (false) {\n\t\t\tthrow"],
+});
+holds("the spread of a part: its middle gap, the slowest one in a hundred, and the longest, of the gaps that count", (times) => {
+	// 200 gaps count, and the two slowest of them are the slowest one in a hundred; two long ones come before the count begins
+	const part = times.spread(after([...Array(198).fill(10), 100, 300], [0, 150, 299, 300]));
+	return differences({ middle: 10, slowest: 100, longest: 300 }, part) || (times.spread([0, 100]) === null ? "" : "a part with no gap that counts must be null");
+}, {
+	"the longest for the slowest": ["slowest: rank(gaps, 1 - 1 / PER)", "slowest: gaps.at(-1)"],
+	"one in twenty": ["slowest: rank(gaps, 1 - 1 / PER)", "slowest: rank(gaps, 0.95)"],
+	"all gaps count": ["sorted(counted(times))", "sorted(gapsOf(times))"],
+	"the middle by the mean": ["middle: rank(gaps, MIDDLE)", "middle: gaps.reduce((sum, ms) => sum + ms, 0) / gaps.length"],
 });
 holds("the text has every part with its numbers, the reason where one was not run, and fits a phone", (times) => {
 	const parts = [{ name: "batting", times: after([20, 20, 40], [0, 300]), steps: [{}, { park: 9 }, { park: 9 }, { play: 5, park: 25 }, { play: 99 }], triangles: 123456, calls: 78 }, { name: "crowd cheers", none: "no crowd" }, { name: "too short", times: [0, 100], steps: [{}, {}], triangles: 5, calls: 6 }];

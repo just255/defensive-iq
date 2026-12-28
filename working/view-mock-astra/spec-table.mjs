@@ -9,6 +9,8 @@ export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy
 // three that between them play every mode, in under 3 minutes: `check` goes in and out of the modes by the menu and holds the
 // rules and the tap, `slow` is Work the Count at every level, `game` is Exhibition against all five pitchers and whole derbies.
 const EVERY_MODE = "check slow game";
+// The markup is every screen's, and so are the drawings it holds.
+const EVERY_SCREEN = `${EVERY_MODE} derby cards leaderboard field-spot news`;
 
 // The folder, the files in it that share a row ("" is the whole folder, for every file in it with no row of its own), and the
 // specs that test what those files do, not every spec that loads them.
@@ -27,7 +29,8 @@ const ROWS = [
 	["page/main/", "plate-reach.js", `${EVERY_MODE} hit forgive derby oval`],   // the reach off the plate: what the judges ask, as the adapter's
 	["page/main/", "play.js", `${EVERY_MODE} hit follow`],
 	["page/main/", "finish-pitch.js new-game.js", `${EVERY_MODE} cards`],
-	["page/", "page.html", `${EVERY_MODE} derby cards leaderboard field-spot news`],   // every screen's markup
+	["page/", "page.html", EVERY_SCREEN],   // every screen's markup
+	["page/art/", "", EVERY_SCREEN],   // the logo, on the menu, the header, the splash and the cards
 
 	// The park.
 	["page/main/", "skyline.js trees.js light-towers.js stands.js stand-behind-home.js ground.js", "look"],
@@ -171,8 +174,8 @@ for (const [folder, files, specs] of ROWS) for (const name of files.split(" ")) 
 }
 export const TABLE_PATHS = [...TABLE.keys()];
 
-// Code and data: what can reach the page with no row. Anything else (notes, pictures) is watched only by a row.
-const CAN_REACH = /\.(?:m?js|css|html|json|b64)$/;
+// Code, data and drawings: what can reach the page with no row. Anything else (notes, pictures) is watched only by a row.
+const CAN_REACH = /\.(?:m?js|css|html|json|b64|svg)$/;
 // What cannot, though it looks as if it could. A row for the path itself wins over this.
 const CANNOT_REACH = [
 	/^\./, /^(?:build|run|shots)(?:-[^/]*)?\//, /^(?:artifacts|refs|park-astra|anim)\//,   // scratch, old builds, pictures, the clips' sources

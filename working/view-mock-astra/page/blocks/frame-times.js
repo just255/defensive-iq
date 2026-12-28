@@ -10,13 +10,24 @@ globalThis.FrameTimes = (() => {
 	const gapsOf = (times) => times.slice(1).map((time, i) => ({ from: times[i], ms: time - times[i], i }));
 	const counted = (times) => gapsOf(times).filter(({ from }) => from - times[0] >= SETTLE_MS);
 
+	const sorted = (gaps) => gaps.map(({ ms }) => ms).sort((a, b) => a - b);
+	// Of gaps in order, the one that this share of them comes before.
+	const rank = (gaps, share) => gaps[Math.min(gaps.length - 1, Math.floor(gaps.length * share))];
+	const MIDDLE = 1 / 2;
+
 	// The time from one beat of the screen to the next: the middle one of the gaps between `times`, taken while nothing was drawn.
 	function beatOf(times) {
-		const gaps = gapsOf(times).map(({ ms }) => ms).sort((a, b) => a - b);
+		const gaps = sorted(gapsOf(times));
 		if (!gaps.length) {
 			throw new Error("The screen's beat needs at least two times");
 		}
-		return gaps[Math.floor(gaps.length / 2)];
+		return rank(gaps, MIDDLE);
+	}
+
+	// How evenly the pictures of a part came, ms: the middle gap, the shortest of the slowest one in a hundred, and the longest. Null when no gap counted.
+	function spread(times) {
+		const gaps = sorted(counted(times));
+		return gaps.length ? { middle: rank(gaps, MIDDLE), slowest: rank(gaps, 1 - 1 / PER), longest: gaps.at(-1) } : null;
 	}
 
 	// One part, from the times of its frames; the first is its start. `missed`: the beats with no new picture, n - 1 in a gap of n beats.
@@ -72,5 +83,5 @@ globalThis.FrameTimes = (() => {
 			...rounds.flatMap(({ name, parks }) => ["", line(name, HEADS), ...parks.flatMap((park) => [park.name, ...park.parts.map(row)]), ...gapsIn(parks)])].join("\n");
 	}
 
-	return { beatOf, measure, longestGap, text };
+	return { beatOf, spread, measure, longestGap, text };
 })();
