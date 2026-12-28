@@ -37,6 +37,8 @@
 <!-- part: page/styles/menu-signs.css -->
 <!-- part: page/styles/settings.css -->
 <!-- part: page/styles/news.css -->
+<!-- part: page/styles/park-setting.css -->
+<!-- part: page/styles/park-loading.css -->
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -216,6 +218,8 @@
       <div id="play-list" hidden></div>
       <p id="play-told" role="status"></p>
     </div>
+    <div id="park-cover" role="status" hidden><p></p><i></i></div>
+    <p id="park-failed" role="status" hidden></p>
     <div class="field-labels">
       <div class="field-header micro" id="field-header">
         <div class="field-picker">
@@ -328,6 +332,13 @@
   <div class="copy"><p class="kicker digits"></p><h2></h2><ul></ul></div>
   <div class="feet"><button type="button" class="action" data-do="play"><span>Play</span></button><button type="button" class="action plain" aria-haspopup="dialog" data-news><span>What’s New</span></button></div>
 </section>
+<section class="speed-test" id="speed-test-screen" role="dialog" aria-modal="true" aria-label="Speed test" hidden>
+  <div class="board-box">
+    <p class="says" role="status"></p>
+    <pre tabindex="0" hidden></pre>
+    <div class="feet"><button type="button" class="action" data-do="copy" hidden><span>Copy</span></button><button type="button" class="action" data-do="leave"><span>Stop</span></button></div>
+  </div>
+</section>
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="settings-panel">
     <h2 id="settings-title">Settings</h2>
@@ -344,6 +355,12 @@
       <select id="hitting" aria-describedby="hitting-note"><option value="standard">Standard</option><option value="new" id="hitting-new">New (testing)</option></select>
       <span class="in-force" id="hitting-note"></span>
     </div>
+    <div class="settings-controls">
+      <label for="pick-park">Park</label>
+      <select id="pick-park" aria-describedby="park-says"></select>
+    </div>
+    <p class="park-says" id="park-says" role="status" hidden></p>
+    <div class="settings-controls builder"><button type="button" class="way" id="build-park">Create a park</button></div>
     <div class="settings-controls"><button type="button" id="slow" aria-pressed="false">Slow x4</button></div>
     <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
     <div class="ring-slider" id="ring-slider">
@@ -360,7 +377,7 @@
       <span class="in-force">Your game is kept.</span>
     </div>
     <div class="settings-actions">
-      <button class="action" id="settings-reset" type="button"><span>Reset</span></button>
+      <button class="action" id="settings-reset" type="button"><span>Reset ring</span></button>
       <button class="action" id="settings-done" type="button" autofocus><span>Done</span></button>
     </div>
   </div>
@@ -439,6 +456,9 @@
 <script id="ring-size">
 <!-- part: page/blocks/ring-size.js -->
 </script>
+<script id="frame-times">
+<!-- part: page/blocks/frame-times.js -->
+</script>
 <script type="module">
 <!-- part: page/main/imports.js -->
 
@@ -448,6 +468,7 @@
 <!-- part: page/main/releases.js -->
 
 <!-- part: page/main/opening-choices.js -->
+<!-- part: page/main/frame-steps.js -->
 <!-- part: page/main/renderer.js -->
 <!-- part: page/main/mesh-kit.js -->
 
@@ -498,6 +519,7 @@
 <!-- part: page/main/kept-choice.js -->
 <!-- part: page/main/hitting-choice.js -->
 <!-- part: page/main/aim-choice.js -->
+<!-- part: page/main/park-choice.js -->
 <!-- part: page/main/best-moment.js -->
 <!-- part: page/main/bat-turn.js -->
 <!-- part: page/main/plate-reach.js -->
@@ -569,6 +591,7 @@
 <!-- part: page/derby/mode.js -->
 <!-- part: page/derby/hitter-card.js -->
 <!-- part: page/derby/step-out.js -->
+<!-- part: page/main/speed-test.js -->
 <!-- part: page/main/menu.js -->
 <!-- part: page/main/camera-fit.js -->
 <!-- part: page/main/render.js -->
@@ -576,11 +599,18 @@
 <!-- part: page/main/camera-views.js -->
 <!-- part: page/main/park-from-above.js -->
 <!-- part: page/main/play-men.js -->
-<!-- part: page/main/play-view.js -->
 <!-- part: page/main/level.js -->
+<!-- part: page/main/park-scene.js -->
+<!-- part: page/main/park-loading.js -->
+<!-- part: page/main/park-board.js -->
+<!-- part: page/main/park-crowd.js -->
+<!-- part: page/main/park-cameras.js -->
+<!-- part: page/main/play-view.js -->
 <!-- part: page/main/settings.js -->
 <!-- part: page/main/hitting-setting.js -->
 <!-- part: page/main/aim-setting.js -->
+<!-- part: page/main/open-builder.js -->
+<!-- part: page/main/park-setting.js -->
 <!-- part: page/main/controls.js -->
 <!-- part: page/main/block-digits.js -->
 <!-- part: page/main/splash-board.js -->

@@ -1,5 +1,5 @@
 // ---- The splash, once after an update ----
-// It lies over the main menu, with the scoreboard in the park behind it, and says what the newest release changed. While it is open the menu
+// It lies over the main menu, with the scoreboard in today's park behind it, whatever park he picked, and says what the newest release changed. While it is open the menu
 // loop, a turn of the phone and a graphics context that comes back all draw it through menuCamera(). Only Play closes it for good, and only
 // Play makes the version seen: Escape does nothing here, and a reload brings it back.
 const splash = (() => {
@@ -19,6 +19,7 @@ const splash = (() => {
     screenOf.querySelector('.kicker').textContent = `Updated to ${version}`;
     screenOf.querySelector('h2').textContent = title;
     screenOf.querySelector('ul').innerHTML = splashWords(newest).map(line => `<li>${line}</li>`).join('');
+    parkScene.hold(true);
     setOpen(true);
     splashBoard.show({ version, title });
     draw();
@@ -31,6 +32,8 @@ const splash = (() => {
     markSeen(deviceStore, VERSION);
     splashBoard.hide();
     setOpen(false);
+    // The park he picked comes on in front of him, or its cover does.
+    parkScene.hold(false);
     menuCamera(performance.now());
   };
   return { show, draw, get open() { return !screenOf.hidden; } };

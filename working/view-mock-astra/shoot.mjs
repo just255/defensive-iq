@@ -333,8 +333,9 @@ async function moduleAddresses(baseUrl) {
   for(const root of ['/site/','/proof/']) {
     await go(baseUrl+root+(root==='/site/'?PAGE_FILE:''));
     const asked=await evaluate('performance.getEntriesByType("resource").map(e=>e.name)'), own=baseUrl+root;
-    const seen=asked.filter(url=>/^(?:geom|player)\//.test(url.slice(own.length)) && url.startsWith(own)).sort();
-    const wanted=pageModules('.').map(file=>own+file+'?v='+version).sort();
+    const seen=asked.filter(url=>/^(?:geom|player|park)\//.test(url.slice(own.length)) && url.startsWith(own)).sort();
+    // park/park.mjs is asked for only when a park is picked (main/park-scene.js), so a page in Original park has not asked for it.
+    const wanted=pageModules('.').filter(file=>file!=='park/park.mjs').map(file=>own+file+'?v='+version).sort();
     if(!wanted.length || JSON.stringify(seen)!==JSON.stringify(wanted)) throw Error('Modules at '+root+': '+JSON.stringify({seen,wanted}));
     console.log('MODULES PASS '+root+' '+seen.length+' at v'+version);
   }
@@ -901,6 +902,7 @@ async function runTests(spec,page,baseUrl) {
   // Both compare this page with another copy of it, so they run by hand, never by default (NOTES-tests.md).
   if(spec==='results') { const { resultsSpec } = await import('./results-spec.mjs'); await resultsSpec({ testPage, pageFile: PAGE_FILE, go, evaluate }); return; }
   if(spec==='cost') { const { costSpec } = await import('./cost-spec.mjs'); await costSpec({ testPage, pageFile: PAGE_FILE, go, evaluate, call, until }); return; }
+  if(spec==='park') { const { parkSpec } = await import('./park-spec.mjs'); await parkSpec({ testPage, baseUrl, pageFile: PAGE_FILE, go, refresh, evaluate, call, until, changeSize, writeOut, pageErrors: ()=>errors }); return; }
   if(spec==='cards') { await cardsSpec(testPage); return; }
   if(spec==='derby') { await derbySpec(page,testPage); return; }
   if(spec==='leaderboard') { await leaderboardSpec({go,evaluate,testPage,derbyPitch,changeSize,shot,sleep,call,phone:PHONE}); return; }
@@ -3324,7 +3326,7 @@ try {
     if(flamePage) return res.end(source.replace("document.body.dataset.loaded=",
       "window.proof={game,order,SLUGGER,seatBatter,putOnMound,PRACTICE_ARM,newGame,nextAtBat,startPitch,animatePitch,screen,RELEASE,CONTACT_POSE_MS};document.body.dataset.loaded="));
     res.end(path==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,playView:typeof playView==='undefined'?null:playView,playMen:typeof playMen==='undefined'?null:playMen,playCards:typeof playCards==='undefined'?null:playCards,playClock:typeof playClock==='undefined'?null:playClock,fullGameScreen,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,parkScene:typeof parkScene==='undefined'?null:parkScene,speedTest:typeof speedTest==='undefined'?null:speedTest,terraces,lights,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,playView:typeof playView==='undefined'?null:playView,playMen:typeof playMen==='undefined'?null:playMen,playCards:typeof playCards==='undefined'?null:playCards,playClock:typeof playClock==='undefined'?null:playClock,fullGameScreen,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
@@ -3370,7 +3372,7 @@ try {
       continue;
     }
     if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','plays-from-above','drawn-batter','news','results','cost'].includes(spec)) {
+      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','plays-from-above','drawn-batter','news','park','results','cost'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

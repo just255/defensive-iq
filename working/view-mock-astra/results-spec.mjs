@@ -81,7 +81,7 @@ export function swingList(seed, count) {
 
 // In the page: a line for each pitch, with every number in full. The first `direct` swings go straight through the physics. The rest
 // go through the page's own loop, on a clock that stands still, until `loop` of them have swung.
-function playSwings({ level, swings, direct, loop, nudgeM }) {
+export function playSwings({ level, swings, direct, loop, nudgeM }) {
   const { game, delivery, RELEASE, CONTACT_POSE_MS, DISPLAY_HZ, TL, makePitch, throwPitch, judgeSwing, swingScales, simulatePlay,
     renderer, camera, screen, nextAtBat, startPitch } = proof;
   const INCH = .0254, MOST_FRAMES = 60 * DISPLAY_HZ, lines = [];

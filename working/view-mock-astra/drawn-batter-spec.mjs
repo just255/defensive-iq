@@ -116,7 +116,8 @@ function watchHim() {
     last = position.clone();
   }
   watch();
-  renderer.render = () => { camera.updateMatrixWorld(); look(); };
+  // The day board photographs him once behind the menu, to a target of its own (page/main/day-portrait.js): only a picture drawn to the screen is seen.
+  renderer.render = () => { if (renderer.getRenderTarget()) return; camera.updateMatrixWorld(); look(); };
 
   // A pitch on the check's clock, `hz` frames a second. With `turns` the browser gets a turn after each frame, so what waits in timers runs.
   let frame, hz, turns;

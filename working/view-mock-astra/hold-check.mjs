@@ -36,7 +36,7 @@ function field({ mode = "live", phase = "windup", holding = mode === "live" } = 
 	const pointers = {}, events = {}, documentEvents = {};
 	let captured = null;
 	const scope = { Math, Infinity, TL, Hold, swings, mode, preset: "A", LATE_TAP_MS: 90, CONTACT_POSE_MS: 50, WAY_OFF_MS: 65, abs: Math.abs,
-		game: { phase, pitch, swing: null }, settings: { open: false }, stepOut: { open: false }, holdControls: () => holding, hittingChoice: { isNew: false },
+		game: { phase, pitch, swing: null }, settings: { open: false }, stepOut: { open: false }, speedTest: { running: false }, holdControls: () => holding, hittingChoice: { isNew: false },
 		aimChoice: { isAutomatic: false },   // a tap is aimed where it lands; a hold never asks
 		derbyMode: { exitShare: 1 },
 		seed: "hold-check", seededRandom: () => () => .5, BATTER: {},
@@ -145,7 +145,7 @@ function pitchClock(mode = "live") {
 	let now = 1200, queued = 7, shifted = 0;
 	const game = { phase: "flight", frame: queued, pitch: { windupAt: 400, releaseAt: 1000, frameAt: 1195 } };
 	const settings = { open: true }, document = { hidden: false };
-	const scope = vm.createContext({ mode, game, settings, document, stepOut: { open: false },
+	const scope = vm.createContext({ mode, game, settings, document, stepOut: { open: false }, speedTest: { running: false },
 		performance: { now: () => now }, slowMode: { shiftClock(ms) { shifted += ms; } },
 		cancelAnimationFrame(id) { if (queued === id) queued = 0; },
 		requestAnimationFrame(fn) { return queued = fn === scope.animatePitch ? 9 : -1; } });

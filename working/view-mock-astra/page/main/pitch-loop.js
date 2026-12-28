@@ -1,15 +1,22 @@
-function pitchWaiting() {
-  return settings.open || stepOut.open || document.hidden;
+// Is everything held where it is? With `taps`, a pitch that waits for its park counts too: his taps do nothing until it is thrown.
+function pitchWaiting(taps=true) {
+  return settings.open || stepOut.open || speedTest.running || document.hidden || taps && !!game.toCome;
 }
 let pitchPause = null;
 // Keep the same pitch and shift its clocks by the time without animation. The next frame picks up where it left off.
 function syncPitchPause() {
-  if(pitchWaiting()) {
+  if(pitchWaiting(false)) {
+    // Off that sheet he asks for the next pitch himself.
+    if(stepOut.open) game.toCome=null;
     if(!pitchPause && game.frame) {
       cancelAnimationFrame(game.frame);
       pitchPause={pitch:game.pitch,at:performance.now()};
     }
     return;
+  }
+  if(game.toCome?.canCome) {
+    pitchPause=null;
+    return beginPitch();
   }
   if(!pitchPause) return;
   const {pitch,at}=pitchPause;
@@ -21,8 +28,22 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
+// Throws the next pitch. While the park he picked is still loading, the pitch waits for it in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
   if(pitchWaiting()) return;
+  const park=parkScene.coming();
+  if(!park) return beginPitch();
+  const toCome=game.toCome={canCome:false};
+  // Held by Settings or a hidden page, it is thrown when that ends.
+  park.then(()=>{
+    toCome.canCome=true;
+    syncPitchPause();
+  });
+}
+function beginPitch() {
+  game.toCome=null;
+  parkScene.settle();
+  parkCrowd.quiet();
   if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
@@ -43,7 +64,7 @@ function startPitch() {
 // `pitch.frameAt` is the frame's time on the page's clock, ms.
 // `pitch.clock` is the pitch's own time, s: the delivery's up to the release, then the ball's, which a slower level stretches.
 function animatePitch(now) {
-  if(pitchWaiting()) return;
+  if(pitchWaiting(false)) return;
   const pitch=game.pitch;
   pitch.frameAt=now;
   const t=Math.max(0,now-pitch.windupAt)/1000;
@@ -94,6 +115,7 @@ function animatePitch(now) {
     }
     if(game.phase==='play') {
       tickFollow(showPlay(play,t),t);
+      parkCrowd.tick(play,t);
       if(t>=play.t_end) {
         endFollow();
         finishPitch();
@@ -125,7 +147,7 @@ function nextAtBat(newInning=false) {
   if(mode==='slow') slowMode.reset();
   if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
   seatBatter();
-  Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0});
+  Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0,toCome:null});
   // The full game's at-bat has a situation of its own.
   if(fullGame.on) fullGame.load();
   placeFielders();
@@ -135,6 +157,8 @@ function nextAtBat(newInning=false) {
   baseball.visible=true;
   baseball.rotation.set(0,0,0);
   baseball.position.copy(delivery.inHand(0));
+  parkScene.settle();
+  parkCrowd.quiet();
   updateUI();
   render();
 }

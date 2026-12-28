@@ -1,11 +1,11 @@
 // ---- The main menu (bb-1583, bb-1586) ----
-// A plain link opens it; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
+// A plain link opens it, and so does one with the speed test's switch; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
 // park fills the window behind it and the camera drifts slowly from side to side.
 // A game started from it is a step in the tab's history, so the phone's Back button comes back to the menu.
 const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs: 56_000, frameMs: 33 };
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
 // A step on a group of its signs is the menu's, whatever the address asks for.
-const menu = { open: !history.state?.mode && (!!history.state?.group || [...query.keys()].every(key => key === 'v')), frame: 0, drawnAt: 0, openedAt: 0 };
+const menu = { open: !history.state?.mode && (!!history.state?.group || [...query.keys()].every(key => ['v', 'speed'].includes(key))), frame: 0, drawnAt: 0, openedAt: 0 };
 function menuCamera(now) {
   if (splash.open) return splash.draw();
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;

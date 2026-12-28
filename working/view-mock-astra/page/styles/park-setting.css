@@ -1,0 +1,25 @@
+  /* ---- Settings: the park he plays in ---- */
+  .park-says { margin: 6px 6px 0; color: var(--amber); font-size: .86rem; font-weight: 700; text-align: end; }
+  .settings-controls.builder { justify-content: flex-end; }
+  /* Only from the menu: the builder is another page, and leaving this one ends a round. */
+  body:not([data-menu]) .settings-controls.builder { display: none; }
+  /* The speed test: over everything, so no touch reaches the game. While it runs the field shows through, with a strip at the foot. */
+  .speed-test { position: fixed; inset: 0; z-index: 4; display: grid; grid: minmax(0, 1fr) / minmax(0, 1fr); align-items: end; justify-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .speed-test .board-box { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 530px; padding: 10px 12px; }
+  .speed-test .says { flex: 1; font-size: 1rem; font-weight: 700; }
+  .speed-test .says:empty { display: none; }
+  .speed-test .action { width: auto; min-width: 116px; margin: 0; }
+  .speed-test[data-state=over] { align-items: center; background: #050d14d9; }
+  .speed-test[data-state=over] .board-box { flex-direction: column; align-items: stretch; max-height: 100%; }
+  .speed-test[data-state=over] .says { flex: none; }
+  .speed-test pre { flex: 1; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; font: 650 min(12px, 2.9vw)/1.4 ui-monospace, Menlo, Consolas, "Roboto Mono", monospace; }
+  .speed-test .feet { display: flex; flex: none; gap: 8px; }
+  .speed-test[data-state=over] .action { flex: 1; min-width: 0; }
+  /* A phone held sideways (settings.css has the grid): the park beside Slow and Leave game, or beside the builder's button in the menu. */
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    .settings-controls:has(#pick-park) { grid-area: 5 / 2; margin-top: 4px; }
+    .settings-controls.builder { grid-area: 5 / 1; margin-top: 4px; }
+    .settings-controls.leave { grid-area: 5 / 1; justify-self: end; }
+    .park-says { grid-area: 6 / 1 / auto / -1; margin-top: 2px; }
+    .settings-actions { grid-row: 7; }
+  }

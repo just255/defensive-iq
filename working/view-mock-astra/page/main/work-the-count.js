@@ -1,9 +1,17 @@
+// Where the pitch was to the squares he picked, in words. `from` is slowMode.fromPicks's answer, and `say` puts the inches off into them.
+// A gap that would read 0.0 reads 0.1: outside is never no distance.
+function picksWords({ inside, off, squares }, say) {
+  return inside ? `In your square${squares > 1 ? 's' : ''}` : say(Math.max(.1, off / IN).toFixed(1));
+}
+
 function paintSlowKey(review, pitch, swing) {
   $('legend').hidden = !review;
-  $('aim-readout').hidden = $('swing-key').hidden = !review || !swing;
+  $('swing-key').hidden = !review || !swing;
+  const from = review && swing ? slowMode.fromPicks(pitch.crossing) : null;
+  $('aim-readout').hidden = !from;
   if (!review) return;
   $('legend').style.setProperty('--pitch-color', pitch.type.color);
-  if (swing) $('aim-readout').textContent = `Aim ${swing.aimIn.toFixed(1)} in`;
+  if (from) $('aim-readout').textContent = picksWords(from, inches => `Aim ${inches} in`);
 }
 
 function placeSlowKey(plate, tap) {
@@ -155,6 +163,13 @@ const slowMode = (() => {
     if (play?.hit) return worth.hits[play.bases - 1];
     return kind === 'in_play' && exit_mph >= HARD_HIT_MPH ? PARTIAL : 0;
   }
+  // Whether a ball that crosses at `at` is in one of the picked squares as they are drawn, and how far off their nearest edge it is, m. The tap
+  // area reaches farther out than the drawing, so it does not say this. Null with no square picked.
+  function fromPicks({ x, y }) {
+    if (!picks.cells.size) return null;
+    const off = Math.min(...pickedCells().map(({ outline: [high, , low] }) => Math.hypot(x - clamp(x, high.x, low.x), y - clamp(y, low.y, high.y))));
+    return { inside: off === 0, off, squares: picks.cells.size };
+  }
   // Grade the nearest pick in zone-cell units. Charge for the whole block, including gaps.
   function locationRow({ crossing: at, inZone }) {
     if (!picks.cells.size) return ['Location', `Called it outside${inZone ? ', it was a strike' : ''}`, inZone ? 0 : SCORE.location, SCORE.location];
@@ -165,17 +180,11 @@ const slowMode = (() => {
     };
     const divisor = (span('col') * span('row')) ** COUNT_PICKS.discount;
     const cap = Math.round(SCORE.location / divisor);
-    let nearest, distance = Infinity;
-    for (const { center } of selected) {
-      const off = Math.hypot((center.x - at.x) / CELL_W, (center.y - at.y) / CELL_H);
-      if (off < distance) { nearest = center; distance = off; }
-    }
+    const distance = Math.min(...selected.map(({ center }) => Math.hypot((center.x - at.x) / CELL_W, (center.y - at.y) / CELL_H)));
     // Keep the single-square grade (full within .6, zero at 2) before applying the cost.
     const grade = Math.round(SCORE.location * clamp(1 - (distance - .6) / 1.4));
-    const wide = selected.length > 1;
-    const inside = wide ? selected.some(cell => cell.bounds.containsPoint(at)) : distance <= .6;
-    const words = inside ? (wide ? 'In your squares' : 'Right there') : `Off by ${(nearest.distanceTo(at) / IN).toFixed(0)} inches`;
-    const cost = wide ? ` · Wide pick, ${cap} max` : '';
+    const words = picksWords(fromPicks(at), inches => `Off by ${inches} inches`);
+    const cost = selected.length > 1 ? ` · Wide pick, ${cap} max` : '';
     return ['Location', words + cost, Math.round(grade / divisor), cap];
   }
   // Each pitch still starts at 100. Points given up for coverage stay unearned in the at-bat average.
@@ -363,7 +372,7 @@ const slowMode = (() => {
     const aim = screen(aimPoint());
     ellipse(ctx, aim.x, aim.y, 5, 5, TAP_COLOR, '#0c172a', 1.8);
   }
-  return { slowed, draw, step, paint, press, tip: PICK_TIP, pickGeometry,
+  return { slowed, draw, step, paint, press, tip: PICK_TIP, pickGeometry, fromPicks,
     pickedLow: () => [...picks.cells].some(i => cells[i].low),
     shiftClock(waited) { if (clock) clock.last += waited; },
     // The pitch is over: score it.

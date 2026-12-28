@@ -48,13 +48,15 @@ function endFollow() {
   landingRing.visible = false;
   selectCamera(preset);
 }
-// Where the camera wants to be for ground point `look` and heading `dir` (TL frame): on the orbit, held at the fence.
+// Where the camera wants to be for ground point `look` and heading `dir` (TL frame): on the orbit, held at the fence,
+// and higher there when the picked park needs it.
 function followWant(look, dir) {
   const ang = TL.Builtins.deg_to_rad(FOLLOW_ANGLE_DEG);
   let want = look.sub(dir.mul(FOLLOW_RANGE * cos(ang))).add(TL.Vec3.UP.mul(FOLLOW_RANGE * sin(ang)));
   const flat = new TL.Vec2(want.x, want.z);
   if (flat.length() > 0.01) {
-    const limit = TL.Launch.wall_at(TL.Field.bearing_of(want), COUNT_PARK) + FOLLOW_PAST_WALL;
+    const fence = TL.Launch.wall_at(TL.Field.bearing_of(want), COUNT_PARK), limit = fence + FOLLOW_PAST_WALL;
+    want.y += parkCameras.followRise(flat.length() - fence);
     if (flat.length() > limit) {
       const held = flat.normalized().mul(limit);
       want = new TL.Vec3(held.x, want.y, held.y);

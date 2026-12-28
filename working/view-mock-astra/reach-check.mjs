@@ -346,6 +346,20 @@ function speedRows(row, open, before, part) {
 		}
 		return [!wrong.length, wrong.length ? wrong.join("; ") : read.join(", ")];
 	});
+	// The strip beside the plate is drawn 3 in deep, so the middle of its middle square is 10 in out. Contact 50 reaches from there to that square's own corner, 7.292 in outside and
+	// 7.244 inside, where the oval leans -.537 and -.587 rad: the sweet spots are 18 / 7.292 = 2.468 and 18 / 7.244 = 2.485. On the box's edge the ball is 1.5 from the aim, in the
+	// spot, and nothing counts. 4 off it is 2.5 from the aim, 3.079 and 3.167 in the oval: 2.5 x (1 - 2.468 / 3.079) / 3 = .165 and 2.5 x (1 - 2.485 / 3.167) / 3 = .179 count. The bat stops 2
+	// past the box outside and at the plate's edge inside, 2 and 4 short of the ball: 2.165 and 4.179. [the square, how far off, how far the bat is from the ball across the plate], in.
+	row("C16 with the square beside the plate marked, the bat goes as far as by hand, 0 and 4 in off, and at 6.1 it does not touch", () => {
+		const wrong = [], read = [], room = open({ mode: "slow" });
+		for (const [side, off, want] of [[1, 0, 0], [1, 4, -2.165], [-1, 0, 0], [-1, 4, 4.179], [1, 6.1], [-1, 6.1]]) {
+			const spot = { x: side * 10 * IN, y: .765 }, { pitch: { crossing }, swing } = countSwing(room, { timing: "middle", swing: "normal", spots: [spot], named: true }, { x: side * (EDGE_IN + off) / EDGE_IN, y: 0 });
+			const at = `${side < 0 ? "inside" : "outside"} ${off}`, sent = (swing.effectiveAim.x - crossing.x) / IN, touches = off < END_IN;
+			read.push(`${at}: ${touches ? sent.toFixed(3) : "miss"}`);
+			if (swing.contact.contact !== touches || (touches && Math.abs(sent - want) > .003)) wrong.push(`${at}: ${swing.contact.kind}, the bat ${sent.toFixed(3)}, by hand ${want ?? "no touch"}`);
+		}
+		return [!wrong.length, wrong.length ? wrong.join("; ") : read.join(", ")];
+	});
 }
 
 function shownRows(row, open, before) {

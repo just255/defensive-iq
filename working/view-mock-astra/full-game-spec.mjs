@@ -289,6 +289,29 @@ function measureTag() {
   if (Math.abs(field.right - box.right - (camera.left - field.left)) > 1) faults.push(`the tag is ${px(field.right - box.right)} px from the field's right edge, the camera button ${px(camera.left - field.left)} px from its left`);
   return { faults, figures: { tag: words, tagWide: px(box.width), tagHigh: px(box.height), cameraToTag: px(box.left - camera.right), tagToZone: px(zone.top - box.bottom), fieldHigh: px(field.height) } };
 }
+// The settings sheet as it is on the screen: which of these controls are there, the most room between two rows that follow each other, px, how high the
+// sheet is, and how many pixels of the overlay over the field are painted (the power ring, when the sheet shows it).
+function sheetNow(controls) {
+  const sheet = document.getElementById('settings-sheet'), overlay = document.getElementById('overlay'), seen = each => each.getClientRects().length > 0;
+  const rows = [...document.querySelector('.settings-panel').children].filter(seen).map(each => each.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+  const pixels = overlay.getContext('2d').getImageData(0, 0, overlay.width, overlay.height).data;
+  let painted = 0;
+  for (let i = 3; i < pixels.length; i += 4) painted += pixels[i] > 0;
+  return { there: controls.filter(id => seen(document.getElementById(id))), gap: Math.round(Math.max(...rows.slice(1).map((row, i) => row.top - rows[i].bottom))),
+    high: Math.round(sheet.getBoundingClientRect().height), painted };
+}
+// The open card of a day: which side is up, its tables and the row under his name as they are read, and how much of his picture has something on it, 0 to 1.
+function dayCardNow() {
+  const card = document.querySelector('#cards[open] .flip'), words = each => [...each.children].map(({ textContent }) => textContent.trim()).join(' '), picture = card.querySelector('.shot canvas');
+  let filled = 0;
+  if (picture && !picture.hidden && picture.width) {
+    const { data } = picture.getContext('2d').getImageData(0, 0, picture.width, picture.height);
+    for (let i = 3; i < data.length; i += 4) filled += data[i] > 0;
+    filled /= data.length / 4;
+  }
+  return { side: card.classList.contains('back') ? 'stats' : 'picture', rows: [...card.querySelectorAll('.rear tr')].map(words),
+    key: [...card.querySelectorAll('.front .key > div')].map(({ textContent }) => textContent.trim()).join(' '), filled: Math.round(100 * filled) / 100 };
+}
 // The two teams over the count with `runs` on the board for both: `gaps` are the px between each name, with "Your team" under his, and its runs, and
 // from its words to the nearest edge of its half.
 function measureTeams(runs) {
@@ -368,6 +391,13 @@ const SIDEWAYS = [844, 340];
 // The day board only: narrower phones, upright and sideways, and one turned sideways with the board on it, as the menu's first signs are not whole there.
 const NARROW = [[360, 740], [800, 330]], TURNED = [667, 331];
 const DESKTOP = [1372, 840];
+// Settings: the phone the pictures of it are taken on, what Work the Count has no use for, what it keeps, and the most room between two rows, px: Done stands 34 under the rest.
+const SETTINGS_PHONE = [411, 741], RING_AND_TAPS = ['batting-controls', 'aim', 'power-ring-size', 'power-ring-percent', 'settings-reset'], ALWAYS = ['hitting', 'pick-park', 'settings-done'], ROWS_APART = 36;
+// The card of day 1 with days 1 and 5 played, by hand from the two lines above: 9 at-bats, 4 hits, 2 doubles and 2 homers come to 4 + 2 + 6 = 12 bases, day 1 alone to 3 + 2 + 6 = 11 in 5.
+const DAY_CARD = { rows: [' AVG OBP SLG OPS', 'Total .444 .444 1.333 1.778', 'Day 1 .600 .600 2.200 2.800', ' AB H 2B 3B HR RBI R BB SO', 'Total 9 4 2 0 2 8 4 0 2', 'Day 1 5 3 2 0 2 4 2 0 1'],
+  key: '.444AVG 2HR 8RBI 1.778OPS' };
+// The least part of his picture that has him on it: he stands in the middle of it, from the belt up.
+const FILLED = .15;
 // The least room between a team's name and its runs on the day board, px.
 const RUNS_PX = 5;
 // The most runs a side of the scores the tag is tried with, and the least room between a sign's words and its studs, px.
@@ -379,8 +409,8 @@ const TAB_PX = 44, ANSWERS_PX = 16;
 const MOVED = 'This game went on in another tab. Here it is as your phone has it now.';
 // The least height of a button, CSS px, and of the picks at the plate: they are Practice's own, 40 px in work-the-count.css.
 const PRESS_PX = 44, PICK_PX = 40;
-// Enabled in Work the Count: Controls, What's New, Leave game, Reset and Done. Hitting is locked.
-const SHEET_BUTTONS = 5;
+// Enabled in Work the Count: Park, What's New, Leave game and Done. Hitting is locked.
+const SHEET_BUTTONS = 4;
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 // Finished days as the phone keeps them. The first has the longest line of his.
 const LONGEST_LINE = { ab: 5, h: 3, d: 2, t: 0, hr: 2, r: 2, rbi: 4, bb: 0, so: 1, sf: 0 }, HIS_LINE = { ...LONGEST_LINE, ab: 4, h: 1, d: 0, hr: 0 };
@@ -704,6 +734,43 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await back(was => (history.state?.group ?? null) === was, before);
     const after = await run(standsAt), wants = [{ ...LEFT, group: `${group}-modes`, step: group }, { ...LEFT, group: `${before ?? 'main'}-modes`, step: before }];
     return [noted === note && kept && same([left, after], wants), `"Your game is kept." ${noted ? 'is' : 'is not'} there; after one press ${JSON.stringify(left)}, after Back ${JSON.stringify(after)}; the save is ${kept ? 'the same' : 'another'}`];
+  });
+
+  // ---- Settings, and what Work the Count has no use for ----
+  await row('SETTINGS', 'in Work the Count the sheet has no Controls, Aim or power ring and no hole where they were; at the menu after it all of them are back (no key: the menu must open)', async () => {
+    await changeSize(...SETTINGS_PHONE, 2);
+    await open('');
+    await tap(COUNT, onScreen, FULL_GAME);
+    await tap('#count-modes [data-mode=slow]', () => !document.body.hasAttribute('data-menu'));
+    const sheets = [];
+    for (const [i, where] of ['count', 'menu'].entries()) {
+      if (i) await logo();
+      await tap('#open-settings', onScreen, '#settings-done');
+      await run(stillness);
+      await shot(`settings-${SETTINGS_PHONE.join('x')}-${where}`);
+      sheets.push(await run(sheetNow, [...RING_AND_TAPS, ...ALWAYS]));
+      await tap('#settings-done', () => !document.getElementById('settings-sheet').open && !history.state?.settings);
+    }
+    await changeSize(...phone);
+    const [count, menu] = sheets, right = same(count.there, ALWAYS) && same(menu.there, [...RING_AND_TAPS, ...ALWAYS]);
+    return [right && count.painted === 0 && menu.painted > 0 && Math.max(count.gap, menu.gap) <= ROWS_APART && count.high < menu.high, `in Work the Count ${JSON.stringify(count)}; at the menu ${JSON.stringify(menu)}`];
+  });
+
+  // ---- His card on the day board ----
+  await row('CARD', 'his card on Pick a day has the numbers of the saved days, and its other side his picture (no key: the menu must open)', async () => {
+    await boardWith([WON_DAY, LOST_DAY]);
+    await pick(1);
+    await tap('#day-detail [data-do=stats]', onScreen, '#cards .flip');
+    const stats = await run(dayCardNow);
+    await tap('#cards .turn', () => !document.querySelector('#cards .flip').classList.contains('back'));
+    // He is photographed between other jobs of the page: until then the card is plain.
+    const pictured = () => { const picture = document.querySelector('#cards .front .shot canvas'); return !!picture && !picture.hidden; };
+    await until(() => run(pictured), 'His picture never came');
+    await run(stillness);
+    const front = await run(dayCardNow);
+    await shot('full-game-day-card');
+    return [stats.side === 'stats' && front.side === 'picture' && same(stats.rows, DAY_CARD.rows) && front.key === DAY_CARD.key && front.filled >= FILLED,
+      `${stats.side}: ${stats.rows.join(' | ')}; ${front.side}: ${front.key}, ${front.filled} of the picture filled`];
   });
 
   // ---- The end under quick fingers ----

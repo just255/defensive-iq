@@ -11,7 +11,7 @@ import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
-	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "play-timeline", "play-moment", "game-save", "result-points", "game-words", "hold", "ring-size"];
+	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "play-timeline", "play-moment", "game-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
@@ -182,10 +182,10 @@ export function daysOn(room) {
 }
 // Whether Work the Count's panel waits for his picks and his swing.
 export const picking = ({ find, look }) => find("deck").querySelector(".tip").textContent === look("slowMode.tip");
-// Plays an at-bat of his in Work the Count from its first pitch: three strikes, all taken. The last one's result still stands.
-export function strikeOut(room) {
+// Plays an at-bat of his in Work the Count from its first pitch: three strikes, all taken, or fewer. The last one's result still stands.
+export function strikeOut(room, most = 3) {
 	const deck = room.find("deck");
-	for (let pitches = 0; pitches < 3; pitches++) {
+	for (let pitches = 0; pitches < most; pitches++) {
 		if (pitches && !deck.innerHTML.includes("arsenal")) pressButton(deck, { do: "step" });
 		pressButton(deck, { do: "step" });
 		room.game.pitch.inZone = true;
@@ -262,10 +262,12 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		// The picture of the plays from above: the moment it was given last, and whether it is open.
 		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, zoomAt: () => 0 },
 		playMen: { draw: nothing }, parkFromAbove: anything,
+		// Original park, always there; park-game-check.mjs plays the real parts.
+		parkScene: { coming: () => null, settle: nothing }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
-		"drawOverlay", "shape", "ellipse", "paintResultCard", "cameraSettings", "selectCamera", "finishPaint", "resize"]) standIns[name] = nothing;
+		"drawOverlay", "shape", "ellipse", "paintResultCard", "cameraSettings", "selectCamera", "finishPaint", "resize", "paintParkRow", "drawNow"]) standIns[name] = nothing;
 	Object.assign(page, standIns);
 	Object.defineProperty(page, "localStorage", { get() { if (!storage) throw new Error("refused"); return storage; } });
 	const parts = pagePieces(folder).filter(({ file }) => PLAYED.has(file));
@@ -414,8 +416,8 @@ export function fastball(room, speedRatio) {
 	return { speed: 94, type: { kind: "four-seam", ...looks, speedRatio } };
 }
 // A Work the Count swing at the next pitch, changed into `like`: this timing, this swing, the bat `up` steps over the ball,
-// the cells at `spots` marked, and the kind in the air picked when `named`.
-export function countSwing(room, { timing, swing, up = 0, spots = [], named = false }, like) {
+// the cells at `spots` marked, and the kind in the air picked when `named`. `ends`: "take" lets the pitch go by with the same picks.
+export function countSwing(room, { timing, swing, up = 0, spots = [], named = false, ends = "swing" }, like) {
 	const deck = room.find("deck");
 	room.look("nextAtBat")();
 	click(room, { do: "step" });
@@ -427,7 +429,7 @@ export function countSwing(room, { timing, swing, up = 0, spots = [], named = fa
 	click(room, { pick: "swing", value: swing });
 	for (let i = 0; i < Math.abs(up); i++) deck.fire("keydown", { key: up > 0 ? "ArrowUp" : "ArrowDown", target: { matches: () => true } });
 	for (let i = 0; i < 200 && !picking(room); i++) room.wait(16);
-	click(room, { do: "swing" });
+	click(room, { do: ends });
 	return room.game;
 }
 // What each kind of pill menu offers, in its order.

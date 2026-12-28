@@ -228,6 +228,7 @@ const playView = (() => {
   }
 
   canvas.addEventListener('webglcontextrestored', retake);
+  parkScene.onChange(retake);
 
   return { open, close, retake, draw, zoomAt };
 })();

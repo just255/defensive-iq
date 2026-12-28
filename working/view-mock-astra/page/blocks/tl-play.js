@@ -19,6 +19,22 @@
 //   the catcher backs up first (Covers).
 // - WHICH OUT (Choice.pick): TL always plays the lead runner it can get. Here, with two out the surest force wins, and
 //   with fewer the force at second comes first while the batter can still be doubled up; otherwise TL's lead runner.
+// - THE CUTOFF: on a ball an outfielder fields, the middle infielder who does not cover second stands on the line to a
+//   base, `Covers.CUTOFF_FRACTION` of the way (`Covers.cutoff`, `cutoff_spot`), and every throw from that outfielder goes
+//   to him (`Play._choose`). The base is the first one the LEAD runner cannot reach in time, else home
+//   (`Choice.line_up`, `Runners.bases_ahead`). TL has no cutoff man: its outfielder throws to a base.
+// - A RUNNER TIMES THE RELAY: while that outfielder has the ball, or is about to, a runner's read goes by the throw through
+//   the cutoff man (`Play._relayed`), not by one straight to the base.
+// - BACKUP JOBS: every man with no ball, base or cutoff to see to backs up a throw or a fielder, or shades toward the ball
+//   (`Covers.support`, `spot_for`). In TL he stays on his spot.
+// - EARLY RUNNER READS: a runner who waits on a ball in the air leaves as soon as he is sure it drops, not when it lands
+//   (`Runners.READS_AIR`, `watches_air`, `sure_it_drops`, `Read.in_air`, `Play._read_air`).
+// - A RUNNER'S CAUTION is his own, by his aggressiveness (`Runners.margin_of`); TL's margin is the same for all.
+// - TWO MEN MAY RUN HOME one behind the other (`Runners.cap_behind`), and a man held up by the one ahead looks again when
+//   that one goes on (`Runners.base_opens`). In TL the second man stops one base short.
+// - NO THROW AFTER THE LAST RUNNER is done: one not yet released is chosen again, and held (`Play._defend`).
+// - REACTIONS are slower (`Body.REACT_OF_MEAN`, `REACT_IF_MEAN`), and the pitcher and the catcher need a moment more to be
+//   set (`Body.SET_PENALTY`).
 // - A POP-UP OR INFIELD FLY sends the man on first back to his base, as TL's others go; TL sends him halfway and he is
 //   doubled off. Only a fly ball to the outfield takes him halfway.
 // - J2's checks of the finished play (`PlayEnd.checked` -> sim/rules/play_check.gd, play_resolve.gd) are not ported:
@@ -29,6 +45,7 @@
 //   fielders' reactions in position order 1-9, then each runner decision's error as the play reaches it.
 //   `randi` is `floor(uniform * 2^32)`, Godot's uint32 (tl-pitching's aim cell).
 // - Dictionaries become plain objects; an empty Dictionary that means "none" becomes `null`.
+// A new copy from Tin League would erase every one of these differences.
 (function () {
 	"use strict";
 

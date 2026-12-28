@@ -1,14 +1,18 @@
 // Browser rows for the plays from above (page/main/plays-from-above.js, play-cards.js, play-view.js, play-men.js, park-from-above.js).
 // Run with node shoot.mjs plays-from-above; T10-base needs another copy of the page: BASE=<its file> node shoot.mjs plays-from-above.
+// `--rows=T10-parks,T10-refresh` runs only those, each by the first word of its id.
 //   T9   at six sizes the bases, a man and a ring on each are whole and clear of the words at every zoom, a homer's ball never leaves the picture,
 //        and after a turn the same moment is there at the new size; the label, the words, the signs, the cards, the buttons and the list fit; with
 //        reduced motion a play is one still
-//   T10  the picture is of the park that is in the scene now, it outlives the graphics memory and a refresh, and the at-bat is after it as it was before
+//   T10  the picture is of the park that is in the scene now, it outlives the graphics memory and a refresh, and the at-bat is after it as it was before;
+//        every park he picks in Settings is in the open view at once, and after a refresh as soon as it is loaded
 // The game opens the view, and nothing moves by itself: the plays' clock runs only when a row lets it (`clock`). What the view draws is read off its
 // canvas's own calls. The timeline's rules are play-timeline-check.mjs's, the clock's and the presses' plays-from-above-check.mjs's.
 import { savedGames } from './full-game-spec.mjs';
 import { walkDay } from './full-game-walk.mjs';
 import { pageCaller } from './page-call.mjs';
+import { PARKS, TODAY } from './park/parks.mjs';
+import { option } from './results-spec.mjs';
 import { loadPage } from './tl-blocks.mjs';
 
 const SIZES = [[390, 844], [412, 807], [390, 664], [360, 740], [844, 340], [800, 330]], TURN = [[390, 844], [844, 340]];
@@ -21,6 +25,8 @@ const MANY_RUNS = [12, 10];
 // The longest names an at-bat of his can have (page/main/play-words.js), and one longer than any.
 const LONG_RESULTS = ['Single to center', 'Ground-rule double', 'Home run to center'];
 const SEED = '?seed=full-game';
+// Shares of the picture's px: another park differs in more than OTHER, the same one in less than SAME.
+const OTHER = .02, SAME = .005;
 const BLOCKS = ['tl-physics', 'tl-play', 'tl-pitching', 'staff', 'leaderboard-rivals', 'lineup', 'game-rules', 'game-endings', 'game-days', 'game-script', 'game-words'];
 const DAYS = [1, 2, 3, 4, 5, 6, 7], FIELDS = ['LF', 'CF', 'RF'];
 
@@ -275,6 +281,27 @@ function watchPictures() {
   window.pictures = { now, apart };
 }
 
+// Page side: picks a park as a player does: the sheet opened, which fills the list, the list changed, the sheet closed.
+function pickPark(id) {
+  document.getElementById('open-settings').click();
+  const list = document.getElementById('pick-park');
+  list.value = id;
+  list.dispatchEvent(new Event('change'));
+  document.getElementById('settings-done').click();
+}
+
+// Page side, before the page itself runs, after ownClock: the plays' first frames go by as soon as the page is loaded, before anything it asked for
+// can arrive. `window.early`: whether the view was open then, and the id of the park that was on, null for today's.
+function openEarly() {
+  const watch = new MutationObserver(() => {
+    if (document.body?.dataset.loaded !== 'true') return;
+    watch.disconnect();
+    clock.pass(40);
+    window.early = { isOpen: !document.getElementById('plays-from-above').hidden, park: proof.parkScene.shown?.id ?? null };
+  });
+  watch.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-loaded'] });
+}
+
 // Page side: the at-bat as it is: where the game's camera is, its canvas, what of the men, ball and zone is seen, and the pixels of the field and of what
 // is drawn over it. With `again` it is drawn once more first, else it is read as the view left it in this turn of the page.
 function atBat(again) {
@@ -302,8 +329,12 @@ function atThePlate() {
 
 export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, changeSize, shot, testPage, pageFile, baseFile, setPage }) {
   const run = pageCaller(evaluate), { homers, plays, words, signs } = scripted(pageFile), saves = savedGames(pageFile), failed = [];
+  const rows = option('rows')?.split(','), isAsked = fits => !rows || rows.some(fits);
+  let count = 0;
   const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(${ownClock})()` });
   async function row(id, name, test) {
+    if (!isAsked(asked => asked === id.split(' ')[0])) return;
+    count++;
     const [pass, told] = await test();
     console.log(`${id} ${pass ? 'PASS' : 'FAIL'} | ${name} | ${told}`);
     if (!pass) failed.push(id);
@@ -350,13 +381,52 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     await toPlate();
   }
   const toStep = async kind => { if (!await run(kind => clock.until(() => document.body.dataset.playStep === kind), kind)) throw Error(`The step "${kind}" did not come`); };
+  // The game opens the view anew, and the one moment that pictures are compared by is drawn.
+  const picture = async () => {
+    await run(() => { proof.fullGameScreen.follow(); clock.pass(40); });
+    await run(drawPlay, homers[0], 1500);
+  };
+  // `window.last`: the picture kept to compare with. apart() is the share of px in which the one there is now differs from it.
+  const keep = () => run(() => { window.last = pictures.now(); });
+  const apart = () => run(() => pictures.apart(last, pictures.now()));
+  async function pick(id) {
+    await run(pickPark, id);
+    await isOn(id);
+  }
+  const isOn = id => until(() => run((id, today) => (proof.parkScene.shown?.id ?? today) === id, id, TODAY), `The park ${id} did not come on`);
+  // Whatever comes of `test`, today's park is picked after it: the phone keeps the pick, and the next rows are about today's.
+  const thenTodays = test => async () => { try { return await test(); } finally { await pick(TODAY); } };
+  async function loseMemory() {
+    await run(() => {
+      window.context = proof.renderer.getContext();
+      window.memory = context.getExtension('WEBGL_lose_context');
+      memory.loseContext();
+    });
+    await until(() => evaluate('context.isContextLost()'), 'The graphics memory was not lost');
+  }
+  async function memoryBack() {
+    // Long enough for the page to have been told, and for three to be ready for it again.
+    await evaluate('new Promise(done => setTimeout(done, 300))');
+    await evaluate('memory.restoreContext()');
+    await until(() => evaluate('!context.isContextLost()'), 'The graphics memory did not come back');
+    await evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
+  }
+  // A picture that is not the one before it, with something of the park hidden, and not an empty one either.
+  const isNew = share => share > .001 && share < .5;
+  const percent = share => `${(share * 100).toFixed(3)} %`;
+  // A tab of the first size on the full game that the phone keeps.
+  async function goOn({ day, game }) {
+    await standOn(day, game);
+    await between(...SIZES[0], day);
+  }
   const told = ({ faults, figures }) => [!faults.length, `${faults.length ? `${faults.length} faults, first ${faults.slice(0, 3).join('; ')}; ` : ''}${figures}`];
 
   const infieldRow = where => row(`T9-bases ${where}`, 'every base, the man and the ring on it are whole above the words, at every zoom', async () => {
     return told(await run(wholeInfield, WORDS));
   });
 
-  for (const [width, height] of SIZES) {
+  const isOfSizes = id => id.startsWith('T9-') && id !== 'T9-turn';
+  for (const [width, height] of isAsked(isOfSizes) ? SIZES : []) {
     const where = `${width}x${height}`, decks = [];
     const deck = async () => decks.push(await run(underPicture, FINGER));
     await between(width, height);
@@ -405,11 +475,13 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       } finally { await asks('no-preference'); }
     });
   }
-  await between(...SIZES[0]);
-  const low = await run(() => seen.size()[1]);
-  await run(tall => { document.getElementById('park').style.cssText = `flex: none; height: ${tall}px`; }, TALL_BOX);
-  await until(() => run(low => seen.size()[1] > low && seen.sheet.height === Math.round(seen.size()[1] * devicePixelRatio), low), 'The view kept its height');
-  await infieldRow('a tall box');
+  if (isAsked(id => id === 'T9-bases')) {
+    await between(...SIZES[0]);
+    const low = await run(() => seen.size()[1]);
+    await run(tall => { document.getElementById('park').style.cssText = `flex: none; height: ${tall}px`; }, TALL_BOX);
+    await until(() => run(low => seen.size()[1] > low && seen.sheet.height === Math.round(seen.size()[1] * devicePixelRatio), low), 'The view kept its height');
+    await infieldRow('a tall box');
+  }
   await row('T9-turn', 'turned in mid-play, the same moment is drawn at the new size', async () => {
     const [before, after] = TURN;
     await between(...before);
@@ -427,8 +499,10 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     return [off === 0 && !blank, `${was.map(Math.round).join('x')} to ${size.map(Math.round).join('x')}, ${off * 100} % of it differs from the moment drawn anew${blank ? ', and it is blank' : ''}`];
   });
 
-  await between(...SIZES[0]);
-  await goBat();
+  if (isAsked(id => ['T10-at-bat', 'T10-park', 'T10-memory', 'T10-parks'].includes(id))) {
+    await between(...SIZES[0]);
+    await goBat();
+  }
   // By hand: in the game the field has another height behind the view, so only this shows that open() itself changes nothing.
   await row('T10-at-bat', 'the camera, the canvas, the men, the zone and the picture of the at-bat are the same after open() and after close()', async () => {
     const { before, opened, closed, ms } = await run((atBat, entry, drawPlay) => {
@@ -455,12 +529,8 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       tower.position.set(0, 10, -80);
       window.otherPark = on => { padding.visible = !on; if (on) scene.add(tower); else tower.removeFromParent(); };
     });
-    const picture = async () => {
-      await run(() => { proof.fullGameScreen.follow(); clock.pass(40); });
-      await run(drawPlay, homers[0], 1500);
-    };
     await picture();
-    await run(() => { window.last = pictures.now(); });
+    await keep();
     await toPlate();
     await run(() => otherPark(true));
     await picture();
@@ -473,14 +543,9 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     return [said.again > .02 && said.back === 0, `opened again ${(said.again * 100).toFixed(1)} % differs, with the first park back and retaken ${said.back * 100} %`];
   });
   await row('T10-memory', 'with the graphics memory gone the last picture stays, and a new one is taken once it is back', async () => {
-    await run((entry, drawPlay) => {
-      drawPlay(entry, 1500);
-      window.last = pictures.now();
-      window.context = proof.renderer.getContext();
-      window.memory = context.getExtension('WEBGL_lose_context');
-      memory.loseContext();
-    }, homers[0], drawPlay);
-    await until(() => evaluate('context.isContextLost()'), 'The graphics memory was not lost');
+    await picture();
+    await keep();
+    await loseMemory();
     const lost = await run(() => {
       proof.playView.retake();
       proof.playView.draw(moment);
@@ -489,18 +554,41 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       proof.padding.visible = false;
       return apart;
     });
-    // Long enough for the page to have been told, and for three to be ready for it again.
-    await evaluate('new Promise(done => setTimeout(done, 300))');
-    await evaluate('memory.restoreContext()');
-    await until(() => evaluate('!context.isContextLost()'), 'The graphics memory did not come back');
-    await evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
+    await memoryBack();
     const back = await run(() => { const apart = pictures.apart(last, pictures.now()); proof.padding.visible = true; proof.playView.retake(); const same = pictures.apart(last, pictures.now()); return { apart, same }; });
-    return [lost === 0 && back.apart > .001 && back.apart < .5 && back.same < .005, `gone: ${lost * 100} % differs; back, without the wall's padding: ${(back.apart * 100).toFixed(2)} %; with it again: ${(back.same * 100).toFixed(3)} %`];
+    return [lost === 0 && isNew(back.apart) && back.same < SAME, `gone: ${lost * 100} % differs; back, without the wall's padding: ${(back.apart * 100).toFixed(2)} %; with it again: ${(back.same * 100).toFixed(3)} %`];
   });
+  await row('T10-parks', 'each park he picks in Settings is in the open view at once, as when the game opens it again, and it outlives the graphics memory', thenTodays(async () => {
+    const faults = [], figures = [], openedAgain = async () => { await toPlate(); await picture(); };
+    await picture();
+    for (const id of [...PARKS.map(({ id }) => id), TODAY]) {
+      await keep();
+      await pick(id);
+      const changed = await apart();
+      await keep();
+      await openedAgain();
+      const again = await apart();
+      if (changed <= OTHER) faults.push(`${id} picked: the picture is the one before, ${percent(changed)} differs`);
+      if (again >= SAME) faults.push(`${id} picked: ${percent(again)} differs once opened again`);
+      figures.push(`${id} picked ${percent(changed)}, opened again ${percent(again)}`);
+      if (id === TODAY) continue;
+      await keep();
+      await loseMemory();
+      // Only a new picture can show it.
+      await run(() => { proof.parkScene.on.object.visible = false; });
+      await memoryBack();
+      const without = await apart();
+      await run(() => { proof.parkScene.on.object.visible = true; });
+      await openedAgain();
+      const whole = await apart();
+      if (!isNew(without)) faults.push(`${id}, the memory back: no new picture, ${percent(without)} differs without the park`);
+      if (whole >= SAME) faults.push(`${id}, the memory back: ${percent(whole)} differs with the park there again`);
+      figures.push(`memory back without it ${percent(without)}, with it ${percent(whole)}`);
+    }
+    return told({ faults, figures: figures.join('; ') });
+  }));
   await row('T10-refresh', 'a refresh between two of his at-bats opens the screen with the same picture of the park', async () => {
-    const { day, game } = saves.changed;
-    await standOn(day, game);
-    await between(...SIZES[0], day);
+    await goOn(saves.changed);
     // As text, which outlives the page.
     const look = () => run(() => { const { sheet } = seen, small = document.createElement('canvas'); Object.assign(small, { width: sheet.width, height: sheet.height }).getContext('2d').drawImage(sheet, 0, 0); return small.toDataURL(); });
     const before = await look(), step = await evaluate('document.body.dataset.playStep');
@@ -513,8 +601,26 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       Object.assign(then, { width: image.width, height: image.height }).getContext('2d').drawImage(image, 0, 0);
       return { apart: pictures.apart(then.getContext('2d').getImageData(0, 0, then.width, then.height).data, is), blank: is.every((value, i) => i % 4 === 3 || value === is[i % 4]), now: document.body.dataset.playStep };
     }, before);
-    return [apart < .005 && !blank && now === step, `step "${step}", then "${now}"; ${(apart * 100).toFixed(3)} % differs${blank ? ', and it is blank' : ''}`];
+    return [apart < SAME && !blank && now === step, `step "${step}", then "${now}"; ${(apart * 100).toFixed(3)} % differs${blank ? ', and it is blank' : ''}`];
   });
+  await row('T10-parks-refresh', 'after a refresh that opens the view before the park he picked is loaded, that park is in the picture once it is on', thenTodays(async () => {
+    const { id } = PARKS.at(-1);
+    await goOn(saves.changed);
+    await pick(id);
+    const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(${openEarly})()` });
+    try { await refresh(); } finally { await call('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
+    await opened();
+    const early = await run(() => window.early ?? null), faults = [];
+    if (!early?.isOpen || early.park !== null) faults.push(`the view did not open before the park was on: ${JSON.stringify(early)}`);
+    await isOn(id);
+    await run(drawPlay, homers[0], 1500);
+    await keep();
+    await goBat();
+    await picture();
+    const again = await apart();
+    if (again >= SAME) faults.push(`${id}: ${percent(again)} differs once opened again`);
+    return told({ faults, figures: `opened on ${early?.park ?? TODAY}, then ${id}; opened again ${percent(again)}` });
+  }));
   if (baseFile) for (const [width, height] of TURN) await row(`T10-base ${width}x${height}`, `after "Go bat" camera, lens, canvas, men, zone, score and board are those of ${baseFile}`, async () => {
     const stands = {};
     await changeSize(width, height, 2);
@@ -533,7 +639,8 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     const [base, now] = [stands[baseFile], stands[pageFile]], differs = Object.keys(base).filter(key => base[key] !== now[key]);
     return [!differs.length && base.clear === 'true', `${differs.length ? `not the same: ${differs.map(key => `${key}: ${base[key].slice(0, 160)} / ${now[key].slice(0, 160)}`).join('; ')}; ` : ''}${now.canvas}, ${now.seen.split(',')[0]}, ${now.board}`];
   });
-  else console.log('T10-base LEFT OUT | no other copy of the page to compare with: give BASE=<its file>');
+  else if (isAsked(id => id === 'T10-base')) console.log('T10-base LEFT OUT | no other copy of the page to compare with: give BASE=<its file>');
   await call('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  if (!count) throw Error('No row was run');
   if (failed.length) throw Error(`plays-from-above failed: ${failed.join(', ')}`);
 }

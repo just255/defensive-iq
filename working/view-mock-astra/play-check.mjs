@@ -1297,10 +1297,45 @@ function rngDraws() {
 	check("RNG randi is the uniform's floor times 2^32", quarter === 1073741824 && last === 4294967295, `${quarter}, ${last}`);
 }
 
+// What the defense does with men on base, by the Count's own rules (the list at the top of tl-play.js). The bases and the times are typed here.
+function menOnBase() {
+	const HOME = Regulation.HOME_PLATE;
+	const play = (row, bases, outs) => tlPlay(row, { runnerError: 0, bases: on(...bases), outs });
+	// The base whose line from the ball the cutoff man stands on: 38% of the way there.
+	const linedUpOn = (p) => {
+		const ball = p._spot_targets[p._primary.fielder];
+		return [1, 2, 3, HOME].filter((base) => p._cutoff.to.distance_to(ball.lerp(Field.base_pos(base), 0.38)) < 1e-6).join();
+	};
+	checkRow("M1 on a single to left the cutoff man lines up on the lead runner's base: third with a man on first, home with one on second or third", () => {
+		// After contact the throw is at second in 5.07 s, at third in 5.38 and at home in 6.38. The man from first is at third in 7.02 s, the one from
+		// second there in 3.88 and home in 7.15, the one from third home in 3.88. The batter needs 7.33 s to second: lined up on him it is second.
+		const seen = [[1], [2], [3]].map((bases) => linedUpOn(play([92, 12, -20], bases, 0)));
+		return [deepEqual(seen, ["3", "4", "4"]), `a man on first, second, third: base ${seen.join(", ")}`];
+	});
+	const homeCover = (...bases) => Defense.POSITIONS[play(GROUNDER_SS, bases, 0)._covers.get(HOME)] ?? "nobody";
+	for (const [id, base, name] of [["M2", 2, "second"], ["M3", 3, "third"]]) {
+		checkRow(`${id} on a grounder to short the catcher covers home with a man on ${name} only, and nobody does with a man on first only`, () => {
+			const seen = [homeCover(base), homeCover(1)];
+			return [deepEqual(seen, ["C", "nobody"]), `a man on ${name}: ${seen[0]}; on first: ${seen[1]}`];
+		});
+	}
+	checkRow("M4 on a slow grounder to the right side with a man on first and two out the ball goes to first, the surest force; with one out to second", () => {
+		// The ball beats the man from first to second by 0.73 s, and the batter to first by 1.20.
+		const seen = [2, 1].map((outs) => {
+			const p = play([70, -8, 30], [1], outs);
+			while (p.decision === null && !p.play_over) p.step();
+			const { by, kind, base } = p.decision;
+			return { by, kind, base, out: traced(p).events.find((e) => e.kind === "out")?.who };
+		});
+		return [deepEqual(seen.map(({ base, out }) => [base, out]), [[1, "batter"], [2, "r1"]]),
+			seen.map(({ by, kind, base, out }, i) => `${2 - i} out: ${by} ${kind} to ${base}, ${out} is out`).join("; ")];
+	});
+}
+
 function main() {
 	for (const part of [pitcherSet, dataChecks, readCases, playCases, rulingCases, basesPlayCases, runnerCases, airReads, everyBaseState, wallChecks, levelChecks, cutoffSelector,
 		cutoffPlays, cutoffGrid, cutoffTiming, cutoffRelays, cutoffLatePickup, cutoffAfterRun, cutoffRecord, throwHeights,
-		outWording, fielderJobs, rngDraws]) {
+		outWording, fielderJobs, menOnBase, rngDraws]) {
 		try {
 			part();
 		} catch (e) {

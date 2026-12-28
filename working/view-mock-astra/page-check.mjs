@@ -3,7 +3,7 @@
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
 import { readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { firstDifference, lineOf, MARKER, MARKUP, MODULES, PAGE, pageImports, pageModules, pagePieces } from "./build-page.mjs";
+import { firstDifference, lineOf, MARKER, MARKUP, modulesFrom, MODULES, PAGE, pageImports, pageModules, pagePieces } from "./build-page.mjs";
 import { BUILT, firstLine } from "./player/sources-hash.mjs";
 import { readText } from "./read-text.mjs";
 import { anything, checker, loadPage, pageDecl, runWith } from "./tl-blocks.mjs";
@@ -70,13 +70,21 @@ row("every module the page loads is there, the ones inside modules too", () => {
 });
 const builtPage = join(FOLDER, PAGE);
 // ---- The modules' addresses: a new page must never run with an old module the phone kept.
-const importMap = () => JSON.parse(readText(builtPage).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+const importMap = (page = builtPage) => JSON.parse(readText(page).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
 const servedVersion = () => JSON.parse(readText(join(FOLDER, "version.json"))).version;
-row("the import map gives every module the page loads, and nothing else here, the version of version.json", () => {
-	const map = importMap(), version = servedVersion(), wanted = pageModules(FOLDER).map((file) => `./${file}`);
+// Whether the import map of `page` gives `modules`, the ones that page loads, and nothing else here, the version of version.json.
+function hasVersions(page, modules) {
+	const map = importMap(page), version = servedVersion(), wanted = modules.map((file) => `./${file}`);
 	const own = Object.keys(map).filter((key) => !/^https?:/.test(map[key]));
 	const wrong = [...new Set([...wanted, ...own])].filter((key) => !wanted.includes(key) || map[key] !== `${key}?v=${version}`);
 	return [wanted.length > 0 && !wrong.length, wrong.length ? `not ?v=${version}: ${wrong.map((key) => `${key} -> ${map[key]}`).join(", ")}` : `${wanted.length} modules, v${version}`];
+}
+row("the import map gives every module the page loads, and nothing else here, the version of version.json", () => hasVersions(builtPage, pageModules(FOLDER)));
+row("U5 the builder's page gives every module it loads the version of version.json, and loads each piece in park/", () => {
+	const file = "park-builder.html", page = join(FOLDER, file), modules = [...new Set(modulesFrom(FOLDER, [{ file, text: readText(page) }]).map((one) => one.file))];
+	// The game's own two are not the builder's; what they share with it is.
+	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs"].includes(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
+	return [ok && !unused.length, [told, unused.length && `not loaded: ${unused.join(", ")}`, (!ok || unused.length) && "after a change or a new version: node to-game.mjs in the builder's folder"].filter(Boolean).join("; ")];
 });
 // Where a browser goes for `specifier`, imported by the script at `by` in the page at `page`: the HTML standard's "resolve a module
 // specifier". The specifier is made a whole address first, from the importer's own; the map's keys and addresses start from the page.
@@ -181,7 +189,7 @@ const mainPart = (name) => readText(join(FOLDER, SOURCES, "main", name));
 // The calls of `names` that `text` makes, in their order, with the menu open or not.
 function callsOf(text, open, names) {
 	const calls = [], note = (name) => [name, () => { calls.push(name); return anything; }];
-	runWith(text, { ...Object.fromEntries(names.map(note)), menu: { open }, query: { has: () => false } });
+	runWith(text, { ...Object.fromEntries(names.map(note)), menu: { open }, query: new URLSearchParams() });
 	return calls.join(", ");
 }
 row("he is painted before the page shows him, and behind the menu the page does not wait for it", () => {

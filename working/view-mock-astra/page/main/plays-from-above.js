@@ -132,6 +132,11 @@ const playsFromAbove = (() => {
   const rests = () => step.dur === Infinity && t >= HOLD_MS && !playView.zoomAt(null, t, step.from);
   function tick(ms) {
     if (!opened) openView();
+    // The park he picked is not there yet: everything stands still under its cover. park-loading.js lets it go.
+    if (parkScene.loading) {
+      playClock.hold('park');
+      return true;
+    }
     if (!step) go(comes());
     // Settings, or a hidden page: seen here, let go by the events below.
     else if (pitchWaiting()) {
@@ -172,7 +177,8 @@ const playsFromAbove = (() => {
   // ---- Presses ----
   function press() {
     if (listOpen) return closeList();
-    if (!step) return;
+    // Nothing he cannot see is pressed away.
+    if (!step || parkScene.loading) return;
     if (step.kind === 'stuck') return hands.leave();
     if (t < HOLD_MS) return;
     if (step.kind === 'up') {

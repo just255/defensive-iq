@@ -1,5 +1,7 @@
-// Asked before a game can start: starting one saves by itself.
-const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
+// ?speed=1 is the only way to the speed test, and from the menu alone: with a mode in the address too it does nothing.
+const speedDue=menu.open && query.get('speed')==='1';
+// Asked before a game can start: starting one saves by itself. The speed test takes the screen, so then the splash waits for the next plain visit.
+const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
 document.body.toggleAttribute('data-new-player',!played);
 const fastballMs=placeField();
 dressPlayer();
@@ -34,3 +36,10 @@ if(splashDue) {
 new ResizeObserver(resize).observe(canvas);
 updates.watch();
 document.body.dataset.loaded='true';
+if(speedDue) {
+  // The step under the test's own is a plain menu: leaving the test or loading the page again comes back to that.
+  const address=new URL(location.href);
+  address.searchParams.delete('speed');
+  history.replaceState(history.state,'',address);
+  speedTest.run();
+}

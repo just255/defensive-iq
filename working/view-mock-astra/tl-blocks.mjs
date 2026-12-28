@@ -2,7 +2,9 @@
 // stats-check.mjs): the one place the ports' sources, the page's sibling scripts, its LEVELS table and its other
 // top-level declarations are read, the seeded uniform, and the [PASS]/[FAIL] tally.
 
-import { resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 import { readText } from "./read-text.mjs";
@@ -145,6 +147,13 @@ export function pageDecl(page, name, scope = {}) {
 
 // Runs `text`, code of the page, with the names in `given`; every other name is `anything`, which can be called, made, read and set.
 export const anything = new Proxy(function () {}, { get: (_, key) => key === Symbol.toPrimitive ? () => 0 : anything, set: () => true, apply: () => anything, construct: () => anything });
+// Lets this check load the modules in park/ of `folder`: they ask for `three`, which here is the one the player is built with.
+const THREE = "player/node_modules/three/build/three.module.js";
+export function withThree(folder) {
+	if (!existsSync(join(folder, THREE))) throw new Error(`${THREE} is not there: npm ci in player/`);
+	const url = pathToFileURL(join(folder, THREE)).href;
+	registerHooks({ resolve: (name, context, next) => (name === "three" ? { url, shortCircuit: true } : next(name, context)) });
+}
 export const runWith = (text, given) => new Function("scope", `with (scope) {\n${text}\n}`)(new Proxy(given, { has: (_, key) => key !== Symbol.unscopables, get: (_, key) => key === Symbol.unscopables ? undefined : key in given ? given[key] : anything }));
 
 // Sets the Count's own batted-ball settings (bb-1607) back to Tin League's, for the checks that compare the port with

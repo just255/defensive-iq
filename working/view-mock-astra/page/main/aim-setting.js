@@ -6,8 +6,9 @@ aimSelect.onchange = () => {
   settings.addressEdited('aim');
   repaintPill();
 };
-// A hold always aims itself, and guessing the spot is Work the Count's game, so neither has the row. It waits out a pitch under way.
+// A hold always aims itself, and guessing the spot is Work the Count's game, so neither has the row; in the menu only a hold hides it. It waits
+// out a pitch under way.
 function paintAimRow(underway) {
-  aimSelect.parentElement.hidden = holdControls() || mode === 'slow';
+  aimSelect.parentElement.hidden = holdControls() || hittingChoice.locked;
   aimSelect.disabled = underway;
 }

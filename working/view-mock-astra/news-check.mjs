@@ -120,13 +120,14 @@ holds("T15 storage that reads but cannot write: no splash, one warning", cannotS
 	"no write is tried": [[SEEN, TRY, "return true;"]],
 	"the failure is silent": [[SEEN, "    console.warn(`The version seen was not saved, so What’s New does not open by itself (${error.message})`);\n", ""]],
 });
-const ASKED = "const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});\ndocument.body.toggleAttribute('data-new-player',!played);\n";
+const ASKED = "const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});\ndocument.body.toggleAttribute('data-new-player',!played);\n";
 holds("T14 a new player who opens a mode's address, saves there and then opens the menu gets no splash", (edits) => {
 	const texts = {}, link = openPage({ texts, address: "?mode=live", edits }).splash, saved = LAST_PITCHER_KEY in texts;
 	return differences({ link: false, "the game saved": true, menu: false }, { link, "the game saved": saved, menu: openPage({ texts, edits }).splash });
 }, { "asked after the game started": [[OPENING, ASKED, ""], [OPENING, "if(splashDue) {", `${ASKED}if(splashDue) {`]] });
 
 // ---- Every key the page keeps ----
+const ASIDE = "count-parks-aside-<number>";
 // The keys that `files`, { path: text }, read or write in the device's storage. Throws on one that cannot be told.
 function keysUsed(files) {
 	const keys = new Set(), all = Object.values(files).join("\n"), untold = [];
@@ -138,6 +139,8 @@ function keysUsed(files) {
 			if (literal) add([literal], file);
 			// The figures' module names its key itself: its own call is found in its own file.
 			else if (file === `${MAIN}player-figures.js` && by === "localStorage" && name === "key") continue;
+			// What the shelf of parks cannot read it lays aside under numbered keys. Never on a phone without count-parks: the text comes from there.
+			else if (file.startsWith("park/") && (name.startsWith("`${ASIDE_KEY}${") || name === "place" && text.includes("place=`${ASIDE_KEY}${"))) add(text.includes("ASIDE_KEY=`${PARKS_KEY}-aside-`") ? [ASIDE] : [], `${file}: ${call})`);
 			else if (file === `${MAIN}kept-choice.js` && name === "key") add(literals(all, /\bkeptChoice\(\{ key: '([^']+)'/g), file);
 			// A book's key is the default of its own parameter; its callers must leave it at that.
 			else if (name === "key" && !/\.book\([^()]*,/.test(all)) add(literals(text, /\b(?:key|ownKey) = "([^"]+)"/g), `${file}: ${call})`);
@@ -154,7 +157,7 @@ function keysUsed(files) {
 const pageFiles = { ...Object.fromEntries(parts), ...Object.fromEntries(pageModules(FOLDER).map((file) => [file, readText(join(FOLDER, file))])),
 	[SEEN]: parts.get(SEEN).replace(/^const hasPlayed = .*$/m, "") };
 // Not in the list: the derby's own rows are written only when a saved round exists, and the build seen is what the list is asked for.
-const EXCEPTIONS = ["count-derby-own-rows", SEEN_KEY];
+const EXCEPTIONS = ["count-derby-own-rows", SEEN_KEY, ASIDE];
 row("T16 every key the page reads or writes is in the list of saved game data, or a stated exception", () => {
 	const wrongs = (list, files) => {
 		let used;

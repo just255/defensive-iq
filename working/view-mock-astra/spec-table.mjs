@@ -3,7 +3,7 @@
 
 // The browser specs: `node shoot.mjs <spec>`, one Chrome at a time. The one list of them.
 export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
-	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news"];
+	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news", "park"];
 
 // The files every mode runs through (the page's state, the loop, the renderer, the play) would reach every spec. They get the
 // three that between them play every mode, in under 3 minutes: `check` goes in and out of the modes by the menu and holds the
@@ -35,6 +35,14 @@ const ROWS = [
 	["page/main/", "field-frame.js steelwork.js wall-padding.js", "look wall"],
 	["page/main/", "strike-zone.js", "test derby"],
 
+	["page/main/", "park-choice.js park-scene.js park-loading.js", "park plays-from-above"],   // plays-from-above: its picture is of the park he picked
+	["page/main/", "park-board.js", "park full-game"],
+	["page/main/", "park-setting.js open-builder.js park-crowd.js speed-test.js frame-steps.js", "park"],
+	["page/main/", "park-cameras.js", "park look follow"],
+	["page/styles/", "park-setting.css park-loading.css", "park check"],
+	["park/", "", "park plays-from-above"],
+	["", "park-builder.html park-spec.mjs", "park"],
+
 	// The men and the ball.
 	["page/main/", "player-lights.js figure-kit.js gloves-and-shoes.js uniform.js swing-clip.js arm-reach.js", "batter swing"],
 	["page/main/", "batter.js", "batter swing drawn-batter"],
@@ -62,6 +70,7 @@ const ROWS = [
 	["page/blocks/", "shared-save.js", "cards game derby leaderboard"],   // the hitters' numbers, the derby's record and rounds
 	["page/blocks/", "hold.js", "slow game derby"],   // slow: Work the Count chooses from its swings
 	["page/blocks/", "ring-size.js", "check game"],
+	["page/blocks/", "frame-times.js", "park"],
 	["page/blocks/", "game-rules.js game-endings.js game-days.js game-script.js game-save.js game-words.js result-points.js", "slow cards game full-game"],
 	["page/blocks/", "play-timeline.js play-moment.js", "full-game plays-from-above"],
 
@@ -145,7 +154,7 @@ const ROWS = [
 	["", "tl-blocks.mjs", "full-game plays-from-above"],   // the specs build their games with the page's blocks, which this loads
 	["", "drawn-batter-spec.mjs", "drawn-batter"],
 	["", "news-spec.mjs", "news check"],   // check: every spec's pages take the key of the version seen from it
-	["", "results-spec.mjs", "drawn-batter news"],   // it runs its page functions through this file's runInPage
+	["", "results-spec.mjs", "drawn-batter news park plays-from-above"],   // they run their page functions through this file's runInPage, or read their options by it
 	["", "tap-timing-proof.mjs", "check"],
 	["", "strategy-cases.mjs input-tally.mjs index-v7.html", "strategy"],
 	["leaderboard/", "rivals.mjs", "derby"],   // the derby spec's random taps; the rivals it makes are in rivals.js

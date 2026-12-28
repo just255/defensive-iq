@@ -7,9 +7,9 @@ controlSelect.onchange = () => {
   repaintPill();
 };
 // After a setting that changes what the approach pill offers, the words for a swing or the Aim row. Work the Count has none of them, and
-// updateUI would rebuild its panel.
+// updateUI would rebuild its panel. In the menu nobody plays, whatever he played last.
 function repaintPill() {
-  if (mode !== 'slow') updateUI();
+  if (!hittingChoice.locked) updateUI();
 }
 
 const settings = (() => {
@@ -23,6 +23,12 @@ const settings = (() => {
   track.style.setProperty('--ring-default', share(RingSize.START));
   $('power-ring-start').textContent = percent(RingSize.START) + '%';
 
+  // What does nothing in Work the Count is not offered there: Controls, and the power ring with its slider and its reset. In the menu they
+  // stand again, whatever he played last. The Aim row goes by the same rule and one more (aim-setting.js).
+  const gameRows = [controlSelect.parentElement, $('power-ring-percent').parentElement, track, $('settings-reset')];
+  function paintGameRows() {
+    for (const row of gameRows) row.hidden = hittingChoice.locked;
+  }
   function paint() {
     slider.value = percent(ringSize.size);
     const value = slider.value + '%';
@@ -51,6 +57,8 @@ const settings = (() => {
     dropHold();
     sheet.showModal();
     document.body.setAttribute('data-settings', '');
+    paintParkRow();
+    paintGameRows();
     syncPitchPause();
     paint();
   }
@@ -107,6 +115,7 @@ const settings = (() => {
 })();
 
 function drawSettingsRing() {
+  if (hittingChoice.locked) return;   // Work the Count has no ring to size
   const field = canvas.getBoundingClientRect(), sheet = $('settings-sheet').getBoundingClientRect();
   const top = Math.max(0, -field.top), bottom = Math.min(viewHeight, sheet.top - field.top);
   if (bottom <= top) return;

@@ -1,0 +1,29 @@
+  /* While the picked park loads (main/park-loading.js): the night over the field, its lines and the picture of the plays from above, under every sign
+     and the count. It takes no press: what stands under it does what it does. */
+  #park-cover { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--night); pointer-events: none; }
+  /* A park that is there at once shows no words. */
+  #park-cover > * { animation: cover-words .2s .3s both; }
+  #park-cover p { color: var(--ink); font-size: 1.05rem; font-weight: 700; }
+  #park-cover i { position: relative; width: 84px; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
+  #park-cover i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 28px; border-radius: inherit; background: var(--trim); animation: cover-mark 1.5s ease-in-out infinite alternate; }
+  @keyframes cover-words { from { opacity: 0; } }
+  @keyframes cover-mark { to { transform: translateX(56px); } }
+  /* What is said about a pitch points at a place on the field. */
+  #park-cover:not([hidden]) ~ .review-tags { visibility: hidden; }
+
+  /* The park was given up: one line, at the foot of the field, clear of the zone. */
+  #park-failed { position: absolute; z-index: 5; bottom: 8px; left: 50%; width: max-content; max-width: calc(100% - 16px); padding: 6px 11px; border: 1px solid var(--trim); border-radius: 6px; transform: translateX(-50%); background: #0b1823f2; color: var(--ink); font-size: .84rem; font-weight: 650; text-align: center; text-wrap: balance; pointer-events: none; }
+
+  [data-game-screen="between"] #park-cover { z-index: 4; }
+  /* Their own words stand at the foot. */
+  [data-game-screen="between"] #park-failed, [data-game-screen="final"] #park-failed { top: 8px; bottom: auto; }
+
+  /* The menu hides what is in the park, but not these; the splash has today's park, and says nothing of another. */
+  body[data-menu]:not([data-splash]) .park > #park-cover:not([hidden]) { display: grid !important; }
+  body[data-menu]:not([data-splash]) .park > #park-failed:not([hidden]) { display: block !important; }
+  [data-menu] #park-failed { top: 50%; bottom: auto; }
+  [data-splash] :is(#park-cover, #park-failed) { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #park-cover > *, #park-cover i::after { animation: none; }
+    #park-cover i::after { left: 28px; }
+  }

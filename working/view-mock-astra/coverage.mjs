@@ -15,7 +15,7 @@ import { checkFiles, passes, runChecks } from "./run-checks.mjs";
 import { pageBlock } from "./tl-blocks.mjs";
 
 export const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "lineup", "game-rules", "game-endings", "game-days", "game-script", "play-timeline", "play-moment", "game-save",
-	"result-points", "game-words", "hold", "ring-size", "leaderboard-board", "leaderboard-rounds"];
+	"result-points", "game-words", "hold", "ring-size", "frame-times", "leaderboard-board", "leaderboard-rounds"];
 
 // Functions no check runs, on purpose: "<block>:<function name>" -> why it is not worth a unit row. Only an error path
 // or a debug aid belongs here; anything else gets a row in the check of its area.

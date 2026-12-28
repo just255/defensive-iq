@@ -82,7 +82,7 @@ function inner(name) {
 	}
 	return text.slice(at, end + 4);
 }
-const IN = decl("IN"), CELL_W = .14, CELL_H = .2;
+const IN = decl("IN"), CELL_W = .14, CELL_H = .2, clamp = decl("clamp"), picksWords = decl("picksWords", { IN });
 
 // Measure the built grid against independent thirds, a three-inch ring and six-inch tap edges.
 function checkRectangles() {
@@ -118,10 +118,11 @@ const fast = { name: "Four-seam", kind: "four-seam" }, curve = { name: "Curvebal
 function graded({ named = null, cell = null, swing = null, play = null, zone = true, result = { text: "x" }, at = [0, 1], situation = 0 }) {
 	const game = { pitch: { type: fast, inZone: zone, crossing: { x: at[0], y: at[1] } }, swing, play, result };
 	const aim = { x: cell?.[0] ?? 0, y: cell?.[1] ?? 1, distanceTo: (p) => Math.hypot(aim.x - p.x, aim.y - p.y) };
-	const context = vm.createContext({ Math, game, cells: [null, { center: aim, col: 0, row: 0 }], COUNT_PICKS: decl("COUNT_PICKS"), CELL_W, CELL_H, IN, SCORE: decl("SCORE"), PARTIAL: .4,
-		HARD_HIT_MPH: decl("HARD_HIT_MPH"), clamp: decl("clamp"), situation: () => decl("SITUATIONS")[situation], fullGame: { on: false },
+	const corner = (side) => ({ x: aim.x + side * CELL_W / 2, y: aim.y - side * CELL_H / 2 }), outline = [corner(-1), null, corner(1)];   // upper left and lower right
+	const context = vm.createContext({ Math, game, cells: [null, { center: aim, outline, col: 0, row: 0 }], picksWords, COUNT_PICKS: decl("COUNT_PICKS"), CELL_W, CELL_H, IN, SCORE: decl("SCORE"), PARTIAL: .4,
+		HARD_HIT_MPH: decl("HARD_HIT_MPH"), clamp, situation: () => decl("SITUATIONS")[situation], fullGame: { on: false },
 		picks: { type: named, cells: new Set(cell ? [1] : []) } });
-	const { rows, total } = vm.runInContext(`${inner("resultWorth")}\n${inner("resultShare")}\n${inner("pickedCells")}\n${inner("locationRow")}\n${inner("grade")}\ngrade(game)`, context);
+	const { rows, total } = vm.runInContext(`${inner("resultWorth")}\n${inner("resultShare")}\n${inner("pickedCells")}\n${inner("fromPicks")}\n${inner("locationRow")}\n${inner("grade")}\ngrade(game)`, context);
 	return { total, points: rows.map(([, , points]) => points), words: rows.map(([, words]) => words) };
 }
 const hit = { error: 0, contact: { kind: "in_play", exit_mph: 100 } };

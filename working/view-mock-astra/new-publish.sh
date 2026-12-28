@@ -17,8 +17,10 @@ for f in "${FILES[@]}"; do [ -e "$f" ] || git ls-files --error-unmatch -- "$f" >
 # The page never goes live without what builds it: the top folder or file of every part page/page.html names and of every module
 # the page loads, and the tools that build, stamp and check the page. One of them that is changed, new or removed has to be in FILES.
 # A module that is not there at all stops it here, by name.
+# park-builder.html is the page "Create a park" opens. Nothing the game's page loads names it, so it is asked for by name here.
+[ -f $J/park-builder.html ] || { echo "missing: $J/park-builder.html"; exit 1; }
 SOURCES=$(cd $J && node --input-type=module -e 'import { pageModules, pagePieces } from "./build-page.mjs"; for (const top of new Set([...pagePieces(".").map(({ file }) => file), ...pageModules(".")].map((file) => file.split("/")[0]))) console.log(process.argv[1] + "/" + top);' $J)
-UNLISTED=$(git status --porcelain --untracked-files=all -- $SOURCES $J/{build-page,read-text,version,page-check,tl-blocks,test-all,test-record,spec-table,coverage,run-checks}.mjs "${FILES[@]/#/:(exclude)}")
+UNLISTED=$(git status --porcelain --untracked-files=all -- $SOURCES $J/{build-page,read-text,version,page-check,tl-blocks,test-all,test-record,spec-table,coverage,run-checks}.mjs $J/park-builder.html "${FILES[@]/#/:(exclude)}")
 [ -z "$UNLISTED" ] || { echo "changed, but not in FILES:"; echo "$UNLISTED"; exit 1; }
 cat >> .claude/jobs/review-later.md <<'EOF'
 

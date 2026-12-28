@@ -65,22 +65,28 @@ const fullGameScreen = (() => {
   }
 
   // ---- What stands over the count and the field ----
+  // The score as it is shown now, over the count and on the park's own board (main/park-board.js): { runs, since, inning, half }. A side with more
+  // runs than in `since` has just scored; without it, nobody has.
+  function boardShown() {
+    const { runs, since, inning, half } = playsFromAbove.board ?? fullGame.state.game;
+    // The pitch that ended his at-bat is still shown with its own outs, so the inning is that at-bat's too.
+    const at = screenName() === 'at-bat' && game.result?.terminal ? fullGame.state.log.at(-1).before : { inning, half };
+    return { runs, since, inning: at.inning, half: at.half };
+  }
   function won() {
     const { state, day } = fullGame, { title, innings } = GameWords.final(state.game);
     return `<div class="fade"></div><div class="won"><h2>${title}</h2><p>Day ${day}${innings > INNINGS ? ` · ${innings} innings` : ''}</p></div>`;
   }
   const stake = () => `<div class="stake"><span class="micro">With a homer</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
   // The one painter of the score, the tag and the final title, and of the screen's name, which the styles read. `picking`: he picks, and
-  // the ball is not hit yet. `board`: { inning, half, runs, since }, where a side with more runs than in `since` has just scored.
-  function onField(picking, board = playsFromAbove.board ?? fullGame.state.game) {
-    const screen = screenName();
-    // The pitch that ended his at-bat is still shown with its own outs, so the inning is that at-bat's too.
-    const shown = screen === 'at-bat' && game.result?.terminal ? fullGame.state.log.at(-1).before : board;
-    const rose = side => board.since && board.runs[side] > board.since[side] ? ` class="pop ${side === HOME ? 'good' : ''}"` : '';
+  // the ball is not hit yet.
+  function onField(picking) {
+    const screen = screenName(), shown = boardShown(), { runs, since } = shown;
+    const rose = side => since && runs[side] > since[side] ? ` class="pop ${side === HOME ? 'good' : ''}"` : '';
     document.body.dataset.gameScreen = screen;
-    write(score, GameDays.TEAMS.map(({ name }, side) => `<div class="${side === shown.half ? 'bats' : ''}"><span>${name}${side === HOME ? '<small>Your team</small>' : ''}</span><strong${rose(side)}>${board.runs[side]}</strong></div>`).join('')
+    write(score, GameDays.TEAMS.map(({ name }, side) => `<div class="${side === shown.half ? 'bats' : ''}"><span>${name}${side === HOME ? '<small>Your team</small>' : ''}</span><strong${rose(side)}>${runs[side]}</strong></div>`).join('')
       + `<div class="inning">${inningMark(shown)}</div>`);
-    score.setAttribute('aria-label', `${GameWords.score(board)}, ${GameWords.inning(shown)}`);
+    score.setAttribute('aria-label', `${GameWords.score(shown)}, ${GameWords.inning(shown)}`);
     overField.innerHTML = screen === 'final' ? won() : picking ? stake() : '';
   }
 
@@ -142,6 +148,8 @@ const fullGameScreen = (() => {
   return {
     get open() { return open(); },
     get name() { return screenName(); },
+    // Only while a full game is on.
+    get board() { return boardShown(); },
     show, onField,
     // The day board's too (main/day-board.js), and the plays' from above.
     sign, capital, clutch, inningMark, joined, brought, write,

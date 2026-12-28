@@ -351,18 +351,22 @@ for (const hitting of ["old", "new"]) row(`G22 ?contact=${hitting}: 6.1 in off, 
 // He always places the aim in a full game, so the page's own aim and its miss never reach him there, whatever the settings say.
 // [the pitch's place, the cell he marks, his timing]: on the ball, and up to 4 inches off it. Compare with Practice on New.
 // The middle row's cells, a third of the plate's 17 in wide: the spots are worked out here and never read from the page.
+// Last, how far off the ball the bat is sent, in, worked out by hand for the middle square, so that a fault both modes share is seen too. At contact 50 that square
+// alone reaches 8.447 in, to its corner, and its sweet spot is 3 x 6 / 8.447 = 2.131; a third of what is past it counts. The oval leans -.562 rad and is .58 as wide
+// as long, so 1 in across is 1.249 in it and 1 in down 1.553. 2.125 across: 2.655, 2.125 x (1 - 2.131 / 2.655) / 3 = .140. 3.002 down: 4.663, 3.002 x (1 - 2.131 / 4.663)
+// / 3 = .543, which is .844 in it, and the limit of 4 leaves 4 x tanh(.844 / 4) / .844 = .985 of that: .535.
 const [LEFT, MIDDLE, RIGHT] = [-1, 0, 1].map((column) => ({ x: column * 17 / 3 * IN, y: .765 })), ON_TIME = "middle", AIMED = [
-	[{ x: 0, y: 0 }, MIDDLE, ON_TIME], [{ x: .25, y: 0 }, MIDDLE, ON_TIME], [{ x: 0, y: .25 }, MIDDLE, ON_TIME],
+	[{ x: 0, y: 0 }, MIDDLE, ON_TIME, 0], [{ x: .25, y: 0 }, MIDDLE, ON_TIME, .140], [{ x: 0, y: .25 }, MIDDLE, ON_TIME, .535],
 	[{ x: .4, y: -.15 }, RIGHT, ON_TIME], [{ x: -.45, y: .2 }, LEFT, ON_TIME], [{ x: .3, y: .2 }, RIGHT, ON_TIME],
-	[{ x: .25, y: 0 }, MIDDLE, "early"], [{ x: 0, y: .25 }, MIDDLE, "late"],
-];
-for (const hitting of ["standard", "new"]) row(`G23 ${hitting} kept: the same swing as in Practice on New, independent of the Aim setting`, () => {
+	[{ x: .25, y: 0 }, MIDDLE, "early", .140], [{ x: 0, y: .25 }, MIDDLE, "late", .535],
+], SENT_SAME_IN = .003;
+for (const hitting of ["standard", "new"]) row(`G23 ${hitting} kept: the same swing as in Practice on New, independent of the Aim setting, and the bat sent as far off the ball as by hand`, () => {
 	const kept = (aim) => phone({ [HITTING_KEY]: hitting, [AIM_KEY]: aim }), result = ({ point, contact }) => [point.x, point.y, contact.contact, contact.exit_mph, contact.launch_deg];
 	const rooms = ["tap", "auto"].map((aim) => open("", kept(aim)));
 	const practice = openPage(FOLDER, "?mode=slow&seed=full-game", phone({ [HITTING_KEY]: "new", [AIM_KEY]: "tap" })), wrong = [], read = [];
 	seat(practice, rooms[0].look("BATTER"));
 	let touched = 0;
-	AIMED.forEach(([place, cell, timing], i) => {
+	AIMED.forEach(([place, cell, timing, byHand], i) => {
 		let like = place;   // from the first room on, the whole pitch
 		const [own, automatic] = rooms.map((at) => {
 			at.enter(DAYS[0]);
@@ -382,7 +386,8 @@ for (const hitting of ["standard", "new"]) row(`G23 ${hitting} kept: the same sw
 		if (!same(full, set)) wrong.push(`pitch ${i + 1}: ${text(set)} on Automatic, ${text(full)} on Where I tap`);
 		practice.look("putOnMound")(rooms[0].look("mound.arm"));
 		const tapped = countSwing(practice, { timing, swing: "normal", named: true, spots: [cell] }, like).swing;
-		const live = result(tapped);
+		const live = result(tapped), { crossing } = rooms[0].game.pitch, sent = Math.hypot(own.effectiveAim.x - crossing.x, own.effectiveAim.y - crossing.y) / IN;
+		if (byHand !== undefined && Math.abs(sent - byHand) > SENT_SAME_IN) wrong.push(`pitch ${i + 1}: the bat ${sent.toFixed(3)} in off the ball, by hand ${byHand}`);
 		touched += full[2] && live[2];
 		if (!own.contact.geometry || !automatic.contact.geometry || tapped.pageAimed || full.some((value, k) => Math.abs(value - live[k]) > .001)) wrong.push(`pitch ${i + 1}: ${text(full)}, in Practice ${text(live)}`);
 	});

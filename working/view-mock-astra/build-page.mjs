@@ -62,10 +62,10 @@ function markupAndParts(folder) {
 	return pieces;
 }
 
-// Every import of a module by its address that the page of `folder` makes, as { by, address, file }: first its parts', then those
-// of the modules they load, and so on. `file` is the path from `folder`. Names like "three" are not files here. Throws, naming
-// the file and who loads it, when one cannot be read.
-export function pageImports(folder) {
+// Every import of a module by its address that a page in `folder` makes, as { by, address, file }: first those of `sources`, the
+// page's own code as { file, text }, then those of the modules they load, and so on. `file` is the path from `folder`. Names like
+// "three" are not files here. Throws, naming the file and who loads it, when one cannot be read.
+export function modulesFrom(folder, sources) {
 	const LOADS = /(?:\bfrom|\bimport\s*\(?)\s*["'](\.{1,2}\/[^"'?#]+)/g, imports = [], followed = new Set();
 	const follow = (by, text, from) => {
 		for (const [, address] of text.matchAll(LOADS)) {
@@ -82,10 +82,12 @@ export function pageImports(folder) {
 			follow(file, source, posix.dirname(file));
 		}
 	};
-	// A part's code runs in the page, so its addresses start from the page's folder, not from the part's.
-	for (const { file, text } of markupAndParts(folder)) follow(file, text, ".");
+	// The page's own code runs in the page, so its addresses start from the page's folder, not from the file's.
+	for (const { file, text } of sources) follow(file, text, ".");
 	return imports;
 }
+// The game's page: what its parts load.
+export const pageImports = (folder) => modulesFrom(folder, markupAndParts(folder));
 export const pageModules = (folder) => [...new Set(pageImports(folder).map(({ file }) => file))];
 
 // The page in order, as { file, line, text }: what markupAndParts gives, with the modules' addresses in place of their marker.

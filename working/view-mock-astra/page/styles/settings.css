@@ -152,14 +152,18 @@
   }
   .ring-scale { display: flex; justify-content: space-between; font-size: .875rem; }
   .ring-scale span { position: absolute; left: var(--ring-default); transform: translateX(-50%); color: var(--muted); }
-  .settings-actions { display: grid; grid-template-columns: 3fr 7fr; gap: 8px; margin-top: 34px; }
+  .settings-actions { display: grid; grid-template-columns: max-content 1fr; gap: 8px; margin-top: 34px; }
   .settings-actions .action { margin: 0; padding-inline: 0; }
   #settings-reset {
+    padding-inline: 14px;
+    white-space: nowrap;
     background: linear-gradient(#21363f, #152630);
     box-shadow: inset 0 2px 0 #506670, inset 0 -4px 0 #3d545d;
     color: var(--ink);
   }
   #settings-reset:focus-visible { outline-color: var(--mint); }
+  /* In Work the Count the ring's rows and its reset are gone: Done is as wide as the sheet. */
+  #settings-reset[hidden] + #settings-done { grid-column: 1 / -1; }
   @media (max-height: 710px) {
     .settings-actions { margin-top: 16px; }
   }
@@ -178,4 +182,10 @@
     .ring-slider { grid-area: 4 / 2; }
     .settings-actions { grid-row: 6; margin-top: 8px; }
     .settings-actions .action { min-height: 44px; }
+    /* Without Controls, Aim and the ring the rows close up: the park beside Hitting, on its line, and Leave game beside the version. */
+    .settings-panel:has(#ring-slider[hidden]) {
+      .settings-controls:has(#pick-park) { grid-area: 3 / 2; align-self: start; margin-top: 10px; }
+      .settings-controls:has(#slow) { grid-area: 4 / 2; margin-top: 10px; }
+      .settings-controls.leave { grid-area: 4 / 2; margin-top: 10px; }
+    }
   }

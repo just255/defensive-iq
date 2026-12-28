@@ -28,10 +28,11 @@ function pitchLeverage(outs, bases, balls, strikes, S = TL.Leverage.SITUATION) {
 // rated speed for the kind; the landing moves the pitch off its aim (`miss`, metres) and his
 // effort sets its speed. One seeded stream per pitch, drawn in choose's order and then the throw's; nothing given is
 // changed. `li` and `known`, the pitcher's memory of this batter, default to the Count's own; the page's callers pass those in force.
+// `arm` and `from`, the seed, are the game's own unless a pitch must be the same on every page.
 function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regulation.EMPTY_BASES,
-  li = pitchLeverage(outs, bases, balls, strikes), known = habits) {
-  const rng = TL.PlayCount.Rng(seededRandom(`${seed}|pitch|${number}`));
-  const zone = ZONE, { arm } = mound;
+  li = pitchLeverage(outs, bases, balls, strikes), known = habits, { arm = mound.arm, from = seed } = {}) {
+  const rng = TL.PlayCount.Rng(seededRandom(`${from}|pitch|${number}`));
+  const zone = ZONE;
   const plan = arm.choose({ count: { balls, strikes }, kinds, zone, bases, outs, bats_right: BATTER.bats === TL.Field.RIGHT,
     power: BATTER.power, known }, rng);
   const type = arm.types.find(t => t.kind === plan.kind);
