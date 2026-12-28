@@ -4,16 +4,18 @@
 //        and clear of the words and the team's label, and no runner at stake is under the run sign. The rule is play-stake.mjs's.
 //   C14  how long every playView.draw takes, the first after a page load only told, the first of each later play named apart, and how long the park's picture takes to take
 //   C20  the longest names at two sizes: every name whole and 10 px at least; the pairs on each other are counted and told, and do not fail
+//   C33  the +N tag as the page writes it: none on a homer, where the sign says the runs; on a single with a run and on a walk that forces one in
+//   C34  the labels the page draws: of the fielders only the man with the ball has one, beside it those of the men who run, none a position alone
 // Every row is also run with the page changed under it, which it must refuse.
-import { atStake, ballBox, covered, figure, KNOWN, lookedFrom, meets, whoIs, WORDS } from './play-stake.mjs';
+import { scriptedPlays } from './full-game-walk.mjs';
+import { atStake, ballBox, covered, cutOf, figure, hadLately, KNOWN, lookedFrom, meets, whoIs, WORDS } from './play-stake.mjs';
 import { KINDS, LONG_NAME, longestFirst, timeline, walked, world } from './plays-from-above-plays.mjs';
 
 const PHONE = [411, 741, 3.5], SMALL = [360, 640, 3.5];
 const STEP = 100, FRAME = 20;   // ms between two moments looked at, and of a frame of the plays
 const LEAST_PX = 10;
+const RUNS_TAG = /^\+\d+$/;   // the tag of a play's runs
 const LIMITS = [['middle', .5, 4], ['99 of 100', .99, 8], ['longest', 1, 20]];   // ms a draw takes at most: [name, share of all draws, ms]
-// The labels that are no man's name: a position alone, and the tags.
-const NO_NAME = /^(P|C|1B|2B|3B|SS|LF|CF|RF|OUT|YOU|\+\d+)$/;
 
 // Page side: `entry` drawn at each of `times`, with what stands over the picture: { size, label: the team's, sign: the run sign's box or null,
 // words: how far the result's line starts above the foot, moments: [{ t, men: as drawn, `named` with his name under him, ball: where it is, or
@@ -36,18 +38,18 @@ function looked(entry, times) {
     const { bases, outs } = PlayMoment.boardAt(play, t), moment = { play, t, bases, outs, batting: entry.side, from: null };
     const drawn = seen.draw(moment), at = PlayMoment.ballAt(play.ball, t);
     const lens = PlayPlaces.lensOf(playView.viewOf(moment), parkFromAbove.toImage);
-    const under = man => drawn.labels.some(each => each.text !== man.who && Math.abs(each.x + each.w / 2 - man.at.x) < .5 && Math.abs(each.y - man.at.y - man.size * PlayPlaces.LABEL.down) < .5);
+    const under = man => drawn.labels.some(each => Math.abs(each.x + each.w / 2 - man.at.x) < .5 && Math.abs(each.y - man.at.y - man.size * PlayPlaces.LABEL.down) < .5);
     return { t, men: drawn.men.map(man => ({ ...man, named: !man.runs && under(man) })), ball: !at || at.kind === 'carry' || gone && t >= gone.t ? null : lens.place(at.p, at.h) };
   });
   return { size: [width, height], label, sign, words, moments };
 }
 
-// Page side: `entry` drawn at each of `times`, and of it every label: [{ t, labels }].
+// Page side: `entry` drawn at each of `times`, and of it every label and every word written: [{ t, labels, texts }].
 function labelled(entry, times) {
   const play = PlayTimeline.make(entry, proof.TL.PlayCount.COUNT_PARK);
   return { size: seen.size(), moments: times.map(t => {
-    const { bases, outs } = PlayMoment.boardAt(play, t);
-    return { t, labels: seen.draw({ play, t, bases, outs, batting: entry.side, from: null }).labels };
+    const { bases, outs } = PlayMoment.boardAt(play, t), { labels, texts } = seen.draw({ play, t, bases, outs, batting: entry.side, from: null });
+    return { t, labels, texts };
   }) };
 }
 
@@ -62,7 +64,7 @@ async function playOut(frame) {
 
 // Page side: the page changed under a row, and put back. `how`: which change.
 function change(how) {
-  const [owner, names] = { view: [Follow, ['cropAt']], off: [Follow, ['cropAt']], held: [proof.playClock, ['release']], slow: [Follow, ['cropAt']], names: [PlayLabels, ['inside']] }[how];
+  const [owner, names] = { view: [Follow, ['cropAt']], off: [Follow, ['cropAt']], held: [proof.playClock, ['release']], slow: [Follow, ['cropAt']], names: [PlayLabels, ['inside']], tags: [PlayMoment, ['tagsAt']], positions: [proof.playFigure, ['man']] }[how];
   const own = names.map(name => owner[name]);
   window.changed = () => names.forEach((name, i) => { owner[name] = own[i]; });
   // Everything that much lower on the screen: 90 px, or for 'off' half of the picture's height.
@@ -72,6 +74,18 @@ function change(how) {
   if (how === 'held') proof.playClock.release = () => {};
   if (how === 'slow') Follow.cropAt = (...args) => { for (const end = performance.now() + 10; performance.now() < end;); return own[0](...args); };
   if (how === 'names') PlayLabels.inside = () => ({ x: -30, y: 20, w: 60, h: 14 });
+  // A homer's burst is not told of: nothing tells the tags it is one, and they write its +N as they did.
+  if (how === 'tags') PlayMoment.tagsAt = (...args) => own[0](...args).filter(({ what }) => what !== 'gone');
+  // A position under every fielder without the ball, as the picture had them before: written as the man is drawn.
+  if (how === 'positions') proof.playFigure.man = (g, man) => {
+    if (!man.runs && !man.ball) {
+      const { x, y, w, h } = PlayLabels.under(man, 20);
+      g.beginPath();
+      g.roundRect(x, y, w, h, 3);
+      g.fillText(man.who, x, y);
+    }
+    return own[0](g, man);
+  };
 }
 
 // What `work` gives with the page changed as `how` says.
@@ -221,7 +235,7 @@ export async function liveRows({ drive, row, go, changeSize, testPage, pageFile 
         const { size: [width, height], moments: list } = await run(labelled, one.entry, times(one, 0));
         const tell = (what, t, into = faults) => { const key = `${one.entry.words}: ${what}`; if (!into.has(key)) into.set(key, `${key} at ${Math.round(t)} ms`); };
         for (const { t, labels } of list) {
-          const shown = labels.filter(each => each.text && !NO_NAME.test(each.text) && each.alpha > .5);
+          const shown = labels.filter(each => each.text && each.alpha > .5);
           moments++;
           shown.forEach((each, i) => {
             names.add(each.text);
@@ -253,5 +267,55 @@ export async function liveRows({ drive, row, go, changeSize, testPage, pageFile 
       const found = out && moved.overlaps.length ? `${out} leave the picture, ${moved.overlaps.length} pairs counted` : '';
       return [!faults.length && !!found, `${faults.length ? `${faults.length} wrong: ${faults.slice(0, 6).join('; ')}; ` : ''}${figures.join('; ')}; ${caught('every name at one place past the left edge', found)}`];
     } finally { await drive.name(null); }
+  });
+
+  await row('C33', 'no +N tag on a homer, where the sign says its runs; on a single with a run and on a walk that forces one in the tag stands from the run to the end', async () => {
+    const scripted = scriptedPlays(page, page.GameDays.DAYS.map(({ day }) => day)).all;
+    const plays = ['homer', 'single', 'walk'].map(kind => scripted.find(entry => entry.play.kind === kind && entry.runs));
+    if (plays.includes(undefined)) throw Error('a homer, a single and a walk with a run are not all scripted');
+    await on(PHONE);
+    const looks = async () => {
+      const faults = [], figures = [];
+      for (const entry of plays) {
+        const want = entry.play.kind === 'homer' ? '' : `+${entry.runs}`, from = timeline(page, entry).events.find(({ what }) => what === 'run').t;
+        const { moments } = await run(labelled, entry, times({ entry }, from)), written = moments.map(({ texts }) => texts.filter(text => RUNS_TAG.test(text)).join(' '));
+        const off = written.filter(tag => want ? !tag : tag).length;
+        if (!written.length || off || written.at(-1) !== want) faults.push(`"${entry.words}": ${off} of ${written.length} moments wrong, at the end "${written.at(-1)}", not "${want}"`);
+        figures.push(`${entry.play.kind} "${entry.words}": ${written.length} moments, at the end "${written.at(-1)}"`);
+      }
+      return { faults, figures };
+    };
+    const { faults, figures } = await looks(), found = await under('tags', async () => (await looks()).faults.join(', '));
+    return [!faults.length && !!found, `${faults.length ? `${faults.join('; ')}; ` : ''}${figures.join('; ')}; ${caught('the tags as they were', found)}`];
+  });
+
+  await row('C34', 'of the fielders only the man with the ball, or who had it less than 0.5 s ago, has a label; every other label is of a man who runs; none is a position alone', async () => {
+    const looks = async plays => {
+      const faults = new Map(), seenOf = { moments: 0, fielder: 0, runner: 0 };
+      for (const one of plays) {
+        const { entry } = one, play = timeline(page, entry), { moments } = await run(labelled, entry, times(one, 0));
+        const running = play.runners.map(({ slot }) => `${page.GameDays.TEAMS[entry.side].men[slot].pos} ${page.PlayNames.batter(entry.side, slot)}`);
+        // A label is the whole text, or the whole text cut.
+        const reads = (text, whole) => text === whole || cutOf(text, whole);
+        for (const { t, labels } of moments) {
+          const tell = what => { const key = `${entry.words}: ${what}`; if (!faults.has(key)) faults.set(key, `${key} at ${Math.round(t)} ms`); };
+          let fielders = 0;
+          seenOf.moments++;
+          for (const { text } of labels) {
+            if (running.some(whole => reads(text, whole))) { seenOf.runner++; continue; }
+            const [position, ...name] = text.split(' ');
+            if (!name.length) tell(`"${text}" is a position alone`);
+            else if (!(position in play.fielders) || !hadLately(play, t, position)) tell(`"${text}" is nobody's`);
+            else fielders++;
+          }
+          if (fielders > 1) tell(`${fielders} fielders have a label`);
+          seenOf.fielder += fielders;
+        }
+      }
+      return { faults: [...faults.values()], seenOf };
+    };
+    await on(PHONE);
+    const { faults, seenOf } = await looks(eachSide), found = await under('positions', async () => (await looks(eachSide.slice(0, 2))).faults[0]);
+    return [!faults.length && seenOf.fielder > 0 && seenOf.runner > 0 && !!found, `${faults.length ? `${faults.length} wrong: ${faults.slice(0, 6).join('; ')}; ` : ''}${eachSide.length} plays, ${seenOf.moments} moments, ${seenOf.fielder} labels of a man with the ball, ${seenOf.runner} of men who run; ${caught('a position under every other fielder', found)}`];
   });
 }

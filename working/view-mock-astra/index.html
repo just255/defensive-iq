@@ -1612,7 +1612,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=76", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=76", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=76", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=76", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=76", "./park/light.mjs": "./park/light.mjs?v=76", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=76", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=76", "./park/original.mjs": "./park/original.mjs?v=76", "./park/parks.mjs": "./park/parks.mjs?v=76", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=76", "./park/people.mjs": "./park/people.mjs?v=76", "./player/player.mjs": "./player/player.mjs?v=76", "./park/park.mjs": "./park/park.mjs?v=76" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=77", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=77", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=77", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=77", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=77", "./park/light.mjs": "./park/light.mjs?v=77", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=77", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=77", "./park/original.mjs": "./park/original.mjs?v=77", "./park/parks.mjs": "./park/parks.mjs?v=77", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=77", "./park/people.mjs": "./park/people.mjs?v=77", "./player/player.mjs": "./player/player.mjs?v=77", "./park/park.mjs": "./park/park.mjs?v=77" } }
 </script>
 </head>
 <body>
@@ -9043,12 +9043,14 @@ globalThis.PlayTimeline = (() => {
 		if (first > down) throw new Error(`${play.entry.words}: caught before the batter is at first`);
 		jogsOff(bats, down + 260);
 		if (pop) { carry(fielder, down, down + 900); return finish(down, false); }
-		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it.
-		const goal = scores ? HOME : relay, there = scores ? men.find(({ to: base }) => base === HOME_PLATE).it.there + MARGIN : 0;
+		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it. With a man coming home, at the catch it is
+		// only an out: the result is told as he is in.
+		const homeAt = men.find(({ to: base }) => base === HOME_PLATE)?.it.there;
+		const goal = scores ? HOME : relay, there = scores ? homeAt + MARGIN : 0;
 		if (scores) play.cover("C", 4, down - 600, { top: 3, through: [OUT_FRONT] });
 		const inHand = throwTo(fielder, down, Math.max(down + NO_HURRY, there - flightOf(to, goal)), goal, scores ? "C" : free, { step: 2, peak: scores ? 5 : 2.5 });
 		until(inHand);
-		return finish(down, true);
+		return finish(homeAt ?? down, true);
 	}
 
 	// A single or a double rolls on to the man under it. Gives where he picks it up, and when.
@@ -9562,7 +9564,7 @@ globalThis.PlayPlaces = (() => {
 	const WITH = [[0, .92], [-1.06, .1], [.58, .2], [1.06, .1]], ON = [[0, 0], [.08, .42], [-.58, .22], [-.08, .42]];
 	const BEHIND = [0, -.42], A_LITTLE = .3;   // on a bag: just behind it, so the bag shows in front of him
 	const COMING = [[1.2, 0], [.55, .75], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out
-	const LABEL = { down: .42, high: 14, font: 10.5, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
+	const LABEL = { down: .42, high: 14, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
 	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
 	const RING = .5, RING_IN_BOX = .3;   // a runner's gold ring, in shares of his size; in the box it leaves the plate free
@@ -9651,7 +9653,7 @@ globalThis.Follow = (() => {
 	const CLOSEST = .5, START = .35, OPEN = .3, WIDEST = .18, DEEP = 70;   // CSS px to a picture px; m from the plate from which a fly is followed for itself
 	const EDGE = { side: 44, top: 34, bottom: 112 }, KEEP = 26;   // free room round what must be seen; the ball is never closer to an edge than KEEP
 	const RAMP = .22, LEAST = 1000, OPENS = 900, STAYS = 700, WORDS = 14;   // share of a move spent getting going, and stopping; ms a move takes at least, the one that begins at the bat, and how long a man who reaches his base stays in view; px more under home plate when a run comes in, for the result's words
-	const COMES_HOME = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view leaves for home, where it is as the batter touches first; ms from one step's view to the next
+	const GOES_BACK = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view goes back to the one every play opens with, where it is as the batter touches first; ms from one step's view to the next
 	const FENCE_STEP = 9, CLEARS = 8, ARC = 24;   // degrees between two points of the fence; m: how high a homer's ball is as it goes over; looks along its arc
 	const NARROW = 360;   // CSS px: a picture narrower than this has the team's label in two lines
 	const TAKER = 14;   // px more at the foot of a view of the throws (in a relay, of the last one), for the name under who takes it
@@ -9711,11 +9713,11 @@ globalThis.Follow = (() => {
 		if (!hit.length) return shots;
 		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = EDGE.bottom + (home.length ? WORDS : 0);
 		if (gone) {
-			// With the ball to the fence, then back to the batter and first base: no throw comes, and nothing else can happen.
+			// With the ball to the fence, then back to the whole infield every play opens with: no throw comes, and all who trot are seen to the end.
 			const bats = play.runners.find((r) => !r.from), first = play.events.find(({ what }) => what === "call").t, on = steps(gone.t, first).map((t) => manAt(bats, t));
 			const under = Object.values(play.fielders).map((keys) => [PlayMoment.manAt(keys, gone.t).p]).sort((a, b) => gap(a[0], gone.p) - gap(b[0], gone.p))[0];
 			shots.push({ from: contact, to: contact + OPENS, view: box([...steps(contact + 140, gone.t, 12).map(ball), under, ...on], { most: OPEN, foot }) });
-			shots.push({ from: gone.t + COMES_HOME, to: first, view: box([[BEHIND_PLATE], [BASES[1]], ...on], { foot }) });   // the view so far holds his way already, so it may take its time
+			shots.push({ from: gone.t + GOES_BACK, to: first, view: shots[0].view });   // the view so far holds his way already, so it may take its time
 			return shots;
 		}
 		const caught = hit.length === 1 && hit[0].kind === "fly", end = hit.at(-1).to;
@@ -9782,20 +9784,29 @@ globalThis.Follow = (() => {
 })();
 </script>
 <script id="play-names">
-// Who is named on the picture of a play: a last name for a position in the field and for a slot in the order. Pure. Uses lineup, staff,
-// game-rules, game-days. `side`: the team, by its half. `day`: the day's number. `own`: his saved name, or nothing: it stands for his own man,
-// who is called "You" without it.
+// Who is named on the picture of a play: a last name for a position in the field and for a slot in the order, and where the man of a slot
+// plays. Pure. Uses lineup, staff, game-rules, game-days. `side`: the team, by its half. `day`: the day's number. `own`: his saved name, or
+// nothing: it stands for his own man, who is called "You" without it.
 globalThis.PlayNames = (() => {
 	"use strict";
 
 	const { lastName } = Lineup, { HOME } = GameRules, { TEAMS, DAYS, HIM } = GameDays;
 
-	// The man of slot `slot` in the order of `side`.
-	function batter(side, slot, own) {
+	// The man of slot `slot` in the order of `side`, as the team's list has him.
+	function inOrder(side, slot) {
 		const man = TEAMS[side]?.men[slot];
 		if (!man) throw new Error(`no batter in slot ${slot} of side ${side}`);
+		return man;
+	}
+
+	// His last name.
+	function batter(side, slot, own) {
+		const man = inOrder(side, slot);
 		return lastName(side === HOME && slot === HIM && own ? { name: own } : man);
 	}
+
+	// Where he plays.
+	const position = (side, slot) => inOrder(side, slot).pos;
 
 	// Who pitches for `side`: the Herons' own man, or for the other team the one of the day.
 	function pitcher(side, day) {
@@ -9813,7 +9824,7 @@ globalThis.PlayNames = (() => {
 		return batter(side, slot, own);
 	}
 
-	return { fielder, batter };
+	return { fielder, batter, position };
 })();
 </script>
 <script id="play-labels">
@@ -9822,11 +9833,12 @@ globalThis.PlayNames = (() => {
 // play-follow, play-names.
 //
 // PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
-//   { holder(t): the position whose name shows, "P" before the bat, or null; side(slot, t): "left", "right" or null, where the name of the
-//   runner or batter of that slot stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted "Navarro" };
-//   fitted(text): { text, px, width } }.
+//   { holder(t): the position of the one fielder who has a label, who has the ball, "P" before the bat, or null; side(slot, t): "left", "right"
+//   or null, where the label of the runner or batter of that slot stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted
+//   "LF Lindqvist" }; fitted(text): { text, px, width } }.
 // PlayLabels.under(man, textWidth), PlayLabels.beside(man, textWidth, side): the box { x, y, w, h } of a man's label, CSS px: below his feet,
 //   beside him. `man`: of Tell's list, after PlayPlaces.put. PlayLabels.inside(box, width, height): the box moved into the picture by what is missing.
+// PlayLabels.ringOf(man): the ring round who has the ball, { x, y, rx, ry, line }.
 globalThis.PlayLabels = (() => {
 	"use strict";
 
@@ -9834,9 +9846,9 @@ globalThis.PlayLabels = (() => {
 	const SIZES = [11, 10], WIDEST = 96;   // px: a name's type, at most and at least; the longest a name is
 	const STAYS = 500, TICK = 20, SAMPLES = 4;   // ms a name or its side stays at the least; between two looks at who has the ball; looks at the picture in STAYS
 	const BESIDE = .42, UP = .55;   // where a name stands beside a man: from his middle, and above his feet, in shares of his size
-	// What it costs to lie on something, a px² of it: a man, a bag, a position's label, a name, or out of sight. In the same measure, what it
-	// costs to show no name, to change sides, and for the batter in the box to show it right of him.
-	const COSTS = { man: 1, base: 1, position: 1.5, name: 12, hidden: 3, none: 260, change: 90, right: 40 };
+	// What it costs to lie on something, a px² of it: a man, a bag, a name, or out of sight. In the same measure, what it costs to show no name,
+	// to change sides, and for the batter in the box to show it right of him.
+	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 260, change: 90, right: 40 };
 	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
 	const BAG = { half: .24, high: .64 };   // a bag as drawn: half its width in shares of the size of a man there, half its height in shares of that
 	const kept = new WeakMap();
@@ -9850,6 +9862,18 @@ globalThis.PlayLabels = (() => {
 		return { x: side === "right" ? man.at.x + man.size * BESIDE : man.at.x - man.size * BESIDE - w, y: man.at.y - man.size * UP - LABEL.high / 2, w, h: LABEL.high };
 	}
 	const inside = (box, width, height) => ({ ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) });
+	// The ring round who has the ball: its middle, its half width and height, and how wide its line is.
+	function ringOf({ at: { x, y }, size, flat }) {
+		const rx = size / 2 + 5;
+		return { x, y: y - 2, rx, ry: rx * flat + 1, line: 4.2 };
+	}
+	// A man as a label can lie on him. On the man with the ball, who must be seen with his ring, it costs what it costs to lie on a name.
+	function body(man) {
+		const { at: { x, y }, size } = man, top = y - size * 1.05, foot = y + size * .05;
+		if (!man.ball) return { box: { x: x - size * .3, y: top, w: size * .6, h: foot - top }, cost: COSTS.man };
+		const ring = ringOf(man), aside = ring.rx + ring.line / 2, up = ring.ry + ring.line / 2, head = min(top, ring.y - up);
+		return { box: { x: x - aside, y: head, w: 2 * aside, h: max(foot, ring.y + up) - head }, cost: COSTS.name };
+	}
 	const shared = (a, b) => max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x)) * max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y));
 
 	// A text at 11 px, at 10, or cut with a period.
@@ -9864,23 +9888,24 @@ globalThis.PlayLabels = (() => {
 		return { text: `${cut}.`, px, width: measure(`${cut}.`, px) };
 	};
 
-	// Who is named for the ball, and from when: the pitcher until the bat or the catch, who has it, and who takes a throw.
+	// Who has a label for the ball, and from when: the pitcher until the bat or the catch, then who has it; nobody while it is thrown or hit. A
+	// name stands STAYS at the least. One that starts with less than that left of the play stays to its end: the ring and the name go together.
 	function holders(play) {
 		const at = (t) => {
 			const { live, holder } = Tell.ballWith(play, t);
-			if (!live || live.kind === "pitch" && t < live.t1) return "P";
-			return holder ?? (live.kind === "throw" ? live.taker : null);
+			return live?.kind === "pitch" && t < live.t1 ? "P" : holder;
 		};
 		const changes = [{ t: 0, who: at(0) }];
 		for (let t = TICK; t <= play.dur; t += TICK) {
 			const who = at(t), last = changes.at(-1);
-			if (who !== last.who && t - last.t >= STAYS && play.dur - t >= STAYS) changes.push({ t, who });
+			if (who === last.who || last.who !== null && t - last.t < STAYS) continue;
+			changes.push({ t, who });
 		}
 		return (t) => changes.findLast((change) => change.t <= t).who;
 	}
 
 	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost }] }.
-	function sceneAt(play, t, { toImage, width, height, measure }, holder, fielders) {
+	function sceneAt(play, t, { toImage, width, height }, holder, fielders) {
 		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
@@ -9890,10 +9915,9 @@ globalThis.PlayLabels = (() => {
 		}
 		for (const man of told.list) {
 			if (man.alpha <= 0) continue;
-			const { at: { x, y }, size } = man;
-			solid.push({ id: man.id, box: { x: x - size * .3, y: y - size * 1.05, w: size * .6, h: size * 1.1 }, cost: COSTS.man });
+			solid.push({ id: man.id, ...body(man) });
 			if (man.runs) men[man.slot] = man;
-			else solid.push({ box: under(man, man.who === held ? fielders[man.who].width : measure(man.who, PlayPlaces.LABEL.font)), cost: man.who === held ? COSTS.name : COSTS.position });
+			else if (man.who === held) solid.push({ box: under(man, fielders[held].width), cost: COSTS.name });
 		}
 		return { men, solid };
 	}
@@ -9926,8 +9950,10 @@ globalThis.PlayLabels = (() => {
 
 	function work(play, how) {
 		const { width, height, measure, names: { day, own } } = how, batting = play.entry.side, fitted = fitter(measure);
-		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, fitted(`${position} ${PlayNames.fielder(1 - batting, position, day, own)}`)]));
-		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, fitted(PlayNames.batter(batting, slot, own))]));
+		// A man's one label: where he plays and his name.
+		const tagged = (position, name) => fitted(`${position} ${name}`);
+		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, PlayNames.fielder(1 - batting, position, day, own))]));
+		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), count = max(1, floor(play.dur / STAYS));
 		// The last block takes what is left over, so that no side shows for less than STAYS.
 		const blocks = Array.from({ length: count }, (_, b) => {
@@ -9952,7 +9978,7 @@ globalThis.PlayLabels = (() => {
 		return made.labels;
 	}
 
-	return { of, under, beside, inside, BAG };
+	return { of, under, beside, inside, ringOf, BAG };
 })();
 </script>
 <script id="game-save">
@@ -10713,7 +10739,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 76;
+const VERSION = 77;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10722,6 +10748,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 77, date: '2026-12-28', title: 'Names where the ball is',
+    lines: [
+      ['Changed', 'In the plays between your at-bats, only the player with the ball, the batter and the runners have a label, with position and name together'],
+      ['Changed', 'A white circle always means that this player has the ball'],
+      ['Fixed', 'After a homer you see the whole infield until the play is over'],
+      ['Fixed', 'A sacrifice fly is told when the run is in'],
+    ] },
   { build: 76, date: '2026-12-28', title: 'Watch every play',
     lines: [
       ['New', 'The plays between your at-bats have small animated players. They pitch, swing, run, catch and throw in real time'],
@@ -18864,11 +18897,11 @@ const playFigure = (() => {
 // PlayPlaces.lensOf's.
 //
 // playMarks.measure(g): (text, px) => a label's width, for PlayLabels. bags(g, lens, bases). flights(told, lens): the ball's flights with where
-//   the ball is on each, at(t) => { x, y, ground, h }. ways(g, flights, t, dur, still). tail(g, man, lens). rings(g, man, taker).
+//   the ball is on each, at(t) => { x, y, ground, h }. ways(g, flights, t, dur, still). tail(g, man, lens). rings(g, man).
 //   air(told, flights, lens): the ball in the air, or null; shadow(g, air); ball(g, air, t). held(g, man): the ball in his hand or glove.
 //   labels(g, men, names, t, you, width, height): `you`, a runner who gets no name. burst(g, at, age). tags(g, scene, width, height). you(g, man, width, height).
 const playMarks = (() => {
-  const { HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES } = PlayTimeline, { gap } = Motion, { ease } = Acts, { LABEL } = PlayPlaces;
+  const { HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES } = PlayTimeline, { gap } = Motion, { ease } = Acts;
   const { KITS, INK } = playMen, { AMBER } = playFigure, { max, min, hypot } = Math;
   const MINT = getComputedStyle(document.documentElement).getPropertyValue('--mint').trim();
   const CORAL = '#ff8f7d', CREAM = '#fff6dc', WHITE = '#ffffff';
@@ -18993,21 +19026,14 @@ const playMarks = (() => {
     g.restore();
   }
 
-  // Round who has the ball, and dashed round `taker`, who goes for it.
-  function rings(g, man, taker) {
-    const { x, y } = man.at, r = man.size / 2 + 5, ring = (color, width) => ellipse(g, x, y - 2, r, r * man.flat + 1, null, color, width);
+  // Round who has the ball.
+  function rings(g, man) {
+    if (!man.ball) return;
+    const { x, y, rx, ry, line: edge } = PlayLabels.ringOf(man), ring = (color, width) => ellipse(g, x, y, rx, ry, null, color, width);
     g.save();
     g.globalAlpha = man.alpha;
-    if (man === taker) {
-      g.setLineDash([5, 4]);
-      ring(INK, 4);
-      ring(WHITE, 2);
-      g.setLineDash([]);
-    }
-    if (man.ball) {
-      ring(INK, 4.2);
-      ring(WHITE, 2.2);
-    }
+    ring(INK, edge);
+    ring(WHITE, 2.2);
     g.restore();
   }
 
@@ -19029,21 +19055,16 @@ const playMarks = (() => {
     g.fillText(text, x + w / 2, y + h / 2 + px * .36);
     g.restore();
   }
-  // Position labels, then the runners' and the batter's names, then the name of the fielder who has the ball, so a name is on top. A
-  // name stays whole in the picture of `width` by `height`.
+  // The runners' and the batter's labels, then the label of the fielder who has the ball, so that it is on top. A label stays whole in
+  // the picture of `width` by `height`.
   function labels(g, men, names, t, you, width, height) {
-    const holder = names.holder(t), wide = measure(g);
-    let named = null;
-    for (const man of men) {
-      if (man.runs) continue;
-      if (man.who === holder) named = man;
-      else label(g, PlayLabels.under(man, wide(man.who, LABEL.font)), { text: man.who, px: LABEL.font }, man);
-    }
+    const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height), name, man);
     for (const man of men) {
       const side = man.runs && man !== you ? names.side(man.slot, t) : null;
-      if (side) label(g, PlayLabels.inside(PlayLabels.beside(man, names.runners[man.slot].width, side), width, height), names.runners[man.slot], man);
+      if (side) put(PlayLabels.beside(man, names.runners[man.slot].width, side), names.runners[man.slot], man);
     }
-    if (named) label(g, PlayLabels.inside(PlayLabels.under(named, names.fielders[holder].width), width, height), names.fielders[holder], named);
+    const named = men.find((man) => !man.runs && man.who === holder);
+    if (named) put(PlayLabels.under(named, names.fielders[holder].width), names.fielders[holder], named);
   }
 
   // ---- Signs ----
@@ -19078,11 +19099,12 @@ const playMarks = (() => {
 
   // The OUT and +N tags of a play at `t`: an out is good when the rival makes it, a run when his team does. An OUT stands under its man and goes
   // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
-  // was made.
+  // was made. A homer has no +N: its runs are given while the men still trot, and the sign says them.
   function tags(g, { told, lens, play, t, batting, still }, width, height) {
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
-    for (const tag of PlayMoment.tagsAt(play, t)) {
-      if (tag.what === 'gone') continue;
+    const all = PlayMoment.tagsAt(play, t), homer = all.some(({ what }) => what === 'gone');
+    for (const tag of all) {
+      if (tag.what === 'gone' || homer && tag.what === 'run') continue;
       const age = t - tag.t, show = (at) => drawTag(g, tag.text, at, COLORS[tag.what], width, height, still ? undefined : age);
       if (tag.what === 'run') {
         const { x, y } = lens.place(BASES[0]);
@@ -19190,7 +19212,6 @@ const playView = (() => {
     const batDown = playFigure.letGo(play, t, told.list);
     for (const man of told.list) man.alpha = (still && man.runs ? 1 : man.alpha) * fresh * whole(man);
     const men = [...told.list].sort((a, b) => a.at.y - b.at.y), all = playMarks.flights(told, lens), air = playMarks.air(told, all, lens);
-    const taker = told.flying && told.live.kind !== 'pitch' ? men.find((man) => man.id === told.live.taker) : null;
     const you = him && !moment.play ? men.find((man) => man.runs && !man.from) : null;
     const gone = PlayMoment.tagsAt(play, t).find(({ what }) => what === 'gone');
 
@@ -19201,13 +19222,14 @@ const playView = (() => {
     if (air) playMarks.shadow(g, air);
     playFigure.under(g, men);
     if (batDown !== null) playFigure.dropped(g, lens.place(PlayPlaces.BOX_MIDDLE), lens.size(PlayPlaces.BOX_MIDDLE), t - batDown);
-    playMarks.labels(g, men, names, t, you, width, height);
     for (const man of men) {
-      playMarks.rings(g, man, taker);
+      playMarks.rings(g, man);
       playFigure.man(g, man);
     }
-    if (!gone && air) playMarks.ball(g, air, t);
     for (const man of men) if (man.ball) playMarks.held(g, man);
+    // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
+    playMarks.labels(g, men, names, t, you, width, height);
+    if (!gone && air) playMarks.ball(g, air, t);
     if (gone && !still) {
       const at = PlayMoment.ballAt(play.ball, gone.t);
       playMarks.burst(g, lens.place(at.p, at.h), t - gone.t);

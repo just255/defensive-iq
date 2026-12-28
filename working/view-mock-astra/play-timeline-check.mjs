@@ -192,14 +192,15 @@ held("T3 every fly and hit in three parks: a homer comes down past the wall, eve
 // takes is his running, so it is a span, 8 to 9 s to second and 11.7 to 12.7 s to third.
 const BAT = 1560, GONE = 4300, FIRST_AT = [5600, 6100], E3 = [E, E, E], BEFORE = 500;   // ms. After the bat, a homer is over at GONE and the batter at first within FIRST_AT. BEFORE: how long before he
 // touches a base he is surely not there yet.
-const FLIES_TOLD = [["F7", E3, 6460], ["F8", [1, E, E], 6460], ["F9", [E, E, 3], 6460], ["PO6", E3, 6160]];
+const FLIES_TOLD = [["F7", E3, 6460], ["F8", [1, E, E], 6460], ["PO6", E3, 6160]];
 const HITS_TOLD = [["1B7", E3, 3860], ["2B8", E3, [BAT + 8000, BAT + 9000], "second"], ["3B9", E3, [BAT + 11700, BAT + 12700], "third"]];
+// The first ms of `play` at which `shows(t)` is so.
+const firstMs = (play, shows) => { for (let t = 0; t <= play.dur; t++) if (shows(t)) return t; return Infinity; };
 // The words of each of `cases`, [token, bases, when, the batter's base], come at just that ms, or within that span as he touches the base, and no
 // out, run, base or tag shows before it.
 const toldOnTime = (cases) => (at) => {
 	const wrong = cases.flatMap(([token, bases, when, base]) => through(at, [entryOf(token, 0, bases)], (play, { before }, say) => {
-		const first = (shows) => { for (let t = 0; t <= play.dur; t++) if (shows(t)) return t; return Infinity; };
-		const words = first((t) => at.PlayMoment.toldAt(play, t).told), marks = first((t) => {
+		const words = firstMs(play, (t) => at.PlayMoment.toldAt(play, t).told), marks = firstMs(play, (t) => {
 			const { runs, outs, bases: on } = at.PlayMoment.boardAt(play, t);
 			return at.PlayMoment.tagsAt(play, t).length > 0 || !same([runs, outs, on], [before.runs, before.outs, before.bases]);
 		});
@@ -212,8 +213,19 @@ const toldOnTime = (cases) => (at) => {
 	}).wrong);
 	return { tried: cases.length, wrong };
 };
-held("T4 a fly out, a sacrifice fly and a pop out tell nothing before the catch", toldOnTime(FLIES_TOLD), [
-	["a fly out told at the bat", "play-timeline", [["return finish(down, true);", "return finish(CONTACT, true);"], ["return finish(down, false); }", "return finish(CONTACT, false); }"]]]]);
+held("T4 a fly out and a pop out tell nothing before the catch", toldOnTime(FLIES_TOLD), [
+	["a fly out told at the bat", "play-timeline", [["return finish(homeAt ?? down, true);", "return finish(CONTACT, true);"], ["return finish(down, false); }", "return finish(CONTACT, false); }"]]]]);
+// A sacrifice fly with a man on third: at the catch, 6460, it is only an out. It is told as he is home, at the same ms as his run.
+const sacrificed = (at) => through(at, [entryOf("F9", 0, [E, E, 3])], (play, { side, before }, say) => {
+	const CAUGHT = 6460, { keys } = play.runners.find((man) => man.from === 3), home = (t) => near(at.PlayMoment.manAt(keys, t).p, PLACES.home, TOUCH);
+	const shown = (t) => [at.PlayMoment.boardAt(play, t).runs[side] - before.runs[side], at.PlayMoment.boardAt(play, t).outs, at.PlayMoment.tagsAt(play, t).map(({ text: words }) => words), at.PlayMoment.toldAt(play, t).told];
+	for (const [t, want] of [[CAUGHT - 1, [0, 0, [], false]], [CAUGHT, [0, 1, ["OUT"], false]]]) if (!same(shown(t), want)) say(`at ${t}: ${text(shown(t))}, not ${text(want)}`);
+	const words = firstMs(play, (t) => at.PlayMoment.toldAt(play, t).told), run = firstMs(play, (t) => at.PlayMoment.boardAt(play, t).runs[side] > before.runs[side]);
+	if (words !== run) say(`told at ${words}, the run at ${run}`);
+	else if (!home(words) || home(words - BEFORE)) say(`told at ${words}, not as he is home`);
+});
+held("T4 a sacrifice fly is only an out at the catch, and is told as its run is in", sacrificed, [
+	["told at the catch", "play-timeline", [["return finish(homeAt ?? down, true);", "return finish(down, true);"]]]]);
 held("T4 a single, a double and a triple tell nothing before their own moment", toldOnTime(HITS_TOLD), [
 	["a hit told at the bat", "play-timeline", [["return finish(took === 1 ? down : there, true);", "return finish(CONTACT, true);"]]]]);
 

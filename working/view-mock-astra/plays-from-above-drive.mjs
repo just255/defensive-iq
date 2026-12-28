@@ -44,7 +44,8 @@ function watchFaults() {
 }
 
 // Page side: `window.seen`. seen.last is what the last playView.draw drew: { t, play, moment, men: each man of playFigure.man with his place,
-// labels: { x, y, w, h, alpha, text, px }, balls: { x, y, r } of the ball in the air }, in the picture's CSS px. seen.draw(moment) draws and gives
+// labels: { x, y, w, h, alpha, text, px }, balls: { x, y, r } of the ball in the air, texts: every word written on the picture, the tags' too },
+// in the picture's CSS px. seen.draw(moment) draws and gives
 // it. seen.times gets { ms, first: of its play, what, t } for every draw since these were put on; seen.takes { ms, pieces, size } for every picture
 // of the park. seen.playing names the play that is being drawn.
 function watchDraws() {
@@ -69,6 +70,7 @@ function watchDraws() {
   around(g, 'fillText', (own, args) => {
     if (label) Object.assign(label, { text: args[0], px: parseFloat(g.font.match(/([\d.]+)px/)[1]) });
     label = null;
+    now?.texts.push(args[0]);
     return own(...args);
   });
   around(g, 'ellipse', (own, args) => { oval = args; return own(...args); });
@@ -89,7 +91,7 @@ function watchDraws() {
     pieces = null;
   });
   around(playView, 'draw', (own, [moment]) => {
-    const drawing = now = { men: [], labels: [], balls: [], t: moment.t, play: moment.play, moment }, entry = moment.play?.entry;
+    const drawing = now = { men: [], labels: [], balls: [], texts: [], t: moment.t, play: moment.play, moment }, entry = moment.play?.entry;
     seen.playing = entry ? `day ${proof.fullGame.day}, ${entry.words}` : 'no play';
     const first = !!moment.play && !seenPlays.has(moment.play);
     if (first) seenPlays.add(moment.play);

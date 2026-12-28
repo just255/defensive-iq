@@ -7,7 +7,7 @@
 import { scriptedPlays } from "./full-game-walk.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
 import { brokenBlock } from "./wrong-versions.mjs";
-import { atStake, ballBox, covered, figure, gap, hitBalls, KNOWN, lookedFrom, moving, whoIs, WORDS } from "./play-stake.mjs";
+import { atStake, ballBox, covered, cutOf, figure, gap, hadLately, hasIt, hitBalls, KNOWN, lookedFrom, meets, moving, NAMED, whoIs, WORDS } from "./play-stake.mjs";
 
 const PAGE = argPage(), { row, passed, failures } = checker();
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion",
@@ -433,7 +433,18 @@ held("C24 a homer: the batter is in view from the burst to first base", MOVES.fi
 		if (!seen(figure(bats), size)) return say(`out of view at ${t}, ${size}`);
 	}
 	note("s from the burst to first", (first - gone) / 1000);
-}, ["a view of the ball's way and the fielder, held to the end", "play-follow", [["under, ...on], { most: OPEN, foot })", "under], { most: OPEN, foot })"], ["shots.push({ from: gone.t + COMES_HOME,", "if (false) shots.push({ from: gone.t + COMES_HOME,"]]]);
+}, ["a view of the ball's way and the fielder, held to the end", "play-follow", [["under, ...on], { most: OPEN, foot })", "under], { most: OPEN, foot })"], ["shots.push({ from: gone.t + GOES_BACK,", "if (false) shots.push({ from: gone.t + GOES_BACK,"]]]);
+held("C24 a homer: from the runs' moment to the play's end every man who runs, and is not yet home, is in view, at 385 x 395 and 334 x 300", MOVES.filter((e) => e.play.kind === "homer"), (world, entry, say, note) => {
+	const play = timeline(world, entry), first = play.events.find(({ what }) => what === "call").t;
+	for (const size of [PHONE, SMALL]) for (let t = first; t < play.dur + STEP / 2; t += STEP / 2) {
+		const now = min(t, play.dur), { told } = picture(world, entry, play, now, size);
+		for (const r of play.runners.filter((one) => now < one.there)) {
+			const man = told.list.find((one) => one.id === `r${r.slot}`);
+			if (!man || !seen(figure(man), size)) return say(`slot ${r.slot} out of view at ${now}, ${size}`);
+		}
+	}
+	note("s from the runs to the end", (play.dur - first) / 1000);
+}, ["a view of home plate and first base to the end", "play-follow", [["view: shots[0].view });", "view: box([[BEHIND_PLATE], [BASES[1]], ...on], { foot }) });"]]]);
 held("C24 a triple: ball, thrower and taker are in view at each throw", MOVES.filter((e) => e.play.kind === "triple"), (world, entry, say, note) => {
 	const play = timeline(world, entry);
 	for (const size of SIZES) for (const leg of play.ball.filter((b) => b.kind === "throw")) for (let t = leg.t0; t <= leg.t1; t += STEP / 2) {
@@ -484,37 +495,41 @@ held(`C28 nobody is pushed aside more than ${PUSHED} px in 5 ms`, MOVES, (world,
 }, ["a push of its whole length at once", "play-places", [["if (d < least) { const k = (least - d) * a.free", "if (d < least) { const k = (least - d + 6) * a.free"]]]);
 
 // ---- C18, C27: whose name shows ----
-// Who has the ball, or takes the throw, at `t`, by the flights alone: the pitcher until the bat.
-function hasIt(play, t) {
-	const leg = play.ball.findLast((one) => one.t0 <= t);
-	if (!leg || leg.kind === "pitch" && t < leg.t1) return "P";
-	if (leg.kind === "carry") return leg.sender;
-	return t < leg.t1 ? leg.kind === "throw" ? leg.taker : null : leg.taker;
-}
-const NAMED = 500;   // ms a name and its side stay at the least
 const spans = (play, read) => {
 	const list = [{ from: 0, value: read(0) }];
 	for (let t = 10; t <= play.dur; t += 10) if (read(t) !== list.at(-1).value) list.push({ from: t, value: read(t) });
 	return list.map((one, i) => ({ ...one, to: list[i + 1]?.from ?? play.dur }));
 };
 const short = (list, play) => list.find(({ from, to }, i) => i > 0 && to - from < NAMED - 10 && play.dur > NAMED);
-held("C18 only who has the ball, or takes a throw, has a fielder's name, each at least 0.5 s", ALL, (world, entry, say, note) => {
+// Nobody's name shows while the ball is thrown or hit, which needs no time to be read. The name of who gets it late stays to the play's end,
+// however little is left.
+const someones = ({ value }) => value !== null;
+const readFor = (play) => (one) => someones(one) && one.to < play.dur;
+held("C18 a fielder is named only as he has the ball, or had it less than 0.5 s ago (the pitcher until the bat), each at least 0.5 s or to the play's end", ALL, (world, entry, say, note) => {
 	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE), names = spans(play, (t) => labels.holder(t));
 	for (let t = 0; t <= play.dur; t += 50) {
 		const shown = labels.holder(t);
 		// A name may stay while it has not had its time: it was the man's, then.
-		if (shown !== null && !Array.from({ length: NAMED / 10 + 1 }, (_, i) => max(0, t - i * 10)).some((when) => hasIt(play, when) === shown)) return say(`${shown} is named at ${t}, who has not had it`);
+		if (shown !== null && !hadLately(play, t, shown)) return say(`${shown} is named at ${t}, who has not had it`);
 		if (shown !== null && !labels.fielders[shown].text.startsWith(`${shown} `)) return say(`${labels.fielders[shown].text} at ${shown}`);
 	}
-	const brief = short(names.filter(({ value }) => value !== null), play);
+	const brief = short(names.filter(readFor(play)), play);
 	if (brief) say(`${brief.value} named for ${brief.to - brief.from} ms`);
-	note("names in a play", names.filter(({ value }) => value !== null).length);
-}, ["a name that stays on who had it", "play-labels", [["return holder ?? (live.kind === \"throw\" ? live.taker : null);", "return holder ?? (live.kind === \"throw\" ? live.sender : \"P\");"]]], { first: "ground out" });
-held("C27 no name and no side changes sooner than 0.5 s, and who has the ball keeps his name", ALL, (world, entry, say, note) => {
+	note("names in a play", names.filter(someones).length);
+}, ["a name that goes ahead to who takes the throw", "play-labels", [["return live?.kind === \"pitch\" && t < live.t1 ? \"P\" : holder;", "if (!live || live.kind === \"pitch\" && t < live.t1) return \"P\";\n\t\t\treturn holder ?? (live.kind === \"throw\" ? live.taker : null);"]]], { first: "ground out" });
+held("C18 every runner's and the batter's name starts with where he plays", ALL, (world, entry, say, note) => {
 	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
-	const reads = [["the ball's name", (t) => labels.holder(t)], ...play.runners.map((r) => [`slot ${r.slot}'s side`, (t) => labels.side(r.slot, t)])];
-	for (const [what, read] of reads) {
-		const list = spans(play, read), brief = short(list, play);
+	for (const { slot } of play.runners) {
+		const where = world.GameDays.TEAMS[entry.side].men[slot].pos, { text } = labels.runners[slot];
+		if (!where || !text.startsWith(`${where} `)) return say(`"${text}" for the man of slot ${slot}, who plays ${where}`);
+	}
+	note("men who run in a play", play.runners.length);
+}, ["a last name alone", "play-labels", [["tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))", "fitted(PlayNames.batter(batting, slot, own))"]]]);
+held("C27 no name and no side changes sooner than 0.5 s but for a name that runs to the play's end, and who has the ball keeps his name", ALL, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
+	const reads = [["the ball's name", (t) => labels.holder(t), readFor(play)], ...play.runners.map((r) => [`slot ${r.slot}'s side`, (t) => labels.side(r.slot, t), () => true])];
+	for (const [what, read, timed] of reads) {
+		const list = spans(play, read), brief = short(list.filter(timed), play);
 		if (brief) return say(`${what} ${brief.value} for ${brief.to - brief.from} ms from ${brief.from}`);
 		note("changes in a play", list.length - 1);
 	}
@@ -524,6 +539,13 @@ held("C27 no name and no side changes sooner than 0.5 s, and who has the ball ke
 		if (whose !== null && [t - NAMED, t - NAMED / 2].every((when) => hasIt(play, when) === whose) && labels.holder(t) !== whose) return say(`${whose} has it at ${t}, ${labels.holder(t)} is named`);
 	}
 }, ["a name that moves at once", "play-labels", [["STAYS = 500", "STAYS = 40"]]], { first: "double play" });
+held("C27 a man who gets the ball with less than 0.5 s left is named from then to the play's end", ALL, (world, entry, say, note) => {
+	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE), { value: whose, from: got } = spans(play, (t) => hasIt(play, t)).at(-1);
+	if (whose === null || play.dur - got >= NAMED) return;
+	// From the next look of the page after he has it, which is one in 20 ms.
+	for (let t = got + 20; t <= play.dur; t += 10) if (labels.holder(t) !== whose) return say(`${whose} has it from ${got}, ${labels.holder(t)} is named at ${t} of ${play.dur}`);
+	note("ms he is named at the end", play.dur - got);
+}, ["no name that starts with less than 0.5 s left", "play-labels", [["changes.push({ t, who });", "changes.push({ t, who: play.dur - t >= STAYS ? who : null });"]]]);
 
 // ---- C19: his own player ----
 // A play of the Herons' defense with the ball to short, where he stands, and one of theirs at bat with him on base.
@@ -533,15 +555,54 @@ const LONG = "Alexandria Abcdefghijklmnopqrst";
 const own = (world, say, note) => {
 	for (const [saved, last] of [["Jo Vance", "Vance"], [LONG, "Abcdefghijklmnopqrst"], [null, "You"]]) {
 		const [short_, base] = [atShort, onBase].map((entry) => labelsOf(world, { ...entry }, world.PlayTimeline.make(entry, world.TL.PlayCount.COUNT_PARK), PHONE, saved));
-		for (const [name, whole] of [[short_.fielders.SS, `SS ${last}`], [base.runners[HIM], last]]) {
-			const cut = name.text.endsWith(".") && whole.startsWith(name.text.slice(0, -1));
-			if (saved === LONG ? !(cut && name.px === 10 && name.width <= 96 && measure(`${whole.slice(0, name.text.length)}.`, 10) > 96) : name.text !== whole || name.px !== 11) say(`"${name.text}" at ${name.px} px for "${whole}"`);
+		// He plays short, and his label says so on base too.
+		const whole = `SS ${last}`;
+		for (const name of [short_.fielders.SS, base.runners[HIM]]) {
+			if (saved === LONG ? !(cutOf(name.text, whole) && name.px === 10 && name.width <= 96 && measure(`${whole.slice(0, name.text.length)}.`, 10) > 96) : name.text !== whole || name.px !== 11) say(`"${name.text}" at ${name.px} px for "${whole}"`);
 			else note("px wide", name.width);
 		}
 	}
 };
 held("C19 his own player at short and on base: with his saved name, with one of 20 letters cut with a period, and with none", [atShort], (world, entry, say, note) => own(world, say, note),
 	["his saved name not used", "play-labels", [["PlayNames.batter(batting, slot, own)", "PlayNames.batter(batting, slot)"]]]);
+
+// ---- C35: no runner's or batter's label on the man with the ball ----
+// His ring's box, by hand.
+const ringed = ({ at: { x, y }, size, flat }) => { const rx = size / 2 + 5, ry = rx * flat + 1; return { x: x - rx, y: y - 2 - ry, w: 2 * rx, h: 2 * ry }; };
+const lies = (a, b) => max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x)) * max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y));
+// Over all plays at PHONE and SMALL, the looked-at moments with a man who has the ball: in `on` of them such a label is on his figure or his
+// ring, in `hidden` of them one lies over half of his figure or more.
+function laidOn(world) {
+	const found = { looks: 0, on: 0, hidden: 0, first: null };
+	for (const entry of ALL) {
+		const play = timeline(world, entry);
+		for (const size of [PHONE, SMALL]) {
+			const labels = labelsOf(world, entry, play, size);
+			for (let t = 0; t <= play.dur; t += STEP) {
+				const { told } = picture(world, entry, play, t, size), held = told.list.find((man) => man.ball);
+				if (!held) continue;
+				found.looks++;
+				const boxes = told.list.filter((man) => man.runs && man.alpha > 0 && labels.side(man.slot, t))
+					.map((man) => world.PlayLabels.inside(world.PlayLabels.beside(man, labels.runners[man.slot].width, labels.side(man.slot, t)), ...size));
+				const body = figure(held);
+				if (boxes.some((box) => meets(box, body) || meets(box, ringed(held)))) {
+					found.on++;
+					found.first ??= `${called(entry)} at ${t}, ${size.join(" x ")}`;
+				}
+				if (boxes.some((box) => lies(box, body) >= body.w * body.h / 2)) found.hidden++;
+			}
+		}
+	}
+	return found;
+}
+const ON_HIM = { on: 55, hidden: 0 };   // what the page still does, at most
+row("C35 a runner's or the batter's label keeps off the man with the ball and his ring", () => {
+	const now = laidOn(page), { what, world } = broken(["a man with the ball who costs what any man does", "play-labels", [["if (!man.ball) return", "if (true) return"]]]), before = laidOn(world);
+	const said = ({ on, hidden }) => `on him or his ring in ${on}, over half of him in ${hidden}`;
+	const caught = before.on > ON_HIM.on && before.hidden > ON_HIM.hidden;
+	return [now.looks > 0 && now.on <= ON_HIM.on && now.hidden <= ON_HIM.hidden && caught,
+		`${now.looks} moments with a man with the ball, ${said(now)}${now.first ? `, first ${now.first}` : ""} | ${caught ? "caught" : "MISSED"} "${what}": ${said(before)} of ${before.looks}`];
+});
 
 // ---- C29: every pose is known ----
 held("C29 every pose that Acts gives has joints of its own, and a ball that lies still is scooped up", MOVES, (world, entry, say, note) => {

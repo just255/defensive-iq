@@ -4,11 +4,11 @@
 // PlayPlaces.lensOf's.
 //
 // playMarks.measure(g): (text, px) => a label's width, for PlayLabels. bags(g, lens, bases). flights(told, lens): the ball's flights with where
-//   the ball is on each, at(t) => { x, y, ground, h }. ways(g, flights, t, dur, still). tail(g, man, lens). rings(g, man, taker).
+//   the ball is on each, at(t) => { x, y, ground, h }. ways(g, flights, t, dur, still). tail(g, man, lens). rings(g, man).
 //   air(told, flights, lens): the ball in the air, or null; shadow(g, air); ball(g, air, t). held(g, man): the ball in his hand or glove.
 //   labels(g, men, names, t, you, width, height): `you`, a runner who gets no name. burst(g, at, age). tags(g, scene, width, height). you(g, man, width, height).
 const playMarks = (() => {
-  const { HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES } = PlayTimeline, { gap } = Motion, { ease } = Acts, { LABEL } = PlayPlaces;
+  const { HOME } = GameRules, { EMPTY } = TL.Regulation, { BASES } = PlayTimeline, { gap } = Motion, { ease } = Acts;
   const { KITS, INK } = playMen, { AMBER } = playFigure, { max, min, hypot } = Math;
   const MINT = getComputedStyle(document.documentElement).getPropertyValue('--mint').trim();
   const CORAL = '#ff8f7d', CREAM = '#fff6dc', WHITE = '#ffffff';
@@ -133,21 +133,14 @@ const playMarks = (() => {
     g.restore();
   }
 
-  // Round who has the ball, and dashed round `taker`, who goes for it.
-  function rings(g, man, taker) {
-    const { x, y } = man.at, r = man.size / 2 + 5, ring = (color, width) => ellipse(g, x, y - 2, r, r * man.flat + 1, null, color, width);
+  // Round who has the ball.
+  function rings(g, man) {
+    if (!man.ball) return;
+    const { x, y, rx, ry, line: edge } = PlayLabels.ringOf(man), ring = (color, width) => ellipse(g, x, y, rx, ry, null, color, width);
     g.save();
     g.globalAlpha = man.alpha;
-    if (man === taker) {
-      g.setLineDash([5, 4]);
-      ring(INK, 4);
-      ring(WHITE, 2);
-      g.setLineDash([]);
-    }
-    if (man.ball) {
-      ring(INK, 4.2);
-      ring(WHITE, 2.2);
-    }
+    ring(INK, edge);
+    ring(WHITE, 2.2);
     g.restore();
   }
 
@@ -169,21 +162,16 @@ const playMarks = (() => {
     g.fillText(text, x + w / 2, y + h / 2 + px * .36);
     g.restore();
   }
-  // Position labels, then the runners' and the batter's names, then the name of the fielder who has the ball, so a name is on top. A
-  // name stays whole in the picture of `width` by `height`.
+  // The runners' and the batter's labels, then the label of the fielder who has the ball, so that it is on top. A label stays whole in
+  // the picture of `width` by `height`.
   function labels(g, men, names, t, you, width, height) {
-    const holder = names.holder(t), wide = measure(g);
-    let named = null;
-    for (const man of men) {
-      if (man.runs) continue;
-      if (man.who === holder) named = man;
-      else label(g, PlayLabels.under(man, wide(man.who, LABEL.font)), { text: man.who, px: LABEL.font }, man);
-    }
+    const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height), name, man);
     for (const man of men) {
       const side = man.runs && man !== you ? names.side(man.slot, t) : null;
-      if (side) label(g, PlayLabels.inside(PlayLabels.beside(man, names.runners[man.slot].width, side), width, height), names.runners[man.slot], man);
+      if (side) put(PlayLabels.beside(man, names.runners[man.slot].width, side), names.runners[man.slot], man);
     }
-    if (named) label(g, PlayLabels.inside(PlayLabels.under(named, names.fielders[holder].width), width, height), names.fielders[holder], named);
+    const named = men.find((man) => !man.runs && man.who === holder);
+    if (named) put(PlayLabels.under(named, names.fielders[holder].width), names.fielders[holder], named);
   }
 
   // ---- Signs ----
@@ -218,11 +206,12 @@ const playMarks = (() => {
 
   // The OUT and +N tags of a play at `t`: an out is good when the rival makes it, a run when his team does. An OUT stands under its man and goes
   // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
-  // was made.
+  // was made. A homer has no +N: its runs are given while the men still trot, and the sign says them.
   function tags(g, { told, lens, play, t, batting, still }, width, height) {
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
-    for (const tag of PlayMoment.tagsAt(play, t)) {
-      if (tag.what === 'gone') continue;
+    const all = PlayMoment.tagsAt(play, t), homer = all.some(({ what }) => what === 'gone');
+    for (const tag of all) {
+      if (tag.what === 'gone' || homer && tag.what === 'run') continue;
       const age = t - tag.t, show = (at) => drawTag(g, tag.text, at, COLORS[tag.what], width, height, still ? undefined : age);
       if (tag.what === 'run') {
         const { x, y } = lens.place(BASES[0]);

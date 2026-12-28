@@ -336,12 +336,14 @@ globalThis.PlayTimeline = (() => {
 		if (first > down) throw new Error(`${play.entry.words}: caught before the batter is at first`);
 		jogsOff(bats, down + 260);
 		if (pop) { carry(fielder, down, down + 900); return finish(down, false); }
-		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it.
-		const goal = scores ? HOME : relay, there = scores ? men.find(({ to: base }) => base === HOME_PLATE).it.there + MARGIN : 0;
+		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it. With a man coming home, at the catch it is
+		// only an out: the result is told as he is in.
+		const homeAt = men.find(({ to: base }) => base === HOME_PLATE)?.it.there;
+		const goal = scores ? HOME : relay, there = scores ? homeAt + MARGIN : 0;
 		if (scores) play.cover("C", 4, down - 600, { top: 3, through: [OUT_FRONT] });
 		const inHand = throwTo(fielder, down, Math.max(down + NO_HURRY, there - flightOf(to, goal)), goal, scores ? "C" : free, { step: 2, peak: scores ? 5 : 2.5 });
 		until(inHand);
-		return finish(down, true);
+		return finish(homeAt ?? down, true);
 	}
 
 	// A single or a double rolls on to the man under it. Gives where he picks it up, and when.

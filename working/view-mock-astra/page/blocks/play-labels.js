@@ -3,11 +3,12 @@
 // play-follow, play-names.
 //
 // PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
-//   { holder(t): the position whose name shows, "P" before the bat, or null; side(slot, t): "left", "right" or null, where the name of the
-//   runner or batter of that slot stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted "Navarro" };
-//   fitted(text): { text, px, width } }.
+//   { holder(t): the position of the one fielder who has a label, who has the ball, "P" before the bat, or null; side(slot, t): "left", "right"
+//   or null, where the label of the runner or batter of that slot stands; fielders: { position: fitted "SS Navarro" }; runners: { slot: fitted
+//   "LF Lindqvist" }; fitted(text): { text, px, width } }.
 // PlayLabels.under(man, textWidth), PlayLabels.beside(man, textWidth, side): the box { x, y, w, h } of a man's label, CSS px: below his feet,
 //   beside him. `man`: of Tell's list, after PlayPlaces.put. PlayLabels.inside(box, width, height): the box moved into the picture by what is missing.
+// PlayLabels.ringOf(man): the ring round who has the ball, { x, y, rx, ry, line }.
 globalThis.PlayLabels = (() => {
 	"use strict";
 
@@ -15,9 +16,9 @@ globalThis.PlayLabels = (() => {
 	const SIZES = [11, 10], WIDEST = 96;   // px: a name's type, at most and at least; the longest a name is
 	const STAYS = 500, TICK = 20, SAMPLES = 4;   // ms a name or its side stays at the least; between two looks at who has the ball; looks at the picture in STAYS
 	const BESIDE = .42, UP = .55;   // where a name stands beside a man: from his middle, and above his feet, in shares of his size
-	// What it costs to lie on something, a px² of it: a man, a bag, a position's label, a name, or out of sight. In the same measure, what it
-	// costs to show no name, to change sides, and for the batter in the box to show it right of him.
-	const COSTS = { man: 1, base: 1, position: 1.5, name: 12, hidden: 3, none: 260, change: 90, right: 40 };
+	// What it costs to lie on something, a px² of it: a man, a bag, a name, or out of sight. In the same measure, what it costs to show no name,
+	// to change sides, and for the batter in the box to show it right of him.
+	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 260, change: 90, right: 40 };
 	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
 	const BAG = { half: .24, high: .64 };   // a bag as drawn: half its width in shares of the size of a man there, half its height in shares of that
 	const kept = new WeakMap();
@@ -31,6 +32,18 @@ globalThis.PlayLabels = (() => {
 		return { x: side === "right" ? man.at.x + man.size * BESIDE : man.at.x - man.size * BESIDE - w, y: man.at.y - man.size * UP - LABEL.high / 2, w, h: LABEL.high };
 	}
 	const inside = (box, width, height) => ({ ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) });
+	// The ring round who has the ball: its middle, its half width and height, and how wide its line is.
+	function ringOf({ at: { x, y }, size, flat }) {
+		const rx = size / 2 + 5;
+		return { x, y: y - 2, rx, ry: rx * flat + 1, line: 4.2 };
+	}
+	// A man as a label can lie on him. On the man with the ball, who must be seen with his ring, it costs what it costs to lie on a name.
+	function body(man) {
+		const { at: { x, y }, size } = man, top = y - size * 1.05, foot = y + size * .05;
+		if (!man.ball) return { box: { x: x - size * .3, y: top, w: size * .6, h: foot - top }, cost: COSTS.man };
+		const ring = ringOf(man), aside = ring.rx + ring.line / 2, up = ring.ry + ring.line / 2, head = min(top, ring.y - up);
+		return { box: { x: x - aside, y: head, w: 2 * aside, h: max(foot, ring.y + up) - head }, cost: COSTS.name };
+	}
 	const shared = (a, b) => max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x)) * max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y));
 
 	// A text at 11 px, at 10, or cut with a period.
@@ -45,23 +58,24 @@ globalThis.PlayLabels = (() => {
 		return { text: `${cut}.`, px, width: measure(`${cut}.`, px) };
 	};
 
-	// Who is named for the ball, and from when: the pitcher until the bat or the catch, who has it, and who takes a throw.
+	// Who has a label for the ball, and from when: the pitcher until the bat or the catch, then who has it; nobody while it is thrown or hit. A
+	// name stands STAYS at the least. One that starts with less than that left of the play stays to its end: the ring and the name go together.
 	function holders(play) {
 		const at = (t) => {
 			const { live, holder } = Tell.ballWith(play, t);
-			if (!live || live.kind === "pitch" && t < live.t1) return "P";
-			return holder ?? (live.kind === "throw" ? live.taker : null);
+			return live?.kind === "pitch" && t < live.t1 ? "P" : holder;
 		};
 		const changes = [{ t: 0, who: at(0) }];
 		for (let t = TICK; t <= play.dur; t += TICK) {
 			const who = at(t), last = changes.at(-1);
-			if (who !== last.who && t - last.t >= STAYS && play.dur - t >= STAYS) changes.push({ t, who });
+			if (who === last.who || last.who !== null && t - last.t < STAYS) continue;
+			changes.push({ t, who });
 		}
 		return (t) => changes.findLast((change) => change.t <= t).who;
 	}
 
 	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost }] }.
-	function sceneAt(play, t, { toImage, width, height, measure }, holder, fielders) {
+	function sceneAt(play, t, { toImage, width, height }, holder, fielders) {
 		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
@@ -71,10 +85,9 @@ globalThis.PlayLabels = (() => {
 		}
 		for (const man of told.list) {
 			if (man.alpha <= 0) continue;
-			const { at: { x, y }, size } = man;
-			solid.push({ id: man.id, box: { x: x - size * .3, y: y - size * 1.05, w: size * .6, h: size * 1.1 }, cost: COSTS.man });
+			solid.push({ id: man.id, ...body(man) });
 			if (man.runs) men[man.slot] = man;
-			else solid.push({ box: under(man, man.who === held ? fielders[man.who].width : measure(man.who, PlayPlaces.LABEL.font)), cost: man.who === held ? COSTS.name : COSTS.position });
+			else if (man.who === held) solid.push({ box: under(man, fielders[held].width), cost: COSTS.name });
 		}
 		return { men, solid };
 	}
@@ -107,8 +120,10 @@ globalThis.PlayLabels = (() => {
 
 	function work(play, how) {
 		const { width, height, measure, names: { day, own } } = how, batting = play.entry.side, fitted = fitter(measure);
-		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, fitted(`${position} ${PlayNames.fielder(1 - batting, position, day, own)}`)]));
-		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, fitted(PlayNames.batter(batting, slot, own))]));
+		// A man's one label: where he plays and his name.
+		const tagged = (position, name) => fitted(`${position} ${name}`);
+		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, PlayNames.fielder(1 - batting, position, day, own))]));
+		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), count = max(1, floor(play.dur / STAYS));
 		// The last block takes what is left over, so that no side shows for less than STAYS.
 		const blocks = Array.from({ length: count }, (_, b) => {
@@ -133,5 +148,5 @@ globalThis.PlayLabels = (() => {
 		return made.labels;
 	}
 
-	return { of, under, beside, inside, BAG };
+	return { of, under, beside, inside, ringOf, BAG };
 })();

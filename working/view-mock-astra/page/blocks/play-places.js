@@ -15,7 +15,7 @@ globalThis.PlayPlaces = (() => {
 	const WITH = [[0, .92], [-1.06, .1], [.58, .2], [1.06, .1]], ON = [[0, 0], [.08, .42], [-.58, .22], [-.08, .42]];
 	const BEHIND = [0, -.42], A_LITTLE = .3;   // on a bag: just behind it, so the bag shows in front of him
 	const COMING = [[1.2, 0], [.55, .75], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out
-	const LABEL = { down: .42, high: 14, font: 10.5, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
+	const LABEL = { down: .42, high: 14, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
 	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
 	const RING = .5, RING_IN_BOX = .3;   // a runner's gold ring, in shares of his size; in the box it leaves the plate free

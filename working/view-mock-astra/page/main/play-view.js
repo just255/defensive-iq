@@ -75,7 +75,6 @@ const playView = (() => {
     const batDown = playFigure.letGo(play, t, told.list);
     for (const man of told.list) man.alpha = (still && man.runs ? 1 : man.alpha) * fresh * whole(man);
     const men = [...told.list].sort((a, b) => a.at.y - b.at.y), all = playMarks.flights(told, lens), air = playMarks.air(told, all, lens);
-    const taker = told.flying && told.live.kind !== 'pitch' ? men.find((man) => man.id === told.live.taker) : null;
     const you = him && !moment.play ? men.find((man) => man.runs && !man.from) : null;
     const gone = PlayMoment.tagsAt(play, t).find(({ what }) => what === 'gone');
 
@@ -86,13 +85,14 @@ const playView = (() => {
     if (air) playMarks.shadow(g, air);
     playFigure.under(g, men);
     if (batDown !== null) playFigure.dropped(g, lens.place(PlayPlaces.BOX_MIDDLE), lens.size(PlayPlaces.BOX_MIDDLE), t - batDown);
-    playMarks.labels(g, men, names, t, you, width, height);
     for (const man of men) {
-      playMarks.rings(g, man, taker);
+      playMarks.rings(g, man);
       playFigure.man(g, man);
     }
-    if (!gone && air) playMarks.ball(g, air, t);
     for (const man of men) if (man.ball) playMarks.held(g, man);
+    // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
+    playMarks.labels(g, men, names, t, you, width, height);
+    if (!gone && air) playMarks.ball(g, air, t);
     if (gone && !still) {
       const at = PlayMoment.ballAt(play.ball, gone.t);
       playMarks.burst(g, lens.place(at.p, at.h), t - gone.t);

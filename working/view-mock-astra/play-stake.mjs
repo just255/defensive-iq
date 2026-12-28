@@ -1,6 +1,6 @@
 // What is at stake at a moment of a play from above, and whether it is whole and clear of the words and the team's label: one rule for
 // play-motion-check.mjs (row F12, with its own projection) and for the browser rows of plays-from-above-live.mjs (C8 and C20), which give it the men
-// as the page drew them.
+// as the page drew them. And who had the ball, by the flights alone, for the rows of both on who has a label (C18, C34).
 const { max, hypot } = Math;
 export const gap = (a, b) => hypot(...a.map((v, i) => v - b[i]));
 export const WORDS = 66;   // px at the foot: the words
@@ -16,7 +16,18 @@ export const figure = (man, named) => ({ x: man.at.x - .35 * man.size, y: man.at
 export const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 export const covered = (box, [width, height], label) => box.x < 0 || box.y < 0 || box.x + box.w > width || box.y + box.h > height ? "leaves the picture"
 	: meets(box, { x: 0, y: height - WORDS, w: width, h: WORDS }) ? "is under the words" : meets(box, label) ? "is under the team's label" : null;
-export const hitBalls = (play) => play.ball.filter((b) => b.t0 >= play.contact && ["fly", "ground", "rest"].includes(b.kind));
+// Who has the ball at `t`: the pitcher until the bat or the catch, nobody while it is thrown or hit.
+export function hasIt(play, t) {
+	const leg = play.ball.findLast((one) => one.t0 <= t);
+	if (!leg || leg.kind === "pitch" && t < leg.t1) return "P";
+	if (leg.kind === "carry") return leg.sender;
+	return t < leg.t1 ? null : leg.taker;
+}
+export const NAMED = 500;   // ms a name and its side stay at the least
+export const hadLately = (play, t, who) => Array.from({ length: NAMED / 10 + 1 }, (_, i) => max(0, t - i * 10)).some((when) => hasIt(play, when) === who);
+// A label too long for its place is cut and ends in a period: whether `text` is `whole` cut so.
+export const cutOf = (text, whole) => text.endsWith(".") && whole.startsWith(text.slice(0, -1));
+export const hitBalls =(play) => play.ball.filter((b) => b.t0 >= play.contact && ["fly", "ground", "rest"].includes(b.kind));
 const AFTER = 400;   // ms after the bat from which a ball that is hit is looked for; with none hit, it is looked for from the release
 export const lookedFrom = (play) => hitBalls(play).length ? play.contact + AFTER : play.pitch;
 export const ballBox = ({ x, y }) => ({ x: x - 5, y: y - 5, w: 10, h: 10 });

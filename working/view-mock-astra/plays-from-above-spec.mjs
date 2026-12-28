@@ -4,7 +4,7 @@
 //   T9   at six sizes the scene with no play, the bases full, has every man, ring and bag whole and clear of the words and the team's label, a
 //        homer's ball never leaves the picture, and after a turn the same moment is there at the new size; the team's label, the words, the signs,
 //        the cards, the buttons and the list fit; with reduced motion a play is one still
-//   C7, C8, C14, C20  the plays played on a player's screen: plays-from-above-live.mjs
+//   C7, C8, C14, C20, C33, C34  the plays played on a player's screen: plays-from-above-live.mjs
 //   T10  the picture is of the park that is in the scene now, it outlives the graphics memory and a refresh, and the at-bat is after it as it was before;
 //        every park he picks in Settings is in the open view at once, and after a refresh as soon as it is loaded
 // The page is driven by plays-from-above-drive.mjs: the game opens the view, nothing moves by itself (the plays' clock runs only when a row lets it),

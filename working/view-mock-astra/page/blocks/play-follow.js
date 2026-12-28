@@ -17,7 +17,7 @@ globalThis.Follow = (() => {
 	const CLOSEST = .5, START = .35, OPEN = .3, WIDEST = .18, DEEP = 70;   // CSS px to a picture px; m from the plate from which a fly is followed for itself
 	const EDGE = { side: 44, top: 34, bottom: 112 }, KEEP = 26;   // free room round what must be seen; the ball is never closer to an edge than KEEP
 	const RAMP = .22, LEAST = 1000, OPENS = 900, STAYS = 700, WORDS = 14;   // share of a move spent getting going, and stopping; ms a move takes at least, the one that begins at the bat, and how long a man who reaches his base stays in view; px more under home plate when a run comes in, for the result's words
-	const COMES_HOME = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view leaves for home, where it is as the batter touches first; ms from one step's view to the next
+	const GOES_BACK = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view goes back to the one every play opens with, where it is as the batter touches first; ms from one step's view to the next
 	const FENCE_STEP = 9, CLEARS = 8, ARC = 24;   // degrees between two points of the fence; m: how high a homer's ball is as it goes over; looks along its arc
 	const NARROW = 360;   // CSS px: a picture narrower than this has the team's label in two lines
 	const TAKER = 14;   // px more at the foot of a view of the throws (in a relay, of the last one), for the name under who takes it
@@ -77,11 +77,11 @@ globalThis.Follow = (() => {
 		if (!hit.length) return shots;
 		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = EDGE.bottom + (home.length ? WORDS : 0);
 		if (gone) {
-			// With the ball to the fence, then back to the batter and first base: no throw comes, and nothing else can happen.
+			// With the ball to the fence, then back to the whole infield every play opens with: no throw comes, and all who trot are seen to the end.
 			const bats = play.runners.find((r) => !r.from), first = play.events.find(({ what }) => what === "call").t, on = steps(gone.t, first).map((t) => manAt(bats, t));
 			const under = Object.values(play.fielders).map((keys) => [PlayMoment.manAt(keys, gone.t).p]).sort((a, b) => gap(a[0], gone.p) - gap(b[0], gone.p))[0];
 			shots.push({ from: contact, to: contact + OPENS, view: box([...steps(contact + 140, gone.t, 12).map(ball), under, ...on], { most: OPEN, foot }) });
-			shots.push({ from: gone.t + COMES_HOME, to: first, view: box([[BEHIND_PLATE], [BASES[1]], ...on], { foot }) });   // the view so far holds his way already, so it may take its time
+			shots.push({ from: gone.t + GOES_BACK, to: first, view: shots[0].view });   // the view so far holds his way already, so it may take its time
 			return shots;
 		}
 		const caught = hit.length === 1 && hit[0].kind === "fly", end = hit.at(-1).to;
