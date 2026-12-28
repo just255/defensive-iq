@@ -212,6 +212,13 @@ const BY_DAY = [
 	["a sacrifice fly", [{ sf: 1, rbi: 1 }, OUT_MADE], [[HOME, [3], 1]], "0 for 1", "1 driven in"],
 	["home after the winning run, and a Lantern in his slot scores", [SINGLE], [[HOME, [7, 8], 1], [AWAY, [8], 1]], "1 for 1", ""],
 ];
+row("G17 the day board adds only the lines supplied for the card", () => {
+	const wrong = [], blank = Lineup.blank();
+	holds(wrong, "empty card", GameWords.sumLines([]), blank);
+	const days = [{ line: { ...blank, ab: 2, h: 1, r: 1 } }, { line: { ...blank, ab: 3, h: 2, d: 1, bb: 1 } }];
+	holds(wrong, "two days", GameWords.sumLines(days), { ...blank, ab: 5, h: 3, r: 1, d: 1, bb: 1 });
+	return verdict(true, "empty and two days", wrong);
+});
 row("G17 T17 his whole day, against nine written by hand, and his line again from what the phone keeps", () => {
 	const wrong = [];
 	for (const [what, his, home, line, more] of BY_DAY) {

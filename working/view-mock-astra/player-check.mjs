@@ -24,7 +24,7 @@ const METERS_IN_INCH = .0254, SAME_INCHES = .001;
 const SAME_COLOR = { 0xf1b75b: ['choices/cloth.mjs', PALETTE], 0xffffff: ['gear/paint-tools.mjs', 'muscles.mjs'] };
 // Words with a capital that the sources do not also use in lower case. A new one is looked at by a person before it is added.
 const CAPITALS = ('Eyebrows Road Forearms Torched Night Sunday Hot Clean Classic Blackout Old Traced Twelve Give Flame Digital Spiral Mixamo Parallel Stacked Laying '
-	+ 'Transverse Interpolating Quadriceps Weld Offset Link Underneath Reckoned Polished Chips').split(' ');
+	+ 'Transverse Interpolating Quadriceps Weld Offset Link Underneath Reckoned Polished Chips Preserve').split(' ');
 const FAMILY = 'dad daddy mom mommy son sons daughter daughters kid kids boy boys wife husband brother brothers sister sisters father mother family uncle aunt grandpa grandma cousin nephew niece';
 const FAMILY_WORD = new RegExp(`(?<![A-Za-z])(?:${FAMILY.replaceAll(' ', '|')})(?![a-z])`, 'gi');
 // What the files, the pieces, the choices and their options are called is made of these words, so a new one is looked at too.
@@ -466,8 +466,8 @@ async function pageBatter() {
 	const { TL } = loadPage([], join(FOLDER, 'index.html'), ['page/blocks/tl-physics.js']), clamp = pageDecl(join(FOLDER, 'page/main/helpers.js'), 'clamp'), clipText = partOf('data/cmu-swing.glb.b64').trim();
 	// What the page has beside these files, as far as they ask for it. `made` notes each figure asked for, `ran` each one that runs, and `asked` how the page asks for a canvas,
 	// and `readied` what it has the graphics card ready. The page's landing ring has no texture; this one has, to show that a ring's would be readied too.
-	const made = [], ran = [], asked = [], readied = { compiled: [], textures: [] }, landingRing = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: new THREE.Texture() })), runners = [new THREE.Group()], place = () => ({ value: { set() {} } }), game = { phase: 'ready', pitch: null, swing: null }, document = { body: { dataset: {} }, createElement: () => ({ ...standIn(0, 0), getContext(kind, how) { asked.push(how); return standIn(0, 0).getContext(); } }) };
-	const given = { THREE, GLTFLoader, TL, clamp, $: () => ({ textContent: clipText }), scene: new THREE.Scene(), game, document, readSave, atPlate, onBases, runners, turf: { uniforms: { leadFoot: place(), rearFoot: place(), batterScale: {} } }, LATE_TAP_MS: 100,
+	const cards = [], made = [], ran = [], asked = [], readied = { compiled: [], textures: [] }, landingRing = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: new THREE.Texture() })), runners = [new THREE.Group()], place = () => ({ value: { set() {} } }), game = { phase: 'ready', pitch: null, swing: null }, document = { body: { dataset: {} }, createElement: () => ({ ...standIn(0, 0), getContext(kind, how) { asked.push(how); return standIn(0, 0).getContext(); } }) };
+	const given = { dayBoard: { dressed: (name, number) => cards.push([name, number]) }, THREE, GLTFLoader, TL, clamp, $: () => ({ textContent: clipText }), scene: new THREE.Scene(), game, document, readSave, atPlate, onBases, runners, turf: { uniforms: { leadFoot: place(), rearFoot: place(), batterScale: {} } }, LATE_TAP_MS: 100,
 		renderer: { compile: (part) => readied.compiled.push(part), initTexture: (texture) => readied.textures.push(texture) }, camera: new THREE.PerspectiveCamera(), landingRing,
 		makeSwingFigure(wanted) { if (made.fails) throw new Error('no figure'); made.push(wanted); return built.makeSwingFigure(wanted); },
 		makeRunnerFigure(wanted) { const figure = built.makeRunnerFigure(wanted); ran.push({ ...wanted, figure }); return figure; } };
@@ -476,7 +476,7 @@ async function pageBatter() {
 	const { hitter, dressPlayer, finishPaint, poseBatter, moments, easeS } = await work(...Object.values(given));
 	hitter.place(new THREE.Vector3(...BALL), SIZE);
 	const { body, pose, batLine, duration } = hitter, [{ clipReader }, { clipRest }] = await Promise.all(['clip-pose', 'clip-rest'].map((name) => import(pathToFileURL(join(FOLDER, `player/src/motion/${name}.mjs`)).href)));   // the module keeps these to itself
-	return { THREE, clipReader, hiddenRest: clipReader(clipRest(clipText))(), hitter, easeS, page: { dressPlayer, finishPaint, poseBatter, game, document, made, ran, runners, asked, readied, landingRing }, driver: Object.freeze({ body, pose, batLine, clipText, moments: Object.freeze(moments), duration }) };
+	return { THREE, clipReader, hiddenRest: clipReader(clipRest(clipText))(), hitter, easeS, page: { cards, dressPlayer, finishPaint, poseBatter, game, document, made, ran, runners, asked, readied, landingRing }, driver: Object.freeze({ body, pose, batLine, clipText, moments: Object.freeze(moments), duration }) };
 }
 const batter = built.error ? built : await pageBatter().catch((error) => ({ error }));
 
@@ -1040,11 +1040,14 @@ const DRESSED = [
 	['blocked storage', new Error('The storage is blocked'), 'blocked storage', DEFAULT], ['a bad save', '{', 'bad save', DEFAULT, 1],
 ];
 const pageDresses = () => withClock((turn) => {
-	const { hitter, page: { dressPlayer, finishPaint, poseBatter, game, document, made, ran, runners: [onTheBases], asked }, driver: { body, moments, clipText } } = batter, found = [], menIn = () => body.children.filter((child) => child === hitter.drawn?.group || child.children.some(({ isSkinnedMesh }) => isSkinnedMesh)).length;
+	const { hitter, page: { cards, dressPlayer, finishPaint, poseBatter, game, document, made, ran, runners: [onTheBases], asked }, driver: { body, moments, clipText } } = batter, found = [], menIn = () => body.children.filter((child) => child === hitter.drawn?.group || child.children.some(({ isSkinnedMesh }) => isSkinnedMesh)).length;
 	leaveBody();
 	try {
 		for (const [what, text, from, look, warnings = 0] of DRESSED) {
+			const before = cards.length;
 			const old = hitter.drawn, ranBefore = ran.at(-1)?.figure, said = withStorage(text, dressPlayer), { look: given, paint, driver } = made.at(-1), running = ran.at(-1), says = (wrong) => found.push(...wrong.map((one) => `with ${what}: ${one}`));
+			const card = from === 'save' ? [PLAYER.name, String(PLAYER.number)] : [undefined, undefined];
+			says(expected('day board updates', JSON.stringify(cards.slice(before)), JSON.stringify([card])));
 			says([...unlike(given, look), ...expected('the page says he is from', document.body.dataset.playerFrom, from), ...expected('warnings', said.length, warnings), ...expected('men in the body', menIn(), 1), ...expected('width of the paint', paint.width, .5),
 				...expected('the moments', JSON.stringify(driver.moments), JSON.stringify({ load: 81 / 120, contact: 92 / 120 })), ...expected('the clip is the page\'s', driver.clipText === clipText, true)]);
 			says([...unlike(running.look, { ...look, bat: 'none' }), ...expected('men on the bases', onTheBases.children.length, 1), ...expected('the last one made is there', onTheBases.children[0] === running.figure.group, true),

@@ -87,7 +87,7 @@ const ROWS = [
 	["page/main/", "work-the-count.js", "slow fuzz check"],
 	["page/main/", "full-game.js full-game-screen.js", "slow cards game full-game"],
 	["page/main/", "play-clock.js game-so-far.js play-told.js play-cards.js plays-from-above.js", "full-game plays-from-above"],
-	["page/main/", "day-board.js", "full-game"],
+	["page/main/", "day-board.js day-portrait.js", "full-game"],
 	["page/main/", "park-from-above.js play-men.js play-view.js", "full-game plays-from-above"],
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
 	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front

@@ -1,6 +1,6 @@
 // Debug view of swing geometry or the hit oval (Camera Adjust, or ?oval=1), at true size on the plate plane. A swing is shown
 // the way it was judged; before one, the hitting in force decides.
-// Both wait at the middle of the zone before a tap. The geometric rings, his reach and the sweet spot in it, are then around
+// Before a swing the rings wait at zone center or follow the Work the Count picks. The geometric rings, his reach and the sweet spot in it, are then around
 // the swing's own aim, his tap or the page's. The oval's rings show the sweet core, barrel, and weak contact. In
 // review, the dashed ring shows the scaled tap and the solid rings show where timing slid it. In both views green is
 // the best part and yellow the part around it.
@@ -14,7 +14,6 @@ const ovalSwitch=$('show-oval');
 function nameOvalSwitch() {
   ovalSwitch.previousSibling.textContent=hittingChoice.isNew ? 'Swing geometry ' : 'Hit oval ';
 }
-nameOvalSwitch();
 ovalSwitch.checked=query.get('oval')==='1';
 ovalSwitch.onchange=()=>drawOverlay();
 // Every place at most `endIn` in off the box, as offBoxIn measures it: the box that much bigger, with round corners. Its rim, counterclockwise.
@@ -57,20 +56,19 @@ function drawHitOval({phase,swing}) {
   const {normalIn,endIn}=PLATE_REACH;
   if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
   if(swing ? !swing.contact.oval : hittingChoice.isNew) {
-    const at=swing?.point ?? {x:0,y:(ZONE.bottom+ZONE.top)/2};
-    const reach=swing ? swing.reach : swingReachOval(at);
+    const plan=swing ?? (mode==='slow' ? slowMode.pickGeometry() : null);
+    const at=plan?.point ?? {x:0,y:(ZONE.bottom+ZONE.top)/2};
+    const reach=plan?.reach ?? swingReachOval(at);
     const geometry=swing?.contact.geometry, labels=[];
     if(geometry) {
       const {leanDeg,attackDeg}=geometry;
       labels.push(['#fff3d8',`${swing.contact.contact ? 'First touch' : 'Planned pose'} · Bat lean ${Math.abs(leanDeg).toFixed(1)}°, upswing ${attackDeg.toFixed(1)}°`]);
     }
-    if(reach) {
-      ovalRing(at,reach.rx,reach.ry,reach.tilt,OVAL_COLORS.barrel,2,endIn);
-      labels.push([OVAL_COLORS.barrel,`Contact oval ${(reach.rx/IN).toFixed(1)} in`]);
-      const sweet=sweetSpotOf(reach);
-      ovalRing(at,sweet.rx,sweet.ry,sweet.tilt,OVAL_COLORS.core,2,normalIn,LEAST_GREEN_IN);
-      labels.push([OVAL_COLORS.core,`Sweet spot ${(sweet.rx/IN).toFixed(1)} in`]);
-    }
+    ovalRing(at,reach.rx,reach.ry,reach.tilt,OVAL_COLORS.barrel,2,endIn);
+    labels.push([OVAL_COLORS.barrel,`Contact oval ${(reach.rx/IN).toFixed(1)} in`]);
+    const sweet=sweetSpotOf(reach);
+    ovalRing(at,sweet.rx,sweet.ry,sweet.tilt,OVAL_COLORS.core,2,normalIn,LEAST_GREEN_IN);
+    labels.push([OVAL_COLORS.core,`Sweet spot ${(sweet.rx/IN).toFixed(1)} in`]);
     drawSwingReadout(labels);
     return;
   }

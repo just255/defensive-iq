@@ -31,16 +31,16 @@ function pitchAt(pitch, ms) {
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
 // Off the plate the ball is hit weaker, and past his reach not at all (plate-reach.js).
-// Work the Count chooses how early or late its swing is meant to be and how far over the ball. Auto-aim chooses a launch angle.
+// Auto-aim chooses a launch angle.
 // A hasty pitch is judged where its thrown path is as many ms from the plate as the swing was, so a tap as early or as late
 // counts the same in every mode.
-function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0, launchDeg, exitShare } = {}) {
+function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, launchDeg, exitShare } = {}) {
   const judged = elapsedMs + CONTACT_POSE_MS, savedMs = pitch.flightMs * (pitch.haste - 1);   // how much sooner than thrown it arrives
   const bestS = pitch.bestMs / 1000, { v: speed } = TL.Contact.at_plate(pitch.path), timingMs = timingOf(pitch, elapsedMs);
   const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => {
     const made = TL.Contact.resolve(pitch.path, { type, click_t: (judged - pitch.bestMs + savedMs) / 1000 - TL.Swing.swing_time(type),
       aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-      slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg,
+      slide_scale: scales.slide * TIMING_STRICTNESS, launch_deg: launchDeg, turn_deg: turnDeg,
       least_taper: reachWeakness(pitch.crossing), out_of_reach: isPastReach(pitch.crossing) }, BATTER);
     // Back on the clock that is seen, and the ball where it is then: it was judged as if its best moment were the crossing.
     const { state } = made;
@@ -75,14 +75,14 @@ function swingReachIn(contact, at50) {
 function swingReachOval(at) {
   const { HitOval, BattedBall, Launch } = TL;
   const rx = swingReachIn(BATTER.contact, reachAt50In) * IN;
-  // First-touch lean needs a solved collision. Use v64's lean at the crossing to judge reach before solving.
+  // First-touch lean needs a solved collision. Before solving, use v64's lean at the crossing or the picked aim.
   const { contact } = HitOval.hitter_of(BATTER);
   const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, HitOval.zone_y(at.y, ZONE), at.x, contact);
   return HitOval.tilted({ rx, ry: rx * HitOval.ASPECT }, lean);
 }
 
 // The sweet spot of the reach oval `reach`: the same shape and tilt, smaller.
-const sweetSpotOf = reach => ({ ...reach, rx: reach.rx * SWEET_SPOT_SHARE, ry: reach.ry * SWEET_SPOT_SHARE });
+const sweetSpotOf = reach => reach.sweet ?? ({ ...reach, rx: reach.rx * SWEET_SPOT_SHARE, ry: reach.ry * SWEET_SPOT_SHARE });
 
 // How far `point` is from `center` as `oval` measures it, m along its long axis: `oval.rx` anywhere on its edge.
 function distanceInOval({ tilt }, center, point) {
@@ -97,7 +97,7 @@ function judgeSwing(pitch, point, tapMs, scales, options = { type: TL.Swing.NORM
   const { crossing } = pitch, pageAimed = options.launchDeg !== undefined;   // only a swing the page aims is given a launch
   // A swing at its best moment brings the bat when the ball is as deep as the bat is planned to meet it.
   const toBat = pitch.meetMs - pitch.flightMs - pitch.bestMs;
-  const reach = swingReachOval(crossing), withinReach = distanceInOval(reach, crossing, point) * (pageAimed ? scales.tap : 1) <= reach.rx;
+  const reach = options.reach ?? swingReachOval(crossing), withinReach = distanceInOval(reach, crossing, point) * (pageAimed ? scales.tap : 1) <= reach.rx;
   const effective = withinReach
     ? forgiveGeometricSwing(crossing, point, aim, tapMs, timingMs, scales)
     : { aim, tapMs };

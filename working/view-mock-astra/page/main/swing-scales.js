@@ -38,4 +38,3 @@ let reachAt50In = scaleFrom(query, 'reach', REACH_RANGE.start, REACH_RANGE);
 function showReachSlider() {
   $('reach').parentElement.hidden = !hittingChoice.isNew;
 }
-showReachSlider();

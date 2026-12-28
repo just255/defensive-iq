@@ -11,13 +11,14 @@ let onTheBases = null;
 function dressPlayer() {
   if (game.phase !== 'ready' && game.phase !== 'review') throw new Error(`The player is dressed between pitches, not during one (${game.phase})`);
   // A browser that blocks storage throws as soon as localStorage is named, so it is named inside the call that readSave() watches.
-  const { look, from } = readSave({ getItem: key => localStorage.getItem(key) }, console.warn);
+  const { name, number, look, from } = readSave({ getItem: key => localStorage.getItem(key) }, console.warn);
   const { body, pose, batLine, duration, drawn: old } = hitter;
   const canvases = { width: PAINT_WIDTH, makeCanvas: keptCanvas };
   const figure = makeSwingFigure({ look: atPlate(look), paint: canvases,
     driver: { body, pose, batLine, duration, clipText: $('cmu-swing').textContent, moments: { load: SWING_LOAD, contact: SWING_CONTACT } } });
   const running = makeRunnerFigure({ look: onBases(look), paint: canvases });
   hitter.wear(figure);
+  dayBoard.dressed(name, number);
   old?.remove();
   runners[0].add(running.group);
   onTheBases?.remove();
@@ -27,12 +28,20 @@ function dressPlayer() {
   poseBatter(game.pitch?.clock ?? 0);
 }
 
+function figureTextures(part) {
+  const maps = new Set();
+  part.traverse(({ material }) => {
+    for (const { map } of [material ?? []].flat()) if (map) maps.add(map);
+  });
+  return maps;
+}
+
 // Paints now what still waits for its turn on both of them, and readies what is first seen in the middle of a play: the runner and the landing ring.
 function finishPaint() {
   hitter.drawn.finishPaint();
   onTheBases.finishPaint();
   for (const part of [onTheBases.group, landingRing]) {
     renderer.compile(part, camera, scene);
-    part.traverse(({ material }) => { for (const { map } of [material ?? []].flat()) if (map) renderer.initTexture(map); });
+    for (const map of figureTextures(part)) renderer.initTexture(map);
   }
 }

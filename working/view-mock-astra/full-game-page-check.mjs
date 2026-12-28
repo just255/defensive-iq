@@ -1,10 +1,10 @@
 // node full-game-page-check.mjs [folder] [at-bats]: Work the Count's full game on the page's own code (stand-in-page.mjs), played through its
 // own buttons: who bats, how his at-bats end, what is pressed and shown between them, and what the game leaves alone.
 // The first word of a row is its case's id. The rules and the seven scripts by themselves are full-game-check.mjs's.
-// folder: the page to check, this file's when left out. at-bats: G9 plays until this many with men on, under each hitting.
+// folder: the page to check, this file's when left out. at-bats: G9 plays until this many with men on.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AIM_KEY, HITTING_KEY, IN, boxMove, openPage, phone, picking, playDay, pressAt, pressButton, putInPlay, seat } from "./stand-in-page.mjs";
+import { AIM_KEY, HITTING_KEY, IN, boxMove, countSwing, openPage, phone, picking, playDay, pressAt, pressButton, putInPlay, seat } from "./stand-in-page.mjs";
 import { checker } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? dirname(fileURLToPath(import.meta.url)), WITH_MEN = Number(process.argv[3] ?? 120);
@@ -281,8 +281,8 @@ row("G10 his own walk-off, tied at 3 with men on second and third: a homer puts 
 });
 
 // ---- G9: how his at-bats end ----
-for (const hitting of ["old", "new"]) row(`G9 ${WITH_MEN} at-bats of his with men on, ${hitting} hitting: each ends in a way the walk covers`, () => {
-	const at = open(`&contact=${hitting}`), { look, game } = at, met = {}, wrong = [];
+row(`G9 ${WITH_MEN} at-bats of his with men on, New hitting: each ends in a way the walk covers`, () => {
+	const at = open("&contact=old"), { look, game } = at, met = {}, wrong = [];
 	let atBats = 0, withMen = 0, twoOuts = 0;
 	for (let games = 0; withMen < WITH_MEN; games++) {
 		at.enter(DAYS[games % DAYS.length]);
@@ -309,7 +309,7 @@ for (const hitting of ["old", "new"]) row(`G9 ${WITH_MEN} at-bats of his with me
 
 // ---- G22: the reach off the plate ----
 // How far off is typed here and never asked of the page. Swings of 14 in reach (`?reach=14`) at a pitch he named right, so that only the limit makes them a miss.
-for (const hitting of ["old", "new"]) row(`G22 ${hitting} hitting: 6.1 in off, either side, three swings of an at-bat of his miss and are called as Swing Away calls them, and 5.9 off is touched`, () => {
+for (const hitting of ["old", "new"]) row(`G22 ?contact=${hitting}: 6.1 in off, either side, three swings of an at-bat of his miss and are called as Swing Away calls them, and 5.9 off is touched`, () => {
 	const EDGE_IN = 8.5, NEAREST = { x: .14, y: .765 }, search = `&contact=${hitting}&reach=14`, wrong = [], place = (side, off) => ({ x: side * (EDGE_IN + off) / EDGE_IN, y: 0 });
 	const upToBat = () => {
 		const at = open(search);
@@ -318,7 +318,7 @@ for (const hitting of ["old", "new"]) row(`G22 ${hitting} hitting: 6.1 in off, e
 		at.boxDo("step");
 		return at;
 	};
-	// The marked cell is the nearest one the grid has on that side, about 9 in from the ball.
+	// Mark the inner square along that side of the zone, about 9 in from the ball.
 	const swingAt = (at, side, off) => {
 		throwPitch(at, place(side, off));
 		at.choosePick("type", at.game.pitch.type.kind);
@@ -349,20 +349,18 @@ for (const hitting of ["old", "new"]) row(`G22 ${hitting} hitting: 6.1 in off, e
 
 // ---- G23: who aims his swings ----
 // He always places the aim in a full game, so the page's own aim and its miss never reach him there, whatever the settings say.
-// [the pitch's place, the cell he marks, his timing]: on the ball, and up to 4 inches off it. A swing he means early or late is
-// not off its time here, and in Swing Away it is: so only his swings on time are held against a tap there.
+// [the pitch's place, the cell he marks, his timing]: on the ball, and up to 4 inches off it. Compare with Practice on New.
 // The middle row's cells, a third of the plate's 17 in wide: the spots are worked out here and never read from the page.
 const [LEFT, MIDDLE, RIGHT] = [-1, 0, 1].map((column) => ({ x: column * 17 / 3 * IN, y: .765 })), ON_TIME = "middle", AIMED = [
 	[{ x: 0, y: 0 }, MIDDLE, ON_TIME], [{ x: .25, y: 0 }, MIDDLE, ON_TIME], [{ x: 0, y: .25 }, MIDDLE, ON_TIME],
 	[{ x: .4, y: -.15 }, RIGHT, ON_TIME], [{ x: -.45, y: .2 }, LEFT, ON_TIME], [{ x: .3, y: .2 }, RIGHT, ON_TIME],
 	[{ x: .25, y: 0 }, MIDDLE, "early"], [{ x: 0, y: .25 }, MIDDLE, "late"],
 ];
-for (const hitting of ["standard", "new"]) row(`G23 ${hitting} hitting: a swing on time in the full game is the tap at the spot he marked in Swing Away, and the Aim setting changes no swing there`, () => {
+for (const hitting of ["standard", "new"]) row(`G23 ${hitting} kept: the same swing as in Practice on New, independent of the Aim setting`, () => {
 	const kept = (aim) => phone({ [HITTING_KEY]: hitting, [AIM_KEY]: aim }), result = ({ point, contact }) => [point.x, point.y, contact.contact, contact.exit_mph, contact.launch_deg];
-	const rooms = ["tap", "auto"].map((aim) => open("", kept(aim))), away = openPage(FOLDER, "?mode=live&seed=full-game", kept("tap")), wrong = [], read = [];
-	seat(away, rooms[0].look("BATTER"));
-	away.look("HIT_TYPES").line.aimUpIn = 0;   // Work the Count picks no hit, so the hit moves no bat
-	away.between(() => away.pick(hitting === "new" ? { swing: "normal", hit: "line" } : { swing: "normal" }));
+	const rooms = ["tap", "auto"].map((aim) => open("", kept(aim)));
+	const practice = openPage(FOLDER, "?mode=slow&seed=full-game", phone({ [HITTING_KEY]: "new", [AIM_KEY]: "tap" })), wrong = [], read = [];
+	seat(practice, rooms[0].look("BATTER"));
 	let touched = 0;
 	AIMED.forEach(([place, cell, timing], i) => {
 		let like = place;   // from the first room on, the whole pitch
@@ -382,11 +380,11 @@ for (const hitting of ["standard", "new"]) row(`G23 ${hitting} hitting: a swing 
 		const [full, set] = [own, automatic].map(result);
 		read.push(`${own.aimIn.toFixed(1)} in off ${timing} ${full[2] ? `${full[3].toFixed(1)} mph` : "miss"}`);
 		if (!same(full, set)) wrong.push(`pitch ${i + 1}: ${text(set)} on Automatic, ${text(full)} on Where I tap`);
-		if (timing !== ON_TIME) return;
-		away.look("nextAtBat")(true);
-		const tapped = away.tap(cell, pressAt(away.pitch(like), own.timingMs)), live = result(tapped);
+		practice.look("putOnMound")(rooms[0].look("mound.arm"));
+		const tapped = countSwing(practice, { timing, swing: "normal", named: true, spots: [cell] }, like).swing;
+		const live = result(tapped);
 		touched += full[2] && live[2];
-		if (tapped.pageAimed || full.some((value, k) => Math.abs(value - live[k]) > .001)) wrong.push(`pitch ${i + 1}: ${text(full)}, in Swing Away ${text(live)}`);
+		if (!own.contact.geometry || !automatic.contact.geometry || tapped.pageAimed || full.some((value, k) => Math.abs(value - live[k]) > .001)) wrong.push(`pitch ${i + 1}: ${text(full)}, in Practice ${text(live)}`);
 	});
 	return [touched >= 4 && !wrong.length, `${touched} touched in both, ${read.join(", ")}; ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`];
 });

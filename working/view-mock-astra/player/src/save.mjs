@@ -18,7 +18,7 @@ function leftOut(text, look) {
   return CHOICES.filter(({ key }) => player[key] !== look[key]);
 }
 
-// The active player's { look, unread, missing } in the text of a save, with DEFAULT_LOOK's choice for each one
+// The active player's { name, number, look, unread, missing } in the text of a save, with DEFAULT_LOOK's choice for each one
 // missing, or the { problem } that keeps him out of the game.
 function activeIn(text) {
   let save;
@@ -32,7 +32,11 @@ function activeIn(text) {
   const { player, unread } = fromText(active.look);
   if (!player) return { problem: 'its active player has no ready-made body that is known here' };
   const missing = leftOut(active.look, player);
-  return { look: { ...player, ...Object.fromEntries(missing.map(({ key }) => [key, DEFAULT_LOOK[key]])) }, unread, missing: missing.map(choice => choice.text) };
+  const name = typeof active.name === 'string' ? active.name.trim() : '';
+  // Preserve a leading zero. A missing or invalid jersey number shows as a dash on the card.
+  const digits = typeof active.number === 'number' ? String(active.number) : active.number;
+  const number = typeof digits === 'string' && /^\d{1,2}$/.test(digits) ? digits : undefined;
+  return { name, number, look: { ...player, ...Object.fromEntries(missing.map(({ key }) => [key, DEFAULT_LOOK[key]])) }, unread, missing: missing.map(choice => choice.text) };
 }
 
 // The look to play with and where it is `from`: 'save', or DEFAULT_LOOK for 'no save', 'blocked storage' or 'bad save'. `store` needs only
@@ -42,12 +46,12 @@ export function readSave(store, warn) {
   let text;
   try { text = store.getItem(SAVE_KEY); } catch { return { look: DEFAULT_LOOK, from: 'blocked storage' }; }
   if (text === null) return { look: DEFAULT_LOOK, from: 'no save' };
-  const { look, unread, missing, problem } = activeIn(text);
+  const { name, number, look, unread, missing, problem } = activeIn(text);
   if (problem) {
     warn(`The saved player (${SAVE_KEY}) is not used, the default one plays: ${problem}.`);
     return { look: DEFAULT_LOOK, from: 'bad save' };
   }
   const odd = [unread.length && `not understood: ${unread.join('; ')}`, missing.length && `as the default player has them: ${missing.join('; ')}`].filter(Boolean);
   if (odd.length) warn(`The saved player (${SAVE_KEY}) plays, but not all of his look is used. ${odd.join('. ')}.`);
-  return { look, from: 'save' };
+  return { name, number, look, from: 'save' };
 }

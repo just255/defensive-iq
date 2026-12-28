@@ -379,8 +379,8 @@ const TAB_PX = 44, ANSWERS_PX = 16;
 const MOVED = 'This game went on in another tab. Here it is as your phone has it now.';
 // The least height of a button, CSS px, and of the picks at the plate: they are Practice's own, 40 px in work-the-count.css.
 const PRESS_PX = 44, PICK_PX = 40;
-// Settings' own in Work the Count: Controls, Hitting, What's New, Leave game, Reset and Done.
-const SHEET_BUTTONS = 6;
+// Enabled in Work the Count: Controls, What's New, Leave game, Reset and Done. Hitting is locked.
+const SHEET_BUTTONS = 5;
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 // Finished days as the phone keeps them. The first has the longest line of his.
 const LONGEST_LINE = { ab: 5, h: 3, d: 2, t: 0, hr: 2, r: 2, rbi: 4, bb: 0, so: 1, sf: 0 }, HIS_LINE = { ...LONGEST_LINE, ab: 4, h: 1, d: 0, hr: 0 };
@@ -676,7 +676,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     await enter();
     const { tabs } = await board(), marks = tabs.filter(({ picked, focused }) => picked || focused).map(({ day, picked, focused }) => [day, picked, focused]);
     const ring = await run(() => { const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement); return outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2; });
-    for (let i = 0; i < 3; i++) await next();
+    for (let i = 0; i < 4; i++) await next();   // days 6 and 7, his card, then Play
     way.push(await focus());
     await enter();
     await until(() => run(onScreen, GO_ON), 'Enter on Play did nothing');
@@ -911,6 +911,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   const settingsOver = async full => {
     if (full) { await openOn(saves.unfinished); await goBat(); } else await open('?mode=slow&seed=full-game');
     await tap('#open-settings', onScreen, '#leave-game');
+    if (!await run(onScreen, '#hitting:disabled:has(option[value="new"]:checked)')) throw Error('Hitting should show New and be locked');
     if (!full) return;
     // Under Settings the scoreboard's two rows are as dim as each other.
     const [teams, count] = await run(() => ['.teams', '.scoreboard'].map(row => getComputedStyle(document.querySelector(row)).opacity));
@@ -983,12 +984,13 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       if (turned) await changeSize(width, height, 2);
       await run(stillness);
       const { faults, figures } = await run(measureScreen, { width, height, press: PRESS_PX, chip: PICK_PX, of: '#days-modes' }), gaps = await run(studGaps, '#day-detail .action'), { tabs, problem } = await board();
-      const asks = name === 'question', buttons = asks ? 3 : DAYS.length + 2, narrowest = Math.min(...tabs.map(({ wide }) => wide));
+      const asks = name === 'question', buttons = asks ? 3 : DAYS.length + 3, narrowest = Math.min(...tabs.map(({ wide }) => wide));
       if (figures.buttons !== buttons) faults.push(`${figures.buttons} buttons, not ${buttons}`);
       if (!(Math.min(...gaps) >= STUD_PX)) faults.push(`the words are ${gaps.join(', ')} px from the studs, not ${STUD_PX}`);
       if (upright && narrowest < TAB_PX) faults.push(`a tab is ${narrowest} px wide, not ${TAB_PX}`);
       if (!problem === ['moved', 'older'].includes(name)) faults.push(`the line about the save says "${problem}"`);
       if (!asks) {
+        if (!await run(onScreen, '#day-detail button[data-do=stats]:enabled .shot')) faults.push('missing player card for stats');
         figures.runsApart = Math.min(...await run(() => [...document.querySelectorAll('#day-detail .runs p')].map(team => {
           const words = document.createRange();
           words.selectNodeContents(team.firstChild);

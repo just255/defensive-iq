@@ -341,7 +341,8 @@
     </div>
     <div class="settings-controls">
       <label for="hitting">Hitting</label>
-      <select id="hitting"><option value="standard">Standard</option><option value="new">New (testing)</option></select>
+      <select id="hitting" aria-describedby="hitting-note"><option value="standard">Standard</option><option value="new" id="hitting-new">New (testing)</option></select>
+      <span class="in-force" id="hitting-note"></span>
     </div>
     <div class="settings-controls"><button type="button" id="slow" aria-pressed="false">Slow x4</button></div>
     <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
@@ -551,6 +552,7 @@
 <!-- part: page/main/play-cards.js -->
 <!-- part: page/main/plays-from-above.js -->
 <!-- part: page/main/full-game-screen.js -->
+<!-- part: page/main/day-portrait.js -->
 <!-- part: page/main/day-board.js -->
 <!-- part: page/main/work-the-count.js -->
 <!-- part: page/main/lineup-at-the-plate.js -->

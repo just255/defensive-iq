@@ -75,7 +75,10 @@
   /* As wide as its longest choice, and never under 12em, which leaves today's choices room for a phone's wider font. */
   .settings-controls select { width: auto; min-width: 12em; }
   .settings-controls select:disabled { cursor: default; opacity: .7; }
+  #hitting:disabled { background-size: 0 0, auto; }
   .settings-controls .in-force { color: var(--muted); font-size: .86rem; font-weight: 700; }
+  .settings-controls:has(#hitting) { flex-wrap: wrap; row-gap: 3px; }
+  #hitting-note { flex-basis: 100%; text-align: right; }
   /* The way out of a game: none in the menu, and only a full game is kept. */
   [data-menu] .settings-controls.leave, body:not([data-full-game]) .leave .in-force { display: none; }
   .settings-controls.leave { justify-content: flex-start; }

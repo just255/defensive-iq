@@ -2,6 +2,7 @@
 // Balls, strikes, outs, runners and the tally after every kind of pitch; then the points a pitch earns, and what its swings make of an aim miss.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { Box2, Point, IN as inch } from "./stand-in-page.mjs";
 import { argPage, checker, loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const PAGE = argPage(), { TL, Staff, Hold } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff", "hold"], PAGE);
@@ -82,14 +83,45 @@ function inner(name) {
 	return text.slice(at, end + 4);
 }
 const IN = decl("IN"), CELL_W = .14, CELL_H = .2;
+
+// Measure the built grid against independent thirds, a three-inch ring and six-inch tap edges.
+function checkRectangles() {
+	const PLATE_W = decl("PLATE_W", { IN, ZONE_WIDTH_IN: decl("ZONE_WIDTH_IN") });
+	const ZONE = decl("ZONE", { PLATE_W });
+	const start = text.indexOf("  const CELL_W ="), end = text.indexOf("  function pickedCells(", start);
+	if (start < 0 || end < start) throw new Error("Missing slowMode grid");
+	const cells = vm.runInNewContext(text.slice(start, end) + "\ncells", {
+		PLATE_W, ZONE, IN, COUNT_PICKS: decl("COUNT_PICKS"), PLATE_REACH: decl("PLATE_REACH"),
+		THREE: { Box2 }, v: (x, y, z) => new Point(x, y, z)
+	});
+	const axis = (from, to, depth) => {
+		const step = (to - from) / 3, extra = Math.sign(step) * depth * inch;
+		return [from - extra, from, from + step, to - step, to, to + extra];
+	};
+	const grid = depth => [axis(-ZONE.half_width, ZONE.half_width, depth), axis(ZONE.top, ZONE.bottom, depth)];
+	const [xs, ys] = grid(3), [tx, ty] = grid(6);
+	const columns = xs.length - 1, count = columns * (ys.length - 1);
+	row("Work the Count grid size", cells.length === count, cells.length);
+	for (let id = 0; id < count; id++) {
+		const col = id % columns, r = Math.floor(id / columns), cell = cells[id];
+		const left = xs[col], right = xs[col + 1], high = ys[r], low = ys[r + 1];
+		const at = (p, x, y) => Math.abs(p.x - x) < 1e-10 && Math.abs(p.y - y) < 1e-10;
+		const corners = [[left, high], [right, high], [right, low], [left, low]];
+		row(`square ${id} outline, center and tap bounds`, cell?.outline.length === corners.length &&
+			corners.every(([x, y], i) => at(cell.outline[i], x, y)) && at(cell.center, (left + right) / 2, (high + low) / 2) &&
+			at(cell.bounds.min, tx[col], ty[r + 1]) && at(cell.bounds.max, tx[col + 1], ty[r]), cell);
+	}
+}
+checkRectangles();
+
 const fast = { name: "Four-seam", kind: "four-seam" }, curve = { name: "Curveball", kind: "curveball" };
 function graded({ named = null, cell = null, swing = null, play = null, zone = true, result = { text: "x" }, at = [0, 1], situation = 0 }) {
 	const game = { pitch: { type: fast, inZone: zone, crossing: { x: at[0], y: at[1] } }, swing, play, result };
 	const aim = { x: cell?.[0] ?? 0, y: cell?.[1] ?? 1, distanceTo: (p) => Math.hypot(aim.x - p.x, aim.y - p.y) };
-	const context = vm.createContext({ Math, game, aimPoint: () => aim, CELL_W, CELL_H, IN, SCORE: decl("SCORE"), PARTIAL: .4,
+	const context = vm.createContext({ Math, game, cells: [null, { center: aim, col: 0, row: 0 }], COUNT_PICKS: decl("COUNT_PICKS"), CELL_W, CELL_H, IN, SCORE: decl("SCORE"), PARTIAL: .4,
 		HARD_HIT_MPH: decl("HARD_HIT_MPH"), clamp: decl("clamp"), situation: () => decl("SITUATIONS")[situation], fullGame: { on: false },
 		picks: { type: named, cells: new Set(cell ? [1] : []) } });
-	const { rows, total } = vm.runInContext(`${inner("resultWorth")}\n${inner("resultShare")}\n${inner("grade")}\ngrade(game)`, context);
+	const { rows, total } = vm.runInContext(`${inner("resultWorth")}\n${inner("resultShare")}\n${inner("pickedCells")}\n${inner("locationRow")}\n${inner("grade")}\ngrade(game)`, context);
 	return { total, points: rows.map(([, , points]) => points), words: rows.map(([, words]) => words) };
 }
 const hit = { error: 0, contact: { kind: "in_play", exit_mph: 100 } };
@@ -110,16 +142,16 @@ row("a spot two cells off earns nothing", s.points[1] === 0, s);
 const single = graded({ swing: hit, play: { hit: true, bases: 1 }, situation: 1 }).points[3], homer = graded({ swing: hit, play: { hit: true, bases: 4 }, situation: 1 }).points[3];
 row("in a tie in the ninth a homer is worth more than a single", homer === 20 && single < homer, [single, homer]);
 
-// How much of an aim miss each swing counts at the Standard bat, through slowMode's own `pickedSwing` and the page's `countedShare`: a batter
-// who manages 1 of it, so the scale handed to the swing is the share itself.
-const countedShare = decl("countedShare", { hittingChoice: { isNew: false }, mode: "slow", swingScales: { tap: 1 } });
+// Half the miss is beyond the sweet spot. At tap 1 that half counts at the swing's own share.
+const countedShare = decl("countedShare", { hittingChoice: { isNew: true }, swingScales: { tap: 1 },
+	swingReachOval: () => ({ rx: 2 }), sweetSpotOf: () => ({ rx: 1 }), distanceInOval: () => 2 });
 const picked = (swing) => vm.runInNewContext(`${inner("pickedSwing")}\npickedSwing({ type: "fast", flightMs: 400, bestMs: 0 })`, { Math, Hold, SLOW: decl("SLOW", { TL }),
-	countedShare, TIMING_STRICTNESS: 2, CONTACT_POSE_MS: 50, mound: { arm: { types: ["fast"] } },
-	picks: { type: "fast", timing: "middle", swing, ball: 0 }, flightOf: () => 400, aimPoint: () => null,
+	pickedAim: decl("pickedAim", { countedShare }), TIMING_STRICTNESS: 2, CONTACT_POSE_MS: 50, mound: { arm: { types: ["fast"] } },
+	picks: { type: "fast", timing: "middle", swing, ball: 0 }, flightOf: () => 400, pickGeometry: () => ({ point: null }),
 	judgeSwing: (pitch, point, ms, scales, { type }) => ({ type, share: scales.tap }) });
 for (const [swing, share] of [["contact", .75], ["normal", 1], ["power", 1.35]]) {
 	const got = picked(swing);
-	row(`Work the Count's ${swing} swing counts ${share} of an aim miss`, got.type === swing && got.share === share, got);
+	row(`Work the Count's ${swing} swing counts ${share} of the miss past the sweet spot`, got.type === swing && got.share === share / 2, got);
 }
 
 console.log(`RULES: ${failures.length ? `FAIL ${failures.length} of ${passed() + failures.length}: ${failures.join("; ")}` : `PASS ${passed()}`}`);

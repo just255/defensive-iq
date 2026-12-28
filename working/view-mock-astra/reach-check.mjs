@@ -29,11 +29,11 @@ const NO_LIMIT = { normalIn: 1e6, endIn: 2e6, insideStopIn: 1e6 };   // the numb
 // The page of `folder`, opened by that folder's own stand-in, so a changed geom/ is played too.
 export async function opener(folder, { limitOff = false } = {}) {
 	const { openPage } = await import(pathToFileURL(join(folder, "stand-in-page.mjs")).href);
-	return ({ hitting, aim = "auto", mode = "live", search = "", ...ratings }) => {
+	return ({ hitting, aim = "auto", mode = "live", search = "", expected = mode === "slow" ? "new" : hitting, ...ratings }) => {
 		const room = openPage(folder, `?mode=${mode}&level=mlb&seed=reach${search}`, phone({ [HITTING_KEY]: hitting, [AIM_KEY]: aim, [CONTROLS_KEY]: "tap" }));
 		if (limitOff) Object.assign(room.look("PLATE_REACH"), NO_LIMIT);
-		Object.assign(room, { isNew: hitting === "new", isTap: aim === "tap", zone: room.look("ZONE") });
-		if (room.look("hittingChoice").isNew !== room.isNew) throw new Error(`the page is not on ${hitting}`);
+		Object.assign(room, { isNew: expected === "new", isTap: aim === "tap", zone: room.look("ZONE") });
+		if (room.look("hittingChoice").isNew !== room.isNew) throw new Error(`the page is not on ${expected}`);
 		if (mode !== "derby") rate(room, ratings);
 		return room;
 	};
@@ -330,14 +330,14 @@ function speedRows(row, open, before, part) {
 		const [ok, words] = tell(count, wrong);
 		return [ok, `${words}; most ${most.map((mph) => mph.toFixed(2)).join(" and ")}, on ${fewest} draws or more`];
 	});
-	row("C16 the same pitch and swing in Swing Away and Work the Count give the same contact, 0, 4 and 6.1 in off, and at 6.1 neither touches", () => {
+	row("C16 with either choice kept and no picks, Swing Away on New and Work the Count give the same contact, 0, 4 and 6.1 in off, and at 6.1 neither touches", () => {
 		const wrong = [], read = [];
 		for (const hitting of HITTINGS) for (const off of [0, 4, 6.1]) for (const side of ["inside", "outside"]) {
-			// A reach of 14 in: his marked cell is up to 9 in from the ball.
-			const [count, live] = ["slow", "live"].map((mode) => open({ hitting, aim: "tap", mode, search: "&reach=14" })), sign = side === "inside" ? -1 : 1;
-			live.between(() => live.pick(hitting === "new" ? { swing: "normal", hit: "line" } : { swing: "normal" }));
+			// New uses the ordinary swing only with no square marked. Aim both modes at that same point.
+			const [count, live] = ["slow", "live"].map((mode) => open({ hitting: mode === "slow" ? hitting : "new", aim: "tap", mode, search: "&reach=14" })), sign = side === "inside" ? -1 : 1;
+			live.between(() => live.pick({ swing: "normal", hit: "line" }));
 			live.look("HIT_TYPES").line.aimUpIn = 0;
-			const { pitch, swing } = countSwing(count, { timing: "middle", swing: "normal", spots: [{ x: sign * .14, y: .765 }] }, { x: sign * (EDGE_IN + off) / EDGE_IN, y: 0 });
+			const { pitch, swing } = countSwing(count, { timing: "middle", swing: "normal" }, { x: sign * (EDGE_IN + off) / EDGE_IN, y: 0 });
 			live.look("nextAtBat")(true);
 			const { type, speed, haste, x, y } = pitch, thrown = live.pitch({ type, speed, haste, x, y }), tapped = live.tap(swing.point, pressAt(thrown, swing.timingMs));
 			const seen = [swing, tapped].map(({ contact }) => [contact.contact, contact.exit_mph, contact.launch_deg]);

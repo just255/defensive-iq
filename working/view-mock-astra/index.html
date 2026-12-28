@@ -312,20 +312,23 @@
   #cards[open] { --wide: min(100vw - 24px, 400px, (100dvh - 138px) * 5 / 7); display: grid; align-content: center; justify-items: center; gap: 8px; }
   #cards button { font: inherit; cursor: pointer; }
   #cards .flip { position: relative; width: var(--wide); aspect-ratio: 5 / 7; perspective: 1400px; }
-  #cards .turn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, .1, .2, 1); cursor: pointer; }
+  #cards .turn { -webkit-tap-highlight-color: transparent; position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, .1, .2, 1); cursor: pointer; }
   #cards .turn:focus { outline: none; }
   #cards .turn:focus-visible .side { box-shadow: 0 0 0 3px #f5c069; }
   #cards .back .turn { transform: rotateY(180deg); }
   #cards .side { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px #000a; overflow: hidden; transition: visibility 0s .25s; }
   #cards .flip:not(.back) .rear, #cards .back .front { visibility: hidden; }
-  #cards .front { display: grid; padding: 3.2%; background: #f7f1e1; }
-  /* The front's photo with his number, position and name (card-face.js), on the derby's card too. */
-  :is(#cards, #hitter-sheet) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
+  /* The same face on the flip card, the derby sheet and the day board. */
+  :is(#cards, #hitter-sheet, #day-detail) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail) .shot:has(canvas) { isolation: isolate; background: radial-gradient(ellipse at 50% 40%, #427366, #10262c 75%); }
+  :is(#cards, #day-detail) .shot canvas { z-index: -1; object-fit: cover; object-position: bottom; transform: scaleY(-1); pointer-events: none; }
   #cards .mark { position: absolute; top: 2.5%; left: 3%; width: 29%; height: auto; filter: drop-shadow(0 1px 2px #000a); }
-  :is(#cards, #hitter-sheet) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
-  :is(#cards, #hitter-sheet) .name { position: absolute; inset: auto 0 0; }
-  :is(#cards, #hitter-sheet) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-  :is(#cards, #hitter-sheet) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  :is(#cards, #hitter-sheet, #day-detail) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
+  :is(#cards, #hitter-sheet, #day-detail) .name { position: absolute; inset: auto 0 0; }
+  :is(#cards, #hitter-sheet, #day-detail) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  :is(#cards, #hitter-sheet, #day-detail) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  #cards h2 { overflow-wrap: anywhere; }
   #cards .key { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 0 3px; background: #f7f1e1; color: #14212b; text-align: center; font-size: .66rem; font-weight: 700; }
   #cards .key strong { display: block; font-size: 1.22rem; font-weight: 850; line-height: 1.1; }
   #cards .key div + div { border-left: 1px solid #14212b2e; }
@@ -362,7 +365,7 @@
   #cards .order [aria-pressed=true] { border-color: var(--amber); background: var(--enamel); color: #ffd694; }
   #cards .foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: var(--wide); }
   #cards .foot button { border-color: var(--trim); color: var(--ink); font-size: .84rem; }
-  @media (prefers-reduced-motion: reduce) { #cards .turn { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #cards .turn, #cards .side { transition: none; } }
   @media (max-height: 760px) {
     #cards .rear { gap: 2px; }
     #cards .rate { min-height: 20px; }
@@ -371,6 +374,18 @@
     #cards td { padding: 1px 0; font-size: .7rem; }
     #cards .top { padding: 3px 9px; }
     #cards .arsenal svg { height: 46px; }
+  }
+  /* His card has no lineup or sliders. Give that space to the numbers. */
+  #cards[open]:has(.shot canvas) { --wide: min(100vw - 24px, 400px, max(280px, (100dvh - 76px) * 5 / 7)); align-content: safe center; }
+  @media (min-width: 360px) and (min-height: 550px) {
+    #cards:has(.shot canvas) th { font-size: .72rem; }
+    #cards:has(.shot canvas) td { padding-block: 5px; font-size: .86rem; }
+    #cards:has(.shot canvas) .rate { min-height: 28px; font-size: .88rem; }
+    #cards:has(.shot canvas) h3 { font-size: .75rem; }
+  }
+  @media (min-width: 500px) and (max-height: 470px) {
+    #cards[open]:has(.shot canvas) { --wide: max(246px, (100dvh - 24px) * 5 / 7); grid-auto-flow: column; justify-content: center; align-items: center; }
+    #cards:has(.shot canvas) .foot { width: 158px; }
   }
   @media (min-width: 620px) { main { padding-top: 19px; } }
   @media (pointer: coarse) { .action kbd { display: none; } }
@@ -484,6 +499,9 @@
     cursor: pointer;
   }
   /* A pitcher's four or five pitches in one row. */
+  @media (max-aspect-ratio: 5/4), (min-height: 431px) { .picks .chip { min-height: 44px; } }
+  .timing-tip { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-bottom: 3px; color: var(--muted); font-size: .72rem; font-weight: 600; line-height: 1.2; }
+  .deck .timing-tip .label { margin: 0; }
   .picks .kinds { gap: 4px; }
   .picks .kinds .chip { padding-inline: 0; font-size: clamp(.74rem, 3.4vw, .84rem); }
   .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
@@ -491,8 +509,9 @@
   .chip[aria-pressed="true"] small { color: #c9d8cf; }
   .deck .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
   .deck .label.aim { letter-spacing: 0; text-align: center; white-space: nowrap; }
-  .tip { min-height: 1.3em; margin-bottom: 5px; color: var(--muted); font-size: .78rem; text-align: center; }
-  .clock { height: 7px; margin-bottom: 7px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
+  /* Reserve both lines through the windup so the targets stay still when the clock starts. */
+  .tip { min-height: 2lh; margin-bottom: 3px; color: var(--muted); font-size: .78rem; line-height: 1.15; white-space: pre-line; text-align: center; }
+  .clock { height: 7px; margin-bottom: 4px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
   .clock i { display: block; height: 100%; background: var(--mint); transform-origin: left; }
   .clock i.low { background: #ff8f70; }
   .picks[inert] { opacity: .45; }
@@ -765,13 +784,13 @@
   #day-board { --corner: 14px; display: grid; min-height: 0; padding: 3px; background: linear-gradient(#ffe2a8, #c99a58 30%, #7a5630); }
   #day-board, #day-board > div { clip-path: polygon(var(--corner) 0, calc(100% - var(--corner)) 0, 100% var(--corner), 100% calc(100% - var(--corner)), calc(100% - var(--corner)) 100%, var(--corner) 100%, 0 calc(100% - var(--corner)), 0 var(--corner)); }
   #day-board > div { --corner: 12.5px; min-height: 0; overflow: auto; background: linear-gradient(#1f4039, #132a2a 45%, #0f2024); }
-  #day-board h2 {
+  #days-heading {
     display: flex; align-items: center; justify-content: center; gap: 12px; height: 40px; margin: 0;
     background: var(--bolt) 14px 50% / 12px 12px no-repeat, var(--bolt) calc(100% - 14px) 50% / 12px 12px no-repeat;
     font-size: 1.12rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
   }
-  #day-board:not(.asking) h2::before, #day-board:not(.asking) h2::after { content: ""; width: 54px; height: 3px; background: var(--amber); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
-  #day-board:not(.asking) h2::after { transform: scaleX(-1); }
+  #day-board:not(.asking) #days-heading::before, #day-board:not(.asking) #days-heading::after { content: ""; width: 54px; height: 3px; background: var(--amber); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+  #day-board:not(.asking) #days-heading::after { transform: scaleX(-1); }
   /* What went wrong with the save. */
   #day-problem { margin: 0 14px 10px; color: var(--amber); font-size: .92rem; font-weight: 650; line-height: 1.3; }
 
@@ -791,10 +810,14 @@
 
   /* The picked day. A finished one has the most lines; any other's photo takes their room, so that the week above stays where it is. */
   #day-detail { box-sizing: border-box; min-height: 323px; display: grid; grid-template: "photo about" auto "photo runs" 1fr "his his" auto "play play" auto / 104px minmax(0, 1fr); gap: 10px 12px; padding: 16px 12px 14px; }
-  #day-detail .photo { grid-area: photo; min-height: 146px; border: 1px solid var(--trim); border-radius: 7px; }
-  #day-detail .about { grid-area: about; white-space: nowrap; }
+  #day-detail .photo { grid-area: photo; align-items: stretch; min-width: 0; min-height: 146px; border: 0; border-radius: 7px; color: var(--ink); text-align: left; cursor: pointer; }
+  #day-detail .photo .no { font-size: 1.2rem; }
+  #day-detail .photo .role { padding: 2px 5px; font-size: .65rem; letter-spacing: .03em; line-height: 1.15; }
+  #day-detail .photo .name h2 { padding: 3px 5%; border-top-width: 2px; font-size: .94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #day-detail .way { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 22px; background: var(--slate-sign); font-size: .8rem; font-weight: 750; }
+  #day-detail .about { grid-area: about; min-width: 0; }
   #day-detail h3 { margin: 0; font-size: 1.7rem; font-weight: 850; letter-spacing: .02em; line-height: 1; text-transform: uppercase; }
-  #day-detail .about p { margin-top: 5px; font-size: 1.05rem; font-weight: 750; line-height: 1.2; }
+  #day-detail .matchup { margin-top: 8px; color: var(--muted); font-size: .8rem; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #day-detail small { color: var(--muted); font-size: .84rem; font-weight: 600; }
   /* The score window: the teams as the game's own board has them, and where the game stands. */
   #day-detail .runs { grid-area: runs; align-self: end; display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid #c99a5880; border-radius: 6px; background: #09161b; box-shadow: inset 0 2px 6px #000a; }
@@ -830,7 +853,7 @@
   @media (max-aspect-ratio: 5/4) and (max-height: 760px) {
     .menu:has(#days-modes:not([hidden])) .title { width: 30svh; }
     .menu #days-modes { gap: 2px; }
-    #day-board h2 { height: 34px; }
+    #days-heading { height: 34px; }
     #day-tabs button { height: 58px; }
     #day-detail { min-height: 302px; gap: 7px 12px; padding: 13px 12px 10px; }
     #day-detail .action { min-height: 52px; }
@@ -841,7 +864,7 @@
     .menu:has(#days-modes:not([hidden])) .title { position: absolute; top: 6px; width: 120px; }
     .menu #days-modes { gap: 4px; width: min(100%, 860px); }
     /* The tabs say "Day" themselves. */
-    #day-board:not(.asking) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+    #day-board:not(.asking) #days-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; }
     #day-problem { margin: 7px 14px 0; font-size: .84rem; line-height: 1.2; }
     #day-tabs { padding: 8px 10px 0; }
     #day-tabs button { height: 56px; padding-inline: 3px; }
@@ -850,7 +873,7 @@
     #day-tabs small { display: inline; font-size: 1rem; }
     #day-tabs i { min-height: 0; font-size: .88rem; }
     #day-tabs i:empty { display: none; }
-    #day-board:not(.asking) #day-detail { min-height: 0; grid-template: "photo about runs play" 1fr "photo his his ." 48px / minmax(76px, 112px) minmax(max-content, 1fr) minmax(194px, 226px) 200px; gap: 10px 16px; padding: 14px 14px 12px; }
+    #day-board:not(.asking) #day-detail { min-height: 0; grid-template: "photo about runs play" 1fr "photo his his ." 48px / minmax(76px, 112px) minmax(0, 1fr) minmax(194px, 226px) 200px; gap: 10px 16px; padding: 14px 14px 12px; }
     #day-detail .photo { min-height: 0; height: 156px; }
     #day-detail :is(.about, .runs, .his) { align-self: center; }
     #day-detail .runs p { line-height: 38px; }
@@ -868,12 +891,14 @@
     #day-detail .answers { grid-template-columns: 1fr 1fr; }
     #day-detail .answers .action { min-height: 50px; font-size: .92rem; }
   }
-  /* A narrower one: no room for the photo, and a tab's word goes under its day. */
+  .photo.front { -webkit-tap-highlight-color: transparent; }
+  /* On a narrower phone the matchup wraps so the card stays in reach. */
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) and (max-width: 779px) {
     #day-tabs button > span { grid-auto-flow: row; gap: 0; }
-    #day-detail .photo { display: none; }
-    #day-board:not(.asking) #day-detail { grid-template: "about runs play" 1fr "his his ." 48px / minmax(0, 1fr) 194px 200px; }
-    #day-detail .about small { display: block; white-space: normal; line-height: 1.2; }
+    #day-board:not(.asking) #day-detail { grid-template-columns: 96px minmax(104px, 1fr) 184px 166px; column-gap: 8px; }
+    #day-detail .matchup { white-space: normal; }
+    #day-board:not(.asking) ~ .back { width: 166px; }
+    #day-board:not(.asking) #day-detail .action { padding-inline: 12px; }
   }
   /* A screen wider than it is tall: the field fills the left, the panels stack on the right. */
   @media (min-aspect-ratio: 5/4) {
@@ -1273,7 +1298,10 @@
   /* As wide as its longest choice, and never under 12em, which leaves today's choices room for a phone's wider font. */
   .settings-controls select { width: auto; min-width: 12em; }
   .settings-controls select:disabled { cursor: default; opacity: .7; }
+  #hitting:disabled { background-size: 0 0, auto; }
   .settings-controls .in-force { color: var(--muted); font-size: .86rem; font-weight: 700; }
+  .settings-controls:has(#hitting) { flex-wrap: wrap; row-gap: 3px; }
+  #hitting-note { flex-basis: 100%; text-align: right; }
   /* The way out of a game: none in the menu, and only a full game is kept. */
   [data-menu] .settings-controls.leave, body:not([data-full-game]) .leave .in-force { display: none; }
   .settings-controls.leave { justify-content: flex-start; }
@@ -1484,7 +1512,7 @@
   [data-menu]:not([data-update], [data-new-player]) .build #news-open { display: grid; justify-items: start; align-content: center; line-height: 1.2; }
   #news-open small { color: var(--amber); font-size: .78rem; font-weight: 700; }
   .settings-controls .way { display: flex; align-items: center; justify-content: space-between; min-width: 12em; }
-  .settings-controls .way::after { content: ""; width: 7px; height: 7px; border: solid var(--amber); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  .settings-controls .way::after, #day-detail .way::after { content: ""; width: 7px; height: 7px; border: solid var(--amber); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 
   /* ---- A newer version waits: the message, and the bar after a derby round ---- */
   #update, .update-bar button { border: 0; background: var(--gold); box-shadow: inset 0 1px 0 #fff3d1, inset 0 -3px 0 #a9713a; color: #1d2a2e; cursor: pointer; }
@@ -1520,7 +1548,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=72", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=72", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=72", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=72", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=72", "./player/player.mjs": "./player/player.mjs?v=72" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=73", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=73", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=73", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=73", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=73", "./player/player.mjs": "./player/player.mjs?v=73" } }
 </script>
 </head>
 <body>
@@ -1821,7 +1849,8 @@
     </div>
     <div class="settings-controls">
       <label for="hitting">Hitting</label>
-      <select id="hitting"><option value="standard">Standard</option><option value="new">New (testing)</option></select>
+      <select id="hitting" aria-describedby="hitting-note"><option value="standard">Standard</option><option value="new" id="hitting-new">New (testing)</option></select>
+      <span class="in-force" id="hitting-note"></span>
     </div>
     <div class="settings-controls"><button type="button" id="slow" aria-pressed="false">Slow x4</button></div>
     <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
@@ -8783,7 +8812,7 @@ globalThis.GameSave = (() => {
 	// It changes whenever the scripts, the rules or the shape above change: an unfinished game of another version cannot go on.
 	// A new field that a finished day can do without is no new version.
 	const VERSION = 1;
-	// `hittingChoice`'s two values (main/hitting-choice.js), which a block cannot read: game-save-check.mjs finishes a day under each.
+	// Keep reading earlier days finished on Standard. New judges every Work the Count swing now.
 	const HITTINGS = ["standard", "new"];
 	// What the day board says, by what went wrong.
 	const SAID = {
@@ -9218,13 +9247,17 @@ globalThis.GameWords = (() => {
 			return { name, innings, runs: total };
 		});
 	}
-	// His at-bats' lines added up: a line as Lineup's. Those lines leave his runs out (Lineup.credit), so `r` is counted from the whole log.
-	function hisLine(log) {
+	// Add the batting lines of at-bats or days without changing the records.
+	function sumLines(rows) {
 		const sum = Lineup.blank();
-		for (const { line } of log.filter(isHis)) {
+		for (const { line } of rows) {
 			for (const stat of Lineup.STATS) sum[stat] += line[stat];
 		}
-		return { ...sum, r: log.filter(bringsHim).length };
+		return sum;
+	}
+	// An at-bat leaves his runs out (Lineup.credit), so count them from the whole log.
+	function hisLine(log) {
+		return { ...sumLines(log.filter(isHis)), r: log.filter(bringsHim).length };
 	}
 	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
 	const LONG_HITS = [["hr", "homer"], ["t", "triple"], ["d", "double"]], TOLD = 2;
@@ -9239,7 +9272,7 @@ globalThis.GameWords = (() => {
 			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
+	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
 })();
 </script>
 <script id="hold">
@@ -9420,6 +9453,14 @@ const REACH_RATINGS = { base: 50, high: 99, highFactor: 1.5 };
 // The sweet spot inside that reach, as a share of its size (bb-2001): a tap he aims in it counts as one on the ball. It grows with the
 // contact rating as the reach does. A starting feel value: change it for how a tap in it feels, never for a result rate.
 const SWEET_SPOT_SHARE = 1 / 2;
+// Work the Count fits the rated oval to the drawn squares.
+const COUNT_PICKS = {
+  depthIn: 3,     // Depth of the outer row. Its tap area extends to the plate reach limit.
+  discount: .4,   // Divide Location by the enclosing block's area in cells raised to this power.
+  shrink: 1,      // Divide the sweet radii by the reach growth raised to this power.
+  spreadIn: 1.2,  // Extra cross-bat scatter per doubling of reach beyond a single square, inches each way.
+  limitIn: 4      // Smooth upper bound on the counted miss in oval coordinates, inches.
+};
 // How far off the plate a swing reaches (bb-2137), in from the box, the plate's width by the zone's height, to the ball's center (plate-reach.js): up to
 // `normalIn` contact is normal, from there to `endIn` weaker, and past `endIn` nothing touches it. The New bat itself stops `normalIn` past the box, but
 // on the batter's side `insideStopIn` past the plate's edge: his hands get in the way there. The owner's choice, the same for every hitter; not a setting.
@@ -9430,7 +9471,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 72;
+const VERSION = 73;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -9439,6 +9480,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 73, date: '2026-12-27', title: 'Beyond the zone',
+    lines: [
+      ['New', 'Work the Count has squares around the strike zone. Guess a pitch off the plate and you can still hit it'],
+      ['New', 'Pick more squares to cover more of the plate. Hits get softer and Location pays less'],
+      ['New', 'Your player’s card is on Pick a day. Tap it to see his stats'],
+      ['Changed', 'Work the Count always uses New hitting. If you played it on Standard, it is harder now. Swing Away and Derby keep your choice'],
+    ] },
   { build: 72, date: '2026-12-26', title: 'Smooth after contact',
     lines: [
       ['Fixed', 'The picture no longer freezes for a moment while the camera follows your hit'],
@@ -11391,18 +11439,24 @@ function keptChoice({ key, name, was = 'was', values, address }) {
   };
 }
 // ---- Which hitting is in force (bb-1891) ----
-// Standard judges a swing by the hit oval (`swingAt`). New finds where the bat and the ball meet (`geometricBatting`), and is
-// off until it is ironed out. Ask `hittingChoice` at the time of use: the player can change it at any moment.
+// Standard judges a swing by the hit oval (`swingAt`). New finds where the bat and the ball meet (`geometricBatting`).
+// The menu keeps the previous mode behind it. Only a game in progress can override the player's choice.
 // His choice is kept on the phone. ?contact=new and ?contact=old decide this load only and are never kept.
 const hittingChoice = (() => {
   const NEW = 'new', STANDARD = 'standard';
   const kept = keptChoice({ key: 'count.hitting', name: 'Hitting', values: [STANDARD, NEW],
     address: { name: 'contact', values: { new: NEW, old: STANDARD } } });
   return {
-    // The value the settings sheet's select shows.
-    get value() { return kept.value; },
-    get isNew() { return kept.value === NEW; },
-    choose: kept.choose
+    // A full game can finish saving on reload before the menu exists.
+    workTheCount: NEW,
+    get locked() { return mode === 'slow' && !menu.open; },
+    get value() { return this.locked ? this.workTheCount : kept.value; },
+    get isNew() { return this.value === NEW; },
+    choose(value) {
+      if (this.locked) return false;
+      kept.choose(value);
+      return true;
+    }
   };
 })();
 // ---- Who aims a tap (bb-1952) ----
@@ -11546,16 +11600,16 @@ function pitchAt(pitch, ms) {
 // tap's plate-plane point is the batter's aim, its miss scaled by `scales.tap` and then clamped to the zone
 // (SHEET-10); `scales.slide` times TIMING_STRICTNESS scales its timing (SHEET-17). `timingMs` and `aimIn` stay what the player did.
 // Off the plate the ball is hit weaker, and past his reach not at all (plate-reach.js).
-// Work the Count chooses how early or late its swing is meant to be and how far over the ball. Auto-aim chooses a launch angle.
+// Auto-aim chooses a launch angle.
 // A hasty pitch is judged where its thrown path is as many ms from the plate as the swing was, so a tap as early or as late
 // counts the same in every mode.
-function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, meantMs = 0, batOver = 0, launchDeg, exitShare } = {}) {
+function swingAt(pitch, point, elapsedMs, scales, { type = TL.Swing.NORMAL, launchDeg, exitShare } = {}) {
   const judged = elapsedMs + CONTACT_POSE_MS, savedMs = pitch.flightMs * (pitch.haste - 1);   // how much sooner than thrown it arrives
   const bestS = pitch.bestMs / 1000, { v: speed } = TL.Contact.at_plate(pitch.path), timingMs = timingOf(pitch, elapsedMs);
   const contact = turnedToward(landsAtDeg(pitch, timingMs), turnDeg => {
     const made = TL.Contact.resolve(pitch.path, { type, click_t: (judged - pitch.bestMs + savedMs) / 1000 - TL.Swing.swing_time(type),
       aim: new TL.Vec2(point.x, point.y), zone: ZONE, tap_scale: scales.tap,
-      slide_scale: scales.slide * TIMING_STRICTNESS, meant_s: meantMs / 1000, bat_over: batOver, launch_deg: launchDeg, turn_deg: turnDeg,
+      slide_scale: scales.slide * TIMING_STRICTNESS, launch_deg: launchDeg, turn_deg: turnDeg,
       least_taper: reachWeakness(pitch.crossing), out_of_reach: isPastReach(pitch.crossing) }, BATTER);
     // Back on the clock that is seen, and the ball where it is then: it was judged as if its best moment were the crossing.
     const { state } = made;
@@ -11590,14 +11644,14 @@ function swingReachIn(contact, at50) {
 function swingReachOval(at) {
   const { HitOval, BattedBall, Launch } = TL;
   const rx = swingReachIn(BATTER.contact, reachAt50In) * IN;
-  // First-touch lean needs a solved collision. Use v64's lean at the crossing to judge reach before solving.
+  // First-touch lean needs a solved collision. Before solving, use v64's lean at the crossing or the picked aim.
   const { contact } = HitOval.hitter_of(BATTER);
   const lean = BattedBall.vba_for(Launch.VBA_LEAGUE, HitOval.zone_y(at.y, ZONE), at.x, contact);
   return HitOval.tilted({ rx, ry: rx * HitOval.ASPECT }, lean);
 }
 
 // The sweet spot of the reach oval `reach`: the same shape and tilt, smaller.
-const sweetSpotOf = reach => ({ ...reach, rx: reach.rx * SWEET_SPOT_SHARE, ry: reach.ry * SWEET_SPOT_SHARE });
+const sweetSpotOf = reach => reach.sweet ?? ({ ...reach, rx: reach.rx * SWEET_SPOT_SHARE, ry: reach.ry * SWEET_SPOT_SHARE });
 
 // How far `point` is from `center` as `oval` measures it, m along its long axis: `oval.rx` anywhere on its edge.
 function distanceInOval({ tilt }, center, point) {
@@ -11612,7 +11666,7 @@ function judgeSwing(pitch, point, tapMs, scales, options = { type: TL.Swing.NORM
   const { crossing } = pitch, pageAimed = options.launchDeg !== undefined;   // only a swing the page aims is given a launch
   // A swing at its best moment brings the bat when the ball is as deep as the bat is planned to meet it.
   const toBat = pitch.meetMs - pitch.flightMs - pitch.bestMs;
-  const reach = swingReachOval(crossing), withinReach = distanceInOval(reach, crossing, point) * (pageAimed ? scales.tap : 1) <= reach.rx;
+  const reach = options.reach ?? swingReachOval(crossing), withinReach = distanceInOval(reach, crossing, point) * (pageAimed ? scales.tap : 1) <= reach.rx;
   const effective = withinReach
     ? forgiveGeometricSwing(crossing, point, aim, tapMs, timingMs, scales)
     : { aim, tapMs };
@@ -11827,13 +11881,14 @@ let onTheBases = null;
 function dressPlayer() {
   if (game.phase !== 'ready' && game.phase !== 'review') throw new Error(`The player is dressed between pitches, not during one (${game.phase})`);
   // A browser that blocks storage throws as soon as localStorage is named, so it is named inside the call that readSave() watches.
-  const { look, from } = readSave({ getItem: key => localStorage.getItem(key) }, console.warn);
+  const { name, number, look, from } = readSave({ getItem: key => localStorage.getItem(key) }, console.warn);
   const { body, pose, batLine, duration, drawn: old } = hitter;
   const canvases = { width: PAINT_WIDTH, makeCanvas: keptCanvas };
   const figure = makeSwingFigure({ look: atPlate(look), paint: canvases,
     driver: { body, pose, batLine, duration, clipText: $('cmu-swing').textContent, moments: { load: SWING_LOAD, contact: SWING_CONTACT } } });
   const running = makeRunnerFigure({ look: onBases(look), paint: canvases });
   hitter.wear(figure);
+  dayBoard.dressed(name, number);
   old?.remove();
   runners[0].add(running.group);
   onTheBases?.remove();
@@ -11843,13 +11898,21 @@ function dressPlayer() {
   poseBatter(game.pitch?.clock ?? 0);
 }
 
+function figureTextures(part) {
+  const maps = new Set();
+  part.traverse(({ material }) => {
+    for (const { map } of [material ?? []].flat()) if (map) maps.add(map);
+  });
+  return maps;
+}
+
 // Paints now what still waits for its turn on both of them, and readies what is first seen in the middle of a play: the runner and the landing ring.
 function finishPaint() {
   hitter.drawn.finishPaint();
   onTheBases.finishPaint();
   for (const part of [onTheBases.group, landingRing]) {
     renderer.compile(part, camera, scene);
-    part.traverse(({ material }) => { for (const { map } of [material ?? []].flat()) if (map) renderer.initTexture(map); });
+    for (const map of figureTextures(part)) renderer.initTexture(map);
   }
 }
 
@@ -12152,7 +12215,7 @@ function updateUI() {
   paintResultCard(showResult, showGuide, look, swingGuide);
   reviewTags.paint(showResult ? pitch : null, swing);
   canvas.setAttribute('aria-label', `Night game from behind the plate. ${mode === 'slow'
-    ? 'Tap or drag the strike zone to mark where the pitch is going.' : swingGuide + '. ' + battingGuide}`);
+    ? slowMode.tip + '.' : swingGuide + '. ' + battingGuide}`);
   battingOptions.paint(underway);
   paintAimRow(underway);
   if (mode === 'slow') slowMode.paint();
@@ -12913,7 +12976,7 @@ const reviewTags = (() => {
 })();
 // Debug view of swing geometry or the hit oval (Camera Adjust, or ?oval=1), at true size on the plate plane. A swing is shown
 // the way it was judged; before one, the hitting in force decides.
-// Both wait at the middle of the zone before a tap. The geometric rings, his reach and the sweet spot in it, are then around
+// Before a swing the rings wait at zone center or follow the Work the Count picks. The geometric rings, his reach and the sweet spot in it, are then around
 // the swing's own aim, his tap or the page's. The oval's rings show the sweet core, barrel, and weak contact. In
 // review, the dashed ring shows the scaled tap and the solid rings show where timing slid it. In both views green is
 // the best part and yellow the part around it.
@@ -12927,7 +12990,6 @@ const ovalSwitch=$('show-oval');
 function nameOvalSwitch() {
   ovalSwitch.previousSibling.textContent=hittingChoice.isNew ? 'Swing geometry ' : 'Hit oval ';
 }
-nameOvalSwitch();
 ovalSwitch.checked=query.get('oval')==='1';
 ovalSwitch.onchange=()=>drawOverlay();
 // Every place at most `endIn` in off the box, as offBoxIn measures it: the box that much bigger, with round corners. Its rim, counterclockwise.
@@ -12970,20 +13032,19 @@ function drawHitOval({phase,swing}) {
   const {normalIn,endIn}=PLATE_REACH;
   if(!ovalSwitch.checked || preset==='L' || phase==='play') return;
   if(swing ? !swing.contact.oval : hittingChoice.isNew) {
-    const at=swing?.point ?? {x:0,y:(ZONE.bottom+ZONE.top)/2};
-    const reach=swing ? swing.reach : swingReachOval(at);
+    const plan=swing ?? (mode==='slow' ? slowMode.pickGeometry() : null);
+    const at=plan?.point ?? {x:0,y:(ZONE.bottom+ZONE.top)/2};
+    const reach=plan?.reach ?? swingReachOval(at);
     const geometry=swing?.contact.geometry, labels=[];
     if(geometry) {
       const {leanDeg,attackDeg}=geometry;
       labels.push(['#fff3d8',`${swing.contact.contact ? 'First touch' : 'Planned pose'} · Bat lean ${Math.abs(leanDeg).toFixed(1)}°, upswing ${attackDeg.toFixed(1)}°`]);
     }
-    if(reach) {
-      ovalRing(at,reach.rx,reach.ry,reach.tilt,OVAL_COLORS.barrel,2,endIn);
-      labels.push([OVAL_COLORS.barrel,`Contact oval ${(reach.rx/IN).toFixed(1)} in`]);
-      const sweet=sweetSpotOf(reach);
-      ovalRing(at,sweet.rx,sweet.ry,sweet.tilt,OVAL_COLORS.core,2,normalIn,LEAST_GREEN_IN);
-      labels.push([OVAL_COLORS.core,`Sweet spot ${(sweet.rx/IN).toFixed(1)} in`]);
-    }
+    ovalRing(at,reach.rx,reach.ry,reach.tilt,OVAL_COLORS.barrel,2,endIn);
+    labels.push([OVAL_COLORS.barrel,`Contact oval ${(reach.rx/IN).toFixed(1)} in`]);
+    const sweet=sweetSpotOf(reach);
+    ovalRing(at,sweet.rx,sweet.ry,sweet.tilt,OVAL_COLORS.core,2,normalIn,LEAST_GREEN_IN);
+    labels.push([OVAL_COLORS.core,`Sweet spot ${(sweet.rx/IN).toFixed(1)} in`]);
     drawSwingReadout(labels);
     return;
   }
@@ -13106,12 +13167,44 @@ const autoAimShare = tap => tap + AUTO_AIM.restCounts * (1 - tap);
 // How much of its miss counts for a swing he aims at `point`, the same in every mode: Swing Away, the derby and Work the Count all ask here.
 // `typeShare` is the share of a miss his type of swing counts. Under New nothing counts in the sweet spot, and past it only the distance
 // beyond its edge does.
-// Standard has no sweet spot, and there only Work the Count takes the swing's own share, as before.
-function countedShare({ crossing }, point, typeShare) {
-  const { tap } = swingScales, whole = tap * typeShare;
-  if (!hittingChoice.isNew) return mode === 'slow' ? whole : tap;
-  const sweet = sweetSpotOf(swingReachOval(crossing)), off = distanceInOval(sweet, crossing, point);
-  return off > sweet.rx ? whole * (1 - sweet.rx / off) : 0;
+function countedShare({ crossing }, point, typeShare, reach) {
+  const { tap } = swingScales;
+  if (!hittingChoice.isNew) return { share: tap };
+  const sweet = sweetSpotOf(reach ?? swingReachOval(crossing)), off = distanceInOval(sweet, crossing, point);
+  const outside = off > sweet.rx ? 1 - sweet.rx / off : 0;
+  return { share: tap * typeShare * outside, outside };
+}
+
+// Work the Count. Keep the lean at the aim and fit the longest radius needed by any drawn corner.
+// A single pick may already enlarge his reach. Only growth beyond that adds scatter.
+function fittedReach(point, selected) {
+  const own = swingReachOval(point);
+  let single = own.rx, rx = own.rx;
+  for (const { center, outline } of selected) {
+    for (const corner of outline) {
+      single = Math.max(single, distanceInOval(own, center, corner));
+      rx = Math.max(rx, distanceInOval(own, point, corner));
+    }
+  }
+  const growth = rx / own.rx, shrink = growth ** COUNT_PICKS.shrink;
+  const sweet = sweetSpotOf(own);
+  return { ...own, rx, ry: own.ry * growth,
+    sweet: { ...sweet, rx: sweet.rx / shrink, ry: sweet.ry / shrink },
+    spread: COUNT_PICKS.spreadIn * IN * Math.log2(rx / single) };
+}
+
+// Supply the whole residual miss here. With tap zero the judge moves the base point onto the crossing,
+// keeping this offset and the separately chosen spot on the ball. Use an independent draw for this pitch.
+function pickedAim(pitch, point, typeShare, rise, reach) {
+  const { share, outside } = countedShare(pitch, point, typeShare, reach);
+  if (!reach) return { tap: share, aim: rise ? v(point.x, point.y + rise, point.z) : point };
+  const draw = seededRandom(`${seed}|${pitch.number}|group`)() * 2 - 1;
+  const jitter = reach.spread * draw * outside;
+  const dx = (point.x - pitch.crossing.x) * share - sin(reach.tilt) * jitter;
+  const dy = (point.y - pitch.crossing.y) * share + cos(reach.tilt) * jitter;
+  const ratio = distanceInOval(reach, { x: dx, y: dy }, { x: 0, y: 0 }) / (COUNT_PICKS.limitIn * IN);
+  const keep = ratio ? Math.tanh(ratio) / ratio : 1;
+  return { tap: 0, aim: v(point.x + dx * keep, point.y + dy * keep + rise, point.z) };
 }
 // The aim of a swing of type `choice` for the hit `hit`, made `tapMs` after the release
 // and tapped at `touch`; a hold has no touch, and the page aims it.
@@ -13123,7 +13216,7 @@ function swingAim(pitch, choice, hit, tapMs, touch) {
   const point = pageAimed ? autoAim(pitch.crossing, BATTER, typeShare * missForTiming(timingOf(pitch, tapMs)),
     TL.PlayCount.Rng(seededRandom(`${seed}|aim|${pitch.number}`))) : touch;
   const aim = hittingChoice.isNew ? v(point.x, point.y + hit.aimUpIn * IN, point.z) : point;
-  return { point, aim, pageAimed, share: pageAimed ? autoAimShare(swingScales.tap) : countedShare(pitch, point, typeShare) };
+  return { point, aim, pageAimed, share: pageAimed ? autoAimShare(swingScales.tap) : countedShare(pitch, point, typeShare).share };
 }
 // The touch area on the plate plane: the drawn zone and SWING_MARGIN_ZONE_WIDTH plate widths around it.
 function inTouchArea(point) {
@@ -13437,7 +13530,6 @@ let reachAt50In = scaleFrom(query, 'reach', REACH_RANGE.start, REACH_RANGE);
 function showReachSlider() {
   $('reach').parentElement.hidden = !hittingChoice.isNew;
 }
-showReachSlider();
 // ---- The full game being played (season stage 1a, bb-1967) ----
 // Work the Count's mode with a script around it: `mode` stays "slow", and `fullGame.on` says a full game is being played. What it must not
 // share with Practice and Exhibition is kept here: its pitch number, the pitcher's memory of him, and the situation.
@@ -13477,7 +13569,7 @@ const fullGame = (() => {
   function resultOf({ day, log, game: ended }) {
     const his = hisOf(log);
     return { day, latest: GameWords.final(ended).won ? 'won' : 'lost', runs: ended.runs,
-      line: GameWords.hisLine(log), score: ResultPoints.day(his.map(({ scores }) => scores)), hitting: hittingChoice.value, clutch: ResultPoints.dayClutch(his) };
+      line: GameWords.hisLine(log), score: ResultPoints.day(his.map(({ scores }) => scores)), hitting: hittingChoice.workTheCount, clutch: ResultPoints.dayClutch(his) };
   }
   // The one way the game is saved: `now` is the state a reload comes back to, `rows` the pitcher's memory with it. A game that is over is
   // finished too, but not one that a pitch still in the air would end: he may yet swing at it. False when another tab has moved the game on:
@@ -14195,16 +14287,105 @@ const fullGameScreen = (() => {
     step: () => ACTIONS.step()
   };
 })();
+// Keep one card from the dressed batter. Switching days only moves the canvas.
+const dayPortrait = (() => {
+  const width = 640, height = 1280;
+  let card;
+  // Give the menu a paint between jobs even where idle callbacks are unavailable.
+  const idle = () => new Promise(resolve => {
+    if (window.requestIdleCallback) window.requestIdleCallback(resolve, { timeout: 250 });
+    else requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+
+  function portraitLens() {
+    const focus = hitter.drawn.group.getObjectByName('head').getWorldPosition(v());
+    focus.y -= .21;
+    // Keep the helmet and hands in the same place. Taller frames show more below the belt.
+    const half = .34, top = .51;
+    const lens = new THREE.OrthographicCamera(-half, half, top, top - 2 * half * height / width, .1, 5);
+    lens.position.copy(focus).add(v(1.65, .12, -2.25));
+    lens.lookAt(focus);
+    return lens;
+  }
+
+  // Restore the shared scene and target before yielding to the menu, even while the GPU is busy.
+  function renderPortrait(target) {
+    const { body } = hitter, lens = portraitLens();
+    const previous = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
+    const visible = body.visible, background = scene.background;
+    const park = scene.children.filter(child => child.visible && !child.isLight && child !== body);
+    try {
+      for (const child of park) child.visible = false;
+      body.visible = true;
+      scene.background = null;
+      renderer.setClearAlpha(0);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, lens);
+    } finally {
+      renderer.setRenderTarget(previous);
+      renderer.setClearAlpha(alpha);
+      scene.background = background;
+      body.visible = visible;
+      for (const child of park) child.visible = true;
+    }
+  }
+
+  async function photograph(image) {
+    // The figure already paints one map per turn. Never drain that queue on a menu press.
+    do {
+      await idle();
+      if (image !== card || !menu.open) return;
+    } while (!hitter.drawn.painted);
+    for (const map of figureTextures(hitter.drawn.group)) {
+      renderer.initTexture(map);
+      await idle();
+      if (image !== card || !menu.open) return;
+    }
+    const target = new THREE.WebGLRenderTarget(width, height, { colorSpace: THREE.SRGBColorSpace, samples: 4 });
+    try {
+      renderPortrait(target);
+      const pixels = await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height, new Uint8Array(width * height * 4));
+      if (image !== card) return;
+      // WebGL starts at the bottom. Flip in CSS so the pixels need no second copy.
+      image.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), width, height), 0, 0);
+      image.hidden = false;
+    } finally {
+      target.dispose();
+    }
+  }
+
+  function reset() {
+    card?.remove();
+    card = null;
+  }
+
+  function prepare() {
+    if (card) return card;
+    const image = card = keptCanvas(width, height);
+    image.hidden = true;
+    photograph(image).then(() => {
+      // Leaving during preparation cancels this attempt. Try again on the next menu visit.
+      if (image === card && image.hidden) reset();
+    }, error => {
+      // Keep the plain card until reset without holding pixels or retrying on every move.
+      image.width = image.height = 0;
+      console.error('Day portrait failed', error);
+    });
+    return image;
+  }
+  return {
+    reset,
+    mount(root) { root.querySelector('.shot').append(prepare()); }
+  };
+})();
 // ---- The day board ----
 // The full game's days in the menu: a tab a day, and under them the picked one with its pitcher, its score and the one button that plays it.
 // Another day than the unfinished one asks first. `fullGame` has the games, GameWords the words about them. Its looks: styles/day-board.css.
 const dayBoard = (() => {
   const board = $('day-board'), heading = $('days-heading'), problem = $('day-problem'), tabs = $('day-tabs'), detail = $('day-detail');
-  const { AWAY, HOME } = GameRules, { sign, capital, clutch } = fullGameScreen;
-  // Where the man stands on each pitcher's photo, and how far the photo is enlarged to show him: background-position and background-size.
-  const PHOTO_AT = { 'pit-lift': ['56% 16%', '190%'], 'pit-finish': ['78% 26%', '210%'], 'pit-set': ['92% 14%', '150%'], 'pit-release': ['52% 24%', '190%'], 'pit-drive': ['50% 22%', '180%'] };
+  const { sign, capital, clutch } = fullGameScreen;
   // The day he pressed, until he leaves the board or plays: with none the board picks one itself.
-  let picked = null;
+  let picked = null, player;
 
   // The day on the board. It opens on the unfinished one, else the first not played, else the first.
   const dayNow = unfinished => picked ?? (unfinished ?? GameDays.DAYS.find(({ day }) => !fullGame.finished[day]) ?? GameDays.DAYS[0]).day;
@@ -14231,10 +14412,15 @@ const dayBoard = (() => {
     if (!result) return `<p>${GameWords.PLACE}</p>`;
     return `<p>${GameWords.hits(result.line)}</p><p class="points"><span>Day score <strong>${result.score}</strong> / 100</span>${clutch(result.clutch ?? 0)}</p>`;
   }
-  function dayOf(day, unfinished) {
-    const now = shown(day, unfinished), { name, type, photo } = fullGame.pitcher({ day }), [at, size] = PHOTO_AT[photo];
-    return `<div class="photo" style="background:url(cards/${photo}.jpg) ${at} / ${size} auto no-repeat"></div>
-      <div class="about"><h3>Day ${day}</h3><p>${name}</p><small>${GameDays.TEAMS[AWAY].name} pitcher · ${type}</small></div>
+  function front() {
+    const face = cardFace({ ...player, key: '<span class="way">Stats</span>' });
+    return `<button class="photo front" style="--kit:${CARD_KITS.bat}" data-do="stats" aria-haspopup="dialog" aria-controls="cards">${face}</button>`;
+  }
+  function dayOf(day, unfinished, card) {
+    const now = shown(day, unfinished), { name, type } = fullGame.pitcher({ day });
+    return `${card}
+      <div class="about"><h3>Day ${day}</h3>
+        <div class="matchup">Facing ${name} · ${type}</div></div>
       ${scoreOf(now)}
       <div class="his">${hisOf(now)}</div>
       <div class="play">${now.result ? '<small>A new result replaces this one.</small>' : ''}${sign('play', now.going ? 'Go on' : now.result ? 'Play again' : 'Play')}</div>`;
@@ -14254,7 +14440,10 @@ const dayBoard = (() => {
     problem.textContent = asking ? '' : fullGame.problem ?? '';
     problem.hidden = !problem.textContent;
     tabs.innerHTML = asking ? '' : GameDays.DAYS.map(({ day }) => tab(day, now, unfinished)).join('');
-    detail.innerHTML = asking ? question(now, unfinished.day) : dayOf(now, unfinished);
+    // Start in the menu, before the board is visible. The canvas stays hidden until it has pixels.
+    const card = !asking && menu.open && player ? front() : '';
+    detail.innerHTML = asking ? question(now, unfinished.day) : dayOf(now, unfinished, card);
+    if (card) dayPortrait.mount(detail);
     // A screen too low for the board scrolls it.
     heading.parentElement.scrollTop = 0;
   }
@@ -14267,6 +14456,15 @@ const dayBoard = (() => {
     enterGame('slow', day);
   }
   const ACTIONS = {
+    stats() {
+      // Count each tab once. A replay in progress takes the place of the old result, just as it does above.
+      const { unfinished } = fullGame, selected = dayNow(unfinished);
+      const rows = GameDays.DAYS.map(({ day }) => {
+        const { going, result } = shown(day, unfinished);
+        return { day, line: going ? GameWords.hisLine(going.log) : result?.line ?? Lineup.blank() };
+      });
+      playerCards.openDay({ board: detail, face: player, total: GameWords.sumLines(rows), ...rows.find(row => row.day === selected) });
+    },
     play() {
       const { unfinished } = fullGame, day = dayNow(unfinished);
       if (!unfinished || unfinished.day === day) return play(day);
@@ -14294,6 +14492,12 @@ const dayBoard = (() => {
   });
 
   return {
+    dressed(name, number) {
+      // He takes the ninth man's field position and uses the roster name if he has no saved name.
+      const slot = GameDays.HIM, role = Lineup.POSITIONS[Lineup.PLAYERS[slot].pos];
+      player = { name: name || GameDays.TEAMS[GameRules.HOME].men[slot].name, no: number ?? '–', role };
+      dayPortrait.reset();
+    },
     // The menu shows the board, or something else is on: then the day he pressed is forgotten.
     follow(onBoard) {
       if (!onBoard) picked = null;
@@ -14310,7 +14514,8 @@ function paintSlowKey(review, pitch, swing) {
 }
 
 function placeSlowKey(plate, tap) {
-  $('legend').classList.toggle('high', [plate, tap].some(mark => mark && mark.y > viewHeight - 44));
+  const low = [plate, tap].some(mark => mark && mark.y > viewHeight - 44);
+  $('legend').classList.toggle('high', low || slowMode.pickedLow());
 }
 
 // ---- Work the Count, the slow mode (bb-1578 to bb-1582) ----
@@ -14349,12 +14554,33 @@ const slowMode = (() => {
   // slowed time since the release, `state` "in" before the near-stop, "pick" during it, "out" after it.
   let stage = 'scout', atBat = 0, scores = [], graded = null, picks = fresh(), clock = null, marking = null;
 
-  const cellCenter = i => [(i % 3 - 1) * CELL_W, ZONE.top - (Math.floor(i / 3) + .5) * CELL_H];
-  // The middle of the chosen cells; none chosen is the same as all of them (the owner).
+  const ring = COUNT_PICKS.depthIn * IN, reach = PLATE_REACH.endIn * IN;
+  const xs = [-ZONE.half_width - ring, -ZONE.half_width, -CELL_W / 2, CELL_W / 2, ZONE.half_width, ZONE.half_width + ring];
+  const ys = [ZONE.top + ring, ZONE.top, ZONE.top - CELL_H, ZONE.bottom + CELL_H, ZONE.bottom, ZONE.bottom - ring];
+  const columns = xs.length - 1, rows = ys.length - 1;
+  const middle = Math.floor(rows / 2) * columns + Math.floor(columns / 2);
+  const cells = Array.from({ length: rows * columns }, (_, i) => {
+    const col = i % columns, row = Math.floor(i / columns);
+    const left = xs[col], right = xs[col + 1], top = ys[row], bottom = ys[row + 1];
+    const outline = [v(left, top, 0), v(right, top, 0), v(right, bottom, 0), v(left, bottom, 0)];
+    const center = outline[0].clone().lerp(outline[2], .5);
+    // Extend only the outer edges for taps and drags. Each strip keeps its nearest cell.
+    const bounds = new THREE.Box2().setFromPoints(outline);
+    const first = col === 0, last = col === columns - 1, high = row === 0, low = row === rows - 1;
+    if (first) bounds.min.x = -ZONE.half_width - reach;
+    if (last) bounds.max.x = ZONE.half_width + reach;
+    if (high) bounds.max.y = ZONE.top + reach;
+    if (low) bounds.min.y = ZONE.bottom - reach;
+    return { col, row, outline, center, bounds, outside: first || last || high || low, low };
+  });
+  function pickedCells() {
+    return [...picks.cells].map(i => cells[i]);
+  }
   function aimPoint() {
-    const cells = [...picks.cells].map(cellCenter), n = cells.length;
-    if (!n) return v(...cellCenter(4), 0);
-    return v(cells.reduce((sum, [x]) => sum + x, 0) / n, cells.reduce((sum, [, y]) => sum + y, 0) / n, 0);
+    if (!picks.cells.size) return cells[middle].center.clone();
+    const sum = v(0, 0, 0);
+    for (const i of picks.cells) sum.add(cells[i].center);
+    return sum.divideScalar(picks.cells.size);
   }
   const situation = () => fullGame.on ? fullGame.situation() : SITUATIONS[atBat % SITUATIONS.length];
   const waiting = () => clock?.state === 'pick';
@@ -14381,6 +14607,12 @@ const slowMode = (() => {
     return clock.ms += dt * clock.rate;
   }
 
+  // With no location picked the swing keeps its usual reach around a middle aim.
+  function pickGeometry() {
+    const point = aimPoint();
+    const reach = picks.cells.size ? fittedReach(point, pickedCells()) : null;
+    return { point, reach };
+  }
   // How long `type` would take to the plate, thrown as this pitch was.
   function flightOf(pitch, type) {
     const speed = pitch.speed / pitch.type.speedRatio * type.speedRatio;
@@ -14394,12 +14626,12 @@ const slowMode = (() => {
     const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
     const meantMs = SLOW.timingMs[picks.timing], { type, share } = Hold.SWINGS[picks.swing];
-    const point = aimPoint(), batOver = SLOW.ballReach * picks.ball;
-    // Preserve the picker's existing vertical travel in metres: half the rated hitter's oval height radius.
+    const { point, reach } = pickGeometry(), batOver = SLOW.ballReach * picks.ball;
+    // Preserve the picker's existing vertical travel in meters: half the rated hitter's oval height radius.
     const rise = batOver ? batOver * TL.HitOval.of_hitter(TL.HitOval.hitter_of(BATTER)).ry : 0;
-    const aim = rise ? v(point.x, point.y + rise, point.z) : point;
+    const { tap, aim } = pickedAim(pitch, point, share, rise, reach);
     return { ...judgeSwing(pitch, point, pitch.flightMs + pitch.bestMs + error + meantMs - CONTACT_POSE_MS,
-      { tap: countedShare(pitch, point, share), slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver }, aim), error };
+      { tap, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, reach }, aim), error };
   }
   // Swing with the picks, or take; the pitch speeds up again either way.
   function decide(swings) {
@@ -14430,18 +14662,37 @@ const slowMode = (() => {
     if (play?.hit) return worth.hits[play.bases - 1];
     return kind === 'in_play' && exit_mph >= HARD_HIT_MPH ? PARTIAL : 0;
   }
-  // The pitch's score, as rows of [what, in words, points, most].
+  // Grade the nearest pick in zone-cell units. Charge for the whole block, including gaps.
+  function locationRow({ crossing: at, inZone }) {
+    if (!picks.cells.size) return ['Location', `Called it outside${inZone ? ', it was a strike' : ''}`, inZone ? 0 : SCORE.location, SCORE.location];
+    const selected = pickedCells();
+    const span = axis => {
+      const positions = selected.map(cell => cell[axis]);
+      return Math.max(...positions) - Math.min(...positions) + 1;
+    };
+    const divisor = (span('col') * span('row')) ** COUNT_PICKS.discount;
+    const cap = Math.round(SCORE.location / divisor);
+    let nearest, distance = Infinity;
+    for (const { center } of selected) {
+      const off = Math.hypot((center.x - at.x) / CELL_W, (center.y - at.y) / CELL_H);
+      if (off < distance) { nearest = center; distance = off; }
+    }
+    // Keep the single-square grade (full within .6, zero at 2) before applying the cost.
+    const grade = Math.round(SCORE.location * clamp(1 - (distance - .6) / 1.4));
+    const wide = selected.length > 1;
+    const inside = wide ? selected.some(cell => cell.bounds.containsPoint(at)) : distance <= .6;
+    const words = inside ? (wide ? 'In your squares' : 'Right there') : `Off by ${(nearest.distanceTo(at) / IN).toFixed(0)} inches`;
+    const cost = wide ? ` · Wide pick, ${cap} max` : '';
+    return ['Location', words + cost, Math.round(grade / divisor), cap];
+  }
+  // Each pitch still starts at 100. Points given up for coverage stay unearned in the at-bat average.
   function grade({ pitch, swing, result }) {
-    const named = picks.type, name = pitch.type.name.toLowerCase(), aim = aimPoint(), at = pitch.crossing;
-    const cellsOff = Math.hypot((aim.x - at.x) / CELL_W, (aim.y - at.y) / CELL_H), placed = picks.cells.size > 0;
+    const named = picks.type, name = pitch.type.name.toLowerCase();
     const off = swing ? `: ${Math.round(Math.abs(swing.error))} ms ${swing.error < 0 ? 'early' : 'late'}` : '';
     const rows = [
       ['Pitch', !named ? `No guess. It was a ${name}` : named === pitch.type ? `${pitch.type.name}. You were on it.`
         : `You said ${named.name.toLowerCase()}, it was a ${name}${off}`, named === pitch.type ? SCORE.pitch : 0, SCORE.pitch],
-      // All of it within .6 of a cell, none from 2 cells away.
-      // No cell picked calls the pitch outside the zone (bb-1701): all of it on a ball, none on a strike.
-      ['Location', !placed ? `Called it outside${pitch.inZone ? ', it was a strike' : ''}` : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
-        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : pitch.inZone ? 0 : SCORE.location, SCORE.location],
+      locationRow(pitch),
       ['Decision', `${swing ? 'Swung at' : 'Took'} a ${pitch.inZone ? 'strike' : 'ball'}`, !!swing === pitch.inZone ? SCORE.decision : 0, SCORE.decision],
       ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultShare(game)), SCORE.result]
     ];
@@ -14467,7 +14718,7 @@ const slowMode = (() => {
   // The spot on the ball, -1 (its bottom) to 1 (its top): the pick's range, its words, and px on the drawn ball.
   const BALL_PX = 34, BALL_STEP = .25;
   const ballWord = spot => spot > .6 ? 'Chop it down' : spot > .2 ? 'Grounder' : spot >= -.2 ? 'Line drive' : spot >= -.75 ? 'Fly ball' : 'Way under';
-  const PICK_TIP = 'Tap or drag the cells where you think it is going';
+  const PICK_TIP = 'Tap or drag where you think it is going\nNo square = you expect a ball';
   function pickPanel() {
     const closed = waiting() ? '' : 'disabled';
     const tip = waiting() ? PICK_TIP : choosing() ? 'Start picking. Watch it out of his hand'
@@ -14478,7 +14729,7 @@ const slowMode = (() => {
         <image href="${ballImage}" x="-46" y="-46" width="92" height="92"/>
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
         <p class="ball-word"></p></div>
-      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
+      <div class="stack"><div><div class="timing-tip"><span class="label">Timing</span><span>On time is earlier inside, later away</span></div><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
         <div><span class="label">Swing</span><div class="row">${battingChips('swing', Hold.SWINGS, picks.swing)}</div></div></div></div>
       <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
   }
@@ -14563,11 +14814,9 @@ const slowMode = (() => {
   });
 
   // ---- The cells on the zone ----
-  // The cell under the finger; a little outside the zone still counts as its edge.
   function cellAt(event) {
-    const point = platePoint(event), column = point.x / CELL_W + 1.5, row = (ZONE.top - point.y) / CELL_H;
-    if ([column, row].some(n => n < -.3 || n > 3.3)) return -1;
-    return clamp(Math.floor(row), 0, 2) * 3 + clamp(Math.floor(column), 0, 2);
+    const point = platePoint(event);
+    return cells.findIndex(c => c.bounds.containsPoint(point));
   }
   function markCell(i) {
     if (i < 0) return;
@@ -14589,20 +14838,40 @@ const slowMode = (() => {
   function draw() {
     const picking = choosing(), reviewing = game.phase === 'review' && graded;
     if (!picking && !reviewing) return;
-    for (let i = 0; i < 9; i++) {
+    ctx.save();
+    // One path per weight keeps shared edges from getting darker. Paint the choices last.
+    const fringe = new Path2D(), zoneGrid = new Path2D(), chosen = new Path2D();
+    cells.forEach(({ outline: points, outside }, i) => {
       const on = picks.cells.has(i);
-      if (reviewing && !on) continue;
-      const [x, y] = cellCenter(i), w = CELL_W / 2, h = CELL_H / 2;
-      const corners = [[-w, h], [w, h], [w, -h], [-w, -h], [-w, h]].map(([dx, dy]) => v(x + dx, y + dy, 0));
-      if (!corners.every(ahead)) continue;
-      shape(ctx, corners.map(screen).map(p => [p.x, p.y]), on ? reviewing ? '#9edcb72e' : '#9edcb766' : '#0b141e26',
-        on ? '#9edcb7' : '#f5f5eb8c', on ? 1.6 : 1);
+      if ((!on && reviewing) || !points.every(ahead)) return;
+      const path = on ? chosen : outside ? fringe : zoneGrid;
+      points.map(screen).forEach(({ x, y }, j) => j ? path.lineTo(x, y) : path.moveTo(x, y));
+      path.closePath();
+    });
+    function outline(path, fill, stroke, width) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+      ctx.lineWidth = width + 2;
+      ctx.strokeStyle = '#08142566';
+      ctx.stroke(path);
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke(path);
     }
+    if (picking) {
+      ctx.setLineDash([4, 4]);
+      outline(fringe, '#0b141e12', '#f5f5eb80', 1);
+      ctx.setLineDash([]);
+      outline(zoneGrid, '#0b141e26', '#f5f5ebbf', 1.25);
+    }
+    outline(chosen, reviewing ? '#9edcb72e' : '#9edcb766', '#9edcb7', 2);
+    ctx.restore();
     if (!picking) return;
     const aim = screen(aimPoint());
     ellipse(ctx, aim.x, aim.y, 5, 5, TAP_COLOR, '#0c172a', 1.8);
   }
-  return { slowed, draw, step, paint, press,
+  return { slowed, draw, step, paint, press, tip: PICK_TIP, pickGeometry,
+    pickedLow: () => [...picks.cells].some(i => cells[i].low),
     shiftClock(waited) { if (clock) clock.last += waited; },
     // The pitch is over: score it.
     finish() {
@@ -14808,16 +15077,19 @@ function drawPowerRing(x, y, fill, look, alpha) {
 }
 
 // ---- The front of a card: his photo with his number, position and name over it ----
-// Shared by the players' cards (player-cards.js) and the derby's hitter (derby/hitter-card.js). `cards.css` draws it.
+// Shared by the day board, the players' cards and the derby's hitter. `cards.css` draws it.
 const CARD_KITS = { bat: '#6f2030', pit: '#175443' };
 // Where a hitter's head is on his photo, as shares of its height from the top: a photo shown in less than its height keeps the head in view.
 const PHOTO_HEADS = { 'bat-load': [.24, .39], 'bat-finish': [.29, .41], 'bat-stance': [.27, .42], 'bat-portrait': [.245, .575] };
-// `mark` puts the game's logo on it and `key` is a row of HTML under the name; both can be left out.
+// A name from the save is plain text, including in a quoted button label.
+const cardName = name => name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+// Without a photo file, dayPortrait mounts its canvas. The logo and the row under the name are optional.
 function cardFace({ photo, no, role, name, mark = false, key = '' }) {
   const [top, bottom] = PHOTO_HEADS[photo] ?? [0, 1];
-  return `<div class="shot" style="background-image:url(cards/${photo}.jpg);--head:${(top + bottom) / 2};--head-tall:${bottom - top}">${
+  const style = photo ? `style="background-image:url(cards/${photo}.jpg);--head:${(top + bottom) / 2};--head-tall:${bottom - top}"` : '';
+  return `<div class="shot" ${style}>${
     mark ? '<svg class="mark" viewBox="8 8 486 204" aria-hidden="true"><use href="#logo"/></svg>' : ''}<span class="no">${no}</span>
-      <div class="name"><span class="role">${role}</span><h2>${name}</h2>${key && `<div class="key">${key}</div>`}</div></div>`;
+      <div class="name"><span class="role">${role}</span><h2 dir="auto">${cardName(name)}</h2>${key && `<div class="key">${key}</div>`}</div></div>`;
 }
 const playerCards = (() => {
   const dialog = $('cards'), strip = { bat: $('batter-card'), pit: $('pitcher-card') };
@@ -14832,21 +15104,28 @@ const playerCards = (() => {
 
   const cells = rows => rows.map(([value, label]) => `<div><strong>${value}</strong>${label}</div>`).join('');
   const table = (head, ...rows) => `<table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(row => `<tr>${row.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
-  const card = ({ kit, photo, no, role, name, vitals, key, rear }) => `<div class="flip ${back ? 'back' : ''}" style="--kit:${kit}"><div class="turn" role="button" tabindex="0" aria-label="${name}. Flip the card">
+  const card = ({ kit, photo, no, role, name, vitals, key, rear }) => `<div class="flip ${back ? 'back' : ''}" style="--kit:${kit}"><div class="turn" role="button" tabindex="0" aria-label="${cardName(name)}. Flip the card">
     <div class="side front">${cardFace({ photo, no, role, name, mark: true, key: cells(key) })}</div>
-    <div class="side rear"><div class="top"><span>${no}</span><div><h2>${name}</h2><p>${vitals}</p></div></div>${rear}</div></div></div>`;
+    <div class="side rear"><div class="top"><span>${no}</span><div><h2 dir="auto">${cardName(name)}</h2><p>${vitals}</p></div></div>${rear}</div></div></div>`;
 
-  function batter(i) {
-    const man = PLAYERS[i], all = savedStats.line(man.id), today = savedStats.today(man.id), rate = rates(all), now = rates(today);
-    const set = ([rating, label]) => `<label class="rate set">${label}<input type="range" min="0" max="99" data-rating="${rating}" value="${man[rating]}"><output>${man[rating]}</output></label>`;
+  function battingCard({ face, man, slot, all, label, current, editable }) {
+    const rate = rates(all), now = rates(current);
+    const set = (label, rating) => `<label class="rate set">${label}<input type="range" min="0" max="99" data-rating="${rating}" value="${man[rating]}"><output>${man[rating]}</output></label>`;
     const bar = (label, rating) => `<div class="rate">${label}<i style="--v:${man[rating]}%"></i><strong>${man[rating]}</strong></div>`;
     const share = r => [r.avg, r.obp, r.slg, r.ops].map(three), line = s => [s.ab, s.h, s.d, s.t, s.hr, s.rbi, s.r, s.bb, s.so];
-    return card({ kit: CARD_KITS.bat, photo: man.photo, no: man.no, role: POSITIONS[man.pos], name: man.name,
-      vitals: `${POSITIONS[man.pos]} · Bats right · Batting ${ORDINALS[i]}`,
+    const ratings = Object.entries(Lineup.RATINGS).map(([rating, text]) => (editable ? set : bar)(text, rating));
+    return card({ kit: CARD_KITS.bat, ...face,
+      vitals: `${face.role} · Bats right · Batting ${ORDINALS[slot]}`,
       key: [[three(rate.avg), 'AVG'], [all.hr, 'HR'], [all.rbi, 'RBI'], [three(rate.ops), 'OPS']],
-      rear: table(['', 'AVG', 'OBP', 'SLG', 'OPS'], ['Total', ...share(rate)], ['Today', ...share(now)]) +
-        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], ['Today', ...line(today)]) +
-        `<div><h3>Ratings</h3>${Object.entries(Lineup.RATINGS).map(set).join('')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` }) +
+      rear: table(['', 'AVG', 'OBP', 'SLG', 'OPS'], ['Total', ...share(rate)], [label, ...share(now)]) +
+        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], [label, ...line(current)]) +
+        `<div><h3>Ratings</h3>${ratings.join('')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` });
+  }
+
+  function batter(i) {
+    const man = PLAYERS[i], { photo, no, pos, name, id } = man;
+    return battingCard({ face: { photo, no, role: POSITIONS[pos], name }, man, slot: i,
+      all: savedStats.line(id), label: 'Today', current: savedStats.today(id), editable: true }) +
       `<div class="order">${PLAYERS.map((p, n) => `<button data-n="${n}" aria-pressed="${n === i}" aria-label="${p.name}">${n + 1}<small>${p.pos}</small></button>`).join('')}</div>
       <div class="foot"><button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button><button data-do="close">Back to the game</button></div>`;
   }
@@ -14875,14 +15154,20 @@ const playerCards = (() => {
       '<div class="foot"><button data-do="close">Back to the game</button></div>';
   }
   function paint() {
-    dialog.innerHTML = shown === 'pit' ? pitcher() : batter(shown);
+    if (shown.board) {
+      dialog.innerHTML = battingCard({ face: shown.face, man: SLUGGER, slot: GameDays.HIM,
+        all: shown.total, label: `Day ${shown.day}`, current: shown.line, editable: false }) +
+        '<div class="foot"><button data-do="close">Back to Pick a day</button></div>';
+      dayPortrait.mount(dialog);
+    } else dialog.innerHTML = shown === 'pit' ? pitcher() : batter(shown);
   }
   function open(which) {
     shown = which;
-    back = sure = false;
+    back = !!shown.board;
+    sure = false;
     paint();
     dialog.showModal();
-    history.pushState({ mode, card: true }, '');
+    history.pushState(shown.board ? { ...history.state, card: true } : { mode, card: true }, '');
   }
   function flip() {
     back = !back;
@@ -14921,7 +15206,12 @@ const playerCards = (() => {
   });
   return {
     get open() { return dialog.open; },
-    close() { dialog.close(); },
+    openDay: open,
+    close() {
+      if (shown.board) dayPortrait.mount(shown.board);
+      dialog.close();
+      shown = null;
+    },
     // The two cards on the field. They open between pitches.
     strip(busy) {
       const man = PLAYERS[order.up], line = savedStats.line(man.id);
@@ -15662,6 +15952,7 @@ menuMotion.addEventListener('change', () => {
 });
 function showMenu(open) {
   menu.open = open;
+  paintHitting();
   if (open) fullGame.set();
   // From here on he is seen: what he still waits for is painted before the first picture.
   if (!open) finishPaint();
@@ -16395,12 +16686,21 @@ function drawSettingsRing() {
 }
 // The settings sheet's Hitting row (bb-1891): it shows the hitting in force, and a change takes over from the next swing judged.
 const hittingSelect = $('hitting');
-hittingSelect.value = hittingChoice.value;
-hittingSelect.onchange = () => {
-  hittingChoice.choose(hittingSelect.value);
-  settings.addressEdited('contact');
+const newOption = $('hitting-new'), newLabel = newOption.textContent;
+function paintHitting() {
+  const { locked, value } = hittingChoice;
+  hittingSelect.disabled = locked;
+  newOption.textContent = locked ? 'New' : newLabel;
+  hittingSelect.value = value;
+  $('hitting-note').textContent = locked ? 'Work the Count always uses New' : 'For Swing Away and Derby';
   nameOvalSwitch();
   showReachSlider();
+}
+paintHitting();
+hittingSelect.onchange = () => {
+  if (!hittingChoice.choose(hittingSelect.value)) return paintHitting();
+  settings.addressEdited('contact');
+  paintHitting();
   repaintPill();
 };
 // The settings sheet's Aim row (bb-1952): it shows the aim in force, and a change takes over from the next swing.

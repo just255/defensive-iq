@@ -3,20 +3,23 @@
   #cards[open] { --wide: min(100vw - 24px, 400px, (100dvh - 138px) * 5 / 7); display: grid; align-content: center; justify-items: center; gap: 8px; }
   #cards button { font: inherit; cursor: pointer; }
   #cards .flip { position: relative; width: var(--wide); aspect-ratio: 5 / 7; perspective: 1400px; }
-  #cards .turn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, .1, .2, 1); cursor: pointer; }
+  #cards .turn { -webkit-tap-highlight-color: transparent; position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, .1, .2, 1); cursor: pointer; }
   #cards .turn:focus { outline: none; }
   #cards .turn:focus-visible .side { box-shadow: 0 0 0 3px #f5c069; }
   #cards .back .turn { transform: rotateY(180deg); }
   #cards .side { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px #000a; overflow: hidden; transition: visibility 0s .25s; }
   #cards .flip:not(.back) .rear, #cards .back .front { visibility: hidden; }
-  #cards .front { display: grid; padding: 3.2%; background: #f7f1e1; }
-  /* The front's photo with his number, position and name (card-face.js), on the derby's card too. */
-  :is(#cards, #hitter-sheet) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
+  /* The same face on the flip card, the derby sheet and the day board. */
+  :is(#cards, #hitter-sheet, #day-detail) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail) .shot:has(canvas) { isolation: isolate; background: radial-gradient(ellipse at 50% 40%, #427366, #10262c 75%); }
+  :is(#cards, #day-detail) .shot canvas { z-index: -1; object-fit: cover; object-position: bottom; transform: scaleY(-1); pointer-events: none; }
   #cards .mark { position: absolute; top: 2.5%; left: 3%; width: 29%; height: auto; filter: drop-shadow(0 1px 2px #000a); }
-  :is(#cards, #hitter-sheet) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
-  :is(#cards, #hitter-sheet) .name { position: absolute; inset: auto 0 0; }
-  :is(#cards, #hitter-sheet) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-  :is(#cards, #hitter-sheet) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  :is(#cards, #hitter-sheet, #day-detail) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
+  :is(#cards, #hitter-sheet, #day-detail) .name { position: absolute; inset: auto 0 0; }
+  :is(#cards, #hitter-sheet, #day-detail) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  :is(#cards, #hitter-sheet, #day-detail) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  #cards h2 { overflow-wrap: anywhere; }
   #cards .key { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 0 3px; background: #f7f1e1; color: #14212b; text-align: center; font-size: .66rem; font-weight: 700; }
   #cards .key strong { display: block; font-size: 1.22rem; font-weight: 850; line-height: 1.1; }
   #cards .key div + div { border-left: 1px solid #14212b2e; }
@@ -53,7 +56,7 @@
   #cards .order [aria-pressed=true] { border-color: var(--amber); background: var(--enamel); color: #ffd694; }
   #cards .foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; width: var(--wide); }
   #cards .foot button { border-color: var(--trim); color: var(--ink); font-size: .84rem; }
-  @media (prefers-reduced-motion: reduce) { #cards .turn { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #cards .turn, #cards .side { transition: none; } }
   @media (max-height: 760px) {
     #cards .rear { gap: 2px; }
     #cards .rate { min-height: 20px; }
@@ -62,4 +65,16 @@
     #cards td { padding: 1px 0; font-size: .7rem; }
     #cards .top { padding: 3px 9px; }
     #cards .arsenal svg { height: 46px; }
+  }
+  /* His card has no lineup or sliders. Give that space to the numbers. */
+  #cards[open]:has(.shot canvas) { --wide: min(100vw - 24px, 400px, max(280px, (100dvh - 76px) * 5 / 7)); align-content: safe center; }
+  @media (min-width: 360px) and (min-height: 550px) {
+    #cards:has(.shot canvas) th { font-size: .72rem; }
+    #cards:has(.shot canvas) td { padding-block: 5px; font-size: .86rem; }
+    #cards:has(.shot canvas) .rate { min-height: 28px; font-size: .88rem; }
+    #cards:has(.shot canvas) h3 { font-size: .75rem; }
+  }
+  @media (min-width: 500px) and (max-height: 470px) {
+    #cards[open]:has(.shot canvas) { --wide: max(246px, (100dvh - 24px) * 5 / 7); grid-auto-flow: column; justify-content: center; align-items: center; }
+    #cards:has(.shot canvas) .foot { width: 158px; }
   }

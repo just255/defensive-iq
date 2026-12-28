@@ -7,7 +7,8 @@ function paintSlowKey(review, pitch, swing) {
 }
 
 function placeSlowKey(plate, tap) {
-  $('legend').classList.toggle('high', [plate, tap].some(mark => mark && mark.y > viewHeight - 44));
+  const low = [plate, tap].some(mark => mark && mark.y > viewHeight - 44);
+  $('legend').classList.toggle('high', low || slowMode.pickedLow());
 }
 
 // ---- Work the Count, the slow mode (bb-1578 to bb-1582) ----
@@ -46,12 +47,33 @@ const slowMode = (() => {
   // slowed time since the release, `state` "in" before the near-stop, "pick" during it, "out" after it.
   let stage = 'scout', atBat = 0, scores = [], graded = null, picks = fresh(), clock = null, marking = null;
 
-  const cellCenter = i => [(i % 3 - 1) * CELL_W, ZONE.top - (Math.floor(i / 3) + .5) * CELL_H];
-  // The middle of the chosen cells; none chosen is the same as all of them (the owner).
+  const ring = COUNT_PICKS.depthIn * IN, reach = PLATE_REACH.endIn * IN;
+  const xs = [-ZONE.half_width - ring, -ZONE.half_width, -CELL_W / 2, CELL_W / 2, ZONE.half_width, ZONE.half_width + ring];
+  const ys = [ZONE.top + ring, ZONE.top, ZONE.top - CELL_H, ZONE.bottom + CELL_H, ZONE.bottom, ZONE.bottom - ring];
+  const columns = xs.length - 1, rows = ys.length - 1;
+  const middle = Math.floor(rows / 2) * columns + Math.floor(columns / 2);
+  const cells = Array.from({ length: rows * columns }, (_, i) => {
+    const col = i % columns, row = Math.floor(i / columns);
+    const left = xs[col], right = xs[col + 1], top = ys[row], bottom = ys[row + 1];
+    const outline = [v(left, top, 0), v(right, top, 0), v(right, bottom, 0), v(left, bottom, 0)];
+    const center = outline[0].clone().lerp(outline[2], .5);
+    // Extend only the outer edges for taps and drags. Each strip keeps its nearest cell.
+    const bounds = new THREE.Box2().setFromPoints(outline);
+    const first = col === 0, last = col === columns - 1, high = row === 0, low = row === rows - 1;
+    if (first) bounds.min.x = -ZONE.half_width - reach;
+    if (last) bounds.max.x = ZONE.half_width + reach;
+    if (high) bounds.max.y = ZONE.top + reach;
+    if (low) bounds.min.y = ZONE.bottom - reach;
+    return { col, row, outline, center, bounds, outside: first || last || high || low, low };
+  });
+  function pickedCells() {
+    return [...picks.cells].map(i => cells[i]);
+  }
   function aimPoint() {
-    const cells = [...picks.cells].map(cellCenter), n = cells.length;
-    if (!n) return v(...cellCenter(4), 0);
-    return v(cells.reduce((sum, [x]) => sum + x, 0) / n, cells.reduce((sum, [, y]) => sum + y, 0) / n, 0);
+    if (!picks.cells.size) return cells[middle].center.clone();
+    const sum = v(0, 0, 0);
+    for (const i of picks.cells) sum.add(cells[i].center);
+    return sum.divideScalar(picks.cells.size);
   }
   const situation = () => fullGame.on ? fullGame.situation() : SITUATIONS[atBat % SITUATIONS.length];
   const waiting = () => clock?.state === 'pick';
@@ -78,6 +100,12 @@ const slowMode = (() => {
     return clock.ms += dt * clock.rate;
   }
 
+  // With no location picked the swing keeps its usual reach around a middle aim.
+  function pickGeometry() {
+    const point = aimPoint();
+    const reach = picks.cells.size ? fittedReach(point, pickedCells()) : null;
+    return { point, reach };
+  }
   // How long `type` would take to the plate, thrown as this pitch was.
   function flightOf(pitch, type) {
     const speed = pitch.speed / pitch.type.speedRatio * type.speedRatio;
@@ -91,12 +119,12 @@ const slowMode = (() => {
     const expected = picks.type ? flightOf(pitch, picks.type) : (Math.min(...flights) + Math.max(...flights)) / 2;
     const error = picks.type === pitch.type ? 0 : expected - pitch.flightMs;
     const meantMs = SLOW.timingMs[picks.timing], { type, share } = Hold.SWINGS[picks.swing];
-    const point = aimPoint(), batOver = SLOW.ballReach * picks.ball;
-    // Preserve the picker's existing vertical travel in metres: half the rated hitter's oval height radius.
+    const { point, reach } = pickGeometry(), batOver = SLOW.ballReach * picks.ball;
+    // Preserve the picker's existing vertical travel in meters: half the rated hitter's oval height radius.
     const rise = batOver ? batOver * TL.HitOval.of_hitter(TL.HitOval.hitter_of(BATTER)).ry : 0;
-    const aim = rise ? v(point.x, point.y + rise, point.z) : point;
+    const { tap, aim } = pickedAim(pitch, point, share, rise, reach);
     return { ...judgeSwing(pitch, point, pitch.flightMs + pitch.bestMs + error + meantMs - CONTACT_POSE_MS,
-      { tap: countedShare(pitch, point, share), slide: 1 / TIMING_STRICTNESS }, { type, meantMs, batOver }, aim), error };
+      { tap, slide: 1 / TIMING_STRICTNESS }, { type, meantMs, reach }, aim), error };
   }
   // Swing with the picks, or take; the pitch speeds up again either way.
   function decide(swings) {
@@ -127,18 +155,37 @@ const slowMode = (() => {
     if (play?.hit) return worth.hits[play.bases - 1];
     return kind === 'in_play' && exit_mph >= HARD_HIT_MPH ? PARTIAL : 0;
   }
-  // The pitch's score, as rows of [what, in words, points, most].
+  // Grade the nearest pick in zone-cell units. Charge for the whole block, including gaps.
+  function locationRow({ crossing: at, inZone }) {
+    if (!picks.cells.size) return ['Location', `Called it outside${inZone ? ', it was a strike' : ''}`, inZone ? 0 : SCORE.location, SCORE.location];
+    const selected = pickedCells();
+    const span = axis => {
+      const positions = selected.map(cell => cell[axis]);
+      return Math.max(...positions) - Math.min(...positions) + 1;
+    };
+    const divisor = (span('col') * span('row')) ** COUNT_PICKS.discount;
+    const cap = Math.round(SCORE.location / divisor);
+    let nearest, distance = Infinity;
+    for (const { center } of selected) {
+      const off = Math.hypot((center.x - at.x) / CELL_W, (center.y - at.y) / CELL_H);
+      if (off < distance) { nearest = center; distance = off; }
+    }
+    // Keep the single-square grade (full within .6, zero at 2) before applying the cost.
+    const grade = Math.round(SCORE.location * clamp(1 - (distance - .6) / 1.4));
+    const wide = selected.length > 1;
+    const inside = wide ? selected.some(cell => cell.bounds.containsPoint(at)) : distance <= .6;
+    const words = inside ? (wide ? 'In your squares' : 'Right there') : `Off by ${(nearest.distanceTo(at) / IN).toFixed(0)} inches`;
+    const cost = wide ? ` · Wide pick, ${cap} max` : '';
+    return ['Location', words + cost, Math.round(grade / divisor), cap];
+  }
+  // Each pitch still starts at 100. Points given up for coverage stay unearned in the at-bat average.
   function grade({ pitch, swing, result }) {
-    const named = picks.type, name = pitch.type.name.toLowerCase(), aim = aimPoint(), at = pitch.crossing;
-    const cellsOff = Math.hypot((aim.x - at.x) / CELL_W, (aim.y - at.y) / CELL_H), placed = picks.cells.size > 0;
+    const named = picks.type, name = pitch.type.name.toLowerCase();
     const off = swing ? `: ${Math.round(Math.abs(swing.error))} ms ${swing.error < 0 ? 'early' : 'late'}` : '';
     const rows = [
       ['Pitch', !named ? `No guess. It was a ${name}` : named === pitch.type ? `${pitch.type.name}. You were on it.`
         : `You said ${named.name.toLowerCase()}, it was a ${name}${off}`, named === pitch.type ? SCORE.pitch : 0, SCORE.pitch],
-      // All of it within .6 of a cell, none from 2 cells away.
-      // No cell picked calls the pitch outside the zone (bb-1701): all of it on a ball, none on a strike.
-      ['Location', !placed ? `Called it outside${pitch.inZone ? ', it was a strike' : ''}` : cellsOff <= .6 ? 'Right there' : `Off by ${(aim.distanceTo(at) / IN).toFixed(0)} inches`,
-        placed ? Math.round(SCORE.location * clamp(1 - (cellsOff - .6) / 1.4)) : pitch.inZone ? 0 : SCORE.location, SCORE.location],
+      locationRow(pitch),
       ['Decision', `${swing ? 'Swung at' : 'Took'} a ${pitch.inZone ? 'strike' : 'ball'}`, !!swing === pitch.inZone ? SCORE.decision : 0, SCORE.decision],
       ['Result', result.text + (result.quality ? ` (${result.quality})` : ''), Math.round(SCORE.result * resultShare(game)), SCORE.result]
     ];
@@ -164,7 +211,7 @@ const slowMode = (() => {
   // The spot on the ball, -1 (its bottom) to 1 (its top): the pick's range, its words, and px on the drawn ball.
   const BALL_PX = 34, BALL_STEP = .25;
   const ballWord = spot => spot > .6 ? 'Chop it down' : spot > .2 ? 'Grounder' : spot >= -.2 ? 'Line drive' : spot >= -.75 ? 'Fly ball' : 'Way under';
-  const PICK_TIP = 'Tap or drag the cells where you think it is going';
+  const PICK_TIP = 'Tap or drag where you think it is going\nNo square = you expect a ball';
   function pickPanel() {
     const closed = waiting() ? '' : 'disabled';
     const tip = waiting() ? PICK_TIP : choosing() ? 'Start picking. Watch it out of his hand'
@@ -175,7 +222,7 @@ const slowMode = (() => {
         <image href="${ballImage}" x="-46" y="-46" width="92" height="92"/>
         <g class="bat-line" fill="none" stroke="#1f8f63" stroke-linecap="round"><path d="M-7 -12L0 -19L7 -12M-7 12L0 19L7 12" stroke-width="4" stroke-linejoin="round"/><path d="M-48 0H48" stroke-width="5"/><circle r="6" fill="#1f8f63" stroke="#fff" stroke-width="2"/></g></svg>
         <p class="ball-word"></p></div>
-      <div class="stack"><div><span class="label">Timing</span><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
+      <div class="stack"><div><div class="timing-tip"><span class="label">Timing</span><span>On time is earlier inside, later away</span></div><div class="row">${chip('timing', 'early', 'Early', 'pull')}${chip('timing', 'middle', 'On time', 'center')}${chip('timing', 'late', 'Late', 'other way')}</div></div>
         <div><span class="label">Swing</span><div class="row">${battingChips('swing', Hold.SWINGS, picks.swing)}</div></div></div></div>
       <div class="row">${sign('take', 'Take', closed)}${sign('swing', 'Swing', closed)}</div></div>`;
   }
@@ -260,11 +307,9 @@ const slowMode = (() => {
   });
 
   // ---- The cells on the zone ----
-  // The cell under the finger; a little outside the zone still counts as its edge.
   function cellAt(event) {
-    const point = platePoint(event), column = point.x / CELL_W + 1.5, row = (ZONE.top - point.y) / CELL_H;
-    if ([column, row].some(n => n < -.3 || n > 3.3)) return -1;
-    return clamp(Math.floor(row), 0, 2) * 3 + clamp(Math.floor(column), 0, 2);
+    const point = platePoint(event);
+    return cells.findIndex(c => c.bounds.containsPoint(point));
   }
   function markCell(i) {
     if (i < 0) return;
@@ -286,20 +331,40 @@ const slowMode = (() => {
   function draw() {
     const picking = choosing(), reviewing = game.phase === 'review' && graded;
     if (!picking && !reviewing) return;
-    for (let i = 0; i < 9; i++) {
+    ctx.save();
+    // One path per weight keeps shared edges from getting darker. Paint the choices last.
+    const fringe = new Path2D(), zoneGrid = new Path2D(), chosen = new Path2D();
+    cells.forEach(({ outline: points, outside }, i) => {
       const on = picks.cells.has(i);
-      if (reviewing && !on) continue;
-      const [x, y] = cellCenter(i), w = CELL_W / 2, h = CELL_H / 2;
-      const corners = [[-w, h], [w, h], [w, -h], [-w, -h], [-w, h]].map(([dx, dy]) => v(x + dx, y + dy, 0));
-      if (!corners.every(ahead)) continue;
-      shape(ctx, corners.map(screen).map(p => [p.x, p.y]), on ? reviewing ? '#9edcb72e' : '#9edcb766' : '#0b141e26',
-        on ? '#9edcb7' : '#f5f5eb8c', on ? 1.6 : 1);
+      if ((!on && reviewing) || !points.every(ahead)) return;
+      const path = on ? chosen : outside ? fringe : zoneGrid;
+      points.map(screen).forEach(({ x, y }, j) => j ? path.lineTo(x, y) : path.moveTo(x, y));
+      path.closePath();
+    });
+    function outline(path, fill, stroke, width) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+      ctx.lineWidth = width + 2;
+      ctx.strokeStyle = '#08142566';
+      ctx.stroke(path);
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke(path);
     }
+    if (picking) {
+      ctx.setLineDash([4, 4]);
+      outline(fringe, '#0b141e12', '#f5f5eb80', 1);
+      ctx.setLineDash([]);
+      outline(zoneGrid, '#0b141e26', '#f5f5ebbf', 1.25);
+    }
+    outline(chosen, reviewing ? '#9edcb72e' : '#9edcb766', '#9edcb7', 2);
+    ctx.restore();
     if (!picking) return;
     const aim = screen(aimPoint());
     ellipse(ctx, aim.x, aim.y, 5, 5, TAP_COLOR, '#0c172a', 1.8);
   }
-  return { slowed, draw, step, paint, press,
+  return { slowed, draw, step, paint, press, tip: PICK_TIP, pickGeometry,
+    pickedLow: () => [...picks.cells].some(i => cells[i].low),
     shiftClock(waited) { if (clock) clock.last += waited; },
     // The pitch is over: score it.
     finish() {

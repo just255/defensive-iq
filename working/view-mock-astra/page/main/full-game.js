@@ -37,7 +37,7 @@ const fullGame = (() => {
   function resultOf({ day, log, game: ended }) {
     const his = hisOf(log);
     return { day, latest: GameWords.final(ended).won ? 'won' : 'lost', runs: ended.runs,
-      line: GameWords.hisLine(log), score: ResultPoints.day(his.map(({ scores }) => scores)), hitting: hittingChoice.value, clutch: ResultPoints.dayClutch(his) };
+      line: GameWords.hisLine(log), score: ResultPoints.day(his.map(({ scores }) => scores)), hitting: hittingChoice.workTheCount, clutch: ResultPoints.dayClutch(his) };
   }
   // The one way the game is saved: `now` is the state a reload comes back to, `rows` the pitcher's memory with it. A game that is over is
   // finished too, but not one that a pitch still in the air would end: he may yet swing at it. False when another tab has moved the game on:

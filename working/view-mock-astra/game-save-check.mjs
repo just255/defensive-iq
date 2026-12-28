@@ -63,7 +63,7 @@ const HANDS = [
 	{ act: "take" },
 	{ names: "right", at: [0, 0], timing: "middle", swing: "contact", ball: .3, late: true, act: "judge" },
 ];
-// Swings at everything with the bat far over or under the ball: with Standard one such swing in four or so is a foul.
+// Swings at everything with the bat far over or under the ball to look for fouls.
 const FOULING = [-1, 1].map((ball) => ({ names: "right", at: [0, 0], timing: "middle", swing: "power", ball, act: "swing" }));
 const LOOKED = [...HANDS, ...FOULING];
 // Lets the pitch come until he may swing at it.
@@ -105,7 +105,7 @@ const told = (body) => () => {
 	}
 };
 
-// Plays `days` in turn on both pages under `hitting` and adds what it met to `met`. `spoil`: every second ball put in play is one the page gives up on.
+// Plays `days` in turn on both pages with `?contact` set to `hitting` and adds what it met to `met`. `spoil`: every second ball put in play is one the page gives up on.
 function sideBySide(hitting, days, met, spoil = false) {
 	const pages = [1, 2].map(() => openPage(FOLDER, `?mode=slow&seed=full-game&contact=${hitting}`)), [ahead, plain] = pages, full = ahead.look("fullGame"), { foresee } = full;
 	const both = (move) => pages.forEach(move);
@@ -124,7 +124,7 @@ function sideBySide(hitting, days, met, spoil = false) {
 			return play;
 		});
 	});
-	const wrong = (when, what) => { throw new Wrong(`${hitting} hitting, day ${day}, pitch ${full.number}, ${when}: ${what}`); };
+	const wrong = (when, what) => { throw new Wrong(`?contact=${hitting}, day ${day}, pitch ${full.number}, ${when}: ${what}`); };
 	function compare(when) {
 		if (left) wrong(when, `the look ahead left something: ${left}`);
 		const apart = difference(everything(ahead), everything(plain));
@@ -212,7 +212,7 @@ row("U10 whole games with the look ahead and without: every pitch the same, and 
 	sideBySide("old", days(() => met.old.pitches >= LEAST / 2), met.old);
 	sideBySide("new", days(() => total("pitches") >= LEAST && !missing().length), met.new);
 	const missed = missing();
-	return [total("pitches") >= LEAST && !missed.length, `${total("pitches")} pitches${missed.length ? `, never met: ${missed}` : ""}; old hitting: ${list(met.old)}; new hitting: ${list(met.new)}`];
+	return [total("pitches") >= LEAST && !missed.length, `${total("pitches")} pitches${missed.length ? `, never met: ${missed}` : ""}; ?contact=old: ${list(met.old)}; ?contact=new: ${list(met.new)}`];
 }));
 row("U10 a play the page gives up on: the look ahead says nothing of it and leaves everything as it was", told(() => {
 	const met = nothingMet();
@@ -256,7 +256,7 @@ function interrupted(back, { hitting = "old", seed = "reload", days = DAYS, hand
 	function comeBack(when, settled = () => {}) {
 		pages[0] = back(pages[0], day);
 		settled();
-		const wrong = (what) => { throw new Wrong(`${hitting} hitting, day ${day}, pitch ${full.number}, ${when}: ${what}`); };
+		const wrong = (what) => { throw new Wrong(`?contact=${hitting}, day ${day}, pitch ${full.number}, ${when}: ${what}`); };
 		const over = waitsOf(plain) === "over";
 		if (byList && over) {
 			const apart = difference({ days: whole(fullOf(pages[0]).finished) }, { days: whole(full.finished) });
@@ -293,7 +293,7 @@ function interrupted(back, { hitting = "old", seed = "reload", days = DAYS, hand
 		if (hand.late) both((room) => pick(room, hand));
 		both((room) => act(room, hand));
 		const { swing, play, pitch } = game;
-		if (swing && turn !== 3) {
+		if (swing && (turn !== 3 || play?.outs === 2)) {
 			const kind = swing.contact.kind === "foul" || play?.ruling === "foul" ? "that goes foul" : !play ? "and a miss" : play.outs === 2 ? "into a double play" : play.hit && menOn ? "for a hit with men on" : "put in play";
 			comeBack(`after a swing ${kind}`, over);
 			return;
@@ -335,6 +335,8 @@ row("G15 the page loaded again at any moment, whole games: the game goes on as i
 	interrupted(reload, { hitting: "new", days: DAYS.slice(0, 4) }, met);
 	interrupted(reload, { days: DAYS.slice(0, 5), hands: TAKEN }, met);
 	interrupted(reload, { seed: "a", hands: TOPPED }, met);
+	// Reload during a two-out play even if this set of pitches needed another week of grounders.
+	for (let n = 1; n <= 3 && !met["after a swing into a double play"]; n++) interrupted(reload, { seed: `ground-${n}`, hands: TOPPED }, met);
 	// Few of those swings go foul: when none did, whole weeks of swings that often do, until one has.
 	for (let n = 1; n <= 10 && !met["after a swing that goes foul"]; n++) interrupted(reload, { seed: `foul-${n}`, hands: FOULING }, met);
 	return metAll(met, ["before a pitch at 0-0", "before a pitch at 2-1", "in the air at 0-0", "in the air at 3-2, a strike", "in the air at 3-2, a ball", "after a swing that goes foul",
@@ -347,7 +349,7 @@ row("G15 left by the logo at any moment and the day picked again: the same", tol
 	interrupted(byTheList, { byList: true, days: DAYS.slice(0, 3), hands: TAKEN }, met);
 	return metAll(met, ["before a pitch at 0-0", "in the air at 0-0", "after a swing put in play", "in fast forward", "with the pitch over"]);
 }));
-// The corner of the zone farthest from the pitch, as `at` of a hand. It is over 9 inches off, and New hitting's bat reaches 6.
+// The corner of the zone farthest from the pitch, as `at` of a hand. Use the opposite edges to put the ball outside the fitted reach.
 function farCorner({ look, game }) {
 	const { x, y } = look("plateTarget")(game.pitch), { top, bottom } = look("ZONE"), side = look("PLATE_W") / 2;
 	return [((x > 0 ? -side : side) - x) / IN, ((y > (top + bottom) / 2 ? bottom : top) - y) / IN];
@@ -458,7 +460,10 @@ function sample() {
 	// Read before day 3 starts: a start that lost them is then a red row, not a check that stops.
 	const { days } = savedIn(room);
 	enter(room, 3);
-	return [playOut(room, { hands: HANDS, until: midAtBat }), days];
+	// Take the first pitch of the second at-bat so a full phone still has a later at-bat to resume.
+	let next = 0;
+	const hands = (one) => fullOf(one).state.log.some(row => row.scores) ? TAKEN[0] : HANDS[next++ % HANDS.length];
+	return [playOut(room, { hands, until: midAtBat }), days];
 }
 const [SAMPLE, FINISHED] = sample(), TEXT = SAMPLE.storage.texts[KEY], WON = resultIn(FINISHED[2].runs);
 // The page loaded again on day 3 with `text` on the phone.
@@ -511,6 +516,7 @@ for (const [what, make] of Object.entries(STORAGES)) row(`G16 ${what}: a whole d
 	// Beyond any game the phone already has.
 	const { length } = fullOf(room).state.log;
 	playOut(room, { until: (one) => midAtBat(one) && fullOf(one).state.log.length > length });
+	must("paused during a later at-bat", midAtBat(room), true);
 	const before = standing(room);
 	enter(room, 3);
 	must("left and picked again", difference(standing(room), before), "");
@@ -753,13 +759,10 @@ row("G3 a day finished again: the first result stays, the newest is shown, and t
 	for (const day of DAYS) {
 		let first = null;
 		for (const time of [0, 1, 2]) {
-			// Striking out all day loses the games his bat wins.
-			const strikes = (day + time) % 2 === 0, hands = strikes ? [{ act: "take" }] : HANDS;
-			const choice = room.look("hittingChoice"), hitting = (day + time) % 2 ? "new" : "standard";
-			choice.choose(hitting === "new" ? "standard" : "new");
+			// Alternate strikeouts with correctly timed swings at strikes to exercise both changes of result.
+			const strikes = (day + time) % 2 === 0, hands = strikes ? [{ act: "take" }] : [HANDS[0]];
+			const hitting = "new";
 			enter(room, day);
-			playOut(room, { hands, strikes, until: () => fullOf(room).state.log.length > 30 });
-			choice.choose(hitting);
 			playOut(room, { hands, strikes });
 			const { log, game: { runs } } = fullOf(room).state, his = log.filter(({ scores }) => scores), latest = runs[HOME] > runs[AWAY] ? "won" : "lost";
 			first ??= latest;
@@ -775,8 +778,6 @@ row("G3 a day finished again: the first result stays, the newest is shown, and t
 			const line = Object.fromEntries(LINE.map((stat) => [stat, stat === "r" ? r : his.reduce((sum, one) => sum + one.line[stat], 0)])), want = { day, version: 1, first, latest, runs, line, score, hitting, clutch };
 			const names = Object.keys(want), sorted = (one) => names.map((name) => `${name} ${whole(JSON.parse(JSON.stringify(one[name])))}`).join(", ");
 			must(`day ${day}, time ${time + 1}, on the phone`, sorted(savedIn(room).days[day]), sorted(want));
-			// The hitting changed after the end is not the day's.
-			choice.choose(hitting === "new" ? "standard" : "new");
 			must(`day ${day}, time ${time + 1}, after the page is loaded again`, room.refresh().look("fullGame").finished[day].hitting, hitting);
 			logo(room);
 			must(`day ${day}, time ${time + 1}, in the list`, listOf(room).rows[day - 1], `Day ${day} ${resultIn(runs)}`);
@@ -802,7 +803,7 @@ row("G3 the page closed with the pitch in the air that ends the game: the day ha
 			must(`${when}, the finished days`, savedIn(room).days, earlier);
 			const told = `Day ${DAY} ${resultIn(now.game.runs)}`, again = openPage(FOLDER, "", phone({ ...room.storage.texts }), tab), menu = openPage(FOLDER, "", phone({ ...room.storage.texts }));
 			must(`${when}, loaded again: the screen and the runs`, [again.look("document.body.dataset.gameScreen"), whole(fullOf(again).state.game.runs)], ["final", whole(now.game.runs)]);
-			for (const one of [again, menu]) must(`${when}, the result on the phone`, [savedIn(one).days[DAY]?.runs, savedIn(one).days[DAY]?.score], [now.game.runs, room.look("ResultPoints").day(now.log.filter(({ scores }) => scores).map(({ scores }) => scores))]);
+			for (const one of [again, menu]) must(`${when}, the result on the phone`, [savedIn(one).days[DAY]?.hitting, savedIn(one).days[DAY]?.runs, savedIn(one).days[DAY]?.score], ["new", now.game.runs, room.look("ResultPoints").day(now.log.filter(({ scores }) => scores).map(({ scores }) => scores))]);
 			must(`${when}, opened on the menu`, listOf(menu).rows[DAY - 1], told);
 			met[when] += 1;
 		};
@@ -812,18 +813,22 @@ row("G3 the page closed with the pitch in the air that ends the game: the day ha
 	}
 	return metAll(Object.fromEntries(Object.keys(mets[0]).map((what) => [what, Math.min(...mets.map((met) => met[what]))])), Object.keys(mets[0]));
 }));
-row("G3 the day is finished under each hitting the page can be set to", told(() => {
+row("G3 New judges the day with either setting kept and an older Standard result stays", told(() => {
 	// The names in hitting-choice.js, the select of the settings, and what the address can ask for.
 	const [, names] = readText(join(FOLDER, "page/main/hitting-choice.js")).match(/const (NEW = '.*);/) ?? [], open = (search) => openPage(FOLDER, search).look("hittingChoice").value;
 	const inCode = [...(names ?? "").matchAll(/'([^']*)'/g)].map(([, value]) => value), wanted = whole(["new", "standard"]), sorted = (values) => whole([...new Set(values)].sort());
-	const room = openPage(FOLDER, "?seed=hitting"), { options } = room.find("hitting");
+	const earlier = { ...FINISHED[2], day: 3, hitting: "standard" };
+	const room = openPage(FOLDER, "?seed=hitting", phone({ [KEY]: JSON.stringify({ version: 1, days: { 3: earlier }, game: null }) })), { options } = room.find("hitting");
 	must("the names in the code, in the settings and by the address", [sorted(inCode), sorted(options), sorted([open("?contact=new"), open("?contact=old"), open("")])], [wanted, wanted, wanted]);
 	for (const [i, value] of options.entries()) {
 		room.choose("hitting", value);
 		enter(room, i + 1);
 		playOut(room);
 		const again = room.refresh();
-		must(`finished under ${value}: read back`, [fullOf(again).finished[i + 1]?.hitting, fullOf(again).problem], [value, null]);
+		must(`finished with ${value} kept: read back`, [fullOf(again).finished[i + 1]?.hitting, fullOf(again).problem], ["new", null]);
+		must("earlier day", savedIn(again).days[3], earlier);
+		logo(room);
+		must("back at the menu", room.look("hittingChoice").value, value);
 	}
 	return [options.length === 2, options.join(", ")];
 }));
@@ -1043,11 +1048,11 @@ row("T11 each state of a day on its tab and on the board, by hand: not played, w
 	must("the tabs", boardOf(room).tabs, [[1, "Won", "Day 1, Won", "won"], [2, "Lost", "Day 2, Lost", "lost"], [3, `Inn. ${inning}`, `Day 3, inning ${inning}`, "going"], [4, "Won", "Day 4, Won", "won"],
 		[5, "", "Day 5", "new"], [6, "", "Day 6", "new"], [7, "", "Day 7", "new"]]);
 	const WANT = {
-		1: ["Hank Dufresne Lanterns pitcher · Crafty", "5–10", "Final Won", `${HIT} Day score 68 / 100 +12 clutch`, NOTE, "Play again"],
-		2: ["Julian Mercer Lanterns pitcher · Painter", "10–8", "Final Lost", `${HIT} Day score 68 / 100`, NOTE, "Play again"],
-		3: ["Wade Holloway Lanterns pitcher · Power", runs.join("–"), `Inning ${inning}`, `You are in your ${TH[his + 1]} at-bat`, "", "Go on"],
-		4: ["Theo Serrano Lanterns pitcher · Chaser", "3–4", "Final Won", `${HIT} Day score 68 / 100`, NOTE, "Play again"],
-		5: ["Cole Brannigan Lanterns pitcher · Ground ball", "–––", "Not played", "You bat 9th for the Herons", "", "Play"],
+		1: [`Facing ${fullOf(room).pitcher({ day: 1 }).name} · Crafty`, "5–10", "Final Won", `${HIT} Day score 68 / 100 +12 clutch`, NOTE, "Play again"],
+		2: [`Facing ${fullOf(room).pitcher({ day: 2 }).name} · Painter`, "10–8", "Final Lost", `${HIT} Day score 68 / 100`, NOTE, "Play again"],
+		3: [`Facing ${fullOf(room).pitcher({ day: 3 }).name} · Power`, runs.join("–"), `Inning ${inning}`, `You are in your ${TH[his + 1]} at-bat`, "", "Go on"],
+		4: [`Facing ${fullOf(room).pitcher({ day: 4 }).name} · Chaser`, "3–4", "Final Won", `${HIT} Day score 68 / 100`, NOTE, "Play again"],
+		5: [`Facing ${fullOf(room).pitcher({ day: 5 }).name} · Ground ball`, "–––", "Not played", "You bat 9th for the Herons", "", "Play"],
 	};
 	for (const [n, want] of Object.entries(WANT)) {
 		pressButton(room.find("day-tabs"), { day: n });

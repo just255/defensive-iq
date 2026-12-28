@@ -306,7 +306,7 @@ function groupRows(row, folder) {
 
 // The test address, and the share the other checks hold a New tap to.
 function shareRows(row, folder) {
-	for (const hitting of ["standard", "new"]) row(`K8 ${hitting}, Work the Count: ?tap= takes the place of the contact rating's share`, () => {
+	for (const hitting of ["standard", "new"]) row(`K8 ${hitting} kept, Work the Count: ?tap= takes the place of the contact rating's share`, () => {
 		const shares = ["", "&tap=.5", "&tap=1"].map((asked) => {
 			const room = openPage(folder, `?mode=slow&seed=sweet${asked}`, phone({ [HITTING_KEY]: hitting }));
 			const judged = watchJudge(room);
@@ -366,7 +366,7 @@ function debugRows(row, folder) {
 	});
 }
 
-// What must not change: Standard hitting in every mode, beside the page from before. The page's own aim is put back to all of its miss at any timing,
+// What must not change: Standard hitting in Swing Away and the derby, beside the page from before. The page's own aim is put back to all of its miss at any timing,
 // as it had then; what New counts of it K7, K10 and G1 to G5 hold.
 function beforeRows(row, folder, before) {
 	const OFFS = [[0, 0, 0], [1.5, 1, 10], [-2.5, -1.5, -12], [4, 0, 0], [0, 3, 20], [7, 8, 0], [1, 0, -60], [1, 1, 85]].map(([dx, dy, ms]) => ({ dx, dy, ms }));
@@ -383,11 +383,6 @@ function beforeRows(row, folder, before) {
 		everyToss(where, hitting, "hold", each);
 		return seen;
 	};
-	const counts = (where) => {
-		const room = openPage(where, "?mode=slow&seed=slow", phone({ [HITTING_KEY]: "standard", [CONTROLS_KEY]: "tap" })), seen = [];
-		for (const timing of ["early", "middle", "late"]) for (const swing of SWINGS) for (const up of [-2, 0, 2]) for (const x of [0, .4, 1.5]) seen.push(countSwing(room, { timing, swing, up }, { x, y: 0 }).swing);
-		return seen;
-	};
 	const beside = (name, least, play) => row(`K5 ${name}: every swing is the one from before`, () => {
 		// Two opened pages are two worlds, in which equal objects are of different kinds, so swings are compared as text.
 		const [then, now] = [before, folder].map((where) => play(where).map((swing) => ({ text: JSON.stringify(swing), hit: !!swing?.contact.contact })));
@@ -395,7 +390,6 @@ function beforeRows(row, folder, before) {
 		return [now.length >= least && now.length === then.length && hits > 0 && hits < now.length && !differ, `${now.length} swings, ${hits} touch the ball, ${differ} differ`];
 	});
 	beside("Standard, taps he aims, in Swing Away and the derby", 280, (where) => taps(where, "standard", "tap"));
-	beside("Standard, Work the Count", 81, counts);
 	beside("Standard, Automatic taps, in Swing Away and the derby", 280, (where) => taps(where, "standard", "auto"));
 	beside("Standard, holds, in Swing Away and the derby", 105, (where) => holds(where, "standard"));
 }

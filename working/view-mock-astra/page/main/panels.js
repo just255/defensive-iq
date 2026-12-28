@@ -30,7 +30,7 @@ function updateUI() {
   paintResultCard(showResult, showGuide, look, swingGuide);
   reviewTags.paint(showResult ? pitch : null, swing);
   canvas.setAttribute('aria-label', `Night game from behind the plate. ${mode === 'slow'
-    ? 'Tap or drag the strike zone to mark where the pitch is going.' : swingGuide + '. ' + battingGuide}`);
+    ? slowMode.tip + '.' : swingGuide + '. ' + battingGuide}`);
   battingOptions.paint(underway);
   paintAimRow(underway);
   if (mode === 'slow') slowMode.paint();

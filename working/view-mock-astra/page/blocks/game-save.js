@@ -14,7 +14,7 @@ globalThis.GameSave = (() => {
 	// It changes whenever the scripts, the rules or the shape above change: an unfinished game of another version cannot go on.
 	// A new field that a finished day can do without is no new version.
 	const VERSION = 1;
-	// `hittingChoice`'s two values (main/hitting-choice.js), which a block cannot read: game-save-check.mjs finishes a day under each.
+	// Keep reading earlier days finished on Standard. New judges every Work the Count swing now.
 	const HITTINGS = ["standard", "new"];
 	// What the day board says, by what went wrong.
 	const SAID = {

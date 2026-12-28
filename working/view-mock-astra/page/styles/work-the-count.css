@@ -40,6 +40,9 @@
     cursor: pointer;
   }
   /* A pitcher's four or five pitches in one row. */
+  @media (max-aspect-ratio: 5/4), (min-height: 431px) { .picks .chip { min-height: 44px; } }
+  .timing-tip { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin-bottom: 3px; color: var(--muted); font-size: .72rem; font-weight: 600; line-height: 1.2; }
+  .deck .timing-tip .label { margin: 0; }
   .picks .kinds { gap: 4px; }
   .picks .kinds .chip { padding-inline: 0; font-size: clamp(.74rem, 3.4vw, .84rem); }
   .chip small { display: block; color: var(--muted); font-size: .66rem; font-weight: 600; }
@@ -47,8 +50,9 @@
   .chip[aria-pressed="true"] small { color: #c9d8cf; }
   .deck .label { display: block; margin-bottom: 3px; font-size: .64rem; font-weight: 760; letter-spacing: .08em; text-transform: uppercase; }
   .deck .label.aim { letter-spacing: 0; text-align: center; white-space: nowrap; }
-  .tip { min-height: 1.3em; margin-bottom: 5px; color: var(--muted); font-size: .78rem; text-align: center; }
-  .clock { height: 7px; margin-bottom: 7px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
+  /* Reserve both lines through the windup so the targets stay still when the clock starts. */
+  .tip { min-height: 2lh; margin-bottom: 3px; color: var(--muted); font-size: .78rem; line-height: 1.15; white-space: pre-line; text-align: center; }
+  .clock { height: 7px; margin-bottom: 4px; overflow: hidden; border: 1px solid #0a1618; border-radius: 4px; background: #0d1d20; }
   .clock i { display: block; height: 100%; background: var(--mint); transform-origin: left; }
   .clock i.low { background: #ff8f70; }
   .picks[inert] { opacity: .45; }

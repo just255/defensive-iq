@@ -7,7 +7,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { pagePieces } from "./build-page.mjs";
-import { HOMER_TAPS, LAUNCH, NEW_PICKS, aimUpM, judgedBy, tapCounts } from "./derby-rows.mjs";
+import { HOMER_TAPS, LAUNCH, NEW_PICKS, aimUpM, judgedBy } from "./derby-rows.mjs";
 import { readText } from "./read-text.mjs";
 import { isWatched } from "./spec-table.mjs";
 import { AIM_KEY, CONTROLS_KEY, DERBY_MEN, HAND_MS, HELD_MS, HITTING_KEY, IN, SWINGS, askOnly, countSwing, everyPick, everyToss, fastball, inSettings, label,
@@ -96,18 +96,19 @@ function everyHold(folder, hitting, wanted, every = everyPick, least = 80) {
 	});
 	return tally.result(least);
 }
-// Every timing, swing and spot on the ball he can pick in Work the Count under `hitting`, with a Ground ball picked in the pill before it. His
-// aim is the middle of the zone: every other pitch crosses there, and the rest about 13 in outside, where the New bat never
-// reaches and Standard's often does.
-function everyCount(folder, hitting, wanted) {
-	const room = openPage(folder, "?mode=slow&seed=slow", aimingPhone({ [HITTING_KEY]: "new" })), tally = swingTally(), judged = watchJudge(room);
-	room.between(() => { room.pick({ swing: "normal", hit: "ground" }); room.choose("hitting", hitting); });
-	const middle = new Point(0, (ZONE.top + ZONE.bottom) / 2, 0), standardTap = tapCounts(room);
+// Every timing, swing and spot on the ball with either choice kept. His aim is the middle of the zone.
+// Every other pitch crosses there, and the rest about 13 in outside.
+function everyCount(folder, hitting) {
+	const room = openPage(folder, "?mode=slow&seed=slow", aimingPhone({ [HITTING_KEY]: hitting })), tally = swingTally(), judged = watchJudge(room);
+	room.between(() => room.pick({ swing: "normal", hit: "ground" }));
+	const middle = new Point(0, (ZONE.top + ZONE.bottom) / 2, 0);
+	const height = room.TL.HitOval.of_hitter(room.TL.HitOval.hitter_of(room.look("BATTER"))).ry;
 	for (const [timing, meantMs] of [["early", -30], ["middle", 0], ["late", 30]]) for (const swing of SWINGS) for (let up = -4; up <= 4; up++) {
 		const { pitch, swing: made } = countSwing(room, { timing, swing, up }, { x: up % 2 ? 0 : 1.5, y: 0 }), elapsedMs = pitch.flightMs + bestMsOf(pitch) + (made?.error ?? 0) + meantMs - HAND_MS;
-		const tap = hitting === "new" ? newTapShare(room, pitch, middle, LEVEL_SHARE[swing]) : standardTap * LEVEL_SHARE[swing];
+		const tap = newTapShare(room, pitch, middle, LEVEL_SHARE[swing]);
 		tally.add(`${timing}, ${swing}, ${up / 4} on the ball`, made, middle, elapsedMs,
-			wanted(room, { pitch, point: middle, elapsedMs, scales: { tap, slide: COUNT_SLIDE }, swing, meantMs, batOver: up / 8 }), { given: judged.at(-1)?.[3].tap, want: tap });
+			batContact(room, { pitch, point: middle, elapsedMs, scales: { tap, slide: COUNT_SLIDE }, swing, meantMs,
+				reached: reaches(room, pitch, middle), aim: new Point(middle.x, middle.y + up / 8 * height, 0) }), { given: judged.at(-1)?.[3].tap, want: tap });
 	}
 	return tally.result(81);
 }
@@ -211,10 +212,7 @@ function checkAll(folder) {
 	for (const { who, batter } of DERBY_MEN) row(`C8b Standard, a derby tap${who}: the hit oval's own result at the touch and at its time, with nothing of New's fly ball`, () => everyTap(folder, "standard", ovalContact, tossesTo(batter), 104));
 	row("C9 Standard, a hold: the hit oval's own result at the auto-aim's point, with the picked hit's launch", () => everyHold(folder, "standard", ovalHold));
 	for (const { who, batter } of DERBY_MEN) row(`C9a Standard, a derby hold${who}: the hit oval's own result at the auto-aim's point and at its time, with a fly ball's launch and nothing else of New's`, () => everyHold(folder, "standard", ovalHold, tossesTo(batter), 48));
-	row("C9b Standard, Work the Count: the hit oval's own result for every timing, swing and spot on the ball", () => everyCount(folder, "standard", ovalContact));
-	row("C9c New, Work the Count: the bat's own path for every timing, swing and spot on the ball, met when he meant to whatever hit the pill has", () => everyCount(folder, "new",
-		(room, { batOver, ...asked }) => batContact(room, { ...asked, reached: reaches(room, asked.pitch, asked.point),
-			aim: new Point(asked.point.x, asked.point.y + batOver * room.TL.HitOval.of_hitter(room.TL.HitOval.hitter_of(room.look("BATTER"))).ry, 0) })));
+	for (const [id, kept] of [["C9b", "standard"], ["C9c", "new"]]) row(`${id} Work the Count with ${kept} kept: New's bat path for every timing, swing and spot on the ball`, () => everyCount(folder, kept));
 	row("C9d New, Work the Count: the cutoff (63 ms at the plate's edge) reads all of his timing, and the edge in time (53.1 ms) only what he did not mean", () => {
 		const room = open("?mode=slow&seed=slow", { [HITTING_KEY]: "new" });
 		askOnly(room);
@@ -354,15 +352,26 @@ function checkAll(folder) {
 		seen.push(label(room));
 		return same(seen, ["Contact · Ground ball", "Contact · Fly ball"]);
 	});
-	for (const mode of ["live", "slow"]) {
-		row(`C14 ${mode}: the reach slider and the debug switch's name follow a change each way${mode === "slow" ? ", and the panel is not built again" : ""}`, () => {
-			const room = open(`?mode=${mode}&seed=x`), deck = room.find("deck"), panel = deck.querySelectorAll("button");
-			const seen = () => [...shownNow(room), deck.querySelectorAll("button") === panel];
-			const all = [seen()];
-			for (const value of ["new", "standard"]) { setHitting(room, value); all.push(seen()); }
-			return same(all, ["standard", "new", "standard"].map((value) => [...SHOWN[value], true]));
-		});
-	}
+	row("C14 the reach slider and debug label follow the setting in Swing Away", () => {
+		const room = open("?mode=live&seed=x"), all = [shownNow(room)];
+		for (const value of ["new", "standard"]) { setHitting(room, value); all.push(shownNow(room)); }
+		return same(all, [SHOWN.standard, SHOWN.new, SHOWN.standard]);
+	});
+	row("C14 Work the Count locks New even with ?contact=old and restores the editable setting on leaving", () => {
+		const room = open("?mode=slow&contact=old", { [HITTING_KEY]: "standard" }), deck = room.find("deck"), panel = deck.querySelectorAll("button");
+		const read = () => [inForce(room), room.find("hitting").disabled, room.find("hitting-note").textContent, ...shownNow(room)];
+		const first = read();
+		setHitting(room, "new");
+		setHitting(room, "standard");
+		const after = read(), samePanel = deck.querySelectorAll("button") === panel;
+		room.look("toMenu")();
+		const menu = read(), address = room.params.contact;
+		setHitting(room, "new");
+		const locked = [{ asked: "new", shown: "new", saved: "standard" }, true, "Work the Count always uses New", ...SHOWN.new];
+		return same([first, after, samePanel, menu, address, inForce(room)], [locked, locked, true,
+			[{ asked: "standard", shown: "standard", saved: "standard" }, false, "For Swing Away and Derby", ...SHOWN.standard], "old",
+			{ asked: "new", shown: "new", saved: "new" }]);
+	});
 	for (const [from, to] of CHANGES) {
 		row(`C14b loaded ${from}: the slider, the switch's name and the debug drawing before a swing, then after a change`, () => {
 			const room = open("?mode=live&seed=x&oval=1", { [HITTING_KEY]: from });

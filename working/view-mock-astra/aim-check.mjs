@@ -2,8 +2,8 @@
 // aim and the share of its miss each swing is judged by, and every word that says who aimed. The rows play the page's own parts in node,
 // with no pictures (stand-in-page.mjs). Which hitting is in force is hitting-check.mjs's job, and where New sends the ball swing-check.mjs's.
 // folder: the copy to check, the one this file is in when left out. before: a copy of the page from before the setting, with its hashes.txt;
-// A8, A9 and A18 play it beside `folder`, and without it those comparisons are not run. A tap he aims under New has had a sweet spot since then, so A8 and
-// A18 compare Standard only. Exit 0 on PASS, 1 on any [FAIL].
+// A8 and A9 compare against the optional older page. A8 checks Standard because New gained a sweet spot.
+// Exit 0 on PASS, 1 on any [FAIL].
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -66,7 +66,7 @@ function asJudged(room, press) {
 	let given, end;
 	setJudge((...all) => { given = all; return judge(...all); });
 	TL.Contact.resolve = (...all) => {
-		const [, { type, click_t, aim, tap_scale, slide_scale, meant_s, launch_deg, least_taper: weak, out_of_reach: out }, batter] = all;
+		const [, { type, click_t, aim, tap_scale, slide_scale, meant_s = 0, launch_deg, least_taper: weak, out_of_reach: out }, batter] = all;
 		end ??= { batter: { ...batter }, endType: type, endLaunch: launch_deg, weak, out, across: off(aim.x, crossing.x) * tap_scale, up: off(aim.y, crossing.y) * tap_scale,
 			lateMs: (click_t + TL.Swing.swing_time(type) - path.time_at_z(TL.Field.FRONT_Z) - meant_s) * 1000 * slide_scale };
 		return resolve(...all);
@@ -223,7 +223,7 @@ function settingRows(row, folder) {
 	}
 	row("A15 the spoken label in Work the Count asks for the spot, whatever the settings", () => {
 		const says = EVERY_WAY.filter(({ mode }) => mode === "live").map((way) => spoken(openAs({ ...way, mode: "slow" })));
-		return same([...new Set(says)], ["Tap or drag the strike zone to mark where the pitch is going."]);
+		return same([...new Set(says)], ["Tap or drag where you think it is going\nNo square = you expect a ball."]);
 	});
 	row("N12 the guide panel shows on Look around in Swing Away and the derby, and never in Work the Count", () => {
 		const seen = [...MODES, "slow"].map((mode) => {
@@ -702,12 +702,12 @@ function reviewRows(row, folder) {
 		const [ok, detail] = same([records && { rounds: records.rounds, ...parts(records) }, rounds.map(parts), next], [{ rounds: 1, ...round }, [round], `${feet.toLocaleString("en-US")} feet`]);
 		return [ok && feet > 0, `${said.length} swings, a homer of ${feet} feet${feet ? "" : ", so the round shows nothing"}${detail && `; records, rounds and the next load's record: ${detail}`}`];
 	});
-	for (const hitting of HITTINGS) row(`A18 ${hitting}, Work the Count: a swing goes at the middle of the marked cells and is the same under each Aim, with nothing on it of who aimed`, () => {
+	row(`A18 Work the Count with either hitting kept: a swing goes at the middle of the marked cells and is the same under each Aim, with nothing on it of who aimed`, () => {
 		const wrong = [], check = (made, spots) => {
 			const middle = (axis) => spots.reduce((sum, spot) => sum + spot[axis], 0) / spots.length;
 			if (!made || Math.abs(made.point.x - middle("x")) > 1e-9 || Math.abs(made.point.y - middle("y")) > 1e-9 || "pageAimed" in made || "aim" in made) wrong.push(JSON.stringify(made?.point));
 		};
-		const [ok, detail] = sameSwings(27, AIMS.map((aim) => allCounts(folder, hitting, aim, check)));
+		const [ok, detail] = sameSwings(27, HITTINGS.flatMap((hitting) => AIMS.map((aim) => allCounts(folder, hitting, aim, check))));
 		return [ok && !wrong.length, `${detail}; ${wrong.length} off the marked cells${wrong.length ? `, first ${wrong[0]}` : ""}`];
 	});
 }
@@ -742,7 +742,7 @@ function beforeRows(row, folder, before) {
 	const beside = (name, body) => row(name, () => trusted ? body() : [false, "not compared: T9 or T12 failed"]);
 
 	const contactAndPoint = ({ contact, point, aimIn }) => ({ contact, point, aimIn });
-	// Standard only here and in A18 below: New's taps and marked cells changed on purpose with the sweet spot, and K1 to K4 of sweet-spot-check.mjs hold them.
+	// Standard only here: New's taps and marked cells changed on purpose with the sweet spot, and K1 to K4 of sweet-spot-check.mjs hold them.
 	beside("A8 standard, Where I tap: contact, point and distance of every swing and hit are those from before", () =>
 		sameSwings(200, [before, folder].map((where) => allTaps(where, "standard", "tap", contactAndPoint))));
 	// A hold's point was then what `aim` is now: the page's aim with the hit's move in it.
@@ -755,8 +755,7 @@ function beforeRows(row, folder, before) {
 		const [alike, a] = sameSwings(80, [auto, tap]), [back, b] = hitting === "standard" ? sameSwings(80, [then, allHolds(folder, hitting, "auto", contactAndAim, asThen)]) : [true, "not compared"], moved = auto.filter(({ text }, i) => text !== then[i].text).length;
 		return [alike && back && moved > 0, `each Aim: ${a}; ${moved} not as before; with all of the miss: ${b}`];
 	});
-	beside("A18 standard, Work the Count with cells marked: under each Aim every swing is the one from before", () =>
-		sameSwings(27, [allCounts(before, "standard", "auto"), ...AIMS.map((aim) => allCounts(folder, "standard", aim))]));
+
 }
 
 function checkAll(folder, before) {
@@ -766,7 +765,7 @@ function checkAll(folder, before) {
 	aimRows(row, folder);
 	reviewRows(row, folder);
 	if (before) beforeRows(row, folder, before);
-	else console.log("NOT RUN: A8, A9 and A18 beside the page from before the setting, with T9 and T12: no older copy was given. T3, A7 and A25 here, and C8 to C10a in hitting-check.mjs, hold every swing to values worked out in swing-by-hand.mjs, not to what the older page gave.");
+	else console.log("NOT RUN: A8 and A9 beside the page from before the setting, with T9 and T12: no older copy was given. T3, A7 and A25 here, and C8 to C10a in hitting-check.mjs, hold every swing to values worked out in swing-by-hand.mjs, not to what the older page gave.");
 	console.log(failures.length ? `AIM: FAIL ${failures.length}` : `AIM: PASS ${passed()}`);
 	return failures.length === 0;
 }

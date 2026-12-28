@@ -3,6 +3,13 @@
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 73, date: '2026-12-27', title: 'Beyond the zone',
+    lines: [
+      ['New', 'Work the Count has squares around the strike zone. Guess a pitch off the plate and you can still hit it'],
+      ['New', 'Pick more squares to cover more of the plate. Hits get softer and Location pays less'],
+      ['New', 'Your player’s card is on Pick a day. Tap it to see his stats'],
+      ['Changed', 'Work the Count always uses New hitting. If you played it on Standard, it is harder now. Swing Away and Derby keep your choice'],
+    ] },
   { build: 72, date: '2026-12-26', title: 'Smooth after contact',
     lines: [
       ['Fixed', 'The picture no longer freezes for a moment while the camera follows your hit'],

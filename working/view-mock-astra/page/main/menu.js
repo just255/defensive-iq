@@ -32,6 +32,7 @@ menuMotion.addEventListener('change', () => {
 });
 function showMenu(open) {
   menu.open = open;
+  paintHitting();
   if (open) fullGame.set();
   // From here on he is seen: what he still waits for is painted before the first picture.
   if (!open) finishPaint();

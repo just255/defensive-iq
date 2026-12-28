@@ -95,6 +95,14 @@ const REACH_RATINGS = { base: 50, high: 99, highFactor: 1.5 };
 // The sweet spot inside that reach, as a share of its size (bb-2001): a tap he aims in it counts as one on the ball. It grows with the
 // contact rating as the reach does. A starting feel value: change it for how a tap in it feels, never for a result rate.
 const SWEET_SPOT_SHARE = 1 / 2;
+// Work the Count fits the rated oval to the drawn squares.
+const COUNT_PICKS = {
+  depthIn: 3,     // Depth of the outer row. Its tap area extends to the plate reach limit.
+  discount: .4,   // Divide Location by the enclosing block's area in cells raised to this power.
+  shrink: 1,      // Divide the sweet radii by the reach growth raised to this power.
+  spreadIn: 1.2,  // Extra cross-bat scatter per doubling of reach beyond a single square, inches each way.
+  limitIn: 4      // Smooth upper bound on the counted miss in oval coordinates, inches.
+};
 // How far off the plate a swing reaches (bb-2137), in from the box, the plate's width by the zone's height, to the ball's center (plate-reach.js): up to
 // `normalIn` contact is normal, from there to `endIn` weaker, and past `endIn` nothing touches it. The New bat itself stops `normalIn` past the box, but
 // on the batter's side `insideStopIn` past the plate's edge: his hands get in the way there. The owner's choice, the same for every hitter; not a setting.

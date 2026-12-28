@@ -25,6 +25,20 @@ export class Point {
 	distanceTo({ x, y, z }) { return Math.hypot(this.x - x, this.y - y, this.z - z); }
 	copy({ x, y, z }) { return Object.assign(this, { x, y, z }); }
 	set(x, y, z) { return Object.assign(this, { x, y, z }); }
+	clone() { return new Point().copy(this); }
+	lerp(p, t) { for (const k of ["x", "y", "z"]) this[k] += t * (p[k] - this[k]); return this; }
+	add(p) { for (const k of ["x", "y", "z"]) this[k] += p[k]; return this; }
+	divideScalar(n) { for (const k of ["x", "y", "z"]) this[k] /= n; return this; }
+}
+
+export class Box2 {
+	setFromPoints(points) {
+		const edge = fn => Object.fromEntries(["x", "y"].map(k => [k, fn(...points.map(p => p[k]))]));
+		this.min = edge(Math.min);
+		this.max = edge(Math.max);
+		return this;
+	}
+	containsPoint(p) { return ["x", "y"].every(k => p[k] >= this.min[k] && p[k] <= this.max[k]); }
 }
 
 // As much of an element as those parts use. A select holds only a value of its options, as in a browser, and the buttons
@@ -101,8 +115,6 @@ export const phone = (texts = {}, broken = null) => {
 
 const DEG = 180 / Math.PI;
 const FRAME_MS = 20;   // of the clock of the plays from above
-// What Work the Count's panel says from the moment he may swing.
-const PICK_TIP = "Tap or drag the cells where you think it is going";
 
 // ---- What the checks do with an open page, and ask of it: `room` is what openPage gives ----
 // Presses the button of `panel` whose data has all of `data`, whatever else it has.
@@ -169,7 +181,7 @@ export function daysOn(room) {
 	return told;
 }
 // Whether Work the Count's panel waits for his picks and his swing.
-export const picking = ({ find }) => find("deck").querySelector(".tip").textContent === PICK_TIP;
+export const picking = ({ find, look }) => find("deck").querySelector(".tip").textContent === look("slowMode.tip");
 // Plays an at-bat of his in Work the Count from its first pitch: three strikes, all taken. The last one's result still stands.
 export function strikeOut(room) {
 	const deck = room.find("deck");
@@ -235,7 +247,7 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		makeGeometricBatting,
 		// The shared kit of the pictures' own parts.
 		PI: Math.PI, sin: Math.sin, cos: Math.cos, abs: Math.abs, mix: (a, b, f) => a + (b - a) * f, v: point,
-		THREE: { Raycaster: class { setFromCamera() {} ray = { origin: point(0, 0, 1), direction: point(0, 0, -1), at: () => point(touch.x, touch.y, 0) }; } },
+		THREE: { Box2, Raycaster: class { setFromCamera() {} ray = { origin: point(0, 0, 1), direction: point(0, 0, -1), at: () => point(touch.x, touch.y, 0) }; } },
 		// Where his hand is as he lets go: Tin League's own release point.
 		CONTACT_POSE_MS: pageDecl(index, "CONTACT_POSE_MS"), RELEASE: 1, delivery: { move: nothing, pose: nothing, duration: 2,
 			inHand() { const { x, y, z } = TL.Field.release_point(TL.Field.RIGHT); return page.look("fromTL")({ x, y, z }); } },

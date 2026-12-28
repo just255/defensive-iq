@@ -104,13 +104,17 @@ globalThis.GameWords = (() => {
 			return { name, innings, runs: total };
 		});
 	}
-	// His at-bats' lines added up: a line as Lineup's. Those lines leave his runs out (Lineup.credit), so `r` is counted from the whole log.
-	function hisLine(log) {
+	// Add the batting lines of at-bats or days without changing the records.
+	function sumLines(rows) {
 		const sum = Lineup.blank();
-		for (const { line } of log.filter(isHis)) {
+		for (const { line } of rows) {
 			for (const stat of Lineup.STATS) sum[stat] += line[stat];
 		}
-		return { ...sum, r: log.filter(bringsHim).length };
+		return sum;
+	}
+	// An at-bat leaves his runs out (Lineup.credit), so count them from the whole log.
+	function hisLine(log) {
+		return { ...sumLines(log.filter(isHis)), r: log.filter(bringsHim).length };
 	}
 	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
 	const LONG_HITS = [["hr", "homer"], ["t", "triple"], ["d", "double"]], TOLD = 2;
@@ -125,5 +129,5 @@ globalThis.GameWords = (() => {
 			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, hisLine, hits, day };
+	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
 })();
