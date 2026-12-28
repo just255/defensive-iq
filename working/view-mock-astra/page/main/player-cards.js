@@ -74,7 +74,9 @@ const playerCards = (() => {
     sure = false;
     paint();
     dialog.showModal();
-    history.pushState(shown.board ? { ...history.state, card: true } : { mode, card: true }, '');
+    // The board's card is a control of the menu: it drops an opening of the player's screen that is under way.
+    if (shown.board) menuStep({ ...history.state, card: true });
+    else history.pushState({ mode, card: true }, '');
   }
   function flip() {
     back = !back;

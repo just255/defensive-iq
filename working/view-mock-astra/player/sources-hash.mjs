@@ -1,11 +1,13 @@
-// The print of the module's sources: build.mjs writes it into the first line of player.mjs, and page-check.mjs compares it with the
+// The print of a built module's sources: build.mjs writes it into the module's first line, and page-check.mjs compares it with the
 // files as they are now. It needs nothing installed.
 import { createHash } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { readText } from "../read-text.mjs";
 
-export const BUILT = "player.mjs";   // the built module, beside this file
+// The built modules, beside this file: the players, and the screen where one is made, which has a folder of its own in src/.
+export const BUILT = "player.mjs", BUILT_SCREEN = "screen.mjs", SCREEN = "screen/";
+const isSourceOf = (built, file) => file.startsWith(SCREEN) === (built === BUILT_SCREEN);
 
 // The sha256 of `texts`, pairs of a file's name and its text, whatever order they come in.
 export function printOf(texts) {
@@ -20,7 +22,8 @@ export function filesIn(folder) {
 		.map((path) => ({ file: relative(folder, path).replaceAll("\\", "/"), text: readText(path) }));
 }
 
-export const sourcesHash = (folder) => printOf(filesIn(folder).map(({ file, text }) => [file, text]));
+// The print of the files in `folder`, a src/, that the module `built` is made of.
+export const sourcesHash = (folder, built = BUILT) => printOf(filesIn(folder).filter(({ file }) => isSourceOf(built, file)).map(({ file, text }) => [file, text]));
 
-// The first line of the module built from the files that `player`, a folder like this one, has in src/ now.
-export const firstLine = (player) => `// Built by player/build.mjs from player/src: change the files there and build again. Their print: ${sourcesHash(join(player, "src"))}`;
+// The first line of the module `built` from the files that `player`, a folder like this one, has in src/ now.
+export const firstLine = (player, built = BUILT) => `// Built by player/build.mjs from player/src: change the files there and build again. Their print: ${sourcesHash(join(player, "src"), built)}`;

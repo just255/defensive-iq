@@ -8,7 +8,7 @@ function selectLevel() {
 function placeField() {
   const base=TL.Field.BASE_FT*FT, diag=base/Math.SQRT2;
   const u=turf.uniforms;
-  u.basePath.value=base;u.moundZ.value=rubber;u.ridge.value=MOUND_H;u.fenceD.value=wall;
+  u.basePath.value=base;u.moundZ.value=rubber;u.fenceD.value=wall;
   hill.position.z=-rubber-.43; hill.scale.y=MOUND_H;
   rubberSlab.position.set(0,MOUND_H+.0095,-rubber-3*IN);
   bags[0].position.set(diag,.042,PLATE_DEPTH-diag);

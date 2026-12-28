@@ -113,12 +113,12 @@
   /* ---- A newer version waits: the message, and the bar after a derby round ---- */
   #update, .update-bar button { border: 0; background: var(--gold); box-shadow: inset 0 1px 0 #fff3d1, inset 0 -3px 0 #a9713a; color: #1d2a2e; cursor: pointer; }
   main { position: relative; }
-  /* Upright it hangs from the button in the header, over the scoreboard. */
+  /* Upright it hangs from the button in the header, left of the gear, over the scoreboard. */
   #update-says {
-    position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 53px); left: 0; width: min(100%, 318px); padding: 11px 14px 12px; cursor: pointer;
+    position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 53px); right: 0; width: min(100%, 318px); padding: 11px 14px 12px; cursor: pointer;
     border: 1px solid var(--trim); border-radius: 7px; background: #0f1f2a; box-shadow: 0 8px 22px #020b12b0; font-size: .98rem; line-height: 1.35;
   }
-  #update-says::before { content: ""; position: absolute; top: -7px; left: 122px; width: 12px; height: 12px; border: solid var(--trim); border-width: 1px 0 0 1px; background: #0f1f2a; transform: rotate(45deg); }
+  #update-says::before { content: ""; position: absolute; top: -7px; right: 80px;width: 12px; height: 12px; border: solid var(--trim); border-width: 1px 0 0 1px; background: #0f1f2a; transform: rotate(45deg); }
   #update-says b, .update-bar b { display: block; color: var(--amber); font-weight: 800; }
   /* In the two columns of wide-screen.css it is the last panel on the right, under every button. */
   @media (min-aspect-ratio: 5/4) {

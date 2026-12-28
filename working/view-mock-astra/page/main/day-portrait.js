@@ -1,6 +1,7 @@
-// Keep one card from the dressed batter. Switching days only moves the canvas.
+// Keep one card from the dressed batter. Switching days only moves the canvas. `onReady(listener)`: it is called with the canvas each time a
+// picture is done.
 const dayPortrait = (() => {
-  const width = 640, height = 1280;
+  const width = 640, height = 1280, listeners = [];
   let card;
 
   function portraitLens() {
@@ -55,6 +56,7 @@ const dayPortrait = (() => {
       // WebGL starts at the bottom. Flip in CSS so the pixels need no second copy.
       image.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), width, height), 0, 0);
       image.hidden = false;
+      for (const listener of listeners) listener(image);
     } finally {
       target.dispose();
     }
@@ -81,6 +83,8 @@ const dayPortrait = (() => {
   }
   return {
     reset,
+    prepare,
+    onReady(listener) { listeners.push(listener); },
     mount(root) { root.querySelector('.shot').append(prepare()); }
   };
 })();

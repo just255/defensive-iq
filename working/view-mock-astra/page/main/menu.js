@@ -4,9 +4,10 @@
 // A game started from it is a step in the tab's history, so the phone's Back button comes back to the menu.
 const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs: 56_000, frameMs: 33 };
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
-// A step on a group of its signs is the menu's, whatever the address asks for.
-const menu = { open: !history.state?.mode && (!!history.state?.group || [...query.keys()].every(key => ['v', 'speed'].includes(key))), frame: 0, drawnAt: 0, openedAt: 0 };
+// A step on a group of its signs, or with the player's screen, is the menu's, whatever the address asks for. `covered`: a screen lies over all of it.
+const menu = { open: !history.state?.mode && (!!history.state?.group || !!history.state?.player || [...query.keys()].every(key => ['v', 'speed'].includes(key))), covered: false, frame: 0, drawnAt: 0, openedAt: 0 };
 function menuCamera(now) {
+  if (menu.covered) return;
   if (splash.open) return splash.draw();
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;
   camera.position.set(menuMotion.matches ? 0 : MENU_VIEW.sway * sin(phase), MENU_VIEW.height, MENU_VIEW.back);
@@ -16,6 +17,12 @@ function menuCamera(now) {
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   if (settings.open) drawOverlay();
+}
+// A covered menu takes no press and draws nothing. Uncovered, it is drawn at once: with less motion asked for, nothing else would draw it.
+function coverMenu(covered) {
+  menu.covered = covered;
+  $('menu').inert = covered;
+  if (!covered) menuCamera(performance.now());
 }
 function driftMenu(now) {
   menu.frame = requestAnimationFrame(driftMenu);
@@ -38,14 +45,15 @@ function showMenu(open) {
   if (!open) finishPaint();
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
-  // The version and the header controls follow the player into and out of the menu.
-  (open ? $('menu-top') : document.querySelector('.brand')).append($('build'));
+  // The header's controls, the version among them, follow the player into and out of the menu.
   (open ? $('menu-top') : document.querySelector('header')).append($('header-tools'));
   frame.visible = !open;
   cancelAnimationFrame(menu.frame);
   nextAtBat(true);
   resize();
   dayBoard.follow(open);
+  // The plate's face, also where the board shows no card of him.
+  if (open) playerPlate.ask();
   fullGameScreen.follow();
   // That screen decides whether he is at the plate.
   placeRunners();
@@ -71,10 +79,26 @@ function toMenu() {
 }
 $('to-menu').onclick = toMenu;
 $('leave-game').onclick = () => settings.leave(toMenu);
-// A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it.
+// The one step a control of the menu takes. An opening of the player's screen that is under way is dropped, and this step takes the place of its
+// step. With a step back of that screen's still under way there is none to stand on. `replace`: in the place of the step there is, loading or not.
+function menuStep(state, replace = false) {
+  const { player, box, ...kept } = state;
+  replace ||= playerScreen.loading;
+  playerScreen.cancel();
+  if (!playerScreen.stepping) history[replace ? 'replaceState' : 'pushState'](kept, '');
+}
+// A game that started while a step back was under way takes its step now.
+function keepGame() {
+  history.pushState({ mode, day: fullGame.day }, '');
+}
+// A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it, and
+// an opening of the player's screen one more.
 function toDays() {
-  if (history.state?.asking) history.back();
-  else toMenu();
+  const asking = !!history.state?.asking, opening = playerScreen.loading;
+  playerScreen.cancel();
+  if (asking && opening) history.go(-2);
+  else if (asking || opening) history.back();
+  if (!asking) toMenu();
 }
 // The one way a mode starts: `day` is the full game's, and only Work the Count has one. False when that day did not start (fullGame.set).
 function startMode(name, day) {
@@ -84,7 +108,9 @@ function startMode(name, day) {
   return true;
 }
 addEventListener('popstate', ({ state }) => {
-  // What's New first: Settings takes every step that has it, the one of What's New over it too.
+  // The player's screen first: its steps are its own.
+  if (playerScreen.onHistory(state)) return;
+  // Then What's New: Settings takes every step that has it, the one of What's New over it too.
   if (whatsNew.onHistory(state) && (!settings.open || state?.settings)) return;
   if (settings.onHistory(state)) return;
   if (playerCards.open) return playerCards.close();
@@ -95,7 +121,7 @@ addEventListener('popstate', ({ state }) => {
   if (returning) {
     returning = false;
     if (menu.open) showGroup(state?.group);
-    else history.pushState({ mode, day: fullGame.day }, '');
+    else keepGame();
     return;
   }
   if (state?.mode && !startMode(state.mode, state.day)) return toDays();
@@ -104,14 +130,22 @@ addEventListener('popstate', ({ state }) => {
 });
 for (const sign of document.querySelectorAll('.menu [data-group]')) sign.onclick = () => {
   const { group } = sign.dataset;
-  if (!returning) history.pushState({ group }, '');
+  if (!returning) menuStep({ group });
   showGroup(group);
 };
-for (const button of document.querySelectorAll('.menu [data-back]')) button.onclick = () => history.state?.group ? history.back() : showGroup();
+for (const button of document.querySelectorAll('.menu [data-back]')) button.onclick = () => {
+  if (playerScreen.stepping) return;
+  if (!history.state?.group) return showGroup();
+  if (!playerScreen.loading) return history.back();
+  // The opening's step lies over the group's: both go.
+  playerScreen.cancel();
+  showGroup();
+  playerScreen.back(2);
+};
 function enterGame(name, day) {
   if (!startMode(name, day)) return toDays();
   // The question about an unfinished day is answered: the game takes its step.
-  if (!returning) history[history.state?.asking ? 'replaceState' : 'pushState']({ mode, day }, '');
+  if (!returning) menuStep({ mode, day }, !!history.state?.asking);
   // An address that names a mode names this one now, so a refresh or an update comes back to it.
   const address = new URL(location.href);
   if (address.searchParams.has('mode')) {

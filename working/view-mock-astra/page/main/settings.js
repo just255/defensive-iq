@@ -95,12 +95,19 @@ const settings = (() => {
   $('open-settings').onclick = () => {
     if (sheet.open || closing) return;
     // Closed by the browser a moment ago, its step is still there.
-    if (!history.state?.settings) history.pushState({ ...history.state, settings: true }, '');
+    if (!history.state?.settings) menuStep({ ...history.state, settings: true });
     show();
   };
   $('settings-done').onclick = () => leave();
   $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
   slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
+  // While a finger is on the slider the sheet shows that row alone, so that the ring is seen whole.
+  function sizing(on) {
+    document.body.toggleAttribute('data-sizing', on);
+    drawOverlay();
+  }
+  slider.onpointerdown = event => { slider.setPointerCapture(event.pointerId); sizing(true); };
+  slider.onlostpointercapture = () => sizing(false);
   sheet.addEventListener('cancel', event => { event.preventDefault(); leave(); });
   // A browser may close a dialog without asking first: that is the same way out.
   // The event comes a moment after: a sheet that is open again by then stays.
@@ -116,11 +123,17 @@ const settings = (() => {
 
 function drawSettingsRing() {
   if (hittingChoice.locked) return;   // Work the Count has no ring to size
-  const field = canvas.getBoundingClientRect(), sheet = $('settings-sheet').getBoundingClientRect();
-  const top = Math.max(0, -field.top), bottom = Math.min(viewHeight, sheet.top - field.top);
+  // What the sheet shows: while the ring is sized its row alone. On a phone held sideways that row stands in the right half, and the ring goes beside it.
+  // Where the field has less height over that row than the largest ring needs, the ring's foot stands between the row's two words.
+  // At rest it is drawn only where it fits whole over the sheet.
+  const sizing = document.body.hasAttribute('data-sizing');
+  const field = canvas.getBoundingClientRect(), shown = $(sizing ? 'ring-label' : 'settings-sheet').getBoundingClientRect();
+  const beside = sizing && shown.left > field.left + viewWidth / 2, right = beside ? shown.left - field.left : viewWidth;
+  const top = Math.max(0, -field.top), bottom = beside ? viewHeight : Math.min(viewHeight, shown.top - field.top);
   if (bottom <= top) return;
   const room = bottom - top;
-  const edge = Math.min(room / 2, (RING.radius + RING.rays.to + RING.rays.width) * ringSize.size);
-  const y = clamp(top + .65 * room, top + edge, bottom - edge);
-  drawPowerRing(viewWidth / 2, y, 1, RING_LOOKS.power, 1);
+  const whole = (RING.radius + RING.rays.to + RING.rays.width) * ringSize.size;
+  if (!sizing && room < 2 * whole) return;
+  const y = Math.max(top + whole, Math.min(top + .65 * room, bottom - whole));
+  drawPowerRing(right / 2, y, 1, RING_LOOKS.power, 1);
 }

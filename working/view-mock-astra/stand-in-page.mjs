@@ -260,6 +260,8 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		camera: anything, zone: {}, frame: {}, controls: [], follow: {}, ballFace: { toDataURL: () => "" },
 		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
 		whatsNew: { onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
+		// The player's screen is never open here, and the menu's plate draws nothing: my-player-check.mjs plays both.
+		playerScreen: { onHistory: () => false, cancel: nothing, loading: false, stepping: false }, playerPlate: { ask: nothing },
 		// The picture of the plays from above: the moment it was given last, and whether it is open.
 		// `ready` is the real one, with the real blocks behind it: a play that cannot be drawn throws here as it does in the game.
 		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,

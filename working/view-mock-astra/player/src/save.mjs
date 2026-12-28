@@ -7,7 +7,8 @@ import { startPlayer } from './choices/player.mjs';
 import { DEFAULT_LOOK } from './dressing.mjs';
 
 export const SAVE_KEY = 'count-players', SAVE_VERSION = 1;
-const BATS = 'R';   // the swing there is
+export const BATS = 'R';   // the swing there is
+export const SAVED_NUMBER = /^\d{1,2}$/;   // the form of a jersey number
 const shown = value => JSON.stringify(value);
 
 // The choices a look's text leaves out. fromText() starts those as every player starts and does not say so. So the text is read again
@@ -35,7 +36,7 @@ function activeIn(text) {
   const name = typeof active.name === 'string' ? active.name.trim() : '';
   // Preserve a leading zero. A missing or invalid jersey number shows as a dash on the card.
   const digits = typeof active.number === 'number' ? String(active.number) : active.number;
-  const number = typeof digits === 'string' && /^\d{1,2}$/.test(digits) ? digits : undefined;
+  const number = typeof digits === 'string' && SAVED_NUMBER.test(digits) ? digits : undefined;
   return { name, number, look: { ...player, ...Object.fromEntries(missing.map(({ key }) => [key, DEFAULT_LOOK[key]])) }, unread, missing: missing.map(choice => choice.text) };
 }
 

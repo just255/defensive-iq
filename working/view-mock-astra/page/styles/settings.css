@@ -1,11 +1,11 @@
   .header-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
-  .header-tools .level { min-width: 0; }
-  .header-tools select { min-width: 0; min-height: 44px; }
-  .brand, .menu-top .build { flex: none; }
+  .brand, .header-tools .build { flex: none; }
   .menu-top {
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
+    gap: 8px;
   }
+  .menu-top .header-tools { margin-inline-start: 0; }
   #open-settings {
     flex: 0 0 44px;
     width: 44px;
@@ -21,15 +21,10 @@
     cursor: pointer;
   }
   #open-settings svg { width: 27px; height: 27px; }
-  @media (max-width: 375px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
-    .header-tools .micro { display: none; }
-  }
   @media (max-width: 460px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
-    .header-tools select { padding-inline: 8px 21px; background-position: right 6px center, 0 0; }
     header:has(#update:not([hidden])) { gap: 6px; }
     header:has(#update:not([hidden])) :is(.brand, .header-tools) { gap: 6px; }
     header #update { padding-inline: 6px; }
-    header:has(#update:not([hidden])) .header-tools select { width: 105px; font-size: .8rem; }
   }
 
   [data-settings] :is(header, .menu-top, .teams, .scoreboard) { opacity: .45; }
@@ -53,7 +48,7 @@
   .settings-panel {
     padding: 10px max(11px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(11px, env(safe-area-inset-left));
     clip-path: var(--corners);
-    background: linear-gradient(#1a2d38, #0e1d27);
+    background: linear-gradient(#1a2d38, var(--sheet-low));
   }
   #settings-title {
     margin: 0 3px;
@@ -137,6 +132,15 @@
     background: radial-gradient(circle, #a7733c 0 27%, transparent 29%), var(--gold);
     box-shadow: inset 0 0 0 1px var(--amber), 0 2px 0 #07131a;
   }
+  /* A finger is on the slider: its row alone stands, the slider on a ground of its own, and the ring is seen whole. */
+  [data-sizing] :is(#settings-sheet, .settings-panel) { background: none; }
+  [data-sizing] .settings-panel > * { visibility: hidden; }
+  [data-sizing] .settings-panel > :is(.ring-label, .ring-slider) { visibility: visible; }
+  [data-sizing] .ring-slider { background: var(--sheet-low); box-shadow: 0 0 0 6px var(--sheet-low); }
+  [data-sizing] .ring-label { position: relative; z-index: 1; text-shadow: 0 0 3px var(--night), 0 1px 5px var(--night); }
+  /* Sideways the ring is beside the row, and the row's words stand over the page's buttons: they get the ground too. */
+  @media (min-aspect-ratio: 5/4) { [data-sizing] .ring-label { background: var(--sheet-low); box-shadow: 0 0 0 6px var(--sheet-low); } }
+  [data-sizing] :is(.menu, .park > :not(#field, #overlay)) { visibility: hidden; }
   .ring-tick, .ring-scale { position: relative; margin-inline: calc(var(--knob) / 2); pointer-events: none; }
   .ring-tick { height: 0; }
   .ring-tick::before {
@@ -164,14 +168,23 @@
   #settings-reset:focus-visible { outline-color: var(--mint); }
   /* In Work the Count the ring's rows and its reset are gone: Done is as wide as the sheet. */
   #settings-reset[hidden] + #settings-done { grid-column: 1 / -1; }
+  /* A short screen closes the gaps up, so that no row is cut off at 360 x 640. No control is made smaller. */
   @media (max-height: 710px) {
-    .settings-actions { margin-top: 16px; }
+    .settings-panel { padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    #settings-title { padding-bottom: 4px; }
+    .settings-controls, .ring-label { margin-top: 4px; }
+    .ring-label { margin-bottom: 2px; }
+    .settings-actions { margin-top: 10px; }
   }
   /* A phone held sideways: two columns, so that every row fits without a scroll. */
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
     #settings-sheet { width: min(100% - 2 * max(12px, env(safe-area-inset-left)), 760px); }
     .settings-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; align-items: center; padding-inline: 14px; }
-    #settings-title, .settings-actions { grid-column: 1 / -1; }
+    .settings-actions { grid-column: 1 / -1; }
+    /* Level stands on the title's line. In a full game it is hidden, and the title has the line to itself. */
+    #settings-title { grid-area: 1 / 1; }
+    [data-full-game] #settings-title { grid-column: 1 / -1; }
+    .settings-controls.level { grid-area: 1 / 2; margin-top: 0; }
     .settings-controls:has(#batting-controls) { grid-area: 2 / 1; }
     .settings-controls:has(#aim) { grid-area: 2 / 2; }
     .settings-controls:has(#hitting) { grid-area: 3 / 1; }

@@ -62,7 +62,7 @@ const whatsNew = (() => {
   for (const way of document.querySelectorAll('[data-news]')) way.onclick = () => {
     if (page.open || leaving) return;
     // Closed by the browser a moment ago, its step is still there.
-    if (!history.state?.news) history.pushState({ ...history.state, news: true }, '');
+    if (!history.state?.news) menuStep({ ...history.state, news: true });
     show(RELEASES);
   };
   done.onclick = leave;

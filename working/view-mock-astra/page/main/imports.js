@@ -6,4 +6,4 @@ import { builtMaterial, GLOWS, holdValues, LIGHT_TEXT, lightBuiltIn, makeParkLig
 import { originalPark } from "./park/original.mjs";
 import { makeShelf, PARKS, TODAY } from "./park/parks.mjs";
 import { figure, groupOf } from "./park/people.mjs";
-import { atPlate, makeRunnerFigure, makeSwingFigure, onBases, readSave } from "./player/player.mjs";
+import { BATS, CHOICES, DEFAULT_LOOK, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, atPlate, fromText, makeRunnerFigure, makeSwingFigure, nameOf, numberOf, onBases, readSave, toText, withSize } from "./player/player.mjs";

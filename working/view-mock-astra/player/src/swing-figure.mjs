@@ -1,6 +1,6 @@
 // The figure that swings: a man's mesh, his bat and their paint, moved by a hidden skeleton that a clip plays on. Places are in the world, in meters.
 import { Vector2, Vector3 } from 'three';
-import { makeAssembler } from './assembly.mjs';
+import { assembleFigure } from './assembly.mjs';
 import { batFigure } from './bat-figure.mjs';
 import { bodyOf } from './choices/player.mjs';
 import { figureMesh } from './figure-mesh.mjs';
@@ -44,7 +44,7 @@ function toeEnd(sole) {
 // clip's file in base64. The figure's group hangs in `body`. Both are left standing as the clip starts.
 export function makeSwingFigure({ look, driver, paint }) {
   const { body, moments, duration } = driver, { hand: length, handGirth: girth } = bodyOf(look), bat = batFigure(look);
-  const { at, parent, pieces } = makeAssembler()({ ...look, bat: 'none' }), soles = solesOf(pieces, at);
+  const { at, parent, pieces } = assembleFigure({ ...look, bat: 'none' }), soles = solesOf(pieces, at);
   const { standing, gripped, stays } = swingFacts(driver, { radius: handleRadius, length: bat.length }), read = clipReader(body), rest = clipReader(clipRest(driver.clipText))();
   const missing = Object.keys(rest).filter(bone => !standing[bone]);
   if (missing.length) throw new Error(`The skeleton lacks bones of its clip: ${missing.join(', ')}`);

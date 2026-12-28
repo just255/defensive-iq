@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="app.webmanifest">
 <style>
+<!-- part: page/styles/colors.css -->
 <!-- part: page/styles/base.css -->
 <!-- part: page/styles/header.css -->
 <!-- part: page/styles/scoreboard.css -->
@@ -35,6 +36,7 @@
 <!-- part: page/derby/step-out.css -->
 <!-- part: leaderboard/board.css -->
 <!-- part: page/styles/menu-signs.css -->
+<!-- part: page/styles/my-player.css -->
 <!-- part: page/styles/settings.css -->
 <!-- part: page/styles/news.css -->
 <!-- part: page/styles/park-setting.css -->
@@ -55,7 +57,7 @@
   </defs>
 </svg>
 <section class="menu" id="menu" aria-label="Main menu">
-  <div class="menu-top" id="menu-top"></div>
+  <div class="menu-top" id="menu-top"><button type="button" id="my-player"><span class="face"><canvas width="176" height="176" aria-hidden="true"></canvas><svg class="cap" viewBox="0 0 40 40" aria-hidden="true"><path class="crown" d="M7 27C7 16 12.500 10 20 10C27.500 10 32 16 32 24V27Z"/><circle class="crown" cx="20" cy="10" r="2"/><path class="seam" d="M20 10C16.500 14 15.500 20 15.500 27"/><path class="brim" d="M29 22C34 22 38 24 39 27V29H25C26 26 27 23.500 29 22Z"/></svg></span><span>My<br>player</span></button></div>
   <h1 class="title" aria-label="THE COUNT">
     <svg viewBox="0 0 500 222" aria-hidden="true"><use href="#logo"/></svg>
   </h1>
@@ -141,19 +143,13 @@
     </button>
     <button class="back" data-back>‹ Back</button>
   </div>
+  <p id="my-player-words" role="status"></p>
 </section>
 <main>
   <header>
-    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span></div>
+    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg></button></h1></div>
     <div class="header-tools" id="header-tools">
-      <label class="level"><span class="micro">Level</span>
-        <select id="level" aria-label="Level">
-          <option value="youth">Youth</option>
-          <option value="13u">13U</option>
-          <option value="hs">High school</option>
-          <option value="mlb">MLB</option>
-        </select>
-      </label>
+      <span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span>
       <button type="button" id="open-settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-sheet">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13 2h6l.6 4.1 2.2.9 3.3-2.5 4.2 4.2-2.5 3.3.9 2.2 4.1.6v6l-4.1.6-.9 2.2 2.5 3.3-4.2 4.2-3.3-2.5-2.2.9-.6 4.1h-6l-.6-4.1-2.2-.9-3.3 2.5-4.2-4.2 2.5-3.3-.9-2.2-4.1-.6v-6l4.1-.6.9-2.2-2.5-3.3 4.2-4.2 3.3 2.5 2.2-.9L13 2ZM16 12.6a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4Z" transform="translate(1.7 -.15) scale(.9)"/></svg>
       </button>
@@ -313,6 +309,15 @@
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="settings-panel">
     <h2 id="settings-title">Settings</h2>
+    <div class="settings-controls level">
+      <label for="level">Level</label>
+      <select id="level">
+        <option value="youth">Youth</option>
+        <option value="13u">13U</option>
+        <option value="hs">High school</option>
+        <option value="mlb">MLB</option>
+      </select>
+    </div>
     <div class="settings-controls">
       <label for="batting-controls">Controls</label>
       <select id="batting-controls"><option value="tap">Tap</option><option value="hold">Hold and release</option></select>
@@ -333,7 +338,7 @@
     <p class="park-says" id="park-says" role="status" hidden></p>
     <div class="settings-controls builder"><button type="button" class="way" id="build-park">Create a park</button></div>
     <div class="settings-controls"><button type="button" id="slow" aria-pressed="false">Slow x4</button></div>
-    <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
+    <div class="ring-label" id="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
     <div class="ring-slider" id="ring-slider">
       <input type="range" id="power-ring-size">
       <div class="ring-tick" aria-hidden="true"></div>
@@ -534,6 +539,8 @@
 
 <!-- part: page/main/play.js -->
 <!-- part: page/main/play-figures.js -->
+<!-- part: page/main/save-change.js -->
+<!-- part: page/main/saved-player.js -->
 <!-- part: page/main/player-figures.js -->
 
 <!-- part: page/main/follow-camera.js -->
@@ -573,6 +580,7 @@
 <!-- part: page/main/plays-from-above.js -->
 <!-- part: page/main/full-game-screen.js -->
 <!-- part: page/main/day-portrait.js -->
+<!-- part: page/main/player-plate.js -->
 <!-- part: page/main/day-board.js -->
 <!-- part: page/main/work-the-count.js -->
 <!-- part: page/main/lineup-at-the-plate.js -->
@@ -591,6 +599,9 @@
 <!-- part: page/derby/step-out.js -->
 <!-- part: page/main/speed-test.js -->
 <!-- part: page/main/menu.js -->
+<!-- part: page/main/look-saver.js -->
+<!-- part: page/main/player-host.js -->
+<!-- part: page/main/player-screen.js -->
 <!-- part: page/main/camera-fit.js -->
 <!-- part: page/main/render.js -->
 <!-- part: page/main/look-around.js -->

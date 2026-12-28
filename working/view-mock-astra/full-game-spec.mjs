@@ -4,6 +4,7 @@
 // The full-game checks and game-save-check.mjs hold its rules, its words and its save in node.
 import { pageCaller } from './page-call.mjs';
 import { option } from './results-spec.mjs';
+import { underFinger } from './ring-finger.mjs';
 import { loadPage } from './tl-blocks.mjs';
 
 // ---- The saved games the rows start from ----
@@ -145,7 +146,7 @@ function dayNames() {
   const text = said.join('\n').toLowerCase();
   return { texts: said.length, names: GameDays.DAYS.map(({ kind }) => kind).filter(kind => text.includes(kind.toLowerCase())) };
 }
-// The level picker of the header: its words, or null when it is not on the screen.
+// The level picker of the open Settings: its words, or null when its row is not shown.
 const pickerNow = () => { const picker = document.getElementById('level'); return picker.getClientRects().length ? picker.selectedOptions[0].textContent.trim() : null; };
 // Every control on the screen that says "Watch".
 const watchSigns = () => [...document.querySelectorAll('button, select, input, a, [role=button], [data-do]')].filter(each => each.getClientRects().length > 0)
@@ -409,8 +410,8 @@ const TAB_PX = 44, ANSWERS_PX = 16;
 const MOVED = 'This game went on in another tab. Here it is as your phone has it now.';
 // The least height of a button, CSS px, and of the picks at the plate: they are Practice's own, 40 px in work-the-count.css.
 const PRESS_PX = 44, PICK_PX = 40;
-// Enabled in Work the Count: Park, What's New, Leave game and Done. Hitting is locked.
-const SHEET_BUTTONS = 4;
+// Enabled in Work the Count's sheet: Park, What's New, Leave game and Done, and in Practice's also Level. Hitting is locked.
+const SHEET_BUTTONS = { full: 4, practice: 5 };
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 // Finished days as the phone keeps them. The first has the longest line of his.
 const LONGEST_LINE = { ab: 5, h: 3, d: 2, t: 0, hr: 2, r: 2, rbi: 4, bb: 0, so: 1, sf: 0 }, HIS_LINE = { ...LONGEST_LINE, ab: 4, h: 1, d: 0, hr: 0 };
@@ -567,15 +568,22 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   });
 
   // ---- The level and the time ----
+  // The picker is a row of Settings: the sheet is opened to read it, and closed again.
+  async function pickerShown() {
+    await tap('#open-settings', onScreen, '#settings-done');
+    const said = await run(pickerNow);
+    await tap('#settings-done', () => !document.getElementById('settings-sheet').open && !history.state?.settings);
+    return said;
+  }
   for (const [id, address, picks] of [['G14a', seed, true], ['G14b', `${seed}&level=hs`, false]]) {
     await row(id, `with High school ${picks ? 'picked in Exhibition' : 'in the address'}, a full game hides the picker, is MLB and gives 25 s; Exhibition has High school again`, async () => {
       await open(address);
       if (picks) await run(() => { const picker = document.getElementById('level'); picker.value = 'hs'; picker.dispatchEvent(new Event('change', { bubbles: true })); });
-      const loaded = await evaluate('performance.timeOrigin'), first = { picker: await run(pickerNow), level: (await run(gameNow)).level };
+      const loaded = await evaluate('performance.timeOrigin'), first = { picker: await pickerShown(), level: (await run(gameNow)).level };
       await logo();
       await openDays();
       await playDay(2, screenIs, 'between');
-      const inGame = { picker: await run(pickerNow), level: (await run(gameNow)).level };
+      const inGame = { picker: await pickerShown(), level: (await run(gameNow)).level };
       await noWatch('between his at-bats');
       await tap('#full-game [data-do=skip]', selector => /Go bat/.test(document.querySelector(selector)?.textContent), NEXT);
       await goBat();
@@ -588,7 +596,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       await back(onScreen, SWING_AWAY);
       await tap(SWING_AWAY, onScreen, '[data-mode=live]');
       await tap('[data-mode=live]', () => document.body.dataset.game === 'live' && !document.body.hasAttribute('data-menu'));
-      const again = { picker: await run(pickerNow), level: (await run(gameNow)).level }, sameLoad = await evaluate('performance.timeOrigin') === loaded;
+      const again = { picker: await pickerShown(), level: (await run(gameNow)).level }, sameLoad = await evaluate('performance.timeOrigin') === loaded;
       const hs = { picker: 'High school', level: 'hs' };
       return [same(first, hs) && same(inGame, { picker: null, level: 'mlb' }) && Math.abs(ms - MLB_MS) <= SLACK_MS && same(again, hs) && sameLoad,
         `Exhibition ${JSON.stringify(first)}; the full game ${JSON.stringify(inGame)}, ${ms} ms for a pick; Exhibition again ${JSON.stringify(again)}${sameLoad ? '' : ', in another load'}`];
@@ -748,12 +756,15 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       await tap('#open-settings', onScreen, '#settings-done');
       await run(stillness);
       await shot(`settings-${SETTINGS_PHONE.join('x')}-${where}`);
-      sheets.push(await run(sheetNow, [...RING_AND_TAPS, ...ALWAYS]));
+      const sheet = await run(sheetNow, [...RING_AND_TAPS, ...ALWAYS]);
+      // At rest the ring does not fit whole over the sheet of this phone: where the sheet has its slider, the ring is looked for under a finger on it.
+      if (sheet.there.includes('power-ring-size')) sheet.sized = await underFinger({ evaluate, call }, async () => (await run(sheetNow, [])).painted);
+      sheets.push(sheet);
       await tap('#settings-done', () => !document.getElementById('settings-sheet').open && !history.state?.settings);
     }
     await changeSize(...phone);
     const [count, menu] = sheets, right = same(count.there, ALWAYS) && same(menu.there, [...RING_AND_TAPS, ...ALWAYS]);
-    return [right && count.painted === 0 && menu.painted > 0 && Math.max(count.gap, menu.gap) <= ROWS_APART && count.high < menu.high, `in Work the Count ${JSON.stringify(count)}; at the menu ${JSON.stringify(menu)}`];
+    return [right && count.painted === 0 && menu.sized > 0 && Math.max(count.gap, menu.gap) <= ROWS_APART && count.high < menu.high, `in Work the Count ${JSON.stringify(count)}; at the menu ${JSON.stringify(menu)}`];
   });
 
   // ---- His card on the day board ----
@@ -1121,7 +1132,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       const own = await run(placesOf, '#count-modes .action');
       return same(own, pair) ? [] : [`the pair stands at ${JSON.stringify(own)}, Swing Away's at ${JSON.stringify(pair)}`];
     });
-    for (const full of [true, false]) await side(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'} is whole`, { of: '#settings-sheet *', buttons: SHEET_BUTTONS }, () => settingsOver(full));
+    for (const full of [true, false]) await side(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'} is whole`, { of: '#settings-sheet *', buttons: full ? SHEET_BUTTONS.full : SHEET_BUTTONS.practice }, () => settingsOver(full));
     await side('between', `the short list, "Skip to my at-bat" and "Skip play" (${saves.changed.said})`, { ...BOX, buttons: 3 }, async () => { await openOn(saves.changed); await run(holdPlays, STOOD_MS); });
     await side('go-bat', `the short list and "Go bat" (${saves.unfinished.said})`, { ...BOX, buttons: 2 }, async () => { await openOn(saves.unfinished); await toStep('up'); });
     await side('final-loss', `the final screen of a loss (${saves.loss.said})`, { ...BOX, buttons: 2 }, () => openOn(saves.loss));

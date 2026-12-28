@@ -76,8 +76,10 @@ export function bar(name) {
 // How far the handle reaches from its axis at a distance from the knob, both in meters: what the fingers close on.
 const handle = GRIP.flatMap(([, stations]) => stations.map(([along, diameter]) => [along*INCH, STAND_OUT*diameter/2*INCH]));
 export function handleRadius(along) {
-  const next = handle.findIndex(([x], k) => k && x >= along), i = next < 0 ? handle.length-1 : next, [[a,r],[b,s]] = [handle[i-1], handle[i]];
-  return r + (s-r)*(along-a)/(b-a);
+  let i = 1;
+  while (i < handle.length-1 && handle[i][0] < along) i++;
+  const low = handle[i-1], high = handle[i], a = low[0], r = low[1];
+  return r + (high[1]-r)*(along-a)/(high[0]-a);
 }
 
 export const bats = Object.keys(BATS).map(name => ({

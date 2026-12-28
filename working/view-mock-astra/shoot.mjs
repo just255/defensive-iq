@@ -23,6 +23,7 @@ import { DERBY_HOMER_TAP, RING_COLORS, SWEET_SHARE, derbyRows, pastSweet } from 
 import { GOOD, derbyTaps, rivalsSpec } from './leaderboard/rivals.mjs';
 import { leaderboardSpec } from './leaderboard/spec.mjs';
 import { SEEN_KEY, newsSpec } from './news-spec.mjs';
+import { setRingSize, underFinger } from './ring-finger.mjs';
 import { chipWatch, graphicsProcessAt } from './drawing-chip.mjs';
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
@@ -393,7 +394,7 @@ async function settingsRows(testPage) {
     if (!ok) throw Error('SETTINGS FAIL ' + name + ' | ' + JSON.stringify(seen));
     console.log('SETTINGS PASS ' + name);
   };
-  const size = value => evaluate(`(s=>{s.value=${value};s.dispatchEvent(new Event('input',{bubbles:true}))})(document.getElementById('power-ring-size'))`);
+  const size = value => evaluate(setRingSize(value));
   const paintedWidth = () => evaluate(`(()=>{
     const canvas=document.getElementById('overlay'),{width,height}=canvas;
     const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
@@ -405,29 +406,41 @@ async function settingsRows(testPage) {
     return Math.max(0,right-left+1)*canvas.clientWidth/width;
   })()`);
   const value = () => evaluate('document.getElementById("power-ring-percent").textContent');
+  // The header has the version, or Update, and then the gear. Level is a row of the open sheet, and no row in a full game.
   const layout = () => evaluate(`(()=>{
-    const gear=document.getElementById('open-settings'), level=document.getElementById('level');
+    const gear=document.getElementById('open-settings');
     const top=gear.closest('header,.menu-top'), rect=top.getBoundingClientRect();
-    const ids=['#build','#level','#open-settings'], boxes=ids.map(s=>document.querySelector(s).getBoundingClientRect());
+    const boxes=['#build','#open-settings'].map(s=>document.querySelector(s).getBoundingClientRect());
     if(top.matches('header')) boxes.unshift(document.getElementById('to-menu').getBoundingClientRect());
-    if(level.previousElementSibling.getClientRects().length) boxes.splice(boxes.length-2,0,level.previousElementSibling.getBoundingClientRect());
-    const {text,room}=(${choiceFits})(level);
     return gear.getAttribute('aria-label')==='Settings' && boxes.at(-1).width>=44 && boxes.at(-1).height>=44 &&
       boxes.every((b,i)=>b.width>0 && b.left>=rect.left && b.right<=rect.right+1 &&
         Math.abs((b.top+b.bottom-rect.top-rect.bottom)/2)<1 && (!i || b.left>=boxes[i-1].right-1)) &&
-      room>=text && rect.right<=innerWidth;
+      rect.right<=innerWidth;
+  })()`);
+  const levelRow = () => evaluate(`(()=>{
+    const select=document.getElementById('level'), row=select.parentElement.getBoundingClientRect();
+    if(document.body.hasAttribute('data-full-game')) return row.height===0;
+    const sheet=document.getElementById('settings-sheet').getBoundingClientRect(), label=select.previousElementSibling.getBoundingClientRect();
+    const {text,room}=(${choiceFits})(select);
+    return label.width>0 && row.left>=sheet.left && row.right<=sheet.right+1 && row.top>=sheet.top && row.bottom<=sheet.bottom+1 && room>=text;
   })()`);
   const settled = () => evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
   const widestLevel = () => evaluate('level.value="hs";level.dispatchEvent(new Event("change"))');
   const fit = async name => {
     await widestLevel();
-    const fits = [];
+    const fits = [], levels = [];
     for (const width of [412,375,360]) {
       await changeSize(width,844);
       await settled();
       fits.push(await layout());
+      await gear();
+      await settled();
+      levels.push(await levelRow());
+      await click('#settings-done');
+      await closed();
     }
     row(name+' header fits at 412, 375 and 360 px',fits.every(Boolean),fits);
+    row(name+' Settings has the Level row whole at 412, 375 and 360 px',levels.every(Boolean),levels);
   };
 
   const menuUrl=testPage+'?v=settings';
@@ -439,20 +452,23 @@ async function settingsRows(testPage) {
   await evaluate('level.value="mlb";level.dispatchEvent(new Event("change"))');
   await changeSize(412,844);
   await settled();
+  const heldWidth = () => underFinger({evaluate,call},paintedWidth);   // the ring is whole under a finger on its slider
   await gear();
-  const at100=await paintedWidth();
-  row('opens from the main menu with the full power ring over the park',await open() && at100>140 && await evaluate('document.body.hasAttribute("data-menu")'),at100);
+  const resting=await paintedWidth();
+  row('at rest on this phone no ring is painted: it does not fit whole over the sheet',await open() && resting===0,resting);
+  const at100=await heldWidth();
+  row('opens from the main menu with the full power ring over the park while a finger is on the slider',at100>140 && await evaluate('document.body.hasAttribute("data-menu")'),at100);
   await size(125);
-  const at125=await paintedWidth();
+  const at125=await heldWidth();
   row('the slider changes the drawn ring',await value()==='125%' && at125>at100*1.19 && at125<at100*1.31,[at100,at125]);
   await shot('settings-menu');
   await click('#settings-done');
   await closed();
   await refresh();
   await gear();
-  row('the size and ring drawing survive reload',await value()==='125%' && Math.abs(await paintedWidth()-at125)<3);
+  row('the size and ring drawing survive reload',await value()==='125%' && Math.abs(await heldWidth()-at125)<3);
   await click('#settings-reset');
-  row('Reset restores 100 percent and the original drawing',await value()==='100%' && Math.abs(await paintedWidth()-at100)<3);
+  row('Reset restores 100 percent and the original drawing',await value()==='100%' && Math.abs(await heldWidth()-at100)<3);
   await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await closed();

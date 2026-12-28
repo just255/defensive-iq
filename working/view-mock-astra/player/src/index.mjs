@@ -1,11 +1,26 @@
-// What the module gives to the page: exports only. build.mjs makes ../player.mjs from this file and all it imports.
+// What the module gives to the page and to the screen in screen/: exports only. build.mjs makes ../player.mjs from this file and all it imports.
 export { makeAssembler } from './assembly.mjs';
 export { batFigure } from './bat-figure.mjs';
-export { CHOICES, PRESETS } from './choices/choices.mjs';
+export { CHOICES, GEAR_ITEMS, PRESETS, TEAMS, choiceOf, optionOf } from './choices/choices.mjs';
+export { colorsOf } from './choices/colors.mjs';
+export { GEAR_KINDS, lookOf } from './choices/gear-kinds.mjs';
 export { fromText, toText } from './choices/numbers-text.mjs';
+export { nudged, sizeOf, startPlayer, withPreset, withSize } from './choices/player.mjs';
+export { SLIDERS, SLIDER_GROUPS, STEP, presetValue } from './choices/sliders.mjs';
 export { DEFAULT_LOOK, atPlate, onBases } from './dressing.mjs';
 export { figureMesh } from './figure-mesh.mjs';
+export { chosen, labelIn } from './gear/gear-choices.mjs';
+export { MAPS } from './gear/maps.mjs';
+export { WHITE, clamp, css } from './gear/paint-tools.mjs';
+export { paint } from './gear/paint.mjs';
+export { inUse, withPart } from './gear/parts-in-use.mjs';
+export { shapeOf } from './mesh-shape.mjs';
+export { MUSCLES, NO_MUSCLE } from './muscles.mjs';
+export { HOLD } from './pieces/bat_hold.mjs';
+export { ofSlot } from './pieces/pieces.mjs';
+export { NAME_LIMIT, charactersOf, cutName, digitsOf, nameOf, numberOf } from './player-name.mjs';
 export { makeRunnerFigure } from './runner-figure.mjs';
-export { SAVE_KEY, SAVE_VERSION, readSave } from './save.mjs';
+export { BATS, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, readSave } from './save.mjs';
 export { makeSkins, zonesOf } from './skins.mjs';
 export { makeSwingFigure } from './swing-figure.mjs';
+export { unchanged, watched } from './watched.mjs';

@@ -1,10 +1,12 @@
-// node page-check.mjs [folder]: index.html is exactly what its source files build, its markup file holds no code,
-// player/player.mjs is built from the files player/src has now, and the page paints the player before he is seen.
+// node page-check.mjs [folder]: index.html and player/screen.html are exactly what their source files build, the page's markup file
+// holds no code, player/player.mjs and player/screen.mjs are built from the files player/src has now, both pages load the same modules,
+// and the page paints the player before he is seen.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
-import { readdirSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { firstDifference, lineOf, MARKER, MARKUP, modulesFrom, MODULES, PAGE, pageImports, pageModules, pagePieces } from "./build-page.mjs";
-import { BUILT, firstLine } from "./player/sources-hash.mjs";
+import { firstDifference, lineOf, MARKER, MARKUP, moduleAddress, modulesFrom, MODULES, PAGE, pageImports, pageModules, pagePieces, PAGES } from "./build-page.mjs";
+import { BUILT, BUILT_SCREEN, firstLine, SCREEN } from "./player/sources-hash.mjs";
 import { readText } from "./read-text.mjs";
 import { anything, checker, loadPage, pageDecl, runWith } from "./tl-blocks.mjs";
 
@@ -45,13 +47,26 @@ function codeIn(markup) {
 	return found;
 }
 
-row("index.html is what its files build", () => {
-	const difference = firstDifference(readText(join(FOLDER, PAGE)), pagePieces(FOLDER));
-	return [!difference, difference && `${difference}. Code goes in the files, then: node build-page.mjs`];
+for (const one of PAGES) row(`${one.page} is what its files build`, () => {
+	const page = readText(join(FOLDER, one.page)), pieces = pagePieces(FOLDER, one), difference = firstDifference(page, pieces, one);
+	const stale = firstDifference(page.replace("</title>", " </title>"), pieces, one);   // a wrong version: one space more in the built page
+	return [!difference && stale, difference ? `${difference}. Code goes in the files, then: node build-page.mjs` : stale ? "" : "NOT CAUGHT: a stale page"];
 });
 row(`player/${BUILT} is built from the files player/src has now`, () => {
 	const player = join(FOLDER, "player"), [first] = readText(join(player, BUILT)).split("\n", 1), fresh = first === firstLine(player);
 	return [fresh, !fresh && "player/src has changed since the build: npm ci in player/ if it was never done, then: node player/build.mjs"];
+});
+row(`player/${BUILT_SCREEN} is built from the files player/src/${SCREEN} has now`, () => {
+	const player = join(FOLDER, "player"), [first] = readText(join(player, BUILT_SCREEN)).split("\n", 1), fresh = first === firstLine(player, BUILT_SCREEN);
+	const copy = mkdtempSync(join(tmpdir(), "count-screen-")), folder = join("src", SCREEN);
+	try {
+		cpSync(join(player, folder), join(copy, folder), { recursive: true });
+		appendFileSync(join(copy, folder, "main.mjs"), "\n");   // a wrong version: a file changed since the build
+		const caught = first !== firstLine(copy, BUILT_SCREEN);
+		return [fresh && caught, !fresh ? `player/src/${SCREEN} has changed since the build: node player/build.mjs, then: node build-page.mjs` : caught ? "" : "NOT CAUGHT: a stale module"];
+	} finally {
+		rmSync(copy, { recursive: true });
+	}
 });
 row("the markup file holds no script or style code", () => {
 	const found = codeIn(readText(join(FOLDER, MARKUP)));
@@ -108,6 +123,20 @@ row("each import, inside modules too, goes to the address with the version, wher
 		}
 	}
 	return [imports.length > 0 && !wrong.length, wrong.join("; ") || `${imports.length} imports from 3 addresses`];
+});
+// Two addresses for one module would load it twice, or leave the player's screen with an old one the phone kept.
+row(`both pages get player/${BUILT} at one address with the version, and three at one address`, () => {
+	const site = "https://site.example/repo/working/game/", file = `player/${BUILT}`, wanted = `${site}${file}?v=${servedVersion()}`;
+	// What a page gets with `map` for its import of the player and for "three".
+	const got = (one, map) => {
+		const page = new URL(one.page, site).href, { by, address } = pageImports(FOLDER, one).find((found) => found.file === file);
+		return [resolved(address, pageModules(FOLDER, one).includes(by) ? new URL(by, site).href : page, page, map), resolved("three", page, page, map)];
+	};
+	const [game, screen] = PAGES, [player, three] = got(game, importMap(join(FOLDER, game.page))), map = importMap(join(FOLDER, screen.page));
+	const wrong = (own) => got(screen, own).filter((address, i) => address !== [wanted, three][i]).join(", ");
+	const cases = { "another version": { ...map, [moduleAddress(file, screen)]: `${moduleAddress(file, screen)}?v=0` }, "another three": { ...map, three: `${map.three}?` } };
+	const missed = Object.keys(cases).filter((name) => !wrong(cases[name])), found = wrong(map);
+	return [player === wanted && /^https:/.test(three) && !found && !missed.length, [player !== wanted && `${game.page} gets ${player}`, found && `${screen.page} gets ${found}`, missed.length && `NOT CAUGHT: ${missed.join("; ")}`].filter(Boolean).join(" | ") || `${player}, ${three}`];
 });
 const HARD_HIT_MPH = pageDecl(builtPage, 'HARD_HIT_MPH');
 const BARREL_EDGES = pageDecl(builtPage, 'BARREL_EDGES');

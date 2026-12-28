@@ -4,6 +4,7 @@
 // Exit 0 on PASS, 1 on any [FAIL].
 import { join } from "node:path";
 import { PAGE, pageModules, pagePieces } from "./build-page.mjs";
+import { filesIn } from "./player/sources-hash.mjs";
 import { readText } from "./read-text.mjs";
 import { anything, checker, pageDecl, runWith } from "./tl-blocks.mjs";
 
@@ -134,11 +135,9 @@ function keysUsed(files) {
 	const add = (found, where) => { if (found.length) for (const key of found) keys.add(key); else untold.push(where); };
 	const literals = (text, pattern) => [...text.matchAll(pattern)].map(([, key]) => key);
 	for (const [file, text] of Object.entries(files)) {
-		for (const [call, by, name] of text.matchAll(/([\w$]+)\.(?:get|set|remove)Item\(([^),]*)/g)) {
+		for (const [call, , name] of text.matchAll(/([\w$]+)\.(?:get|set|remove)Item\(([^),]*)/g)) {
 			const literal = name.match(/^(['"])(.+)\1$/)?.[2];
 			if (literal) add([literal], file);
-			// The figures' module names its key itself: its own call is found in its own file.
-			else if (file === `${MAIN}player-figures.js` && by === "localStorage" && name === "key") continue;
 			// What the shelf of parks cannot read it lays aside under numbered keys. Never on a phone without count-parks: the text comes from there.
 			else if (file.startsWith("park/") && (name.startsWith("`${ASIDE_KEY}${") || name === "place" && text.includes("place=`${ASIDE_KEY}${"))) add(text.includes("ASIDE_KEY=`${PARKS_KEY}-aside-`") ? [ASIDE] : [], `${file}: ${call})`);
 			else if (file === `${MAIN}kept-choice.js` && name === "key") add(literals(all, /\bkeptChoice\(\{ key: '([^']+)'/g), file);
@@ -154,7 +153,12 @@ function keysUsed(files) {
 	return keys;
 }
 // The list's own reader is left out: each key must be told by the file that owns it.
-const pageFiles = { ...Object.fromEntries(parts), ...Object.fromEntries(pageModules(FOLDER).map((file) => [file, readText(join(FOLDER, file))])),
+// The screen where a player is made is built into a module of its own, for a page of its own: its files are looked at as they are written.
+const SCREEN = "player/src/screen/", screenFiles = filesIn(join(FOLDER, SCREEN)).filter(({ file }) => file.endsWith(".mjs")).map(({ file, text }) => [`${SCREEN}${file}`, text]);
+// The key of the players' save has its text in the file that reads it: in the built module its name is another one.
+const SAVE_FORM = "player/src/save.mjs";
+const pageFiles = { ...Object.fromEntries(parts), ...Object.fromEntries(pageModules(FOLDER).map((file) => [file, readText(join(FOLDER, file))])), ...Object.fromEntries(screenFiles),
+	[SAVE_FORM]: readText(join(FOLDER, SAVE_FORM)),
 	[SEEN]: parts.get(SEEN).replace(/^const hasPlayed = .*$/m, "") };
 // Not in the list: the derby's own rows are written only when a saved round exists, and the build seen is what the list is asked for.
 const EXCEPTIONS = ["count-derby-own-rows", SEEN_KEY, ASIDE];
@@ -166,9 +170,11 @@ row("T16 every key the page reads or writes is in the list of saved game data, o
 		return [missing.length && `not in the list: ${missing.join(", ")}`, unused.length && `nobody uses ${unused.join(", ")}`].filter(Boolean).join("; ");
 	};
 	const base = wrongs(SAVED_KEYS, pageFiles), withFile = (text) => wrongs(SAVED_KEYS, { ...pageFiles, "page/new.js": text });
+	const screenMain = `${SCREEN}main.mjs`, inScreen = (text) => wrongs(SAVED_KEYS, { ...pageFiles, [screenMain]: pageFiles[screenMain].concat(text) });   // throws when the screen is not looked at
 	const cases = { ...Object.fromEntries(SAVED_KEYS.map((key) => [`list without ${key}`, wrongs(SAVED_KEYS.filter((other) => other !== key), pageFiles)])),
 		"a new key": withFile("deviceStore.setItem('count-new', 1);"), "a new choice": withFile("const c = keptChoice({ key: 'count.new', name: 'New' });"),
-		"a key that cannot be told": withFile("deviceStore.setItem(place(), 1);"), "a direct write": withFile("localStorage.count = 1;") };
+		"a key that cannot be told": withFile("deviceStore.setItem(place(), 1);"), "a direct write": withFile("localStorage.count = 1;"),
+		"a new key in the player's screen": inScreen("localStorage.setItem('count-new', 1);") };
 	const missed = Object.keys(cases).filter((name) => !cases[name]);
 	return [!base && !missed.length, [base, missed.length && `NOT CAUGHT: ${missed.join("; ")}`, `${SAVED_KEYS.length} keys and ${EXCEPTIONS.length} exceptions; wrong versions caught: ${Object.keys(cases).length - missed.length} of ${Object.keys(cases).length}`].filter(Boolean).join(" | ")];
 });

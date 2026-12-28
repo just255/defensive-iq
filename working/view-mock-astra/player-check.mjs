@@ -8,7 +8,8 @@ import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BUILT, filesIn, printOf } from './player/sources-hash.mjs';
 import { readText } from './read-text.mjs';
-import { checker, loadPage, pageDecl } from './tl-blocks.mjs';
+import { anything, checker, loadPage, pageDecl } from './tl-blocks.mjs';
+import { codeOf as editedCode, rowsOf } from './wrong-versions.mjs';
 
 const FOLDER = process.argv[2] ?? import.meta.dirname;
 const SHOWN = 12;   // finds named in a message
@@ -24,27 +25,27 @@ const METERS_IN_INCH = .0254, SAME_INCHES = .001;
 const SAME_COLOR = { 0xf1b75b: ['choices/cloth.mjs', PALETTE], 0xffffff: ['gear/paint-tools.mjs', 'muscles.mjs'] };
 // Words with a capital that the sources do not also use in lower case. A new one is looked at by a person before it is added.
 const CAPITALS = ('Eyebrows Road Forearms Torched Night Sunday Hot Clean Classic Blackout Old Traced Twelve Give Flame Digital Spiral Mixamo Parallel Stacked Laying '
-	+ 'Transverse Interpolating Quadriceps Weld Offset Link Underneath Reckoned Polished Chips Preserve').split(' ');
+	+ 'Transverse Interpolating Quadriceps Weld Offset Link Underneath Reckoned Polished Chips Preserve Could Resolves Enter').split(' ');
 const FAMILY = 'dad daddy mom mommy son sons daughter daughters kid kids boy boys wife husband brother brothers sister sisters father mother family uncle aunt grandpa grandma cousin nephew niece';
 const FAMILY_WORD = new RegExp(`(?<![A-Za-z])(?:${FAMILY.replaceAll(' ', '|')})(?![a-z])`, 'gi');
 // What the files, the pieces, the choices and their options are called is made of these words, so a new one is looked at too.
-const NAMES = ('abdomen abs and angled ankle anvil arched argyle arm arrow arrows ash assembly at back bands barrel base bat batting battinggloves beard behind '
-	+ 'belly belt bend best biceps bison black blackout blend block blocks blond blue body bolt bottom box breaks broken bronze brow brown brows bulb by '
-	+ 'calf calm calves camo canvas cap catcher cell center cheek cheekbone cherry chest chevrons chin chip choices classic clean cleats clip close '
-	+ 'closed cloth collar color colors comet contours corner corners country cream crest crosshatch crown cuff curl cut dark darkbrown deep delts depth '
-	+ 'diamonds dipped down dressing drop ear edge edges elbow end ends eye eyelid eyes faces facts fade fair feet fielding figure finger fingers first '
-	+ 'flare flat focused foot fore forearm frame from front frown game gear geometry girth glove glutes gold gray green grip grips grooves grows guard '
+const NAMES = ('abdomen abs and angle angled ankle anvil arched argyle arm arms arrow arrows ash assembly at back bands barrel base bat batting battinggloves beard behind '
+	+ 'belly belt bend best biceps bison black blackout blend block blocks blond blue body bolt bottom box boxes breaks broken bronze brow brown brows bulb buttons by '
+	+ 'calf calm calves camo canvas cap catcher cell center cheek cheekbone cherry chest chevrons chin chip choice choices classic clean cleats clip close '
+	+ 'closed cloth collar color colors comet contours corner corners country cream crest crosshatch crown cuff curl cut dark darkbrown data deep delts depth '
+	+ 'diamonds dipped down dressing drop ear edge edges el elbow elements end ends eye eyelid eyes face faces facts fade fair feet fielding figure finger fingers first '
+	+ 'fixed flare flat focused foot fore forearm frame from front frown game gear geometry girth glove glutes gold gray green grip grips grooves grows guard '
 	+ 'hair hairline halves hammer hamstrings hand handgrip handle hands hang hat hazel head headwear heel helmet hem heron high hinge hip hips hive '
 	+ 'hold hollow home honey honeycomb hot in inch inches index inner inside iris ironwood ivory jaw jersey kinds knee knob knuckle knuckles '
 	+ 'labels laces lacing laid last lats lay lean left leg legguard lengths lies lift lifts light line lines lining lip little lobe logo logos long '
-	+ 'look looks low lower mahogany map maple maps marble maroon mask mastoid mesh middle midsole mitt motion mountain mouth moved muscles muscular '
-	+ 'nape natural navy neck needs night noise none normal northpaw nose notch numbers obliques off old on opener options out outer outline own pads '
-	+ 'paint painted palettes palm panel panels pants part parts patch paths pattern patterns pec pelvis pieces pine pinky piped piping place plain '
-	+ 'player pocket pose position protector pupil quads rattlesnake rays reach red rest ridge ring rings root round royal runner saddle same save '
-	+ 'scenes seam second septum shape shapes shards shell shield shin shins shirt shoe shoes shop short shoulder side sideburn size sizes skin skins '
-	+ 'skull sleepy sliders slim slope smile smirk socket socks sole soles span speckled spike spine splatter square stain star steel stocky stone stops '
-	+ 'straight strap stride sunday surface swatches sweep swept swing tab tall talvane tan tape tempered temple text the thick thigh thin third throat thumb tip to '
-	+ 'toe tone tongue tools top topo torched torpedo torso toward traps triceps trim turn turns two under up upper use uv veins volta waist walls '
+	+ 'look looks low lower mahogany main map maple maps marble maroon mask mastoid mesh middle midsole mitt more motion mountain mouth moved muscle muscles muscular '
+	+ 'name nape natural navy neck needs night noise none normal northpaw nose notch note numbers obliques off old on opener options out outer outline own pads '
+	+ 'page paint painted palettes palm panel panels pants part parts patch paths pattern patterns pec pelvis picture pictures pieces pine pinky piped piping place plain '
+	+ 'player pocket pointerup pose position protector pupil quads random rattlesnake rays reach red rest ridge ring rings root round row rows royal runner saddle same save '
+	+ 'scenes screen seam second septum shape shapes shards shell shield shin shins shirt shoe shoes shop short shoulder side sideburn size sizes skin skins '
+	+ 'skull sleepy slider sliders slim slope small smile smirk socket socks sole soles span speckled spike spine splatter square stage stain star steel stocky stone stops '
+	+ 'straight strap stride styles sunday surface swatches sweep swept swing tab tall talvane tan tape tempered temple text the thick thigh thin third throat thumb tip title to '
+	+ 'toe tone tongue tools top topo torched torpedo torso toward traps triceps trim turn turns two under up upper use uv veins view views volta waist walls '
 	+ 'walnut watched way wear web white wide width wing wood woods wrist yoke zones').split(' ');
 // Where such names stand: after name:, value:, key: or kind:, or first in a call or a row that makes an option or a piece; and
 // the key of a table's row, or anything written with_a_line, since bats and bodies are listed by their keys.
@@ -456,7 +457,7 @@ const brokenCanvas = () => withClock((turn) => {
 
 // ---- C20, C21, C26, C28, C34, C37, C41 and the last of C19: the figure that swings. The page's own batter drives it: his clip, his hidden
 // skeleton and his bat from page/main, with nothing drawn on them.
-const HITTER_PARTS = ['mesh-kit', 'figure-kit', 'rig', 'swing-clip', 'arm-reach', 'batter', 'player-figures'];
+const HITTER_PARTS = ['mesh-kit', 'figure-kit', 'rig', 'swing-clip', 'arm-reach', 'batter', 'save-change', 'saved-player', 'player-figures'];
 const TO_CHECK = 'return { hitter, dressPlayer, finishPaint, poseBatter, moments: { load: SWING_LOAD, contact: SWING_CONTACT }, easeS: STANCE_EASE_S };';
 const SIZE = 1.0496, BALL = [.21, .9, -.33];   // how large the page draws that skeleton, 1.88 m over the height of the pitcher's cap, and a place for the ball
 const HZ = 120, MM = .001;
@@ -467,7 +468,7 @@ async function pageBatter() {
 	// What the page has beside these files, as far as they ask for it. `made` notes each figure asked for, `ran` each one that runs, and `asked` how the page asks for a canvas,
 	// and `readied` what it has the graphics card ready. The page's landing ring has no texture; this one has, to show that a ring's would be readied too.
 	const cards = [], made = [], ran = [], asked = [], readied = { compiled: [], textures: [] }, landingRing = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: new THREE.Texture() })), runners = [new THREE.Group()], place = () => ({ value: { set() {} } }), game = { phase: 'ready', pitch: null, swing: null }, document = { body: { dataset: {} }, createElement: () => ({ ...standIn(0, 0), getContext(kind, how) { asked.push(how); return standIn(0, 0).getContext(); } }) };
-	const given = { dayBoard: { dressed: (name, number) => cards.push([name, number]) }, THREE, GLTFLoader, TL, clamp, $: () => ({ textContent: clipText }), scene: new THREE.Scene(), game, document, readSave, atPlate, onBases, runners, turf: { uniforms: { leadFoot: place(), rearFoot: place(), batterScale: {} } }, LATE_TAP_MS: 100,
+	const given = { dayBoard: { dressed: (name, number) => cards.push([name, number]) }, THREE, GLTFLoader, TL, clamp, $: () => ({ textContent: clipText }), scene: new THREE.Scene(), game, document, DEFAULT_LOOK, SAVE_KEY, SAVE_VERSION, fromText: built.fromText, toText: built.toText, nameOf: built.nameOf, numberOf: built.numberOf, readSave, atPlate, onBases, runners, turf: { uniforms: { leadFoot: place(), rearFoot: place(), batterScale: {} } }, LATE_TAP_MS: 100,
 		renderer: { compile: (part) => readied.compiled.push(part), initTexture: (texture) => readied.textures.push(texture) }, camera: new THREE.PerspectiveCamera(), landingRing,
 		makeSwingFigure(wanted) { if (made.fails) throw new Error('no figure'); made.push(wanted); return built.makeSwingFigure(wanted); },
 		makeRunnerFigure(wanted) { const figure = built.makeRunnerFigure(wanted); ran.push({ ...wanted, figure }); return figure; } };
@@ -1566,6 +1567,263 @@ const SWING_ROWS = [
 	['T7 finishPaint() compiles the runner and the landing ring and readies each of their textures', readiesFirstSeen],
 	['C14 the page dresses him from any save or none, frees what he wore, and never during a pitch', pageDresses],
 ];
+// ---- The screen where he is made (player/src/screen): its boxes, its gear lines and lost graphics, over stand-ins for the browser ----
+// Each row holds for the screen's files as they are, and fails with every wrong version of them.
+const screenFile = (name) => `player/src/screen/${name}.mjs`;
+// The files of the screen as one script, `edits` made in them. What they import is `given`, and their exports are plain names there.
+function screenCode(names, edits, given, exported) {
+	const text = editedCode(FOLDER, names.map(screenFile), edits.map(([name, ...edit]) => [screenFile(name), ...edit])).replace(/^import .*$/gm, '').replace(/^export /gm, '');
+	return new Function(...Object.keys(given), `${text}\nreturn { ${exported} };`)(...Object.values(given));
+}
+
+// Elements that hear, open and shut as a dialog does: the close event comes a moment later, when settle() lets it.
+function standInElements() {
+	const later = [];
+	function element() {
+		const heard = {}, parts = new Map();
+		const one = {
+			open: false, value: '', textContent: '', offsetWidth: 200, selectionStart: 0, style: { setProperty() {} },
+			addEventListener: (type, hear) => (heard[type] ??= []).push(hear),
+			fire(type, more = {}) { const event = { target: one, prevented: false, preventDefault() { this.prevented = true; }, ...more }; heard[type]?.forEach((hear) => hear(event)); return event; },
+			querySelector(selector) { if (!parts.has(selector)) parts.set(selector, element()); return parts.get(selector); },
+			getBoundingClientRect: () => ({ left: 100, right: 300, top: 100, bottom: 200, width: 200, height: 100 }),
+			showModal() { one.open = true; },
+			close() { if (one.open) { one.open = false; later.push(() => one.fire('close')); } },
+			focus() {}, select() {}, setSelectionRange() {},
+		};
+		return one;
+	}
+	return { element, settle() { while (later.length) later.shift()(); } };
+}
+
+// The three boxes as main.mjs sets them up, with the page's step() and back() noted in `asked`.
+function boxScreen(edits) {
+	const { element, settle } = standInElements(), asked = [], handed = [], said = [], clipboard = {};
+	const given = {
+		...Object.fromEntries(['NAME_LIMIT', 'charactersOf', 'clamp', 'cutName', 'digitsOf', 'fromText'].map((name) => [name, built[name]])),
+		navigator: { clipboard: { writeText: (words) => new Promise((yes, no) => Object.assign(clipboard, { words, yes, no })) } },
+		innerWidth: 411, innerHeight: 741, addEventListener() {}, console: { warn() {} },
+	};
+	const made = screenCode(['boxes', 'numbers-box', 'more', 'name-box'], edits, given, 'makeBoxes, makeNumbersBox, makeMore, makeNameBox');
+	const boxes = made.makeBoxes({ step: (box) => asked.push(box), back: () => asked.push('back') });
+	const dialogs = { name: element(), more: element(), numbers: element() }, opener = element();
+	opener.parentElement = element();
+	const numbers = made.makeNumbersBox(dialogs.numbers, boxes, { say: (words) => said.push(words), use() {} });
+	made.makeMore(dialogs.more, opener, boxes, { copy: () => numbers.copy('his numbers'), paste: numbers.paste });
+	const name = made.makeNameBox(dialogs.name, boxes, { who: () => ({ name: 'Rookie', number: '1' }), done: (typed) => handed.push(`${typed.name} ${typed.number}`) });
+	const press = (box, id) => dialogs[box].querySelector(`#${id}`).onclick();
+	return { boxes, dialogs, asked, handed, said, clipboard, settle, press, open: { name: name.open, more: opener.onclick, numbers: numbers.paste } };
+}
+
+const OUT = {
+	'its button': { name: (screen) => screen.press('name', 'name-done'), numbers: (screen) => screen.press('numbers', 'numbers-close') },
+	'a tap outside': (screen, box) => { screen.dialogs[box].fire('pointerdown', { clientX: 5, clientY: 5 }); screen.dialogs[box].fire('click', { clientX: 5, clientY: 5 }); },
+	'the phone\'s Back or Escape': (screen, box) => { if (!screen.dialogs[box].fire('cancel').prevented) screen.dialogs[box].close(); },
+	'the browser shutting it': (screen, box) => screen.dialogs[box].close(),
+};
+const shut = (screen, box) => `${screen.asked.join() || 'nothing asked'}, ${screen.dialogs[box].open ? 'open' : 'shut'}`;
+function waysOut(edits) {
+	const got = {};
+	for (const box of ['name', 'more', 'numbers']) {
+		for (const [way, how] of Object.entries(OUT)) {
+			const act = typeof how === 'function' ? how : how[box];
+			if (!act) continue;   // More has no button of its own to leave by
+			const screen = boxScreen(edits);
+			screen.open[box]();
+			screen.settle();
+			screen.asked.length = 0;
+			act(screen, box);
+			screen.settle();
+			const first = shut(screen, box);
+			screen.boxes.show(null);
+			screen.settle();
+			got[`${box}, ${way}`] = `${first}; then ${shut(screen, box)}`;
+		}
+		const screen = boxScreen(edits);
+		screen.open[box]();
+		got[`${box}, the step`] = screen.asked.join();
+		screen.asked.length = 0;
+		screen.dialogs[box].fire('pointerdown', { clientX: 150, clientY: 150 });
+		screen.dialogs[box].fire('click', { clientX: 150, clientY: 150 });
+		got[`${box}, a tap inside`] = shut(screen, box);
+		OUT['the phone\'s Back or Escape'](screen, box);
+		OUT['the phone\'s Back or Escape'](screen, box);
+		got[`${box}, twice`] = shut(screen, box);
+	}
+	return got;
+}
+const WAITS = 'back, open; then back, shut';
+const WAYS_OUT = {
+	...Object.fromEntries(['name', 'more', 'numbers'].flatMap((box) => [
+		...Object.keys(OUT).filter((way) => way !== 'the browser shutting it' && (way !== 'its button' || box !== 'more')).map((way) => [`${box}, ${way}`, WAITS]),
+		[`${box}, the browser shutting it`, 'back, shut; then back, shut'],
+		[`${box}, the step`, box], [`${box}, a tap inside`, 'nothing asked, open'], [`${box}, twice`, 'back, open'],
+	])),
+};
+
+const answered = () => new Promise((done) => setImmediate(done));
+async function moreGoesOn(edits) {
+	const got = {}, state = (screen) => `${screen.asked.join()} | ${['more', 'numbers'].filter((box) => screen.dialogs[box].open).join('+') || 'none'} open`;
+	const inMore = (id) => { const screen = boxScreen(edits); screen.open.more(); screen.press('more', id); screen.settle(); return screen; };
+	const paste = inMore('paste');
+	got.paste = state(paste);
+	paste.dialogs.numbers.querySelector('#numbers-text').value = built.toText(built.DEFAULT_LOOK);
+	paste.press('numbers', 'numbers-use');
+	got['then used'] = state(paste);
+	const copy = inMore('copy');
+	got['copy, not answered yet'] = state(copy);
+	copy.clipboard.yes();
+	await answered();
+	copy.settle();
+	got['copy, taken'] = `${state(copy)} | ${copy.clipboard.words} | ${copy.said.join()}`;
+	const refused = inMore('copy');
+	refused.clipboard.no(new Error('refused'));
+	await answered();
+	refused.settle();
+	got['copy, refused'] = `${state(refused)} | ${refused.dialogs.numbers.querySelector('#numbers-text').value} | ${refused.said.length} said`;
+	return got;
+}
+
+// What is in the two fields after each thing done in the name box, and what it hands on.
+function nameBox(edits) {
+	const screen = boxScreen(edits), dialog = screen.dialogs.name, [name, number, count] = ['name-text', 'name-number', 'name-count'].map((id) => dialog.querySelector(`#${id}`));
+	const type = (field, value, more) => { field.value = value; field.fire('input', more); };
+	const fields = () => `${name.value} / ${number.value} / ${count.textContent}`, got = {};
+	screen.open.name();
+	got.opened = fields();
+	type(name, 'abcdefghijklm');
+	type(number, '12a3');
+	got['13 letters and 3 digits'] = fields();
+	type(name, 'abcdefghijklm', { isComposing: true });
+	got.composing = fields();
+	name.fire('compositionend');
+	got['composed'] = fields();
+	name.fire('keydown', { key: 'Enter', isComposing: true });
+	got['Enter while composing'] = `${screen.handed.length} handed`;
+	screen.asked.length = 0;
+	name.fire('keydown', { key: 'Enter' });
+	got.Enter = `${screen.handed.join()} | ${screen.asked.join()}`;
+	const again = () => { screen.boxes.show(null); screen.settle(); screen.open.name(); screen.asked.length = 0; screen.handed.length = 0; };
+	again();
+	type(name, 'Ace');
+	type(number, '');
+	screen.press('name', 'name-done');
+	got.Done = `${screen.handed.join()} | ${screen.asked.join()}`;
+	again();
+	type(name, 'Bo');
+	OUT['the phone\'s Back or Escape'](screen, 'name');
+	again();
+	got['after another way out'] = `${fields()} | ${screen.handed.length} handed`;
+	return got;
+}
+
+// The words the Gear tab shows in each of its groups for a man with the bat `bat`, each as the first thing in its group.
+function gearLines(edits) {
+	const el = (tag, { data = {}, ...own } = {}, ...inside) => ({ tag, dataset: { ...data }, hidden: false, ...own, inside });
+	const inert = () => ({ element: el('div'), buttons: [], show() {}, open() {} });
+	const given = {
+		...Object.fromEntries(['CHOICES', 'GEAR_ITEMS', 'GEAR_KINDS', 'chosen'].map((name) => [name, built[name]])),
+		inUse: () => true, lookOf: () => undefined, el, stripes: () => el('span'), press() {}, choiceRow: inert, foldedChoice: inert, pictureButtons: inert, viewOfLooks: () => true,
+	};
+	const tab = screenCode(['gear-tab'], edits, given, 'gearTab').gearTab(() => {}, () => {}), got = {};
+	for (const bat of ['none', 'bat_normal']) {
+		tab.show({ bat });
+		for (const page of tab.elements.slice(1)) {
+			got[`${page.dataset.item}, bat ${bat}`] = page.inside.map((one, i) => one.className === 'quiet' && !one.hidden ? `${i}: ${one.textContent}` : '').join('');
+		}
+	}
+	return got;
+}
+const HAT_LINE = '0: At bat he always wears the helmet.', GLOVE_LINE = '0: Worn in the field, not at bat.';
+const GEAR_LINES = {
+	'headwear, bat none': HAT_LINE, 'bat, bat none': '0: At bat he carries a plain bat.', 'batting, bat none': '', 'fielding, bat none': GLOVE_LINE, 'shoes, bat none': '',
+	'headwear, bat bat_normal': HAT_LINE, 'bat, bat bat_normal': '', 'batting, bat bat_normal': '', 'fielding, bat bat_normal': GLOVE_LINE, 'shoes, bat bat_normal': '',
+};
+
+// The pictures drawn, of him and for the muscles' names, when the browser gives the graphics back, before and after the stage is removed.
+function lostGraphics(edits) {
+	const drawn = { him: 0, muscle: 0 }, frames = [], timers = [], heard = new Set();
+	const canvas = { clientWidth: 300, clientHeight: 400, addEventListener: (type, hear) => { if (type === 'webglcontextrestored') heard.add(hear); }, removeEventListener: (type, hear) => heard.delete(hear) };
+	const element = () => ({ children: [], append() {}, replaceChildren() {} }), corner = { offsetTop: 0, offsetHeight: 40 };
+	class Renderer {
+		constructor() { this.domElement = canvas; this.target = null; }
+		render() { if (!this.target) drawn.him++; }
+		readRenderTargetPixels() { drawn.muscle++; }
+		setRenderTarget(target) { this.target = target; }
+		getContext() { return { flush() {} }; }
+		setPixelRatio() {} setSize() {} compile() {} dispose() {} forceContextLoss() {}
+	}
+	const three = ['CircleGeometry', 'BufferAttribute', 'BufferGeometry', 'Color', 'DirectionalLight', 'DoubleSide', 'Group', 'HemisphereLight', 'Mesh', 'MeshBasicMaterial', 'MeshLambertMaterial', 'PerspectiveCamera', 'Scene', 'ShaderMaterial'];
+	const given = {
+		...Object.fromEntries(three.map((name) => [name, anything])), WebGLRenderer: Renderer, WebGLRenderTarget: class { setSize() {} dispose() {} },
+		...Object.fromEntries(['MUSCLES', 'NO_MUSCLE', 'WHITE', 'css'].map((name) => [name, built[name]])),
+		colorsOf: () => () => 0, makeSkins: () => ({ materialOf() {}, show() {}, remove() {} }), shapeOf: anything, zonesOf: anything, ARMS_OUT: 0, makeCanvas: anything, FIELD: 26, connectTouch() {},
+		makeViewAngle: () => ({ view: 'front', yaw: 0, moving: false, place: () => false, follow() {} }), el: element, document: { createElementNS: () => ({}) },
+		ResizeObserver: class { constructor(sized) { this.sized = sized; } observe() { this.sized(); } disconnect() {} }, devicePixelRatio: 2, performance: { now: () => 0 },
+		requestAnimationFrame: (work) => frames.push(work), cancelAnimationFrame() {}, setTimeout: (work) => timers.push(work), clearTimeout: (id) => { timers[id - 1] = null; },
+	};
+	const overlay = { ...element(), clientWidth: 300, clientHeight: 400 };
+	const stage = screenCode(['muscle-view', 'stage'], edits, given, 'makeStage').makeStage(canvas, overlay, { left: corner, right: corner }, () => {}, () => {});
+	const run = () => { frames.splice(0).forEach((work) => work(0)); timers.splice(0).forEach((work) => work?.()); };
+	const restored = () => {
+		run();
+		Object.assign(drawn, { him: 0, muscle: 0 });
+		[...heard].forEach((hear) => hear());
+		run();
+		return `${drawn.him} of him, ${drawn.muscle} for the names`;
+	};
+	stage.show({}, { at: { head: [0, 1.7, 0], 'wrist.L': [0, 1, 0], 'shoulder.L': [0, 1.5, 0], 'shoulder.R': [0, 1.5, 0] }, parent: {}, pieces: [] }, () => 1);
+	const before = restored();
+	stage.remove();
+	return { 'given back': before, 'after remove()': restored() };
+}
+
+async function screenRows(holds) {
+	await holds('B2 each way out of a box asks for one step back, once, and leaves the dialog to showBox()', WAYS_OUT, waysOut, {
+		'the box shuts itself': [['boxes', '    asked = true;\n    host.back();', '    asked = true;\n    boxes.get(name).dialog.close();\n    host.back();']],
+		'the close after showBox(null) asks again': [['boxes', 'if (current !== name || asked) return;', 'if (asked) return;']],
+		'asked each time': [['boxes', 'if (current !== name || asked) return;', 'if (current !== name) return;']],
+		'a tap inside leaves': [['boxes', 'return event.target === dialog && (', 'return true || (']],
+		'the browser\'s shutting is not heard': [['boxes', "dialog.addEventListener('close', () => { if (!dialog.open) leave(name); });", '']],
+		'the dialog shuts on Back by itself': [['boxes', 'event.preventDefault(); ', '']],
+		'no step is asked': [['boxes', 'host.step(name); ', '']],
+	});
+	await holds('B2 More gives its place to the numbers box, and goes out only when the clipboard has answered', {
+		paste: 'more,numbers | numbers open', 'then used': 'more,numbers,back | numbers open', 'copy, not answered yet': 'more | more open',
+		'copy, taken': 'more,back | more open | his numbers | Copied. Paste it in a message.', 'copy, refused': 'more,numbers | numbers open | his numbers | 0 said',
+	}, moreGoesOn, {
+		'More goes before the answer': [['more', 'if (await act()) box.leave();', 'act(); box.leave();']],
+		'a refused copy leaves': [['numbers-box', '        return false;\n', '        box.leave();\n        return false;\n']],
+		'More stays under the numbers box': [['boxes', 'if (before && before !== next) before.dialog.close();', '']],
+		'the close of the box that was replaced asks': [['boxes', 'if (current !== name || asked) return;', 'if (asked) return;']],
+	});
+	await holds('B1, B2 the name box: held to what a save takes, handed on by Done or Enter, and dropped by any other way out', {
+		opened: 'Rookie / 1 / 6/12', '13 letters and 3 digits': 'abcdefghijkl / 12 / 12/12', composing: 'abcdefghijklm / 12 / 13/12', composed: 'abcdefghijkl / 12 / 12/12',
+		'Enter while composing': '0 handed', Enter: 'abcdefghijkl 12 | back', Done: 'Ace  | back', 'after another way out': 'Rookie / 1 / 6/12 | 0 handed',
+	}, nameBox, {
+		'cut while composing': [['name-box', 'if (event.isComposing) counted(); else settle();', 'settle();']],
+		'not cut after composing': [['name-box', "field.addEventListener('compositionend', settle);", '']],
+		'what was typed stays': [['name-box', '({ name: text.value, number: number.value } = who());', 'text.value ||= who().name; number.value ||= who().number;']],
+		'Enter does nothing': [['name-box', '!event.isComposing) finish();', '!event.isComposing) counted();']],
+		'Enter counts while composing': [['name-box', "event.key === 'Enter' && !event.isComposing", "event.key === 'Enter'"]],
+		'the box stays after Done': [['name-box', '    box.leave();\n', '']],
+	});
+	await holds('B4 the Gear tab says what he does not wear at bat, the bat\'s line only while None is chosen', GEAR_LINES, gearLines, {
+		'the bat\'s line always': [['gear-tab', ", when: player => player.bat === 'none' }", ' }']],
+		'every line only with no bat': [['gear-tab', 'when = () => true', "when = player => player.bat === 'none'"]],
+		'a line in another group': [['gear-tab', "of: 'glove'", "of: 'batting'"]],
+		'under its choices': [['gear-tab', '[...quietLines(item), ...worn.map(choice => choiceRow(choice, choose)), ...(kind ? [lookButtons(kind, choose), paintedParts(kind, choose)] : [])]', '[...worn.map(choice => choiceRow(choice, choose)), ...quietLines(item), ...(kind ? [lookButtons(kind, choose), paintedParts(kind, choose)] : [])]']],
+	});
+	await holds('G1 graphics taken and given back: he and the muscle picture are drawn again, and after remove() neither is', {
+		'given back': '1 of him, 1 for the names', 'after remove()': '0 of him, 0 for the names',
+	}, lostGraphics, {
+		'only he is drawn again': [['stage', 'ask(); muscles.changed(true); };', 'ask(); };']],
+		'only the names are made again': [['stage', 'const restored = () => { ask(); ', 'const restored = () => { ']],
+		'not heard': [['stage', "canvas.addEventListener('webglcontextrestored', restored);", '']],
+		'still heard, and the muscle view still on': [['stage', "      canvas.removeEventListener('webglcontextrestored', restored);\n", ''], ['muscle-view', '      on = false;\n      clearTimeout(timer);\n      target.dispose();', '      target.dispose();']],
+	});
+}
+
 const { check, row, failures } = checker();
 const runAll = (rows) => rows.forEach(([name, look]) => row(name, () => {
 	const { looked, found } = look();   // a row that looked at nothing has not passed
@@ -1579,5 +1837,6 @@ if (!built.error) {
 	runAll(MODULE_ROWS);
 	check('the page\'s batter stands with nothing on him', !batter.error, batter.error?.stack);
 	if (!batter.error) runAll(SWING_ROWS);
+	await screenRows(rowsOf(check));
 }
 process.exitCode = failures.length ? 1 : 0;

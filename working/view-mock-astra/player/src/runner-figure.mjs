@@ -1,6 +1,6 @@
 // The figure that runs: a man's mesh and its paint, turned joint by joint as stride.mjs says, with no clip and no bat. The ground is y 0, and he
 // runs toward +z, with his hips over the middle of his group. Meters.
-import { makeAssembler } from './assembly.mjs';
+import { assembleFigure } from './assembly.mjs';
 import { figureMesh } from './figure-mesh.mjs';
 import { CAP, THROAT, throatIn, withCaps, withThroat } from './motion/blend.mjs';
 import { SIDES } from './motion/clip-map.mjs';
@@ -48,7 +48,7 @@ function poseOf({ hips, turns }, { at, parent }, soles) {
 // covered since he set off. `path` is how far one base is from the next: with it he has a foot on the ground at every base, without it only where he set off.
 export function makeRunnerFigure({ look, paint }) {
   if (look.bat !== 'none') throw new Error(`A runner carries no bat: his look has ${look.bat}, and onBases() takes it away`);
-  const { at, parent, pieces } = makeAssembler()(look), soles = solesOf(pieces, at);
+  const { at, parent, pieces } = assembleFigure(look), soles = solesOf(pieces, at);
   const man = figureMesh({ at: withThroat(withCaps(at)), pieces }, look), leg = legOf(at);
   const run = (meters, path) => man.show(poseOf(strideAt(meters, leg, path), { at, parent }, soles));
   run(0);

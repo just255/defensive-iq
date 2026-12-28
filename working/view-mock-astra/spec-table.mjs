@@ -54,6 +54,7 @@ const ROWS = [
 	["page/main/", "ball.js", "check hit game forgive slow"],   // game: the glowing stitches
 	["page/main/", "fielders-and-runners.js play-figures.js", "hit game drawn-batter"],
 	["page/main/", "player-figures.js", `${EVERY_MODE} batter swing hit drawn-batter`],   // it puts the next file's figures on the field as the page opens
+	["page/main/", "save-change.js saved-player.js", `${EVERY_MODE} drawn-batter`],   // the page asks saved-player.js who he is as it opens
 	["player/", "player.mjs", `${EVERY_MODE} batter swing hit drawn-batter`],   // the page loads it before anything, and he bats and runs in every mode
 	["page/data/", "cmu-swing.glb.b64", "batter swing"],
 	["page/data/", "pitching-alt.glb.b64", "check derby"],
@@ -104,6 +105,7 @@ const ROWS = [
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
 	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front
 	["page/main/", "menu.js", "check derby drawn-batter news"],
+	["page/main/", "player-plate.js player-screen.js player-host.js look-saver.js", "check"],   // the plate is in the menu; no browser spec opens the screen yet
 	["page/main/", "settings.js", "check game derby news"],
 	["page/main/", "hitting-choice.js hitting-setting.js", "check game derby slow oval"],
 	["page/main/", "kept-choice.js", "check game derby slow oval"],   // Hitting, Aim and Controls are each kept by it
@@ -119,7 +121,7 @@ const ROWS = [
 	["leaderboard/", "", "leaderboard"],
 
 	// The styles: the specs that measure what they lay out.
-	["page/styles/", "base.css", "check cards derby leaderboard"],
+	["page/styles/", "colors.css base.css", "check cards derby leaderboard"],
 	["page/styles/", "header.css action-button.css", "check news"],
 	["page/styles/", "feedback.css", "check cards game derby follow leaderboard field-spot"],
 	["page/styles/", "review-tags.css", "field-spot"],
@@ -133,7 +135,7 @@ const ROWS = [
 	["page/styles/", "day-board.css", "full-game"],
 	["page/styles/", "plays-from-above.css", "full-game plays-from-above"],
 	["page/styles/", "wide-screen.css", "test leaderboard news"],
-	["page/styles/", "menu.css menu-signs.css", "check derby"],
+	["page/styles/", "menu.css menu-signs.css my-player.css", "check derby"],
 	["page/styles/", "settings.css", "check"],
 	["page/styles/", "news.css", "news"],
 
@@ -153,6 +155,7 @@ const ROWS = [
 	["", "forgive-proof.mjs", "forgive oval hit check"],
 	["", "field-spot-spec.mjs", "field-spot check"],   // check: the Hitting and Aim rows use its pill check
 	["", "full-game-spec.mjs", "full-game plays-from-above"],   // plays-from-above starts from its saved games
+	["", "ring-finger.mjs", "check full-game"],   // the finger on the power ring's slider, for the rows that measure the ring
 	["", "plays-from-above-spec.mjs full-game-walk.mjs", "plays-from-above"],   // the walk gives it the scripted homers
 	["", "plays-from-above-drive.mjs plays-from-above-live.mjs plays-from-above-plays.mjs play-stake.mjs", "plays-from-above"],   // the spec's own files
 	["", "tl-blocks.mjs", "full-game plays-from-above"],   // the specs build their games with the page's blocks, which this loads
@@ -184,7 +187,7 @@ const CANNOT_REACH = [
 	/^(?:backstop-sheet|leverage-slice)\.mjs$/, /^stats-\w+\.js$/, /^real-2025\.json$/,   // only node checks and `shoot.mjs home` read these
 	/^full-game-cases\.json$/,   // only node checks read these
 	/^index(?:-v\d+)?\.html$/,   // built from the files above, which page-check.mjs holds it to; and the old pages
-	/^player\/(?!player\.mjs$)./,   // reaches the page only through player.mjs, which page-check.mjs holds to its sources; and node_modules/
+	/^player\/(?!player\.mjs$)./,   // player.mjs has its row. screen.html and screen.mjs, the player's screen, are held to their sources by page-check.mjs, and no browser spec opens them yet. The rest reaches the page only through these three; and node_modules/
 	/^version\.json$/, /^leaderboard\/people\.json$/,   // the stamp's; what `shoot.mjs rivals` makes rivals.js from
 ];
 

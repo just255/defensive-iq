@@ -91,7 +91,7 @@ const dayBoard = (() => {
       if (!unfinished || unfinished.day === day) return play(day);
       // The step back out of a game is still being taken, for a moment: the question's own step would be lost in it.
       if (returning) return;
-      history.pushState({ ...history.state, asking: day }, '');
+      menuStep({ ...history.state, asking: day });
       paint();
       // The button he pressed is gone: a keyboard goes on from here.
       detail.querySelector('[data-do=resume]').focus();

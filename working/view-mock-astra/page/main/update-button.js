@@ -21,10 +21,11 @@ const updates = (() => {
   // finds the old version.
   function start() {
     if (stepping) return;
-    if (!history.state?.mode && !history.state?.group) return open();
+    // The step of the player's screen, while it loads, is taken back as a group's is.
+    if (!history.state?.mode && !history.state?.group && !history.state?.player) return open();
     stepping = true;
     addEventListener('popstate', () => { stepping = false; start(); }, { once: true });
-    if (!returning) history.back();   // else the logo has already asked for that step
+    if (!returning && !playerScreen.stepping) history.back();   // else the logo, or that screen, has already asked for that step
   }
   function paint() {
     const waits = newest !== VERSION, finished = derbyMode.finished && !menu.open;

@@ -4,14 +4,15 @@ const PAINT_WIDTH = .5;   // how wide the canvases of his gear are, as a share o
 
 // The figure in runners[0], once he is dressed.
 let onTheBases = null;
+// What he wears now, as savedPlayers.now() gave it: { name, number, look, from }.
+let dressed = null;
 
 // Dresses him, again too: what he wore is freed once the new figures are on. Never during a pitch, because making a figure takes long. Where the look is
-// `from`, as readSave() gives it, stays on the page: a save that is blocked or bad can be seen there. The paint follows in turns of the browser's, one
+// `from`, as savedPlayers.now() gives it, stays on the page: a save that is blocked or bad can be seen there. The paint follows in turns of the browser's, one
 // canvas each. Where he is seen at once the caller calls finishPaint() first, and the caller draws the picture.
-function dressPlayer() {
+function dressPlayer(player = savedPlayers.now()) {
   if (game.phase !== 'ready' && game.phase !== 'review') throw new Error(`The player is dressed between pitches, not during one (${game.phase})`);
-  // A browser that blocks storage throws as soon as localStorage is named, so it is named inside the call that readSave() watches.
-  const { name, number, look, from } = readSave({ getItem: key => localStorage.getItem(key) }, console.warn);
+  const { name, number, look, from } = player;
   const { body, pose, batLine, duration, drawn: old } = hitter;
   const canvases = { width: PAINT_WIDTH, makeCanvas: keptCanvas };
   const figure = makeSwingFigure({ look: atPlate(look), paint: canvases,
@@ -23,9 +24,19 @@ function dressPlayer() {
   runners[0].add(running.group);
   onTheBases?.remove();
   onTheBases = running;
+  dressed = { name, number, look, from };
   document.body.dataset.playerFrom = from;
   // Making the figure left the skeleton at the clip's start.
   poseBatter(game.pitch?.clock ?? 0);
+}
+
+// Brings him up to the saved player after a change. Only another look dresses him again, which takes long; a name or number goes to the day's card alone.
+function wearSaved() {
+  const player = savedPlayers.now(), { name, number, look, from } = player;
+  if (toText(look) !== toText(dressed.look)) return dressPlayer(player);
+  if (name !== dressed.name || number !== dressed.number) dayBoard.dressed(name, number);
+  dressed = { name, number, look, from };
+  document.body.dataset.playerFrom = from;
 }
 
 function figureTextures(part) {

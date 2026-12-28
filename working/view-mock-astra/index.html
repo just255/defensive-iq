@@ -22,6 +22,7 @@
     --mint: #9edcb7;
     --blue: #a7c8f8;
     --trim: #c99a58;
+    --sheet-low: #0e1d27;   /* the lower end of a sheet's color */
     /* The studs of the signs. */
     --bolt: radial-gradient(circle, #6b4a2a 0 1.5px, #b98b50 2px 4px, #7a5630 4.5px 5px, transparent 5.5px);
     --enamel: linear-gradient(#1f4039, #132a2a);
@@ -65,7 +66,7 @@
   .menu .build .version { font: 700 .86rem/1.2 system-ui, sans-serif; }
   /* On the menu What's New has the version on it (news.css), and a button for a newer version takes the place of either. */
   [data-menu]:not([data-new-player]) .build .version, [data-update] .build .version { display: none; }
-  /* A newer version is out: the button pops in beside the logo, on two lines, and alone in the menu's corner. Its gold: news.css. */
+  /* A newer version is out: the button pops in left of the gear, in the header on two lines. Its gold: news.css. */
   #update {
     height: 44px;
     padding: 0 10px;
@@ -81,11 +82,6 @@
   body:has(.park:is([data-phase="windup"], [data-phase="flight"], [data-phase="play"])) header #update { visibility: hidden; }
   @keyframes pop-in { from { opacity: 0; transform: scale(.4); } }
   @media (prefers-reduced-motion: reduce) { #update { animation: none; } }
-  /* On a phone the game's header has room for the button only in place of the word Level. */
-  @media (max-width: 460px) {
-    header:has(#update:not([hidden])) .level .micro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  }
-  .level { gap: 7px; color: var(--muted); }
   select {
     appearance: none;
     min-height: 44px;
@@ -1221,14 +1217,35 @@
     @keyframes marquee-in { from { opacity: 0; transform: translateY(-7px); } }
     @keyframes tickets-in { from { opacity: 0; transform: translateY(8px); } }
   }
+  /* "My player": the plate in the menu's corner, the line that says how its opening goes, and the frame its screen is in. */
+  #my-player {
+    flex: none; display: flex; align-items: center; gap: 7px; height: 44px; margin-right: auto; padding: 0 11px 0 0;
+    border: 1px solid var(--trim); border-radius: 22px 7px 7px 22px; background: linear-gradient(#1d323c, #10202b); box-shadow: inset 0 1px 0 #ffe2a82e;
+    color: var(--ink); font-size: .8rem; font-weight: 850; line-height: 1.15; letter-spacing: .05em; text-align: left; text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #my-player .face { position: relative; flex: none; width: 44px; height: 44px; margin: -1px 0 -1px -1px; }
+  #my-player canvas { position: static; display: block; width: 100%; height: 100%; border: 2px solid var(--amber); border-radius: 50%; background: linear-gradient(#5d7f8e, #29434f); }
+  /* A plain cap in the ring until his face is drawn (main/player-plate.js). */
+  #my-player .cap { position: absolute; inset: 4px; width: 36px; height: 36px; pointer-events: none; }
+  #my-player canvas[data-drawn] + .cap { display: none; }
+  #my-player .crown { fill: var(--ink); }
+  #my-player .brim { fill: var(--amber); }
+  #my-player .seam { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  /* The words come under the signs: the title takes the free room, so the signs stay at the bottom. */
+  .menu .title { margin-bottom: auto; }
+  #my-player-words { color: var(--ink); font-size: .86rem; text-align: center; }
+  #my-player-words:not(:empty) { padding-top: 8px; }
+  /* Laid out before it is shown, so that the screen in it can measure itself. */
+  #my-player-screen { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; border: 0; background: var(--night); visibility: hidden; }
+  #my-player-screen[data-ready] { visibility: visible; }
   .header-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
-  .header-tools .level { min-width: 0; }
-  .header-tools select { min-width: 0; min-height: 44px; }
-  .brand, .menu-top .build { flex: none; }
+  .brand, .header-tools .build { flex: none; }
   .menu-top {
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
+    gap: 8px;
   }
+  .menu-top .header-tools { margin-inline-start: 0; }
   #open-settings {
     flex: 0 0 44px;
     width: 44px;
@@ -1244,15 +1261,10 @@
     cursor: pointer;
   }
   #open-settings svg { width: 27px; height: 27px; }
-  @media (max-width: 375px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
-    .header-tools .micro { display: none; }
-  }
   @media (max-width: 460px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
-    .header-tools select { padding-inline: 8px 21px; background-position: right 6px center, 0 0; }
     header:has(#update:not([hidden])) { gap: 6px; }
     header:has(#update:not([hidden])) :is(.brand, .header-tools) { gap: 6px; }
     header #update { padding-inline: 6px; }
-    header:has(#update:not([hidden])) .header-tools select { width: 105px; font-size: .8rem; }
   }
 
   [data-settings] :is(header, .menu-top, .teams, .scoreboard) { opacity: .45; }
@@ -1276,7 +1288,7 @@
   .settings-panel {
     padding: 10px max(11px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(11px, env(safe-area-inset-left));
     clip-path: var(--corners);
-    background: linear-gradient(#1a2d38, #0e1d27);
+    background: linear-gradient(#1a2d38, var(--sheet-low));
   }
   #settings-title {
     margin: 0 3px;
@@ -1360,6 +1372,15 @@
     background: radial-gradient(circle, #a7733c 0 27%, transparent 29%), var(--gold);
     box-shadow: inset 0 0 0 1px var(--amber), 0 2px 0 #07131a;
   }
+  /* A finger is on the slider: its row alone stands, the slider on a ground of its own, and the ring is seen whole. */
+  [data-sizing] :is(#settings-sheet, .settings-panel) { background: none; }
+  [data-sizing] .settings-panel > * { visibility: hidden; }
+  [data-sizing] .settings-panel > :is(.ring-label, .ring-slider) { visibility: visible; }
+  [data-sizing] .ring-slider { background: var(--sheet-low); box-shadow: 0 0 0 6px var(--sheet-low); }
+  [data-sizing] .ring-label { position: relative; z-index: 1; text-shadow: 0 0 3px var(--night), 0 1px 5px var(--night); }
+  /* Sideways the ring is beside the row, and the row's words stand over the page's buttons: they get the ground too. */
+  @media (min-aspect-ratio: 5/4) { [data-sizing] .ring-label { background: var(--sheet-low); box-shadow: 0 0 0 6px var(--sheet-low); } }
+  [data-sizing] :is(.menu, .park > :not(#field, #overlay)) { visibility: hidden; }
   .ring-tick, .ring-scale { position: relative; margin-inline: calc(var(--knob) / 2); pointer-events: none; }
   .ring-tick { height: 0; }
   .ring-tick::before {
@@ -1387,14 +1408,23 @@
   #settings-reset:focus-visible { outline-color: var(--mint); }
   /* In Work the Count the ring's rows and its reset are gone: Done is as wide as the sheet. */
   #settings-reset[hidden] + #settings-done { grid-column: 1 / -1; }
+  /* A short screen closes the gaps up, so that no row is cut off at 360 x 640. No control is made smaller. */
   @media (max-height: 710px) {
-    .settings-actions { margin-top: 16px; }
+    .settings-panel { padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    #settings-title { padding-bottom: 4px; }
+    .settings-controls, .ring-label { margin-top: 4px; }
+    .ring-label { margin-bottom: 2px; }
+    .settings-actions { margin-top: 10px; }
   }
   /* A phone held sideways: two columns, so that every row fits without a scroll. */
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
     #settings-sheet { width: min(100% - 2 * max(12px, env(safe-area-inset-left)), 760px); }
     .settings-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; align-items: center; padding-inline: 14px; }
-    #settings-title, .settings-actions { grid-column: 1 / -1; }
+    .settings-actions { grid-column: 1 / -1; }
+    /* Level stands on the title's line. In a full game it is hidden, and the title has the line to itself. */
+    #settings-title { grid-area: 1 / 1; }
+    [data-full-game] #settings-title { grid-column: 1 / -1; }
+    .settings-controls.level { grid-area: 1 / 2; margin-top: 0; }
     .settings-controls:has(#batting-controls) { grid-area: 2 / 1; }
     .settings-controls:has(#aim) { grid-area: 2 / 2; }
     .settings-controls:has(#hitting) { grid-area: 3 / 1; }
@@ -1527,12 +1557,12 @@
   /* ---- A newer version waits: the message, and the bar after a derby round ---- */
   #update, .update-bar button { border: 0; background: var(--gold); box-shadow: inset 0 1px 0 #fff3d1, inset 0 -3px 0 #a9713a; color: #1d2a2e; cursor: pointer; }
   main { position: relative; }
-  /* Upright it hangs from the button in the header, over the scoreboard. */
+  /* Upright it hangs from the button in the header, left of the gear, over the scoreboard. */
   #update-says {
-    position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 53px); left: 0; width: min(100%, 318px); padding: 11px 14px 12px; cursor: pointer;
+    position: absolute; z-index: 5; top: calc(max(10px, env(safe-area-inset-top)) + 53px); right: 0; width: min(100%, 318px); padding: 11px 14px 12px; cursor: pointer;
     border: 1px solid var(--trim); border-radius: 7px; background: #0f1f2a; box-shadow: 0 8px 22px #020b12b0; font-size: .98rem; line-height: 1.35;
   }
-  #update-says::before { content: ""; position: absolute; top: -7px; left: 122px; width: 12px; height: 12px; border: solid var(--trim); border-width: 1px 0 0 1px; background: #0f1f2a; transform: rotate(45deg); }
+  #update-says::before { content: ""; position: absolute; top: -7px; right: 80px;width: 12px; height: 12px; border: solid var(--trim); border-width: 1px 0 0 1px; background: #0f1f2a; transform: rotate(45deg); }
   #update-says b, .update-bar b { display: block; color: var(--amber); font-weight: 800; }
   /* In the two columns of wide-screen.css it is the last panel on the right, under every button. */
   @media (min-aspect-ratio: 5/4) {
@@ -1612,7 +1642,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=78", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=78", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=78", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=78", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=78", "./park/light.mjs": "./park/light.mjs?v=78", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=78", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=78", "./park/original.mjs": "./park/original.mjs?v=78", "./park/parks.mjs": "./park/parks.mjs?v=78", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=78", "./park/people.mjs": "./park/people.mjs?v=78", "./player/player.mjs": "./player/player.mjs?v=78", "./park/park.mjs": "./park/park.mjs?v=78" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=79", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=79", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=79", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=79", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=79", "./park/light.mjs": "./park/light.mjs?v=79", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=79", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=79", "./park/original.mjs": "./park/original.mjs?v=79", "./park/parks.mjs": "./park/parks.mjs?v=79", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=79", "./park/people.mjs": "./park/people.mjs?v=79", "./player/player.mjs": "./player/player.mjs?v=79", "./park/park.mjs": "./park/park.mjs?v=79" } }
 </script>
 </head>
 <body>
@@ -1645,7 +1675,7 @@
   </defs>
 </svg>
 <section class="menu" id="menu" aria-label="Main menu">
-  <div class="menu-top" id="menu-top"></div>
+  <div class="menu-top" id="menu-top"><button type="button" id="my-player"><span class="face"><canvas width="176" height="176" aria-hidden="true"></canvas><svg class="cap" viewBox="0 0 40 40" aria-hidden="true"><path class="crown" d="M7 27C7 16 12.500 10 20 10C27.500 10 32 16 32 24V27Z"/><circle class="crown" cx="20" cy="10" r="2"/><path class="seam" d="M20 10C16.500 14 15.500 20 15.500 27"/><path class="brim" d="M29 22C34 22 38 24 39 27V29H25C26 26 27 23.500 29 22Z"/></svg></span><span>My<br>player</span></button></div>
   <h1 class="title" aria-label="THE COUNT">
     <svg viewBox="0 0 500 222" aria-hidden="true"><use href="#logo"/></svg>
   </h1>
@@ -1731,19 +1761,13 @@
     </button>
     <button class="back" data-back>‹ Back</button>
   </div>
+  <p id="my-player-words" role="status"></p>
 </section>
 <main>
   <header>
-    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg></button></h1><span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span></div>
+    <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg></button></h1></div>
     <div class="header-tools" id="header-tools">
-      <label class="level"><span class="micro">Level</span>
-        <select id="level" aria-label="Level">
-          <option value="youth">Youth</option>
-          <option value="13u">13U</option>
-          <option value="hs">High school</option>
-          <option value="mlb">MLB</option>
-        </select>
-      </label>
+      <span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span>
       <button type="button" id="open-settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-sheet">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13 2h6l.6 4.1 2.2.9 3.3-2.5 4.2 4.2-2.5 3.3.9 2.2 4.1.6v6l-4.1.6-.9 2.2 2.5 3.3-4.2 4.2-3.3-2.5-2.2.9-.6 4.1h-6l-.6-4.1-2.2-.9-3.3 2.5-4.2-4.2 2.5-3.3-.9-2.2-4.1-.6v-6l4.1-.6.9-2.2-2.5-3.3 4.2-4.2 3.3 2.5 2.2-.9L13 2ZM16 12.6a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4Z" transform="translate(1.7 -.15) scale(.9)"/></svg>
       </button>
@@ -1903,6 +1927,15 @@
 <dialog id="settings-sheet" aria-labelledby="settings-title">
   <div class="settings-panel">
     <h2 id="settings-title">Settings</h2>
+    <div class="settings-controls level">
+      <label for="level">Level</label>
+      <select id="level">
+        <option value="youth">Youth</option>
+        <option value="13u">13U</option>
+        <option value="hs">High school</option>
+        <option value="mlb">MLB</option>
+      </select>
+    </div>
     <div class="settings-controls">
       <label for="batting-controls">Controls</label>
       <select id="batting-controls"><option value="tap">Tap</option><option value="hold">Hold and release</option></select>
@@ -1923,7 +1956,7 @@
     <p class="park-says" id="park-says" role="status" hidden></p>
     <div class="settings-controls builder"><button type="button" class="way" id="build-park">Create a park</button></div>
     <div class="settings-controls"><button type="button" id="slow" aria-pressed="false">Slow x4</button></div>
-    <div class="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
+    <div class="ring-label" id="ring-label"><label for="power-ring-size">Power ring</label><output id="power-ring-percent" for="power-ring-size" aria-hidden="true"></output></div>
     <div class="ring-slider" id="ring-slider">
       <input type="range" id="power-ring-size">
       <div class="ring-tick" aria-hidden="true"></div>
@@ -10665,7 +10698,7 @@ import { builtMaterial, GLOWS, holdValues, LIGHT_TEXT, lightBuiltIn, makeParkLig
 import { originalPark } from "./park/original.mjs";
 import { makeShelf, PARKS, TODAY } from "./park/parks.mjs";
 import { figure, groupOf } from "./park/people.mjs";
-import { atPlate, makeRunnerFigure, makeSwingFigure, onBases, readSave } from "./player/player.mjs";
+import { BATS, CHOICES, DEFAULT_LOOK, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, atPlate, fromText, makeRunnerFigure, makeSwingFigure, nameOf, numberOf, onBases, readSave, toText, withSize } from "./player/player.mjs";
 
 // === TUNING CONSTANTS: pitch selection and aim are Tin League's (`tl-pitching` above, SHEET-8); the pitch speeds stay
 // the Count's. Everything from the pitch's flight to the play's result is Tin League's physics (the TL section above,
@@ -10782,7 +10815,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 78;
+const VERSION = 79;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10791,6 +10824,11 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 79, date: '2026-12-28', title: 'Create a player',
+    lines: [
+      ['New', 'Create a player: tap My Player to choose his name, looks and gear. He bats for you in every mode'],
+      ['Changed', 'The infield dirt and the mound are calmer: fine grain, no more rings'],
+    ] },
   { build: 78, date: '2026-12-28', title: 'New scoreboards',
     lines: [
       ['New', 'Scoreboards with real depth in Small, Classic and Big park, with runs by inning on Small and Big'],
@@ -11906,7 +11944,7 @@ turfTile.anisotropy=4;
 turfTile.generateMipmaps=turfTile.needsUpdate=true;
 const turf = new THREE.ShaderMaterial({
   side:THREE.DoubleSide,
-  uniforms: {noiseMap:{value:tile}, turfMap:{value:turfTile}, tileM:{value:TILE_M}, moundZ:{value:0}, basePath:{value:0}, ridge:{value:0}, fenceD:{value:0},
+  uniforms: {noiseMap:{value:tile}, turfMap:{value:turfTile}, tileM:{value:TILE_M}, moundZ:{value:0}, basePath:{value:0}, fenceD:{value:0},
              worn:{value:wornSpots(TL.Defense.SPOTS,FT).map(spot=>new THREE.Vector2(...spot))},
              leadFoot:{value:new THREE.Vector4()}, rearFoot:{value:new THREE.Vector4()}, batterScale:{value:1}, ...fieldLight.uniforms},
   vertexShader:`
@@ -11918,12 +11956,12 @@ const turf = new THREE.ShaderMaterial({
     }`,
   fragmentShader:LIGHT_TEXT+`
     uniform sampler2D noiseMap,turfMap;
-    uniform float tileM,moundZ,basePath,ridge,fenceD;
+    uniform float tileM,moundZ,basePath,fenceD;
     uniform vec2 worn[4];
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
-    // dragged dirt, for the parks' track too
+    // dragged dirt, for the parks' track alone: the field's own dirt shows no lines
     // 1 while a pattern that repeats every so many meters is wider than about four dots, 0 before it could flicker. dotM: how much of it a dot spans.
     float seen(float dotM,float every){return 1.-smoothstep(.16,.42,dotM/every);}
     // The lines a drag mat leaves: along is the distance across them, in passes as wide as the mat. drift: 0 to 1, unlike from place to place.
@@ -11940,6 +11978,8 @@ const turf = new THREE.ShaderMaterial({
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
+    // The dirt's fine, even grain, its pebbles held down: the field's and the mound's. From the close soil, the fine and the coarse noise.
+    float grain(vec4 soilDot,vec4 tuft,vec4 grit){return clamp(soilDot.g,-.45,.45)*.23+tuft.y*.012+grit.r*.02;}
     // Mown bands, -1 or 1, and 0 where they would be too fine to see. The first one lies in the middle of the field.
     float bands(float at,float rough){
       const float WIDE=2.35;
@@ -11974,7 +12014,6 @@ const turf = new THREE.ShaderMaterial({
       float onMound=edge(mound-2.7432+leaf.a*.02);
       // How much a dot spans is asked here, for in a branch it cannot be. Each kind of ground is then worked out only where it lies.
       float rough=.16*tuft.x+.1*clump.r, along=bands(u.x,rough), across=bands(u.y-1.1,rough);
-      vec4 spans=vec4(fwidth(arc),fwidth(foul),fwidth(home),fwidth(mound));
       vec3 grass=vec3(0.), soil=vec3(0.);
       float wear=falloff(vec2(x-.72,z-.06),vec2(.48,.75));
 
@@ -11997,45 +12036,32 @@ const turf = new THREE.ShaderMaterial({
         grass=mix(grass,vec3(.42,.30,.185)*(1.+soilDot.g*.3),smoothstep(.75,1.15,trod+leaf.a*.12)*.6);
         // The cut edge: the blades there stand free and catch light, and shade their own foot.
         grass*=1.+.2*exp(-abs(cutEdge-.05)*22.)-.13*exp(-abs(cutEdge-.2)*9.);
-        grass*=1.-.31*exp(-abs(mound-2.65)*3.);
+        grass*=1.-.31*exp(-abs(mound-2.7432)*14.);
       }
 
       // ---- Dirt
       if(infield>0.){
-        // The mat goes round home by hand, along the lines on the base paths, and round the outer infield in arcs.
-        vec2 onArc=dragged(arc,spans.x,.5+.5*broad), onPath=dragged(foul,spans.y,.5+.5*broad), round=dragged(home,spans.z,.5+.5*broad);
-        vec2 drag=mix(mix(onPath,onArc,smoothstep(1.3,2.1,foul)),round,smoothstep(.25,-.25,home-3.9));
-        float untouched=1.-wear*.8;
-        float dirtNoise=soilDot.g*.21+clump.g*.14+tuft.y*.02+mottling*.035+(drag.x*.046*clamp(.75+tuft.x*1.1+clump.g*1.6+grit.g*.9,0.,1.5)+drag.y*.026)*untouched*smoothstep(.7,1.9,home);
+        // No tone here follows a circle: they all change straight away from home, or lie in one soft spot.
         soil=mix(vec3(.405,.222,.158),vec3(.695,.408,.25),smoothstep(-.95,3.65,z));
         soil=mix(soil,vec3(.625,.352,.21),smoothstep(3.6,6.,z));
-        soil+=vec3(.06,.05,.028)*falloff(vec2(x,z-1.55),vec2(1.,1.25));
-        soil-=vec3(.111,.075,.046)*wear;
-        // Dry crust and damp patches from the hose, which keep longest at the edge of the grass.
-        float damp=smoothstep(-.35,1.05,broad*.6+mottling*.8+.45*exp(min(cutEdge,0.)*1.6));
-        soil*=mix(vec3(1.045,1.04,1.03),vec3(.87,.85,.84),damp);
-        soil+=soil*vec3(1.55,1.5,1.4)*dirtNoise;
-        soil=mix(soil,vec3(.67,.55,.47),smoothstep(.4,1.,soilDot.g)*.3);
-        // Prints of cleats: in the boxes, behind the plate, where a runner leaves his base and where the infielders wait.
-        vec2 side=vec2(x,z);
-        float steps=wear*1.2+falloff(u+vec2(0.,1.25),vec2(.5,.42))
-          +falloff(side-vec2(diag-1.3,diag+.75),vec2(1.3,1.3))+falloff(vec2(x-1.4,z-diag*2.+1.5),vec2(1.6,1.2))
-          +falloff(side-worn[0],vec2(1.2,1.4))+falloff(side-worn[1],vec2(1.5,1.4));
-        steps=smoothstep(.18,.7,steps+grit.g*.45+tuft.z*.2);
-        soil*=1.+soilDot.b*.75*steps;
-        soil*=1.-.34*exp(min(cutEdge,0.)*30.)-.1*exp(min(cutEdge,0.)*7.);
+        // Trodden, in the boxes and where he leaves them for first: a little darker, no more.
+        soil-=vec3(.111,.075,.046)*(wear*.9+falloff(u-vec2(.3,1.4),vec2(1.3,.6))*.12);
+        soil*=1.-.025*broad;
+        soil+=soil*vec3(1.55,1.5,1.4)*grain(soilDot,tuft,grit);
+        // A few faint prints of cleats, in the boxes and behind the plate.
+        float steps=smoothstep(.4,1.,wear*1.1+falloff(u+vec2(0.,1.25),vec2(.5,.42))*.8+grit.g*.6+tuft.z*.2);
+        soil*=1.+soilDot.b*.28*steps;
+        // The grass shades the foot of its cut edge.
+        soil*=1.-.34*exp(min(cutEdge,0.)*30.);
       }
       vec3 col=mix(grass,soil,infield);
 
-      // Pitcher's mound: raked in rings by hand, dug out before the rubber and where his foot lands.
+      // Pitcher's mound: darker toward home, a little trodden before the rubber and where his foot lands.
       if(onMound>0.){
-        vec3 clay=mix(vec3(.51,.285,.17),vec3(.77,.505,.305),smoothstep(0.,ridge,p.y));
-        vec2 rings=dragged(mound,spans.w,.5+.5*broad);
-        float landing=falloff(vec2(p.x+.12,z-moundZ+1.85),vec2(.42,.5)), dug=falloff(vec2(p.x-.05,z-moundZ+.2),vec2(.5,.26));
-        clay*=1.+1.35*(soilDot.g*.2+clump.g*.08+mottling*.035+(rings.x*.036*clamp(.8+tuft.x+clump.g*1.6,0.,1.5)+rings.y*.012)*(1.-.8*landing));
-        clay*=1.+soilDot.b*.6*smoothstep(.12,.5,landing+dug+falloff(vec2(x,z-moundZ+1.),vec2(.45,.9))*.8+grit.g*.3);
-        clay*=1.-.15*landing-.18*dug;
-        clay*=1.-.18*falloff(vec2(x,z-moundZ+.85),vec2(.38,1.2));
+        vec3 clay=mix(vec3(.585,.342,.205),vec3(.735,.465,.28),smoothstep(-2.7,1.6,z-moundZ-.43));
+        float landing=falloff(vec2(p.x+.12,z-moundZ+1.85),vec2(.6,.6)), dug=falloff(vec2(p.x-.05,z-moundZ+.2),vec2(.6,.4));
+        clay*=1.+1.35*grain(soilDot,tuft,grit);
+        clay*=1.-.09*(landing+dug);
         clay*=1.-.4*falloff(vec2(p.x-.3,z-moundZ+.18),vec2(.83,.57));
         clay*=1.-.32*falloff(vec2(x-.22,z-moundZ+.11),vec2(.19,.22));
         col=mix(col,clay,onMound);
@@ -13423,20 +13449,148 @@ function showPlay(play, t) {
   if (mode !== 'derby') showRunners(s);
   return s;
 }
+// What a change of the player makes of the text his save has. player/src/save.mjs has the form of a save, and reads it. Nothing is stored here.
+const NEW_NAME = 'Rookie', NEW_NUMBER = 1;
+// What each field of a change becomes in the save of `player`; undefined leaves the field as it is. Name and number come as they were typed. A look comes as
+// the choices that were changed, as choicesOf() names them, and they go onto his look as the reader gives it.
+const SAVED_AS = {
+  name: nameOf,
+  number: numberOf,
+  look: (choices, player) => lookWith(asRead(player).look, choices),
+};
+
+// The look in a text of toText(). One that is not read whole is an error.
+function lookIn(text) {
+  const { player, unread } = fromText(text);
+  if (!player || unread.length) throw new Error(`The look is not saved, not understood in it: ${unread.join('; ')}`);
+  return player;
+}
+const optionsOf = look => Object.fromEntries(CHOICES.map(({ key }) => [key, look[key]]));
+// A look choice by choice: the body type as `preset`, each option by its key, and each size by its name, null where he has the body type's own.
+const choicesOf = look => ({ preset: look.preset, ...optionsOf(look), ...Object.fromEntries(SLIDERS.map(({ name }) => [name, look.sizes[name] ?? null])) });
+// The text of `look` with `choices` laid over it.
+function lookWith(look, choices) {
+  const own = choicesOf(look), strange = Object.keys(choices).filter(name => !(name in own));
+  if (strange.length) throw new Error(`A look has no ${strange.join(', ')} to change`);
+  const all = { ...own, ...choices };
+  const made = SLIDERS.reduce((player, { name }) => all[name] === null ? player : withSize(player, name, all[name]), { preset: all.preset, sizes: {}, ...optionsOf(all) });
+  const text = toText(made);
+  lookIn(text);
+  return text;
+}
+// Two changes as one: of a field the later value wins, and in the look of each choice. A name that is empty changes nothing, so it does not take the place of
+// one that waits.
+function mergedChange(earlier, later) {
+  const both = { ...earlier, ...later };
+  if (earlier?.name !== undefined && 'name' in later && !nameOf(later.name)) both.name = earlier.name;
+  return both.look ? { ...both, look: { ...earlier?.look, ...later.look } } : both;
+}
+
+const newPlayer = id => ({ id, name: NEW_NAME, number: NEW_NUMBER, bats: BATS, look: toText(DEFAULT_LOOK) });
+const isName = name => typeof name === 'string' && name.trim() !== '';
+const isNumber = number => number === null || ['number', 'string'].includes(typeof number) && SAVED_NUMBER.test(number);
+
+// The save in `text`, or null when it has no list of players in the version known here.
+function saveIn(text) {
+  let save;
+  try { save = JSON.parse(text); } catch { return null; }   // the caller keeps such a text
+  return save?.version === SAVE_VERSION && Array.isArray(save.players) ? save : null;
+}
+// What the reader gives of `player` alone.
+const asRead = player => readSave({ getItem: () => JSON.stringify({ version: SAVE_VERSION, active: player.id, players: [player] }) }, () => {});
+// The player as he is when the reader can use him. Otherwise what is wrong with him is made good, and his look only if it is wrong.
+function repaired(player) {
+  const isRead = one => asRead(one).from === 'save';
+  if (isRead(player)) return player;
+  const { id, name, number } = player, fresh = newPlayer(id);
+  const mended = { ...player, bats: BATS, name: isName(name) ? name : fresh.name, number: isNumber(number) ? number : fresh.number };
+  return isRead(mended) ? mended : { ...mended, look: fresh.look };
+}
+
+// { text, old }: the save `text` (null for none) after `change`, any of { name, number, look }, and the text that could not be used, to be kept
+// elsewhere, or null. Only the active player changes. Without one a new player becomes it, whose id newId(ids) gives, new among `ids`.
+// Where nothing differs the text is the same.
+function changedSave(text, change, newId) {
+  const unknown = Object.keys(change).filter(field => !(field in SAVED_AS));
+  if (unknown.length) throw new Error(`A saved player has no ${unknown.join(', ')} to change`);
+  const save = saveIn(text), players = save?.players ?? [], active = players.find(one => one?.id != null && one.id === save.active);
+  const before = active ? repaired(active) : newPlayer(newId(players.map(one => one?.id)));
+  const values = Object.entries(change).map(([field, value]) => [field, SAVED_AS[field](value, before)]).filter(([field, value]) => value !== undefined && value !== before[field]);
+  if (!values.length) return { text, old: null };
+  const after = { ...before, ...Object.fromEntries(values) };
+  return {
+    text: JSON.stringify({ ...(save ?? { version: SAVE_VERSION }), active: after.id, players: active ? players.map(one => one === active ? after : one) : [...players, after] }),
+    old: save ? null : text,
+  };
+}
+// The one holder of the saved player: what he is now, and every change of him, which it saves. What the device refuses stays here until the page is closed.
+const OLD_KEY = 'count-players-old';   // the last save that could not be used, as it was
+const NOT_SAVED = 'This browser will not save your player.';
+
+// player- and 8 hex digits, not one of `ids`.
+function newPlayerId(ids) {
+  let id;
+  do id = `player-${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0')}`; while (ids.includes(id));
+  return id;
+}
+
+// `storage` gives the browser's storage. A browser that blocks it throws as soon as it is named, so it is asked for at each use. deviceStore is not used
+// here: it takes a text it cannot keep and says nothing.
+function openPlayers(storage, warn) {
+  // The fields that were changed and not written yet, or null; and the words for the player while that is so.
+  let waiting = null, problem = '';
+  const saved = () => { const store = storage(); return store.getItem(SAVE_KEY); };
+
+  // The save with what waits in it. Where the storage cannot be read he is made of the changes alone.
+  function withWaiting() {
+    let text = null;
+    try { text = saved(); } catch { /* change() has said it, and `problem` stands */ }
+    return changedSave(text, waiting, newPlayerId).text;
+  }
+
+  return {
+    get problem() { return problem; },
+    // The player as readSave() gives him, his number without a zero in front. `from` is 'memory' when a part of him could not be saved.
+    now() {
+      const player = readSave({ getItem: waiting ? withWaiting : saved }, warn);
+      return { ...player, number: player.number && String(Number(player.number)), ...(waiting && { from: 'memory' }) };
+    },
+    // Changes any of { name, number, look }, as changedSave() takes them, together with what still waits; {} only tries that again.
+    change(change) {
+      const all = mergedChange(waiting, change);
+      if (!Object.keys(all).length) return;
+      changedSave(null, all, newPlayerId);   // a change that is wrong in itself throws here, and is not taken for a refusal
+      try {
+        const text = saved(), made = changedSave(text, all, newPlayerId), store = storage();
+        // The old text first: when it is refused, it is not written over.
+        if (made.old !== null) store.setItem(OLD_KEY, made.old);
+        if (made.text !== text) store.setItem(SAVE_KEY, made.text);
+        waiting = null;
+        problem = '';
+      } catch (error) {
+        waiting = all;
+        problem = NOT_SAVED;
+        warn(`The player is not saved, and kept until the page is closed (${error.message})`);
+      }
+    },
+  };
+}
+const savedPlayers = openPlayers(() => localStorage, words => console.warn(words));
 // What is seen of the player: the figure he is at the plate and the one he is on the bases, both dressed as his save says (player/src/save.mjs has its
 // form). Who has no save gets the default look.
 const PAINT_WIDTH = .5;   // how wide the canvases of his gear are, as a share of each map's full width
 
 // The figure in runners[0], once he is dressed.
 let onTheBases = null;
+// What he wears now, as savedPlayers.now() gave it: { name, number, look, from }.
+let dressed = null;
 
 // Dresses him, again too: what he wore is freed once the new figures are on. Never during a pitch, because making a figure takes long. Where the look is
-// `from`, as readSave() gives it, stays on the page: a save that is blocked or bad can be seen there. The paint follows in turns of the browser's, one
+// `from`, as savedPlayers.now() gives it, stays on the page: a save that is blocked or bad can be seen there. The paint follows in turns of the browser's, one
 // canvas each. Where he is seen at once the caller calls finishPaint() first, and the caller draws the picture.
-function dressPlayer() {
+function dressPlayer(player = savedPlayers.now()) {
   if (game.phase !== 'ready' && game.phase !== 'review') throw new Error(`The player is dressed between pitches, not during one (${game.phase})`);
-  // A browser that blocks storage throws as soon as localStorage is named, so it is named inside the call that readSave() watches.
-  const { name, number, look, from } = readSave({ getItem: key => localStorage.getItem(key) }, console.warn);
+  const { name, number, look, from } = player;
   const { body, pose, batLine, duration, drawn: old } = hitter;
   const canvases = { width: PAINT_WIDTH, makeCanvas: keptCanvas };
   const figure = makeSwingFigure({ look: atPlate(look), paint: canvases,
@@ -13448,9 +13602,19 @@ function dressPlayer() {
   runners[0].add(running.group);
   onTheBases?.remove();
   onTheBases = running;
+  dressed = { name, number, look, from };
   document.body.dataset.playerFrom = from;
   // Making the figure left the skeleton at the clip's start.
   poseBatter(game.pitch?.clock ?? 0);
+}
+
+// Brings him up to the saved player after a change. Only another look dresses him again, which takes long; a name or number goes to the day's card alone.
+function wearSaved() {
+  const player = savedPlayers.now(), { name, number, look, from } = player;
+  if (toText(look) !== toText(dressed.look)) return dressPlayer(player);
+  if (name !== dressed.name || number !== dressed.number) dayBoard.dressed(name, number);
+  dressed = { name, number, look, from };
+  document.body.dataset.playerFrom = from;
 }
 
 function figureTextures(part) {
@@ -13683,10 +13847,11 @@ const updates = (() => {
   // finds the old version.
   function start() {
     if (stepping) return;
-    if (!history.state?.mode && !history.state?.group) return open();
+    // The step of the player's screen, while it loads, is taken back as a group's is.
+    if (!history.state?.mode && !history.state?.group && !history.state?.player) return open();
     stepping = true;
     addEventListener('popstate', () => { stepping = false; start(); }, { once: true });
-    if (!returning) history.back();   // else the logo has already asked for that step
+    if (!returning && !playerScreen.stepping) history.back();   // else the logo, or that screen, has already asked for that step
   }
   function paint() {
     const waits = newest !== VERSION, finished = derbyMode.finished && !menu.open;
@@ -15887,9 +16052,10 @@ const fullGameScreen = (() => {
     step: () => ACTIONS.step()
   };
 })();
-// Keep one card from the dressed batter. Switching days only moves the canvas.
+// Keep one card from the dressed batter. Switching days only moves the canvas. `onReady(listener)`: it is called with the canvas each time a
+// picture is done.
 const dayPortrait = (() => {
-  const width = 640, height = 1280;
+  const width = 640, height = 1280, listeners = [];
   let card;
 
   function portraitLens() {
@@ -15944,6 +16110,7 @@ const dayPortrait = (() => {
       // WebGL starts at the bottom. Flip in CSS so the pixels need no second copy.
       image.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), width, height), 0, 0);
       image.hidden = false;
+      for (const listener of listeners) listener(image);
     } finally {
       target.dispose();
     }
@@ -15970,8 +16137,31 @@ const dayPortrait = (() => {
   }
   return {
     reset,
+    prepare,
+    onReady(listener) { listeners.push(listener); },
     mount(root) { root.querySelector('.shot').append(prepare()); }
   };
+})();
+// ---- The plate in the menu's corner: his face, cut from the Pick a day picture ----
+// Until the first picture is done the cap drawing of page.html shows. After that the face he has stays until a new picture is drawn over it.
+const playerPlate = (() => {
+  const FACE = { x: 145, y: 34, size: 300 };   // the square of dayPortrait's 640 x 1280 picture that holds his head
+  const plate = $('my-player').querySelector('canvas');
+  dayPortrait.onReady(picture => {
+    try {
+      const g = plate.getContext('2d');
+      // 'copy': the old face goes only with the new one, and a picture that cannot be drawn leaves it. The picture's rows run from the bottom up.
+      g.globalCompositeOperation = 'copy';
+      g.imageSmoothingQuality = 'high';
+      g.setTransform(1, 0, 0, -1, 0, plate.height);
+      g.drawImage(picture, FACE.x, picture.height - FACE.y - FACE.size, FACE.size, FACE.size, 0, 0, plate.width, plate.height);
+      plate.dataset.drawn = '';
+    } catch (error) {
+      console.warn(`The plate keeps what it had: ${error.message}`);
+    }
+  });
+  // Asks for a picture of him as he is now: the card's own, so one picture serves both.
+  return { ask() { dayPortrait.prepare(); } };
 })();
 // ---- The day board ----
 // The full game's days in the menu: a tab a day, and under them the picked one with its pitcher, its score and the one button that plays it.
@@ -16066,7 +16256,7 @@ const dayBoard = (() => {
       if (!unfinished || unfinished.day === day) return play(day);
       // The step back out of a game is still being taken, for a moment: the question's own step would be lost in it.
       if (returning) return;
-      history.pushState({ ...history.state, asking: day }, '');
+      menuStep({ ...history.state, asking: day });
       paint();
       // The button he pressed is gone: a keyboard goes on from here.
       detail.querySelector('[data-do=resume]').focus();
@@ -16774,7 +16964,9 @@ const playerCards = (() => {
     sure = false;
     paint();
     dialog.showModal();
-    history.pushState(shown.board ? { ...history.state, card: true } : { mode, card: true }, '');
+    // The board's card is a control of the menu: it drops an opening of the player's screen that is under way.
+    if (shown.board) menuStep({ ...history.state, card: true });
+    else history.pushState({ mode, card: true }, '');
   }
   function flip() {
     back = !back;
@@ -17791,9 +17983,10 @@ const speedTest = (() => {
 // A game started from it is a step in the tab's history, so the phone's Back button comes back to the menu.
 const MENU_VIEW = { fov: 58, near: .5, height: 4.8, back: 4, sway: 1.8, periodMs: 56_000, frameMs: 33 };
 const menuMotion = matchMedia('(prefers-reduced-motion: reduce)');
-// A step on a group of its signs is the menu's, whatever the address asks for.
-const menu = { open: !history.state?.mode && (!!history.state?.group || [...query.keys()].every(key => ['v', 'speed'].includes(key))), frame: 0, drawnAt: 0, openedAt: 0 };
+// A step on a group of its signs, or with the player's screen, is the menu's, whatever the address asks for. `covered`: a screen lies over all of it.
+const menu = { open: !history.state?.mode && (!!history.state?.group || !!history.state?.player || [...query.keys()].every(key => ['v', 'speed'].includes(key))), covered: false, frame: 0, drawnAt: 0, openedAt: 0 };
 function menuCamera(now) {
+  if (menu.covered) return;
   if (splash.open) return splash.draw();
   const phase = 2 * PI * (now - menu.openedAt) / MENU_VIEW.periodMs;
   camera.position.set(menuMotion.matches ? 0 : MENU_VIEW.sway * sin(phase), MENU_VIEW.height, MENU_VIEW.back);
@@ -17803,6 +17996,12 @@ function menuCamera(now) {
   camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   if (settings.open) drawOverlay();
+}
+// A covered menu takes no press and draws nothing. Uncovered, it is drawn at once: with less motion asked for, nothing else would draw it.
+function coverMenu(covered) {
+  menu.covered = covered;
+  $('menu').inert = covered;
+  if (!covered) menuCamera(performance.now());
 }
 function driftMenu(now) {
   menu.frame = requestAnimationFrame(driftMenu);
@@ -17825,14 +18024,15 @@ function showMenu(open) {
   if (!open) finishPaint();
   if (open) menu.openedAt = performance.now();
   document.body.toggleAttribute('data-menu', open);
-  // The version and the header controls follow the player into and out of the menu.
-  (open ? $('menu-top') : document.querySelector('.brand')).append($('build'));
+  // The header's controls, the version among them, follow the player into and out of the menu.
   (open ? $('menu-top') : document.querySelector('header')).append($('header-tools'));
   frame.visible = !open;
   cancelAnimationFrame(menu.frame);
   nextAtBat(true);
   resize();
   dayBoard.follow(open);
+  // The plate's face, also where the board shows no card of him.
+  if (open) playerPlate.ask();
   fullGameScreen.follow();
   // That screen decides whether he is at the plate.
   placeRunners();
@@ -17858,10 +18058,26 @@ function toMenu() {
 }
 $('to-menu').onclick = toMenu;
 $('leave-game').onclick = () => settings.leave(toMenu);
-// A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it.
+// The one step a control of the menu takes. An opening of the player's screen that is under way is dropped, and this step takes the place of its
+// step. With a step back of that screen's still under way there is none to stand on. `replace`: in the place of the step there is, loading or not.
+function menuStep(state, replace = false) {
+  const { player, box, ...kept } = state;
+  replace ||= playerScreen.loading;
+  playerScreen.cancel();
+  if (!playerScreen.stepping) history[replace ? 'replaceState' : 'pushState'](kept, '');
+}
+// A game that started while a step back was under way takes its step now.
+function keepGame() {
+  history.pushState({ mode, day: fullGame.day }, '');
+}
+// A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it, and
+// an opening of the player's screen one more.
 function toDays() {
-  if (history.state?.asking) history.back();
-  else toMenu();
+  const asking = !!history.state?.asking, opening = playerScreen.loading;
+  playerScreen.cancel();
+  if (asking && opening) history.go(-2);
+  else if (asking || opening) history.back();
+  if (!asking) toMenu();
 }
 // The one way a mode starts: `day` is the full game's, and only Work the Count has one. False when that day did not start (fullGame.set).
 function startMode(name, day) {
@@ -17871,7 +18087,9 @@ function startMode(name, day) {
   return true;
 }
 addEventListener('popstate', ({ state }) => {
-  // What's New first: Settings takes every step that has it, the one of What's New over it too.
+  // The player's screen first: its steps are its own.
+  if (playerScreen.onHistory(state)) return;
+  // Then What's New: Settings takes every step that has it, the one of What's New over it too.
   if (whatsNew.onHistory(state) && (!settings.open || state?.settings)) return;
   if (settings.onHistory(state)) return;
   if (playerCards.open) return playerCards.close();
@@ -17882,7 +18100,7 @@ addEventListener('popstate', ({ state }) => {
   if (returning) {
     returning = false;
     if (menu.open) showGroup(state?.group);
-    else history.pushState({ mode, day: fullGame.day }, '');
+    else keepGame();
     return;
   }
   if (state?.mode && !startMode(state.mode, state.day)) return toDays();
@@ -17891,14 +18109,22 @@ addEventListener('popstate', ({ state }) => {
 });
 for (const sign of document.querySelectorAll('.menu [data-group]')) sign.onclick = () => {
   const { group } = sign.dataset;
-  if (!returning) history.pushState({ group }, '');
+  if (!returning) menuStep({ group });
   showGroup(group);
 };
-for (const button of document.querySelectorAll('.menu [data-back]')) button.onclick = () => history.state?.group ? history.back() : showGroup();
+for (const button of document.querySelectorAll('.menu [data-back]')) button.onclick = () => {
+  if (playerScreen.stepping) return;
+  if (!history.state?.group) return showGroup();
+  if (!playerScreen.loading) return history.back();
+  // The opening's step lies over the group's: both go.
+  playerScreen.cancel();
+  showGroup();
+  playerScreen.back(2);
+};
 function enterGame(name, day) {
   if (!startMode(name, day)) return toDays();
   // The question about an unfinished day is answered: the game takes its step.
-  if (!returning) history[history.state?.asking ? 'replaceState' : 'pushState']({ mode, day }, '');
+  if (!returning) menuStep({ mode, day }, !!history.state?.asking);
   // An address that names a mode names this one now, so a refresh or an update comes back to it.
   const address = new URL(location.href);
   if (address.searchParams.has('mode')) {
@@ -17910,6 +18136,227 @@ function enterGame(name, day) {
   if (mode === 'derby') stepOut.show('before');
 }
 for (const sign of document.querySelectorAll('.menu [data-mode]')) sign.onclick = () => enterGame(sign.dataset.mode);
+// Saves the look while it is being changed.
+const ASK_EVERY_MS = 250;
+
+// textNow() gives the look as text. It is asked again and again, and when the page is hidden or left; write() asks now. Saved are only the choices that are
+// not as they were the time before, the first time being this call, so that what another tab saved meanwhile stays: he who changes nothing writes nothing,
+// whatever the save has. But with no save there is nothing of another tab's to keep, and what he does not change would be lost: then all he sees is saved.
+// saved() is called after each save. stop() ends it.
+function saveWhileOpen(textNow, saved = () => {}) {
+  const choicesNow = () => choicesOf(lookIn(textNow()));
+  let last = choicesNow();
+  function write() {
+    const now = choicesNow(), changed = Object.entries(now).filter(([name, value]) => value !== last[name]);
+    if (!changed.length) return;
+    savedPlayers.change({ look: savedPlayers.now().from === 'no save' ? now : Object.fromEntries(changed) });
+    last = now;
+    saved();
+  }
+  // Said once, not four times a second. write() can still be tried.
+  function ask() {
+    try { write(); } catch (error) {
+      stop();
+      console.error('The player is not saved while he is changed', error);
+    }
+  }
+  function stop() {
+    clearInterval(timer);
+    removeEventListener('pagehide', ask);
+    document.removeEventListener('visibilitychange', ask);
+  }
+  const timer = setInterval(ask, ASK_EVERY_MS);
+  addEventListener('pagehide', ask);
+  document.addEventListener('visibilitychange', ask);
+  return { write, stop };
+}
+// ---- What the page gives the player's screen ----
+// The host of the screen's start(host): { look, name, number, change({ name, number }), step(box), back() }, his name and number as text.
+// `screen` is told the "will not save" words, by change() here and by tell() after a save of the look; '' takes them away.
+function playerHost(screen, { step, back }) {
+  const tell = () => screen.notSaved(savedPlayers.problem);
+  // His name and number as they stand. Before his first save he is still the new player.
+  function named() {
+    const { name, number, from } = savedPlayers.now();
+    if (from !== 'save' && from !== 'memory') return { name: NEW_NAME, number: String(NEW_NUMBER) };
+    return { name, number: number ?? '' };
+  }
+  // The card is told of a name or number at Done (wearSaved), where nobody is dressed for them.
+  function change(typed) {
+    savedPlayers.change(typed);
+    tell();
+    return named();
+  }
+  return { tell, host: { look: toText(savedPlayers.now().look), ...named(), change, step, back } };
+}
+// ---- My player: the player's screen over the menu ----
+// The screen is a page of its own, in a frame that is made at the tap and gone after Done. Its window has playerScreen = { start(host), text(),
+// leave(), showBox(box), notSaved(words) }, `text()` a text of toText(). player-host.js makes the host: what he changes is saved there and here.
+// The screen is a step of the tab's history, { player: true }, and a box open in it one more, { box }: the phone's Back closes the box, then the
+// screen. Only this file and menu.js write steps; the screen writes none.
+const OPEN_LIMIT_MS = 20_000;   // an opening that takes longer has failed
+const playerScreen = (() => {
+  const button = $('my-player'), words = $('my-player-words');
+  // The opening there is, { frame, screen, saver, tell, box, drop }, until it fails or he is done: open once it has a saver, loading until then.
+  // What another one still answers is not heard.
+  let current = null;
+  // `stepping`: a step back of this file's own has not come yet. `waiting`: a tap on the plate waits for the step back that is under way.
+  let stepping = false, waiting = false;
+  const loading = () => !!current && !current.saver;
+
+  // Once until its popstate has come.
+  function back(steps = 1) {
+    if (stepping) return;
+    stepping = true;
+    if (steps === 1) history.back();
+    else history.go(-steps);
+  }
+  // The step of a box. A box that takes another's place takes its step too. With a step back under way there is none to stand on, and that
+  // step's popstate closes the box.
+  function step(box) {
+    if (stepping) return;
+    history[history.state?.box ? 'replaceState' : 'pushState']({ ...history.state, box }, '');
+    current.box = box;
+  }
+  function refuse(box) {
+    console.warn(`The player screen has no box "${box}" open: one step back`);
+    back();
+  }
+
+  function close(opening) {
+    current = null;
+    opening.drop();   // ends the wait for the frame and for its time limit
+    opening.saver?.stop();
+    // What the screen cannot give back must not keep its frame on the page.
+    try { opening.screen?.leave(); } catch (error) { console.error('The player screen was not left cleanly', error); }
+    opening.frame.remove();
+    words.textContent = '';
+  }
+
+  // The open screen is done: its look is written, he is dressed in it, and the frame goes.
+  function finish() {
+    const opening = current;
+    let note = '';   // what the holder cannot know: that the last look never reached it
+    try {
+      try { opening.saver.write(); } catch (error) { note = NOT_SAVED; throw error; }
+      savedPlayers.change({});   // what was refused before is tried once more
+      wearSaved();
+    } catch (error) {
+      console.error('The player keeps what he wore', error);
+    } finally {
+      close(opening);
+      words.textContent = note || savedPlayers.problem;
+      coverMenu(false);
+    }
+  }
+
+  // Loads the screen into the frame and starts it. A page that did not load has no playerScreen, or refuses to be asked for it.
+  async function start(opening) {
+    const { frame } = opening;
+    await new Promise(loaded => {
+      frame.onload = loaded;
+      document.body.append(frame);
+    });
+    if (opening !== current) return;
+    const screen = frame.contentWindow.playerScreen;
+    if (!screen) throw new Error(`${frame.src} has no playerScreen`);
+    opening.screen = screen;
+    const heard = run => asked => { if (opening === current) run(asked); };
+    const { host, tell } = playerHost(screen, { step: heard(step), back: heard(() => back()) });
+    opening.tell = tell;
+    await screen.start(host);
+  }
+
+  async function load() {
+    const frame = document.createElement('iframe'), opening = { frame, screen: null, saver: null, tell: null, box: null, drop: null };
+    Object.assign(frame, { id: 'my-player-screen', title: 'My player', src: `player/screen.html?v=${VERSION}` });
+    current = opening;
+    words.textContent = 'Opening your player';
+    let limit;
+    const over = new Promise((_, fail) => {
+      opening.drop = fail;
+      limit = setTimeout(() => fail(new Error(`No player screen after ${OPEN_LIMIT_MS} ms`)), OPEN_LIMIT_MS);
+    });
+    try {
+      await Promise.race([start(opening), over]);
+      if (opening !== current) return;
+      opening.saver = saveWhileOpen(opening.screen.text, opening.tell);
+      opening.tell();   // what was refused before the screen was there is said on it too
+      words.textContent = '';
+      coverMenu(true);
+      frame.dataset.ready = '';
+      frame.focus();
+    } catch (error) {
+      if (opening !== current) return;   // dropped: nobody waits for it
+      console.error('The player screen did not open', error);
+      close(opening);
+      words.textContent = 'Could not open your player. Check the connection and tap again.';
+      back();
+    } finally {
+      clearTimeout(limit);
+    }
+  }
+
+  // The step back that is under way, the logo's or this file's, would take this tap's step with it. This listener is later than menu.js's.
+  function openAfterStep() {
+    waiting = true;
+    addEventListener('popstate', () => {
+      if (!waiting) return;   // cancel() dropped the tap
+      waiting = false;
+      // A game or another screen opened meanwhile: the tap is dropped.
+      if (menu.open && !document.querySelector('dialog[open]')) open();
+    }, { once: true });
+  }
+  function open() {
+    if (current || waiting) return;
+    if (returning || stepping) return openAfterStep();
+    history.pushState({ ...history.state, player: true }, '');
+    load();
+  }
+  // Drops a tap that waits and an opening that is under way, without words. An open screen stays.
+  function cancel() {
+    waiting = false;
+    if (loading()) close(current);
+  }
+
+  // The tab went to the step `state`: true when that was the screen's business, and menu.js does no more.
+  function onHistory(state) {
+    const own = stepping;
+    stepping = false;
+    if (state?.player) {
+      if (current?.saver) {
+        if (!state.box) {
+          current.box = null;
+          current.screen.showBox(null);
+        } else if (state.box !== current.box) refuse(state.box);
+      } else if (state.box) refuse(state.box);   // no box stands before its screen: from a reload or Forward, one step back first
+      else if (!current) {
+        // Forward, or a reload: the step is there already.
+        showGroup(state.group);
+        load();
+      }
+      return true;
+    }
+    if (current?.saver) {
+      finish();
+      showGroup(state?.group);
+      playerPlate.ask();
+      button.focus();
+      return true;
+    }
+    if (current) {
+      cancel();
+      showGroup(state?.group);
+      return true;
+    }
+    // A step back of this file's own with nothing open, a failed opening's or the Back sign's, changes nothing. A game started meanwhile takes its step.
+    if (own && !menu.open) keepGame();
+    return own;
+  }
+
+  button.onclick = open;
+  return { onHistory, open, cancel, back, get loading() { return loading(); }, get stepping() { return stepping; } };
+})();
 function cameraSettings() {
   if(menu.open) return menuCamera(performance.now());
   if(preset==='L') {
@@ -18274,7 +18721,7 @@ function selectLevel() {
 function placeField() {
   const base=TL.Field.BASE_FT*FT, diag=base/Math.SQRT2;
   const u=turf.uniforms;
-  u.basePath.value=base;u.moundZ.value=rubber;u.ridge.value=MOUND_H;u.fenceD.value=wall;
+  u.basePath.value=base;u.moundZ.value=rubber;u.fenceD.value=wall;
   hill.position.z=-rubber-.43; hill.scale.y=MOUND_H;
   rubberSlab.position.set(0,MOUND_H+.0095,-rubber-3*IN);
   bags[0].position.set(diag,.042,PLATE_DEPTH-diag);
@@ -19480,12 +19927,19 @@ const settings = (() => {
   $('open-settings').onclick = () => {
     if (sheet.open || closing) return;
     // Closed by the browser a moment ago, its step is still there.
-    if (!history.state?.settings) history.pushState({ ...history.state, settings: true }, '');
+    if (!history.state?.settings) menuStep({ ...history.state, settings: true });
     show();
   };
   $('settings-done').onclick = () => leave();
   $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
   slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
+  // While a finger is on the slider the sheet shows that row alone, so that the ring is seen whole.
+  function sizing(on) {
+    document.body.toggleAttribute('data-sizing', on);
+    drawOverlay();
+  }
+  slider.onpointerdown = event => { slider.setPointerCapture(event.pointerId); sizing(true); };
+  slider.onlostpointercapture = () => sizing(false);
   sheet.addEventListener('cancel', event => { event.preventDefault(); leave(); });
   // A browser may close a dialog without asking first: that is the same way out.
   // The event comes a moment after: a sheet that is open again by then stays.
@@ -19501,13 +19955,19 @@ const settings = (() => {
 
 function drawSettingsRing() {
   if (hittingChoice.locked) return;   // Work the Count has no ring to size
-  const field = canvas.getBoundingClientRect(), sheet = $('settings-sheet').getBoundingClientRect();
-  const top = Math.max(0, -field.top), bottom = Math.min(viewHeight, sheet.top - field.top);
+  // What the sheet shows: while the ring is sized its row alone. On a phone held sideways that row stands in the right half, and the ring goes beside it.
+  // Where the field has less height over that row than the largest ring needs, the ring's foot stands between the row's two words.
+  // At rest it is drawn only where it fits whole over the sheet.
+  const sizing = document.body.hasAttribute('data-sizing');
+  const field = canvas.getBoundingClientRect(), shown = $(sizing ? 'ring-label' : 'settings-sheet').getBoundingClientRect();
+  const beside = sizing && shown.left > field.left + viewWidth / 2, right = beside ? shown.left - field.left : viewWidth;
+  const top = Math.max(0, -field.top), bottom = beside ? viewHeight : Math.min(viewHeight, shown.top - field.top);
   if (bottom <= top) return;
   const room = bottom - top;
-  const edge = Math.min(room / 2, (RING.radius + RING.rays.to + RING.rays.width) * ringSize.size);
-  const y = clamp(top + .65 * room, top + edge, bottom - edge);
-  drawPowerRing(viewWidth / 2, y, 1, RING_LOOKS.power, 1);
+  const whole = (RING.radius + RING.rays.to + RING.rays.width) * ringSize.size;
+  if (!sizing && room < 2 * whole) return;
+  const y = Math.max(top + whole, Math.min(top + .65 * room, bottom - whole));
+  drawPowerRing(right / 2, y, 1, RING_LOOKS.power, 1);
 }
 // The settings sheet's Hitting row (bb-1891): it shows the hitting in force, and a change takes over from the next swing judged.
 const hittingSelect = $('hitting');
@@ -19868,7 +20328,7 @@ const whatsNew = (() => {
   for (const way of document.querySelectorAll('[data-news]')) way.onclick = () => {
     if (page.open || leaving) return;
     // Closed by the browser a moment ago, its step is still there.
-    if (!history.state?.news) history.pushState({ ...history.state, news: true }, '');
+    if (!history.state?.news) menuStep({ ...history.state, news: true });
     show(RELEASES);
   };
   done.onclick = leave;
@@ -19887,7 +20347,7 @@ const whatsNew = (() => {
 const SEEN_KEY = 'count-seen-version', NONE_SEEN = 0;
 // Every key whose value means that somebody has played here. news-check.mjs finds every key the page reads or writes, and fails on one that is
 // neither here nor among its stated exceptions.
-const SAVED_KEYS = ['count-lineup', 'count-full-game', 'count-derby', 'count-derby-rounds', 'count-ring-size', LAST_PITCHER_KEY, 'count-players', 'count.aim', 'count.hitting', 'count.batting-controls', 'count-parks', 'count-park'];
+const SAVED_KEYS = ['count-lineup', 'count-full-game', 'count-derby', 'count-derby-rounds', 'count-ring-size', LAST_PITCHER_KEY, 'count-players', 'count-players-old', 'count.aim', 'count.hitting', 'count.batting-controls', 'count-parks', 'count-park'];
 
 const hasPlayed = (store, keys) => keys.some(key => store.getItem(key) !== null);
 
@@ -19955,13 +20415,14 @@ if(query.has('ball')) {
 if(menu.open) showMenu(true);
 else resize();
 if(splashDue) {
-  // The splash comes first: a sheet that was open before a reload stays closed, and the tab goes back from its step.
-  const sheets=['settings','news'].filter(sheet=>history.state?.[sheet]).length;
+  // The splash comes first: a sheet that was open before a reload stays closed, as do the player's screen and its box, and the tab goes back from their steps.
+  const sheets=['settings','news','player','box'].filter(sheet=>history.state?.[sheet]).length;
   if(sheets) history.go(-sheets);
   splash.show();
 } else {
   if(history.state?.settings) settings.onHistory(history.state);
   whatsNew.onHistory(history.state);
+  if(history.state?.player) playerScreen.onHistory(history.state);
 }
 new ResizeObserver(resize).observe(canvas);
 updates.watch();

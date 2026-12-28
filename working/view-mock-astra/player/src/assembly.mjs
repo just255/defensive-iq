@@ -48,11 +48,12 @@ export function withJoints(body, { at, parent }) {
 }
 
 // assemble(player) gives { at, parent, pieces, rebuilt }: the joints, and { id, name, slot, joint, surfaces } for each piece.
-export function makeAssembler() {
+// With `lastOnly` it keeps no more than the player of its last call is made of.
+export function makeAssembler({ lastOnly = false } = {}) {
   const kept = new Map();   // unit name -> { made, sizes, places }: what was built, and the numbers and joints it read
   return player => {
-    const body = bodyOf(player), { at, parent } = withJoints(body, joints(body)), rebuilt = [];
-    const pieces = unitsOf(player).flatMap(unit => {
+    const body = bodyOf(player), { at, parent } = withJoints(body, joints(body)), rebuilt = [], units = unitsOf(player);
+    const pieces = units.flatMap(unit => {
       let last = kept.get(unit.name);
       if (!last || !unchanged(last.sizes, body) || !unchanged(last.places, at)) {
         const known = unit.pieces.length === 1 && numbersOf(unit.pieces[0]), sizes = new Map(known ? known.map(name => [name, body[name]]) : []), places = new Map();
@@ -62,6 +63,13 @@ export function makeAssembler() {
       }
       return unit.pieces.map((piece, i) => ({ id: piece.name, name: piece.name, slot: piece.slot, joint: piece.joint, surfaces: last.made[i] }));
     });
+    if (lastOnly) {   // only now that all of him is built: a build that throws takes nothing away
+      const names = new Set(units.map(({ name }) => name));
+      for (const name of kept.keys()) if (!names.has(name)) kept.delete(name);
+    }
     return { at, parent, pieces, rebuilt };
   };
 }
+// The one that the figures of the game take their pieces from, for as long as the page lives: at the plate and on the bases he is made of the same
+// ones, so what is built for the first figure is there for the second. A figure only reads them.
+export const assembleFigure = makeAssembler({ lastOnly: true });

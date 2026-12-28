@@ -25,13 +25,14 @@ if(query.has('ball')) {
 if(menu.open) showMenu(true);
 else resize();
 if(splashDue) {
-  // The splash comes first: a sheet that was open before a reload stays closed, and the tab goes back from its step.
-  const sheets=['settings','news'].filter(sheet=>history.state?.[sheet]).length;
+  // The splash comes first: a sheet that was open before a reload stays closed, as do the player's screen and its box, and the tab goes back from their steps.
+  const sheets=['settings','news','player','box'].filter(sheet=>history.state?.[sheet]).length;
   if(sheets) history.go(-sheets);
   splash.show();
 } else {
   if(history.state?.settings) settings.onHistory(history.state);
   whatsNew.onHistory(history.state);
+  if(history.state?.player) playerScreen.onHistory(history.state);
 }
 new ResizeObserver(resize).observe(canvas);
 updates.watch();
