@@ -32,10 +32,10 @@ const ROWS = [
 	// The park.
 	["page/main/", "skyline.js trees.js light-towers.js stands.js stand-behind-home.js ground.js", "look"],
 	["", "park-home.js", "look"],
-	["page/main/", "field-frame.js steelwork.js wall-padding.js", "look wall"],
+	["page/main/", "field-frame.js steelwork.js park-groups.js park-works.js", "look wall"],
 	["page/main/", "strike-zone.js", "test derby"],
 
-	["page/main/", "park-choice.js park-scene.js park-loading.js", "park plays-from-above"],   // plays-from-above: its picture is of the park he picked
+	["page/main/", "park-choice.js park-scene.js park-loading.js skins-ahead.js", "park plays-from-above"],   // plays-from-above: its picture is of the park he picked
 	["page/main/", "park-board.js", "park full-game"],
 	["page/main/", "park-setting.js open-builder.js park-crowd.js speed-test.js frame-steps.js", "park"],
 	["page/main/", "park-cameras.js", "park look follow"],

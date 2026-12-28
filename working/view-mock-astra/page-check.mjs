@@ -82,8 +82,8 @@ function hasVersions(page, modules) {
 row("the import map gives every module the page loads, and nothing else here, the version of version.json", () => hasVersions(builtPage, pageModules(FOLDER)));
 row("U5 the builder's page gives every module it loads the version of version.json, and loads each piece in park/", () => {
 	const file = "park-builder.html", page = join(FOLDER, file), modules = [...new Set(modulesFrom(FOLDER, [{ file, text: readText(page) }]).map((one) => one.file))];
-	// The game's own two are not the builder's; what they share with it is.
-	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs"].includes(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
+	// The game's own three are not the builder's; what they share with it is.
+	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs", "light.mjs", "people.mjs", "original.mjs"].includes(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
 	return [ok && !unused.length, [told, unused.length && `not loaded: ${unused.join(", ")}`, (!ok || unused.length) && "after a change or a new version: node to-game.mjs in the builder's folder"].filter(Boolean).join("; ")];
 });
 // Where a browser goes for `specifier`, imported by the script at `by` in the page at `page`: the HTML standard's "resolve a module

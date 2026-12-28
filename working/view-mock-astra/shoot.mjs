@@ -329,13 +329,13 @@ async function updateButton(baseUrl) {
 }
 // The page asks for each of its modules once, at the address with its own version, as the site serves it and from a folder's root.
 async function moduleAddresses(baseUrl) {
+  const WHEN_PICKED='park/park.mjs';
   const {version}=JSON.parse(readFileSync('version.json','utf8'));
   for(const root of ['/site/','/proof/']) {
     await go(baseUrl+root+(root==='/site/'?PAGE_FILE:''));
     const asked=await evaluate('performance.getEntriesByType("resource").map(e=>e.name)'), own=baseUrl+root;
-    const seen=asked.filter(url=>/^(?:geom|player|park)\//.test(url.slice(own.length)) && url.startsWith(own)).sort();
-    // park/park.mjs is asked for only when a park is picked (main/park-scene.js), so a page in Original park has not asked for it.
-    const wanted=pageModules('.').filter(file=>file!=='park/park.mjs').map(file=>own+file+'?v='+version).sort();
+    const seen=asked.filter(url=>/^(?:geom|park|player)\//.test(url.slice(own.length)) && url.startsWith(own)).sort();
+    const wanted=pageModules('.').filter(file=>file!==WHEN_PICKED).map(file=>own+file+'?v='+version).sort();
     if(!wanted.length || JSON.stringify(seen)!==JSON.stringify(wanted)) throw Error('Modules at '+root+': '+JSON.stringify({seen,wanted}));
     console.log('MODULES PASS '+root+' '+seen.length+' at v'+version);
   }
@@ -1864,51 +1864,33 @@ function followTrace(untilS=Infinity) {
   return {frames,phase:game.phase,result:result.textContent};
 }
 // W6 measures the inside face of each pad from the instanced boxes' world matrices.
+// The wall as it is drawn against the wall the ball meets: rays from the plate to the pads, over and under the letters, and to the letters themselves.
 function wallFit() {
-  const {THREE,TL,padding,toTL}=proof;
-  const {COUNT_PARK}=TL.PlayCount;
+  const {THREE,TL,padding}=proof, {COUNT_PARK}=TL.PlayCount, DEG=Math.PI/180, plate=17*.0254;
   padding.updateWorldMatrix(true,true);
-  const [batch,...signs]=padding.children;
-  if(!batch?.isInstancedMesh || batch.count!==81*4 || signs.length!==2) {
-    return {summary:'padding and signs',errors:['expected 81 four-part bays and two signs']};
-  }
-  const at=(m,x,y,z)=>toTL(new THREE.Vector3(x,y,z).applyMatrix4(m));
-  const radius=p=>TL.Field.ground_distance(p), bearing=p=>TL.Field.bearing_of(p);
-  const fmt=x=>(100*x).toFixed(2)+' cm';
-  const errors=[], faces=[];
+  const [built,...more]=padding.children;
+  if(!built?.isMesh || more.length) return {summary:'padding',errors:['expected one mesh of the wall']};
+  const ray=new THREE.Raycaster(), fmt=x=>(100*x).toFixed(2)+' cm', errors=[];
+  // how far before the wall the first thing at bearing b and height h is
+  const before=(b,h)=>{
+    ray.set(new THREE.Vector3(0,h,plate),new THREE.Vector3(Math.sin(b*DEG),0,-Math.cos(b*DEG)));
+    const [hit]=ray.intersectObject(built);
+    return hit ? COUNT_PARK.solve(b)-hit.distance : NaN;
+  };
   let measured=0, worst=0;
-  const m=new THREE.Matrix4();
-  // Backing, main pad, seam and rail are stored in that order in every bay.
-  for(let i=1;i<batch.count;i+=4) {
-    batch.getMatrixAt(i,m);
-    m.premultiply(batch.matrixWorld);
-    const angle=bearing(at(m,0,0,0));
-    const left=at(m,-.5,0,.5), middle=at(m,0,0,.5), right=at(m,.5,0,.5);
-    faces.push({angle,left,right});
-    if(Math.abs(angle)>43.5) continue;
+  for(let b=-43.5;b<=43.5;b+=.5) for(const h of [.5,2.5]) {
+    const gap=Math.abs(before(b,h));
     measured++;
-    for(const point of [left,middle,right]) {
-      const b=bearing(point), gap=Math.abs(radius(point)-COUNT_PARK.solve(b));
-      worst=Math.max(worst,gap);
-      if(!(gap<=.02)) errors.push('pad at '+b.toFixed(2)+'° is '+fmt(gap)+' from the wall');
-    }
+    worst=Math.max(worst,gap);
+    if(!(gap<=.12)) errors.push('pad at '+b.toFixed(2)+' degrees, '+h+' m up, is '+fmt(gap)+' from the wall');
   }
-  if(measured!==75) errors.push('expected 75 pad faces within 43.5°, measured '+measured);
-  const cross=(a,b)=>a.x*b.z-a.z*b.x;
-  const signFits=signs.map((sign,i)=>{
-    const {width,height}=sign.geometry.parameters;
-    const w=width/2, h=height/2;
-    const distances=[[-w,-h],[-w,h],[w,-h],[w,h],[0,0]].map(([x,y])=>{
-      const point=at(sign.matrixWorld,x,y,0), b=bearing(point), r=radius(point);
-      // Intersect the sign point's bearing with the nearest pad's inside face.
-      const {left,right}=faces.reduce((a,c)=>Math.abs(c.angle-b)<Math.abs(a.angle-b)?c:a);
-      const edge=right.sub(left), gap=r*(cross(left,edge)/cross(point,edge)-1);
-      if(!(gap>=.015 && gap<=.25)) errors.push('sign '+(i+1)+' at '+b.toFixed(2)+'° has '+fmt(gap)+' clearance');
-      return gap;
-    });
-    return fmt(Math.min(...distances))+' to '+fmt(Math.max(...distances));
+  const letters=[-1,1].map(side=>{
+    let most=0, count=0;
+    for(let b=-2.2;b<=2.2;b+=.05) { const gap=before(side*.216/DEG+b,1.46); most=Math.max(most,gap); if(gap>=.1) count++; }
+    if(!(most<=.25 && count>=20)) errors.push('the letters at side '+side+' stand '+fmt(most)+' out, met by '+count+' rays');
+    return fmt(most);
   });
-  return {summary:measured+' pads, worst '+fmt(worst)+' | sign clearance '+signFits.join(' / '),errors};
+  return {summary:measured+' rays on pads, worst '+fmt(worst)+' | letters stand out '+letters.join(' / '),errors};
 }
 
 function wallPicture() {

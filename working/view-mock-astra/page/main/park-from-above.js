@@ -34,7 +34,7 @@ const parkFromAbove = (() => {
 
   // Runs `work` with the men, the ball and the zone out of the scene, and puts each back as it was.
   function onEmptyField(work) {
-    const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners], seen = things.map(({ visible }) => visible);
+    const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body], seen = things.map(({ visible }) => visible);
     try {
       for (const thing of things) thing.visible = false;
       batterShadow();

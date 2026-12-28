@@ -48,6 +48,7 @@ function placeFielders() {
   const spots = TL.Defense.place(TL.PlayCount.situation(game.bases, game.outs));
   fielders.forEach((player, i) => standAt(player, fromTL(spots[DRAWN[i]]), v(0, 0, PLATE_DEPTH)));
   delivery.move({ x: 0, z: 0 }, pitcherTurn = 0);
+  parkPeople.place();
 }
 // The pitcher in a play: the delivery's clip goes on while he turns to watch the ball, at most PITCHER_TURN_RATE, and
 // goes where the simulation has him.

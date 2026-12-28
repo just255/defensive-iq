@@ -171,6 +171,7 @@ function functionOf(name) {
 const PLAY = ["keptBeside", "playHere", "toGame"].map(functionOf).join("\n"), SORRY = "This phone can't keep your park, so it can't be opened in the game.";
 // The build may rename the builder's count of its steps (at, at2), so its name is read off the way back.
 const STEPS = /tab\.go\(-\((\w+)\+1\)\)/.exec(BUILDER)?.[1];
+const SHELF = /(\w+)\.isElsewhere\(parkNow\(\)\.id\)/.exec(BUILDER)?.[1];    // renamed as well (shelf, shelf3)
 const GAME_PAGE = /GAME_PAGE\s*=\s*"([^"]+)"/.exec(BUILDER)?.[1];
 // Changes a new park once for each of `steps`, then presses "Play here". steps: seats' colors; none: the ready-made park itself.
 // The page is one step into the tab's history. way: whether the game opened it, and how far in it is. went: what it asked of the browser.
@@ -181,7 +182,7 @@ function press(store, steps, way = {}) {
 	for (const seats of steps) shelf.keep(park = changed(park, seats));
 	const before = JSON.stringify(park);
 	const { at = 1, ...rest } = way;
-	const given = { shelf, isOwn, parkNow: () => park, say: (text) => { page.said = text; }, GAME_PAGE, isFromGame: true, [STEPS]: at, isLeaving: false, ...rest,
+	const given = { [SHELF]: shelf, isOwn, parkNow: () => park, say: (text) => { page.said = text; }, GAME_PAGE, isFromGame: true, [STEPS]: at, isLeaving: false, ...rest,
 		tab: { go: (steps) => { page.went.push(`back ${-steps}`); } }, location: { replace: (address) => { page.went.push(address); } } };
 	runWith(`${PLAY}\nplayHere();`, given);
 	return { ...page, isLeaving: given.isLeaving, isSame: JSON.stringify(park) === before };

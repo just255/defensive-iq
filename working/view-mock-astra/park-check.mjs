@@ -105,7 +105,7 @@ row("U1 on each side the seats' front line is 0.4 to 1.5 m behind the fence, and
 	for (const side of ["left", "right"]) {
 		const own = Object.values(cells).filter(({ area }) => area === side), gaps = own.flatMap(({ place, seams }) => [seams.left, place, seams.right]).map(({ x, z }) => behind([x, z]));
 		const seams = own.filter(({ seats }) => seats === "seats").flatMap(({ seams }) => [seams.left, seams.right]);
-		const aside = Math.max(...seams.map(({ x, z }) => Math.min(...spots.map(([px, pz]) => Math.hypot(px - x, pz - z)))));
+		const aside = Math.max(...seams.map(({ x, z }) => spots.reduce((least, [px, pz]) => Math.min(least, Math.hypot(px - x, pz - z)), Infinity)));
 		const text = `${side}: ${Math.min(...gaps).toFixed(2)} to ${Math.max(...gaps).toFixed(2)} m, drawn ${aside.toFixed(3)} m beside it`;
 		told.push(text);
 		if (!(Math.min(...gaps) >= 0.4 && Math.max(...gaps) <= 1.5 && aside < 0.02)) wrong.push(text);

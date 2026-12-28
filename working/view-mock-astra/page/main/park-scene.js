@@ -52,7 +52,7 @@ const parkScene = (() => {
   }
   function put(park) {
     if (park) {
-      if (!made) scene.add((made = makePark()).object);
+      if (!made) scene.add((made = makePark({ mood: fieldLight.mood, grounds: [ground, farGround], pictures: { skinPicture, noise: tile, turf: turfTile } })).object);
       made.show(park);
       failed = false;
     } else if (made) {
@@ -61,6 +61,7 @@ const parkScene = (() => {
       made = null;
     }
     for (const part of TODAYS) part.visible = !park;
+    fieldLight.use(made?.groundLight);
     shown = park;
     drawNow();
   }
@@ -102,6 +103,7 @@ const parkScene = (() => {
     parkChoice.reread();
     want(parkChoice.id);
   });
+  fieldLight.layOn(sky);
   want(parkChoice.id);
   return {
     want, settle, hold,

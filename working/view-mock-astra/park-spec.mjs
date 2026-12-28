@@ -94,7 +94,7 @@ function battingTriangles() {
 // of play, where only the game's own players and mound belong. EDGE_M leaves out the warning track.
 function drawn() {
   const { scene, THREE, TL, padding, terraces, lights, home, parkScene } = proof, EDGE_M = 7, NEAR_M = 5, SIDE_DEG = 40;
-  const todays = { padding, terraces, lights, home }, own = new Set(Object.values(todays)), park = parkScene.on?.object, others = [];
+  const haze = scene.children.find(({ material }) => material?.name === 'haze'), todays = { padding, terraces, lights, home, haze }, own = new Set(Object.values(todays)), park = parkScene.on?.object, others = [];
   const visit = part => {
     if (!part.visible || own.has(part) || part === park) return;
     if (part.isMesh || part.isPoints || part.isLine || part.isSprite) others.push(part.uuid);
@@ -465,7 +465,7 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       await still(live);
       await pick(TODAY);
       const first = await run(drawn), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-      if (first.todays.length !== 4) faults.push(`today's park shows only ${first.todays}`);
+      if (first.todays.length !== 5) faults.push(`today's park shows only ${first.todays}`);
       for (const { id } of PARKS) {
         await pick(id);
         const now = await run(drawn);

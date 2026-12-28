@@ -14,11 +14,6 @@ function placeField() {
   bags[0].position.set(diag,.042,PLATE_DEPTH-diag);
   bags[1].position.set(-diag,.042,PLATE_DEPTH-diag);
   bags[2].position.set(0,.042,PLATE_DEPTH-diag*2);
-  sky.position.z=PLATE_DEPTH;
-  const parkScale=wall/PARK_PLAN_RADIUS;
-  padding.scale.set(parkScale,1,parkScale);
-  terraces.scale.setScalar(parkScale);
-  lights.scale.setScalar(parkScale);
   delivery.place();
   // The batter on the bases is as large as he is made; the small players are made to the fielders' scale.
   [...fielders,...runners.slice(1)].forEach(player=>player.scale.setScalar(FIELDER_SCALE));

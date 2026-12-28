@@ -2,5 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeGeometricBatting } from "./geom/batting.mjs";
+import { builtMaterial, GLOWS, holdValues, LIGHT_TEXT, lightBuiltIn, makeParkLight, paintAhead, skinBoxes, skinNumber, skinPicture } from "./park/light.mjs";
+import { originalPark } from "./park/original.mjs";
 import { makeShelf, PARKS, TODAY } from "./park/parks.mjs";
+import { figure, groupOf } from "./park/people.mjs";
 import { atPlate, makeRunnerFigure, makeSwingFigure, onBases, readSave } from "./player/player.mjs";

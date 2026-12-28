@@ -63,7 +63,7 @@ function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu 
 		addEventListener: (name, handler) => { events[name] = handler; }, updateUI() { room.page?.parkLoading.paint(); }, drawNow() {},
 		setTimeout(run, ms) { timers.set(++timerId, { run, at: clock + ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), performance: { now: () => 0 },
 		loadPark: (tries) => new Promise((accept, reject) => { loads.push({ accept, reject, tries }); }),
-		scene: { add: (one) => scene.add(one), remove: (one) => scene.delete(one) }, padding: parts[0], terraces: parts[1], lights: parts[2], home: parts[3],
+		scene: { add: (one) => scene.add(one), remove: (one) => scene.delete(one) }, padding: parts[0], terraces: parts[1], lights: parts[2], home: parts[3], ground: {}, farGround: {}, skinPicture() {}, tile: {}, turfTile: {},
 		// A park that is half drawn cannot be taken.
 		parkFromAbove: { take() { if ([...scene].some(({ id }) => id === null)) throw new Error("half a park is in the scene"); takings.push(on()); }, drop() {} },
 		makePitch: () => { pitches.push(on()); return { type: {} }; }, cancelAnimationFrame() {}, requestAnimationFrame: () => ++framesAsked, render() {},

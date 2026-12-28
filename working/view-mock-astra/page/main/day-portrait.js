@@ -2,11 +2,6 @@
 const dayPortrait = (() => {
   const width = 640, height = 1280;
   let card;
-  // Give the menu a paint between jobs even where idle callbacks are unavailable.
-  const idle = () => new Promise(resolve => {
-    if (window.requestIdleCallback) window.requestIdleCallback(resolve, { timeout: 250 });
-    else requestAnimationFrame(() => setTimeout(resolve, 0));
-  });
 
   function portraitLens() {
     const focus = hitter.drawn.group.getObjectByName('head').getWorldPosition(v());
@@ -44,12 +39,12 @@ const dayPortrait = (() => {
   async function photograph(image) {
     // The figure already paints one map per turn. Never drain that queue on a menu press.
     do {
-      await idle();
+      await whenIdle();
       if (image !== card || !menu.open) return;
     } while (!hitter.drawn.painted);
     for (const map of figureTextures(hitter.drawn.group)) {
       renderer.initTexture(map);
-      await idle();
+      await whenIdle();
       if (image !== card || !menu.open) return;
     }
     const target = new THREE.WebGLRenderTarget(width, height, { colorSpace: THREE.SRGBColorSpace, samples: 4 });
