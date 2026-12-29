@@ -1,32 +1,29 @@
 // The parks in the game, in a browser, as a phone's touches find them. node shoot.mjs park [--base=<folder>] [--rows=T3,T7]
-// `--base` names a copy of the page from before the parks (its index.html): today's park is compared with it, to the pixel. Without it that
+// `--base` names another copy of the page (its index.html): T18 compares What's New and the version's numbers with it. Without it that
 // comparison is not made, and says so. T4 stands last: it plays 200 swings in every park, and tells which of their balls are seen going through a wall.
 // `--full` runs T11 at the speed test's full length, about two minutes, begun by its address.
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { PARKS, TODAY } from './park/parks.mjs';
+import { PARKS } from './park/parks.mjs';
 import { SEEN_KEY } from './news-spec.mjs';
 import { RESULT_NAMES, needNames, option, playSwings, runInPage, swingList } from './results-spec.mjs';
 
 const WIDE = 412, TALL = 807;
-const PICTURED = ['A', 'B', 'L'];                 // the two batting views and Look around
 const DIRECT = 180, LOOP = 20, SPARE = 100;       // swings a park, as playSwings plays them; a pitch too far outside for a tap is a take
 const LEVEL = 'mlb';
-const PICKS = [TODAY, ...PARKS.map(({ id }) => id)];
+const PICKS = PARKS.map(({ id }) => id);
 const CDN = 'https://cdn.jsdelivr.net/';          // where both pages load three from
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const PROOF = /window\.proof=\{.*\};(?=document\.body\.dataset\.loaded=)/;
 const PRIVATE = /private test/i;                  // words of the time before 0.74, which nobody may read any more
 const SPEED = '?speed=1';
-const PARK_FILE = 'park/park.mjs', LATE_MS = 2000;
-// What the speed test must say it did, in this order, both times. ORIGINAL: the park with no crowd.
-const ORIGINAL = 'Original park';
-export const TIMED = ['First time', 'Second time'].flatMap(time => [ORIGINAL, 'Small park', 'Classic park', 'Big park'].flatMap(park => ['batting', 'look around', 'ball hit', 'crowd cheers'].map(part => `${time}, ${park}, ${part}`)));
+export const PARK_FILE = 'park/park.mjs';
+// What the speed test must say it did, in this order, both times.
+export const TIMED = ['First time', 'Second time'].flatMap(time => PARKS.flatMap(({ name }) => ['batting', 'look around', 'ball hit', 'crowd cheers'].map(part => `${time}, ${name}, ${part}`)));
 const SHORT_S = 1.2;                              // a part of the speed test, in every row but the full run: a frame of the software drawing takes up to about 170 ms, and a gap counts only 300 ms into a part
 const GAP_FROM_MS = 300;                          // the earliest a gap that counts can begin in its part
-const hasNoCrowd = part => part.includes(ORIGINAL) && part.endsWith('cheers');
 
 // ---- The speed test's text ----
 const timesThere = (rows, parts) => parts.map(part => ({ part, times: rows.filter(row => row.part === part).length })).filter(({ times }) => times !== 1).map(({ part, times }) => `${part}: there ${times} times`);
@@ -50,11 +47,11 @@ export function readSpeedTest(text, parts) {
     else if (time && /^\S/.test(line)) park = line;
     else if (time && line) rows.push({ park, part: `${time}, ${park}, ${line.slice(1, 14).trim()}`, cells: line.slice(14).trim() });
   }
-  return { numbers, gaps, faults: gapFaults(gaps, parts.filter(part => !hasNoCrowd(part))) };
+  return { numbers, gaps, faults: gapFaults(gaps, parts) };
 }
 
 // ---- In the page ----
-const parkOn = () => ({ id: proof.parkScene.shown?.id ?? 'today', name: proof.parkScene.shown?.name ?? null, isDrawn: !!proof.parkScene.on && proof.parkScene.on.object.parent === proof.scene });
+const parkOn = () => ({ id: proof.parkScene.shown?.id ?? null, name: proof.parkScene.shown?.name ?? null, isDrawn: !!proof.parkScene.on && proof.parkScene.on.object.parent === proof.scene, lacksCity: !!proof.parkCity?.isMissing });
 const settingsClosed = () => !document.getElementById('settings-sheet').open && !history.state?.settings;
 const isShown = selector => [...document.querySelectorAll(selector)].some(each => each.getClientRects().length > 0);
 const inMenu = () => document.body.hasAttribute('data-menu');
@@ -65,61 +62,11 @@ const buttonAt = selector => {
   const box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2, top = document.elementFromPoint(x, y);
   return { x, y, covered: button.contains(top) ? null : top?.id || top?.className || top?.tagName || 'the edge of the screen' };
 };
-// The pitch is still: the field as it is drawn now, as a PNG, which keeps every pixel.
-function fieldPicture(view) {
-  proof.selectCamera(view);
-  proof.render();
-  const { domElement: canvas } = proof.renderer;
-  return { wide: canvas.width, tall: canvas.height, png: canvas.toDataURL('image/png') };
-}
-async function pixelsApart(a, b) {
-  const read = async png => {
-    const image = new Image();
-    image.src = png;
-    await image.decode();
-    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = canvas.getContext('2d');
-    pen.drawImage(image, 0, 0);
-    return new Uint32Array(pen.getImageData(0, 0, image.width, image.height).data.buffer);
-  };
-  const [one, two] = [await read(a), await read(b)];
-  return one.length === two.length ? one.reduce((sum, value, i) => sum + (value !== two[i]), 0) : Infinity;
-}
 // How many triangles the batting view has with the park that is on.
 function battingTriangles() {
   proof.selectCamera('A');
   proof.render();
   return proof.renderer.info.render.triangles;
-}
-// What the scene draws: today's own parts by name, the picked park, and every other mesh. `onField`: the park's corners that stand on the field
-// of play, where only the game's own players and mound belong. EDGE_M leaves out the warning track.
-function drawn() {
-  const { scene, THREE, TL, padding, terraces, lights, home, parkScene } = proof, EDGE_M = 7, NEAR_M = 5, SIDE_DEG = 40;
-  const haze = scene.children.find(({ material }) => material?.name === 'haze'), todays = { padding, terraces, lights, home, haze }, own = new Set(Object.values(todays)), park = parkScene.on?.object, others = [];
-  const visit = part => {
-    if (!part.visible || own.has(part) || part === park) return;
-    if (part.isMesh || part.isPoints || part.isLine || part.isSprite) others.push(part.uuid);
-    part.children.forEach(visit);
-  };
-  visit(scene);
-  let corners = 0, onField = 0;
-  scene.updateMatrixWorld();
-  park?.traverse(part => {
-    const spots = part.geometry?.attributes.position;
-    if (!spots) return;
-    const at = new THREE.Vector3(), place = new THREE.Matrix4();
-    for (let n = 0; n < (part.isInstancedMesh ? part.count : 1); n++) {
-      if (part.isInstancedMesh) part.getMatrixAt(n, place);
-      for (let i = 0; i < spots.count; i++) {
-        at.fromBufferAttribute(spots, i);
-        if (part.isInstancedMesh) at.applyMatrix4(place);
-        at.applyMatrix4(part.matrixWorld);
-        corners++;
-        const far = Math.hypot(at.x, at.z), side = Math.atan2(at.x, -at.z) * 180 / Math.PI;
-        if (Math.abs(side) < SIDE_DEG && far > NEAR_M && far < TL.PlayCount.COUNT_PARK.radius_at(side) - EDGE_M) onField++;
-      }
-    }
-  });
-  return { todays: Object.keys(todays).filter(name => todays[name].visible), others, corners, onField, children: scene.children.length };
 }
 // Everything a change of park must leave alone: what is saved, the settings, and the game as it stands.
 function kept() {
@@ -176,18 +123,18 @@ function crowdFrames() {
   return { pitches, frames, moved, after };
 }
 // What the graphics card holds with each park on, after the first and after the last of `rounds` rounds: seen from the plate and in Look around,
-// with the people by the seats behind home modeled. `ids` begins with today's park: its own parts then stand in every count.
+// with the people by the seats behind home modeled.
 function memoryOfRounds(ids, rounds) {
   const { parkScene, selectCamera, render, renderer } = proof, BY_THE_SEATS = [0, 4, 20];
   let first = null, tenth = null;
   for (let round = 0; round < rounds; round++) {
     tenth = ids.map(id => {
       parkScene.want(id);
-      if ((parkScene.shown?.id ?? 'today') !== id) throw Error(`${id} did not come on`);
+      if (parkScene.shown?.id !== id) throw Error(`${id} did not come on`);
       selectCamera('L');
-      const { on } = parkScene, far = on?.triangles;
-      on?.near(BY_THE_SEATS);
-      if (on && !(on.triangles > far)) throw Error(`${id}: nobody was modeled`);
+      const { on } = parkScene, far = on.triangles;
+      on.near(BY_THE_SEATS);
+      if (!(on.triangles > far)) throw Error(`${id}: nobody was modeled`);
       render();
       selectCamera('A');
       render();
@@ -217,7 +164,7 @@ function bySeats() {
   throw Error('nobody sits near any of these places');
 }
 // Where the page stands: the tab's step, the game's mode and view, the park, the menu, and the speed test's screen.
-const standing = () => JSON.stringify({ step: history.state, mode: document.body.dataset.game, view: document.querySelector('[data-cam][aria-pressed=true]').dataset.cam, park: proof.parkScene.shown?.id ?? 'today',
+const standing = () => JSON.stringify({ step: history.state, mode: document.body.dataset.game, view: document.querySelector('[data-cam][aria-pressed=true]').dataset.cam, park: proof.parkScene.shown?.id ?? null,
   menu: document.body.hasAttribute('data-menu'), phase: proof.game.phase, running: proof.speedTest.running, screen: !document.getElementById('speed-test-screen').hidden, shut: document.querySelector('main').inert });
 const saved = () => JSON.stringify(Object.entries({ ...localStorage }).sort());
 const testSays = () => ({ running: proof.speedTest.running, words: document.querySelector('#speed-test-screen .says').textContent, text: document.querySelector('#speed-test-screen pre').textContent,
@@ -248,15 +195,14 @@ async function watchTest(seconds) {
   }
   return { frames, writes };
 }
-// From before any script of a page on: the frames in which the page was loaded and the picked park was neither there nor given up, and those of them
-// in which today's lay open.
+// From before any script of a page on: the frames in which the page was loaded and no park stood, and those of them in which no cover lay there.
 function watchField() {
   const seen = window.fieldSeen = { frames: 0, bare: 0 };
   const look = () => {
     requestAnimationFrame(look);
     if (document.body?.dataset.loaded !== 'true' || !window.proof || !document.getElementById('splash').hidden) return;
     const { parkScene } = proof;
-    if (parkScene.shown || parkScene.failed) return;
+    if (parkScene.shown) return;
     seen.frames++;
     if (!document.getElementById('park-cover').getClientRects().length) seen.bare++;
   };
@@ -264,8 +210,8 @@ function watchField() {
 }
 // What lies over the field, as words, null for what is not there; and what watchField() counted.
 function overField() {
-  const words = id => { const part = document.getElementById(id); return part.getClientRects().length ? part.textContent.trim() : null; };
-  return { cover: words('park-cover'), line: words('park-failed'), shown: proof.parkScene.shown?.id ?? 'today', ...window.fieldSeen };
+  const words = selector => { const part = document.querySelector(selector); return part.getClientRects().length ? part.textContent.trim() : null; };
+  return { cover: words('#park-cover'), line: words('#park-failed p'), shown: proof.parkScene.shown?.id ?? null, ...window.fieldSeen };
 }
 // What the game stands at while the cover lies there, for 900 ms at most: each state once.
 async function whileCovered() {
@@ -276,16 +222,28 @@ async function whileCovered() {
   }
   return [...states];
 }
+// Page side: the buttons of a park that could not be had and the menu's signs that are on the screen, and each button that lies on a sign.
+function onSigns() {
+  const shown = selector => [...document.querySelectorAll(selector)].filter(each => each.getClientRects().length > 0);
+  const buttons = shown('#park-failed button'), signs = shown('.menu .mode');
+  const meet = (a, b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; };
+  return { buttons: buttons.length, signs: signs.length, over: buttons.flatMap(button => signs.filter(sign => meet(button, sign)).map(sign => `${button.id} lies on ${sign.getAttribute('aria-label') ?? sign.textContent.trim()}`)) };
+}
+// Page side: what an at-bat offers of a pitch, and whether one was thrown (`phase`) or is asked for and waits (`waits`).
+function offered() {
+  const { game } = proof;
+  return { ready: !document.getElementById('action').disabled, card: !document.getElementById('feedback').hidden, phase: game.phase, waits: !!game.toCome };
+}
 // Before any script of a page: what it says to the console is kept, for the clean-page row.
 const listen = `window.parkSaid = []; for (const how of ['warn', 'error']) { const say = console[how]; console[how] = (...words) => { parkSaid.push(words.join(' ')); say.apply(console, words); }; }`;
 
 // What the park that is on is drawn of, for a straight line to meet, by every face that has no holes: `meet(from, to)` gives the nearest face a line comes
 // to, as { part, at, way: 0 at `from`, 1 at `to` }, or null. A face with holes is one of a material that is transparent or leaves out dots (alphaTest),
-// as nets, halos and today's crowd are, or the crowd's own material, which leaves out dots too. The track is ground. A face is met only from the side it is
+// as nets and halos are, or the crowd's own material, which leaves out dots too. The track is ground. A face is met only from the side it is
 // drawn on, as for an eye. It runs in the page. follow-hidden.mjs of the job of 0.74 takes it too.
 export function drawnPark() {
-  const { scene, THREE, padding, terraces, lights, home, parkScene } = proof, LEVELS = ['field', 'seats', 'concourse', 'club', 'upper', 'roof', 'lights'], LEAF = 6;
-  const parts = parkScene.on ? parkScene.on.object.children.map((part, i) => [LEVELS[i], part]) : Object.entries({ padding, terraces, lights, home });
+  const { scene, THREE, parkScene } = proof, LEVELS = ['field', 'seats', 'concourse', 'club', 'upper', 'roof', 'lights'], LEAF = 6;
+  const parts = parkScene.on.object.children.map((part, i) => [LEVELS[i], part]);
   const hasHoles = ({ name, transparent, alphaTest }) => transparent || alphaTest > 0 || name === 'crowd';
   const spots = [], owners = [], both = [];
   scene.updateMatrixWorld();
@@ -368,9 +326,13 @@ export function throughWalls(balls) {
   return met;
 }
 
+// The parks' file as one that is not to be had: its loading fails. A 404 would fail it as well, but shoot.mjs takes what the browser says of that as an
+// error on the page.
+export const notThere = answer => answer.setHeader('Content-Type', TYPES['.mjs']).end('throw new Error("not there");');
+
 // The base copy, given out as shoot.mjs gives the page: with the same `proof`, and every other file from this folder.
 // `send(file, give, answer)` may keep a file back or not give it.
-async function serveBase(folder, testPage, send = (file, give) => give()) {
+export async function serveBase(folder, testPage, send = (file, give) => give()) {
   const page = readFileSync(join(folder, 'index.html'), 'utf8'), proof = (await (await fetch(testPage)).text()).match(PROOF)?.[0], loaded = 'document.body.dataset.loaded=';
   if (!proof || page.split(loaded).length !== 2) throw Error('The base copy could not be given the test page\'s `proof`');
   const server = createServer(({ url }, answer) => {
@@ -383,7 +345,7 @@ async function serveBase(folder, testPage, send = (file, give) => give()) {
   return { address: `http://127.0.0.1:${server.address().port}/proof/`, close: () => server.close() };
 }
 
-export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evaluate, call, until, changeSize, writeOut, pageErrors }) {
+export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evaluate, call, until, untilCity, changeSize, writeOut, pageErrors }) {
   const rows = option('rows')?.split(','), base = option('base'), site = `${baseUrl}/site/`, failed = [];
   const run = (fn, ...args) => runInPage(evaluate, fn, ...args);
   let count = 0;
@@ -422,9 +384,10 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
   }
   const nameOf = id => PARKS.find(park => park.id === id)?.name ?? null;
   async function isOn(id, name = nameOf(id)) {
-    await until(async () => (await run(parkOn)).id === id, `the park ${id} did not come on`);
+    // A park with a place in a city is on when its city stands too: while that is made, a pitch may wait and the triangles are not the park's.
+    await untilCity(async () => { const { id: there, lacksCity } = await run(parkOn); return there === id && !lacksCity; }, `the park ${id} did not come on, with its city`);
     const on = await run(parkOn);
-    if (on.name !== name || on.isDrawn !== (id !== TODAY)) throw Error(`picked ${id}, on is ${JSON.stringify(on)}`);
+    if (on.name !== name || !on.isDrawn) throw Error(`picked ${id}, on is ${JSON.stringify(on)}`);
   }
   // The same address again would keep the step of the tab's history it stood on, and so its game.
   const openMenu = async (address = testPage, how) => { await call('Page.navigate', { url: 'about:blank' }); await go(address, how); };
@@ -437,48 +400,6 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
   await call('Page.addScriptToEvaluateOnNewDocument', { source: listen });
   const before = base && await serveBase(base, testPage);
   try {
-    await row('T1', 'today\'s park is the picture it was, at once and after another park was on', async () => {
-      if (!before) return [[], 'NOT COMPARED: no --base=<folder> was given'];
-      const faults = [], pictures = async () => { const all = []; for (const view of PICTURED) all.push(await run(fieldPicture, view)); return all; };
-      await still(before.address + live.slice(testPage.length));
-      const were = await pictures();
-      await still(live);
-      const compare = async when => {
-        for (const [i, now] of (await pictures()).entries()) {
-          const was = were[i], apart = now.wide === was.wide && now.tall === was.tall ? await run(pixelsApart, was.png, now.png) : 'another size';
-          if (apart) faults.push(`${PICTURED[i]} ${when}: ${apart} pixels differ`);
-        }
-      };
-      await compare('at once');
-      await run(view => proof.selectCamera(view), 'A');
-      await pick('big');
-      const [other] = await pictures();
-      if (!await run(pixelsApart, were[0].png, other.png)) faults.push('the Big park looks like today\'s, so this row could not see a difference');
-      await run(view => proof.selectCamera(view), 'A');
-      await pick(TODAY);
-      await compare('after the Big park');
-      return [faults, `${PICTURED.join(', ')} at ${were[0].wide}x${were[0].tall}, 0 pixels apart wanted`];
-    });
-
-    await row('T3', 'nothing stands twice, no player or mound of the builder\'s, and today\'s park comes back whole', async () => {
-      const faults = [], saw = [];
-      await still(live);
-      await pick(TODAY);
-      const first = await run(drawn), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-      if (first.todays.length !== 5) faults.push(`today's park shows only ${first.todays}`);
-      for (const { id } of PARKS) {
-        await pick(id);
-        const now = await run(drawn);
-        if (now.todays.length) faults.push(`${id}: ${now.todays} of today's park still there`);
-        if (!now.corners || now.onField) faults.push(`${id}: ${now.onField} of the park's ${now.corners} corners stand on the field`);
-        if (!same(now.others, first.others) || now.children !== first.children + 1) faults.push(`${id}: the rest of the scene is not what it was`);
-        saw.push(`${id} ${now.corners} corners, ${now.onField} on the field`);
-      }
-      await pick(TODAY);
-      if (!same(await run(drawn), first)) faults.push('today\'s park did not come back as it was');
-      return [faults, saw.join(', ')];
-    });
-
     // One walk through the four games, by their signs. In each one a pitch is thrown, then the park is changed: T6 looks at the park and at what is
     // kept, T13 at Settings, where the speed test has no button.
     const walks = { T6: [], T13: [] }, seen = [];
@@ -620,7 +541,7 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
         found.T11.push(...timesThere(numbers, TIMED));
         for (const { park, part, cells } of numbers) {
           const [mean, longest, missed, triangles, calls] = cells.split(/\s+/).map(Number);
-          if (hasNoCrowd(part) ? cells !== 'no crowd' : !(mean > 1 && longest >= mean && missed >= 0 && triangles > 10000 && calls > 5)) found.T11.push(`${part}: ${cells}`);
+          if (!(mean > 1 && longest >= mean && missed >= 0 && triangles > 10000 && calls > 5)) found.T11.push(`${part}: ${cells}`);
           if (part.endsWith('batting') && triangles !== trianglesOf[park]) found.T11.push(`${part}: ${triangles} triangles, the park has ${trianglesOf[park]}`);
         }
         if (!inOrder(numbers, TIMED)) found.T11.push('another order');
@@ -635,7 +556,9 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
         if ((await run(() => getSelection().toString())).replaceAll('\r\n', '\n').trim() !== text.trim()) found.T11.push('the text is not selected when Copy is refused');
         looked.T11 = `${numbers.length} parts, ${gaps.length} longest gaps, ${isFull ? 'full length' : `${SHORT_S} s each`}`;
         // T14
-        if (writes.length) found.T14.push(`written: ${writes}`);
+        // A city's making keeps its own count on the phone while it lasts (city-tries.js), whoever asked for the park.
+        const own = writes.filter(write => !write.endsWith(' count-city-tries'));
+        if (own.length) found.T14.push(`written: ${own}`);
         if (before !== after) found.T14.push(`saved before ${before}, after ${after}`);
         looked.T14 = `${JSON.parse(before).length} saved texts, a full game among them`;
         // U12 and U13, from the frames after a part's first 0.3 s, as the test itself counts them.
@@ -650,8 +573,9 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
           if (crowds.length && (cheers ? !(most > .2 && ran > .2) : most !== 0 || ran !== 0)) found.U12.push(`${part} cheer up to ${most}, ${ran} s of its time`);
           if (cheers && !crowds.length) found.U12.push(`${part} no crowd`);
         }
-        if (parts.size !== 30) found.U13.push(`${parts.size} parts, not 30`);
-        if (cheered.length !== 6) found.U12.push(`${cheered.length} cheers, not 6`);
+        const cheers = TIMED.filter(part => part.endsWith('crowd cheers')).length;
+        if (parts.size !== TIMED.length) found.U13.push(`${parts.size} parts, not ${TIMED.length}`);
+        if (cheered.length !== cheers) found.U12.push(`${cheered.length} cheers, not ${cheers}`);
         looked.U12 = `${cheered.length} cheers`;
         looked.U13 = `${pictures} frames in ${parts.size} parts`;
         await tap('#speed-test-screen [data-do=leave]', testIsOver);
@@ -718,7 +642,7 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 
     await row('T7', 'a park built by touch is saved, and "Play here" opens the game\'s menu with it on and in the list', async () => {
       await openMenu();
-      await pick(TODAY);
+      await pick('small');
       // "Play here" goes back to the game that opened the builder, at the address it had
       const menu = await evaluate('location.href');
       await openSettings();
@@ -785,19 +709,24 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
     });
 
     // ---- A park that is slow, or does not come ----
-    // This folder's page from a server that can keep the park's file back: `how` is "at once", "late" (after LATE_MS), "not there" or "never".
-    // "not there" is a file whose loading fails: a 404 fails it as well, but shoot.mjs takes what the browser says of that as an error on the page.
-    const LOADING = 'Loading Small park', FAILED = 'That park could not be loaded. Original park is on.';
+    // This folder's page from a server that can keep the park's file back: `how` is "at once", "late" (held until `give()`, however long the page takes
+    // to load), "not there" or "never".
+    const LOADING = 'Loading Small park', FAILED = 'Small park could not be loaded.';
     async function withSlowPark(body) {
-      const slow = { how: 'at once' }, waits = [];
-      const answers = { 'late': give => setTimeout(give, LATE_MS), 'not there': (give, answer) => answer.setHeader('Content-Type', TYPES['.mjs']).end('throw new Error("not there");'), 'never': (give, answer) => { waits.push(answer); } };
+      const slow = { how: 'at once' }, waits = [], held = [];
+      const answers = { 'late': (give, answer) => { held.push(give); waits.push(answer); }, 'not there': (give, answer) => notThere(answer), 'never': (give, answer) => { waits.push(answer); } };
       const site = await serveBase('.', testPage, (file, give, answer) => file === PARK_FILE && slow.how in answers ? answers[slow.how](give, answer) : give());
       const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(${watchField})()` });
       // Everything is given at once again. The browser lets no page ask for a file that one before it still waits for, so those end here; and first away
       // from that page, which would miss them.
+      slow.give = () => {
+        slow.how = 'at once';
+        for (const give of held.splice(0)) give();
+      };
       slow.end = async () => {
         await call('Page.navigate', { url: 'about:blank' });
         for (const answer of waits.splice(0)) answer.destroy();
+        held.length = 0;
         slow.how = 'at once';
       };
       try { return await body(slow, site.address); } finally {
@@ -815,16 +744,20 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
         await until(async () => (await run(overField)).cover === LOADING, `${where}, ${how}: no cover`);
         await meanwhile(say);
       }
-      if (how === 'late') await isOn('small');
+      if (how === 'late') {
+        slow.give();
+        await isOn('small');
+      }
       else await until(async () => (await run(overField)).line === FAILED, `${where}, ${how}: no line`);
       const { cover, line, bare, frames } = await run(overField), pick = await run(() => localStorage.getItem('count-park'));
-      say(cover === null, `the cover still says ${cover}`);
+      // With no park the cover stays, under its line.
+      say((cover === null) === (how === 'late'), `the cover says ${cover}`);
       say(how !== 'late' || line === null, `the line says ${line}`);
-      say(frames > 0 && !bare, `today's park lay open in ${bare} of ${frames} frames before that`);
+      say(frames > 0 && !bare, `no cover in ${bare} of ${frames} frames before that`);
       say(pick === 'small', `the pick is ${pick}`);
       return `${where} ${how} ${frames} frames`;
     }
-    await row('T19', 'a slow park is never seen as today\'s first: a cover with its name, at the menu, between his at-bats and at bat; then the park, or the line, and the pick is kept', () => withSlowPark(async (slow, address) => {
+    await row('T19', 'a slow park: a cover with its name, at the menu, between his at-bats and at bat; then the park, or the line; no pitch without a park, and the pick is kept', () => withSlowPark(async (slow, address) => {
       const faults = [], saw = [], ways = ['late', 'not there', 'never'];
       await openMenu(address);
       await pick('small');
@@ -851,23 +784,25 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       await enter(full);
       await isOn('small');
       await full.play();
-      const pitchWaits = async say => {
-        await tap('#deck [data-do=step]');
+      const noPitch = async say => {
+        say(await run(() => document.querySelector('#deck [data-do=step]').disabled), 'READY takes a press');
         await standsStill(say);
       };
       for (const how of ways) {
-        saw.push(await loadedAgain(slow, how, 'at bat', faults, pitchWaits));
+        saw.push(await loadedAgain(slow, how, 'at bat', faults, noPitch));
         if (await run(() => document.body.dataset.gameScreen) !== 'at-bat') faults.push('it is not at bat');
-        if (how !== 'not there') await until(() => run(() => proof.game.phase !== 'ready'), `at bat, ${how}: the pitch that waited was not thrown`);
+        if (how !== 'late') continue;
+        if (await run(() => proof.game.phase) !== 'ready') faults.push('a pitch was thrown by itself when the park came');
+        await tap('#deck [data-do=step]', () => proof.game.phase !== 'ready');
       }
       return [faults, saw.join(', ')];
     }));
-    await row('T20', 'the splash has today\'s park with nothing over it, and Play brings the picked one, or its cover', () => withSlowPark(async (slow, address) => {
+    await row('T20', 'the splash stands with no park and no cover, and Play brings the picked one, or its cover', () => withSlowPark(async (slow, address) => {
       const faults = [];
       const behind = async when => {
         const { cover, line, shown } = await run(overField);
         if (!await run(isShown, '#splash')) faults.push(`${when}: there is no splash`);
-        if (cover !== null || line !== null || shown !== TODAY) faults.push(`${when}, behind the splash: ${JSON.stringify({ cover, line, shown })}`);
+        if (cover !== null || line !== null || shown !== null) faults.push(`${when}, behind the splash: ${JSON.stringify({ cover, line, shown })}`);
       };
       const play = () => tap('#splash [data-do=play]', () => document.getElementById('splash').hidden);
       await openMenu(address);
@@ -891,6 +826,61 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       return [faults, 'a park that came behind the splash, and one that did not'];
     }));
 
+    // ---- Nothing saved, and the parks' file not to be had ----
+    // One opening for both rows, on a copy that cannot give that file: the menu first (T11b), then the derby's Start and a Swing Away at-bat, then
+    // Try again (T3).
+    const found = { T3: [], T11b: [] };
+    if (isAsked('T3') || isAsked('T11b')) await withSlowPark(async (slow, address) => {
+      const BIG_FAILED = 'Big park could not be loaded.', LIVE_SIGN = '.menu [data-mode=live]', errors = pageErrors();
+      let part = 'T11b';
+      const say = (is, what) => { if (!is) found[part].push(what); };
+      const spaceBar = async () => { for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }); };
+      const openSwing = async () => { if (!await run(isShown, LIVE_SIGN)) await tap('.menu [data-group=swing]', isShown, LIVE_SIGN); };
+      try {
+        slow.how = 'not there';
+        await changeSize(411, 741);
+        await openMenu(address, { park: null });
+        await until(async () => (await run(overField)).line === BIG_FAILED, `the menu does not say "${BIG_FAILED}"`);
+        const { buttons, signs, over } = await run(onSigns), again = await run(buttonAt, '#park-again');
+        say(buttons === 1 && signs > 1 && !over.length, `at the menu ${buttons} buttons and ${signs} signs, ${over.join(', ') || 'none on another'}`);
+        say(again?.covered === null, `at the menu Try again cannot be pressed: ${again ? `it lies under ${again.covered}` : 'it is not there'}`);
+        await openSettings();
+        await closeSettings();
+        await openSwing();
+
+        part = 'T3';
+        // The derby's Start asks for a pitch without asking first whether a park stands.
+        await tap('.menu [data-mode=derby]', isShown, '#hitter-sheet [data-do=start]');
+        await tap('#hitter-sheet [data-do=start]', () => !document.getElementById('hitter-sheet').getClientRects().length);
+        say((await run(offered)).phase === 'ready', 'the derby\'s Start threw a pitch with no park');
+        await tap('#to-menu', inMenu);
+        await openSwing();
+        await tap(LIVE_SIGN, () => !document.body.hasAttribute('data-menu'));
+        const { cover, line, shown } = await run(overField);
+        say(cover !== null && line === BIG_FAILED && shown === null, `at bat: ${JSON.stringify({ cover, line, shown })}`);
+        say(await run(isShown, '#park-again') && !await run(isShown, '#park-other'), 'the buttons are not Try again alone');
+        const given = await run(offered);
+        say(!given.ready && !given.card && given.phase === 'ready' && !given.waits, `with no park the at-bat offers ${JSON.stringify(given)}`);
+        await spaceBar();
+        const pressed = await run(offered);
+        say(pressed.phase === 'ready' && !pressed.waits, `the space bar with no park: ${JSON.stringify(pressed)}`);
+        slow.give();
+        await tap('#park-again');
+        await isOn('big');
+        const come = await run(offered), free = await run(buttonAt, '#action');
+        say(come.ready && come.card && come.phase === 'ready' && !come.waits && free?.covered === null, `after Try again, with no press: ${JSON.stringify(come)}`);
+        // The same key that threw nothing before.
+        await spaceBar();
+        await until(() => run(() => proof.game.phase !== 'ready'), 'after Try again the space bar throws no pitch');
+      } catch (error) {
+        for (const id of part === 'T11b' ? ['T11b', 'T3'] : ['T3']) found[id].push(`stopped: ${error.message.split('\n')[0]}`);
+      }
+      if (pageErrors() !== errors) found[part].push('an error on the page');
+      await changeSize(WIDE, TALL);
+    });
+    await row('T3', 'nothing saved and the parks\' file not to be had: Big\'s name and Try again alone, no pitch; tried again, Big stands and READY throws', async () => [found.T3, 'the derby\'s Start, an at-bat and the space bar']);
+    await row('T11b', 'a park that does not come, in the menu: Try again lies on no sign and takes a press, and Settings and Swing Away open by touch', async () => [found.T11b, '411 x 741']);
+
     await row('T5', 'the crowd of the picked park is still from the windup to contact, and moves and cheers in the play of a hit', async () => {
       const faults = [], saw = [];
       for (const { id } of PARKS) {
@@ -910,6 +900,9 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       const faults = [];
       await still(live);
       await pick(PARKS[0].id);                     // park.mjs is loaded from here on, so every change below is at once
+      // What is made once and then held, as a texture only one park uses, is made before anything is counted.
+      await run(memoryOfRounds, PICKS, 1);
+      await isOn(PICKS.at(-1));
       const { first, tenth } = await run(memoryOfRounds, PICKS, 10);
       await isOn(PICKS.at(-1));
       for (const [i, id] of PICKS.entries()) if (JSON.stringify(first[i]) !== JSON.stringify(tenth[i])) faults.push(`${id}: ${JSON.stringify(first[i])} after one round, ${JSON.stringify(tenth[i])} after ten`);
@@ -921,7 +914,7 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       const faults = [], saw = [], swings = swingList(1, DIRECT + LOOP + SPARE), told = [];
       // Low and hard at the seats beside home, where no rule stops it: a count that misses this one could miss them all.
       const THROUGH = { n: 'on purpose', velocity: [49, 3, 9], spin: [0, 0, 0], at: [0, .9, 0], forS: 3 };
-      let todays = null;
+      let firsts = null;
       for (const id of PICKS) {
         await still(live);
         await pick(id);
@@ -930,10 +923,10 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
         await isOn(id);
         const plays = lines.map(line => JSON.parse(line).play).filter(Boolean);
         writeOut(`.proof-8/park-swings-${id}.txt`, lines.join('\n') + '\n');
-        todays ??= lines;
-        const other = lines.filter((line, i) => line !== todays[i]).length;
+        firsts ??= lines;
+        const other = lines.filter((line, i) => line !== firsts[i]).length;
         if (swung !== LOOP || !plays.length) faults.push(`${id}: ${swung} swings in the loop, ${plays.length} balls in play`);
-        if (other || lines.length !== todays.length) faults.push(`${id}: ${other} of ${lines.length} lines are not today's`);
+        if (other || lines.length !== firsts.length) faults.push(`${id}: ${other} of ${lines.length} lines are not those in ${PICKS[0]}`);
         await evaluate(`window.drawnPark = ${drawnPark}`);
         const hit = lines.map((line, n) => ({ n, ...JSON.parse(line) })).filter(({ play }) => play);
         const [ours, ...met] = await run(throughWalls, [THROUGH, ...hit.map(({ n, swing: { velocity, spin, at, t }, play }) => ({ n, velocity, spin, at, forS: play.ballS - t }))]);

@@ -1,23 +1,19 @@
 // Checks the backstop behind home plate (SHEET-9): the distance (K0), rebounds (K1), balls over the net (K2),
-// the strip behind it (K3, K4), Tin League's park (K6), Astra's stand behind home (K7, K8) and the net height (K9).
+// the strip behind it (K3, K4), Tin League's park (K6) and the net height (K9).
 // Run: node backstop-check.mjs [page]   (page defaults to the index.html beside this file; exit 0 on PASS, 1 on any
-// failure; one [PASS]/[FAIL] line per row K0-K9, last line BACKSTOP: PASS n / BACKSTOP: FAIL <rows>)
+// failure; one [PASS]/[FAIL] line per row K0-K4, K6 and K9, last line BACKSTOP: PASS n / BACKSTOP: FAIL <rows>)
 //
 // The launches use the page's physics. The sheet supplies the backstop distance and net height. The launch
 // is the page's own Launch.launch_velocity. K9's expected height is the sheet's (backstop-sheet.mjs), never the
 // page's. Each sweep prints how many flights or steps it ran.
 
-import { createHash } from "node:crypto";
 import { BACKSTOP_SHEET_FT } from "./backstop-sheet.mjs";
-import { readText } from "./read-text.mjs";
 import { argPage, checker, loadTL } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
 const BLOCKS = ["tl-physics", "tl-play"];
 // K6's reference: the page before the backstop (SHEET-8's delivery).
 const REFERENCE_PAGE = new URL("index-v8.html", import.meta.url);
-// K8's reference: Astra's stand behind home, the file beside this script.
-const PARK_HOME_FILE = new URL("park-home.js", import.meta.url);
 
 const TL = loadTL(BLOCKS, PAGE);
 const { Ball, Vec2, Vec3 } = TL;
@@ -44,16 +40,6 @@ const LATTICE = 13;
 const LATTICE_HALF = 80;
 const K6_MIN_NON_NULL = 50;
 const K6_MIN_EDGES = 5;
-// K7: the backstop's sizes in m (PARK_JSON's 40 ft and 4 ft, 24 ft, 80 ft) that parkHome must read, never type, and
-// STAND_STEP's rise and run typed as numbers.
-const K7_SIZES = ["12.192", "1.2192", "7.3152", "24.384"];
-const K7_STEP_NUMBER = /(^|[^0-9])0?\.(34|81)([^0-9]|$)/;
-const K7_READS_STEP = "const step=STAND_STEP.rise, run=STAND_STEP.run";
-const K7_TYPED_STEP = "step=.34, run=.81";
-// The first and last lines of parkHome's text (K7, K8).
-const PARK_HOME_FIRST = "function parkHome(kit) {";
-const PARK_HOME_LAST = "}";
-
 const { row, passed, failures } = checker();
 
 // from, from + step, ... up to `to`.
@@ -106,25 +92,6 @@ function crossingHeight(states, D) {
 // Is ground point (x, z) in the strip behind the backstop (open, as the page's)?
 function inStrip(pos, D, hw) {
 	return Math.abs(pos.x) < hw && pos.z > D;
-}
-
-// The page's `parkHome` function: from the line PARK_HOME_FIRST to the first following line PARK_HOME_LAST.
-function parkHomeText(text) {
-	const lines = text.split("\n");
-	const first = lines.indexOf(PARK_HOME_FIRST);
-	if (first < 0) {
-		throw new Error(`no line "${PARK_HOME_FIRST}"`);
-	}
-	const last = lines.indexOf(PARK_HOME_LAST, first + 1);
-	if (last < 0) {
-		throw new Error(`no line "${PARK_HOME_LAST}" after "${PARK_HOME_FIRST}"`);
-	}
-	return lines.slice(first, last + 1).join("\n");
-}
-
-// How many times `needle` occurs in `text`.
-function occurrences(text, needle) {
-	return text.split(needle).length - 1;
 }
 
 const field = { label: "MLB", park: COUNT_PARK, D: COUNT_PARK.FOUL_WALL[0].y };
@@ -275,43 +242,6 @@ function k6TlPark() {
 	});
 }
 
-// K7: parkHome reads the backstop's sizes and STAND_STEP, and the bleachers read STAND_STEP.
-function k7NoRetyped(text) {
-	row("K7 parkHome holds no retyped size or step", () => {
-		const hits = [];
-		parkHomeText(text).split("\n").forEach((line, i) => {
-			if (K7_SIZES.some((size) => line.includes(size)) || K7_STEP_NUMBER.test(line)) {
-				hits.push(`parkHome line ${i + 1}: ${line.trim()}`);
-			}
-		});
-		return [hits.length === 0, hits.length ? hits.join(" ; ") : "0 hits"];
-	});
-	row("K7 bleachers reads STAND_STEP", () => {
-		const reads = occurrences(text, K7_READS_STEP);
-		const typed = occurrences(text, K7_TYPED_STEP);
-		const detail = `"${K7_READS_STEP}" ${reads} (want 1), "${K7_TYPED_STEP}" ${typed} (want 0)`;
-		return [reads === 1 && typed === 0, detail];
-	});
-}
-
-// K8: the page's parkHome is park-home.js's, with the same LF line endings as the page builder.
-function k8ParkHome(text) {
-	row("K8 the page's parkHome is park-home.js's", () => {
-		const page = parkHomeText(text);
-		const file = parkHomeText(readText(PARK_HOME_FILE));
-		const md5 = (s) => createHash("md5").update(s).digest("hex");
-		const [pageLines, fileLines] = [page.split("\n"), file.split("\n")];
-		let detail = `page md5 ${md5(page)} ${pageLines.length} lines, park-home.js md5 ${md5(file)} `
-			+ `${fileLines.length} lines`;
-		if (page !== file) {
-			const i = pageLines.findIndex((line, j) => line !== fileLines[j]);
-			const at = i < 0 ? pageLines.length : i;
-			detail += `; first differing line ${at + 1}: page "${pageLines[at]}" file "${fileLines[at]}"`;
-		}
-		return [page === file, detail];
-	});
-}
-
 const hw = backstopHalfWidth();
 k1Wall(field);
 k2Net(field, hw);
@@ -319,9 +249,6 @@ k3Strip(field, hw);
 k4Sweep(field, hw);
 k9NetHeight(field);
 k6TlPark();
-const pageText = readText(PAGE);
-k7NoRetyped(pageText);
-k8ParkHome(pageText);
 
 console.log("BACKSTOP: " + (failures.length ? "FAIL " + failures.join(", ") : "PASS " + passed()));
 process.exitCode = failures.length ? 1 : 0;

@@ -26,7 +26,7 @@ const fullGameScreen = (() => {
     return true;
   }
   // `tone` is "green" for the second of two signs.
-  const sign = (action, label, tone = '') => `<button class="action ${tone}" data-do="${action}"><span>${label}</span></button>`;
+  const sign = (action, label, tone = '', attributes = '') => `<button class="action ${tone}" data-do="${action}" ${attributes}><span>${label}</span></button>`;
   // "Bottom of the 7th" as a small triangle and "7th".
   function inningMark(at) {
     const [half, , , inning] = GameWords.inning(at).split(' ');

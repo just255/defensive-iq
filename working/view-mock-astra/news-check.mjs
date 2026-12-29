@@ -160,8 +160,9 @@ const SAVE_FORM = "player/src/save.mjs";
 const pageFiles = { ...Object.fromEntries(parts), ...Object.fromEntries(pageModules(FOLDER).map((file) => [file, readText(join(FOLDER, file))])), ...Object.fromEntries(screenFiles),
 	[SAVE_FORM]: readText(join(FOLDER, SAVE_FORM)),
 	[SEEN]: parts.get(SEEN).replace(/^const hasPlayed = .*$/m, "") };
-// Not in the list: the derby's own rows are written only when a saved round exists, and the build seen is what the list is asked for.
-const EXCEPTIONS = ["count-derby-own-rows", SEEN_KEY, ASIDE];
+// Not in the list: the derby's own rows are written only when a saved round exists, the build seen is what the list is asked for, and whether the
+// phone could hold the city says nothing of whether somebody has played.
+const EXCEPTIONS = ["count-derby-own-rows", "count-city-tries", SEEN_KEY, ASIDE];
 row("T16 every key the page reads or writes is in the list of saved game data, or a stated exception", () => {
 	const wrongs = (list, files) => {
 		let used;

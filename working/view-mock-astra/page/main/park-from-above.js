@@ -7,7 +7,8 @@ const parkFromAbove = (() => {
   const LOOK = [0, 0, -42], FOV = 60;   // where the camera looks and how wide; it stands at PlayPlaces.EYE
   const SHARP = 1.05;   // real px to a picture px of the picture that is taken
   const MOST_PX = 12e6;   // the canvas of the picture holds at most: some phones give a blank one above 16.7 million
-  const above = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 1, 900);
+  const SEES = 900;   // m, with no city there
+  const above = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 1, SEES);
   above.position.set(...PlayPlaces.EYE);
   above.lookAt(...LOOK);
   above.updateMatrixWorld();
@@ -44,7 +45,7 @@ const parkFromAbove = (() => {
     return found;
   }
 
-  // The levels of the park that is on that are cut away. None in today's park: nothing hangs over its field.
+  // The levels of the park that is on that are cut away. None while no park stands.
   function overhead() {
     const { on, shown } = parkScene, level = name => on.object.children[LEVELS.indexOf(name)];
     if (!on) return [];
@@ -56,26 +57,16 @@ const parkFromAbove = (() => {
     return cut.map(level);
   }
 
-  // Runs `work` with the men, the ball, the zone, what hangs over the field and the land of a park that stands in a city out of the scene, for the
-  // city is not in this picture either, and puts each back as it was.
+  // Runs `work` with the men, the ball, the zone and what hangs over the field out of the scene, and puts each back as it was.
   function onEmptyField(work) {
     const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body, ...overhead()], seen = things.map(({ visible }) => visible);
-    const { on } = parkScene;
-    // The park takes its land out or back with the light that goes with it; the game's own grass keeps the map it was given, so it is told each time.
-    const land = (...isShown) => {
-      if (!on) return;
-      on.showLand(...isShown);
-      fieldLight.use(on.groundLight);
-    };
     try {
       for (const thing of things) thing.visible = false;
       batterShadow();
-      land(false);
       work();
     } finally {
       things.forEach((thing, i) => { thing.visible = seen[i]; });
       batterShadow();
-      land();
     }
   }
 
@@ -96,6 +87,7 @@ const parkFromAbove = (() => {
     }
     const { x, y, k } = Follow.limits(toImage, width, height), wide = width / k, tall = height / k;
     part = { x, y, width: wide, height: tall };
+    above.far = parkCity.reach ?? SEES;
     [picture.width, picture.height] = sizeFor(wide, tall);
     const brush = picture.getContext('2d'), across = Math.ceil(picture.width / canvas.width), down = Math.ceil(picture.height / canvas.height);
     // The edges of the pieces are whole px of the picture, so no seam shows.

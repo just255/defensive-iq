@@ -59,13 +59,9 @@ globalThis.FrameTimes = (() => {
 	const line = (name, cells, heads = HEADS) => name.padEnd(NAME_WIDTH) + cells.map((cell, i) => String(cell).padStart(heads[i].length + 1)).join("");
 	const tenths = (value) => value.toFixed(1);
 
-	// `heads`: lines about the phone and the test. `rounds`: [{ name, parks: [{ name, parts }] }], a part { name, times, steps, triangles, calls }, or
-	// { name, none } with the reason why it was not run.
+	// `heads`: lines about the phone and the test. `rounds`: [{ name, parks: [{ name, parts }] }], a part { name, times, steps, triangles, calls }.
 	function text({ heads, beat, rounds }) {
-		const row = ({ name, none, times, triangles, calls }) => {
-			if (none) {
-				return `${` ${name}`.padEnd(NAME_WIDTH)} ${none}`;
-			}
+		const row = ({ name, times, triangles, calls }) => {
 			const part = measure(times, beat);
 			return line(` ${name}`, part ? [tenths(part.mean), tenths(part.longest), tenths(part.missedShare), triangles, calls] : ["-", "-", "-", triangles, calls]);
 		};
@@ -76,7 +72,7 @@ globalThis.FrameTimes = (() => {
 			return gap ? gapLine(` ${name}`, [Math.round(gap.began), tenths(gap.own), tenths(gap.outside)], `${gap.step} ${tenths(gap.stepMs)}`) : gapLine(` ${name}`, ["-", "-", "-"], "-");
 		};
 		const gapsIn = (parks) => ["", gapLine("Longest gap", GAP_HEADS.slice(0, 3), GAP_HEADS[3]),
-			...parks.flatMap((park) => [park.name, ...park.parts.filter(({ none }) => !none).map(gapRow)])];
+			...parks.flatMap((park) => [park.name, ...park.parts.map(gapRow)])];
 		return [...heads, `Screen beat ${tenths(beat)} ms, ${Math.round(1000 / beat)} a second`,
 			"Mean and longest: ms from picture to picture.", `Missed: beats with no new picture, in ${PER}.`,
 			"Longest gap: began, ms into its part. Own ms:", "our own work in it; most in: the step with most", "of that. Outside: the rest, the wait for the", "screen's beat too.",

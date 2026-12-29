@@ -55,11 +55,12 @@ const playsFromAbove = (() => {
     fullGame.load(board);
     updateUI();
   }
-  // Under the picture. Before the first frame the first step is not made yet, and its deck is there already.
+  // Under the picture. Before the first frame the first step is not made yet, and its deck is there already. Its buttons wait for that frame: after a
+  // refresh there is no `parkScene` to ask before it.
   function paintDeck() {
     const kind = step?.kind ?? comes();
     document.body.dataset.playStep = kind;
-    fullGameScreen.write(DECK, playCards.deck(kind, rows()));
+    fullGameScreen.write(DECK, playCards.deck(kind, rows(), !opened || !!parkScene.loading));
   }
   function paint() {
     const { write } = fullGameScreen, { kind, play } = step, { told, all } = toldNow(), entry = play?.entry;
@@ -194,7 +195,7 @@ const playsFromAbove = (() => {
   }
   // All plays up to his at-bat, with no picture of them. That turn's sides card is left out too.
   function skip() {
-    if (!hands || step?.kind === 'up') return;
+    if (!hands || step?.kind === 'up' || parkScene.loading) return;
     forward(fullGame.skip, () => 'up');
     goOn();
   }

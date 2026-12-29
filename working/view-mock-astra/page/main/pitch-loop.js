@@ -32,7 +32,7 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
-// Throws the next pitch. While the park he picked is still loading, or a program is being built that would stop the page in the middle of it, the
+// Throws the next pitch. While no park stands yet, or a program is being built that would stop the page in the middle of it, the
 // pitch waits for that in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
   if(pitchWaiting()) return;
@@ -48,6 +48,8 @@ function startPitch() {
 function beginPitch() {
   game.toCome=null;
   parkScene.settle();
+  // Neither the new park nor the one from before could be drawn: the pitch waits for one that can.
+  if(!parkScene.shown) return startPitch();
   parkCrowd.quiet();
   if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);

@@ -23,7 +23,7 @@ const LEVELS = {
   hs:    { label: "HS", speedShare: 0.86 },
   mlb:   { label: "MLB", speedShare: 1 }
 };
-const { COUNT_PARK, BACKSTOP, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
+const { COUNT_PARK, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
 const MOUND_H = 10 * IN;
 const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
 

@@ -1,7 +1,7 @@
 // node park-game-check.mjs [folder]: when the picked park comes on, what a pitch does that waits for it, and what a lost pick or a park that will
 // not load leaves behind; what the crowd is told, what the cameras do, and which park the view from above takes. It plays the page's own files with stand-ins for the browser and for what is drawn. Each rule is tried on wrong versions
 // of those files too, and a row passes only when the real files hold and every wrong version is caught. And the city round a park: when it comes,
-// what waits for it, how its programs are built ahead, and its land in the view from above.
+// what waits for it, how its programs are built ahead, and the picture from above with it.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -13,18 +13,23 @@ import { withPage } from "./wrong-versions.mjs";
 
 const FOLDER = process.argv[2] ?? import.meta.dirname, { check, failures } = checker();
 withThree(FOLDER);
-const { makeShelf, PARKS, TODAY, placeOf } = await import(pathToFileURL(join(FOLDER, "park", "parks.mjs")).href), three = await import("three");
+const { makeShelf, PARKS, placeOf } = await import(pathToFileURL(join(FOLDER, "park", "parks.mjs")).href), three = await import("three");
 const CHOICE = "park-choice.js", SCENE = "park-scene.js", LOOP = "pitch-loop.js", ROW = "park-setting.js", COVER = "park-loading.js", CLOCK = "play-clock.js", PLAYS = "plays-from-above.js", SPLASH = "splash.js";
+const PANELS = "panels.js", ADVANCE = "advance.js";
 // The two ways the page asks for the park's file: the first time, and every time after that.
 const LOADS = ["import('./park/park.mjs')", "import(`./park/park.mjs?v=${VERSION}&try=${tries}`)"], MOST_LOAD_S = 10;
 const CROWD = "park-crowd.js", CAMERAS = "park-cameras.js", LOOK = "look-around.js", FOLLOW = "follow-camera.js", VIEW = "play-view.js";
-const CITY = "park-city.js", SPEED = "speed-test.js", AHEAD = "build-ahead.js", FROM_ABOVE = "park-from-above.js", UNPACKED = "unpacked-block.js";
+const CITY = "park-city.js", SPEED = "speed-test.js", AHEAD = "build-ahead.js", UNPACKED = "unpacked-block.js";
 // The two ways the page asks for the city's kit, as LOADS for the park's file.
 const KITS = ["import('./park/city.mjs')", "import(`./park/city.mjs?v=${VERSION}${again()}`)"];
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 const PICK_KEY = "count-park", LIST_KEY = "count-parks";
-const LOST = "The park you picked can’t be found. Original park is on.", FAILED = "That park could not be loaded. Original park is on.";
+const LOST = "The park you picked can’t be found. Big park is on.";
+// The two lines of a park that could not be had: with none on, and with the one that stays.
+const NONE = (name) => `${name} could not be loaded.`, STAYS = (name) => `That park could not be loaded. ${name} is on.`;
 const UNKEPT = "That pick can’t be kept. It stays until the page closes.", ASKS = "";   // ASKS: the row shows no park, and asks for one
+// What `offered()` says while he can ask for a pitch and has not had one yet.
+const OFFERED = "READY and the card";
 
 // A wrong version that is none: the text it changes is not in the file.
 class NoSuchText extends Error {}
@@ -44,38 +49,44 @@ const settled = () => new Promise((done) => { setImmediate(done); });
 
 // The page with what the phone keeps in `texts`. `pitches`: for each pitch thrown, the id of the park that was on. The loading of park.mjs ends when
 // `arrive()` or `break()` says so, and `late(s)` lets that many seconds pass. `undrawable`: the ids of the parks that throw as they are drawn. `takings`: for each time the view from above took
-// its park, what was on.
+// its park, what was on. `cityComes()`: tells whoever asked that a city has come to stand. READY and the result card are painted by the page's own
+// updateUI, which is asked once as the page opens: `offered()` says which of the two he is given, and `advance()` is the button's own press.
 function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu = false, coming = () => null } = {}) {
-	const elements = {}, events = {}, warnings = [], pitches = [], timers = new Map(), loads = [], shown = [], takings = [], game = { phase: "ready", kinds: [], frame: 0 };
-	const settings = { open: false, leave() {} }, document = { hidden: false }, stepOut = { open: false }, scene = new Set();
-	const element = () => ({ hidden: false, style: {}, textContent: "", value: "", options: [], handlers: {}, replaceChildren(...all) { this.options = all; }, prepend(one) { this.options = [one, ...this.options.filter((other) => other !== one)]; one.remove = () => { this.options = this.options.filter((other) => other !== one); }; }, addEventListener(name, handler) { this.handlers[name] = handler; } });
+	const elements = {}, events = {}, warnings = [], pitches = [], timers = new Map(), loads = [], shown = [], takings = [], cityListeners = [];
+	const game = { phase: "ready", kinds: [], frame: 0, tally: { runs: 0 }, result: {} }, action = { disabled: false };
+	let entered = 0, isCard = false;
+	const settings = { open: false, leave() {}, enter() { entered++; } }, document = { hidden: false, querySelector: () => ({ textContent: "" }) }, stepOut = { open: false, paint() {} }, scene = new Set();
+	const element = () => ({ hidden: false, style: {}, textContent: "", value: "", options: [], handlers: {}, scrollIntoView() {}, focus() {}, replaceChildren(...all) { this.options = all; }, prepend(one) { this.options = [one, ...this.options.filter((other) => other !== one)]; one.remove = () => { this.options = this.options.filter((other) => other !== one); }; }, addEventListener(name, handler) { this.handlers[name] = handler; } });
 	const sheet = { getContext: () => anything, getBoundingClientRect: () => ({ width: 390, height: 460 }) };
-	const words = { textContent: "" };
-	Object.assign(elements, { "park-cover": { ...element(), hidden: true, words, querySelector: () => words }, "park-failed": { ...element(), hidden: true } });
+	// The cover and what stands over it, each with its line of words.
+	const covering = (line) => ({ ...element(), hidden: true, line, querySelector: () => line, toggleAttribute(name, is) { this[name] = is; } });
+	Object.assign(elements, { "park-cover": covering({ textContent: "" }), "park-failed": covering({ textContent: "" }) });
 	elements["plays-from-above"] = { ...element(), hidden: true, querySelector: () => sheet };
-	const parts = Array.from({ length: 4 }, () => ({ visible: true }));
 	const makePark = () => {
 		const object = { id: null };
 		return { object, show(park) { object.id = null; if (undrawable.includes(park.id)) throw new Error("no room for it"); object.id = park.id; shown.push(park); }, dispose() {} };
 	};
-	const room = {}, menu = { open: atMenu };
+	const menu = { open: atMenu };
 	let clock = 0, timerId = 0, framesAsked = 0;
-	const page = runWith(`${[CHOICE, SCENE, CLOCK, COVER, VIEW, LOOP, "open-builder.js", ROW].map((file) => edited(file, [...edits, ...LOADS.map((text) => [SCENE, text, "loadPark(tries)"])])).join("\n")}
-		return { parkChoice, parkScene, parkLoading, playClock, playView, startPitch, nextAtBat, pitchWaiting, syncPitchPause, paintParkRow };`, {
-		undefined, JSON, Math, Object, Promise, Set, makeShelf, PARKS, TODAY, game, settings, document, stepOut, speedTest: { running: false }, buildAhead: { coming }, mode: "live", menu, fullGame: { on: false }, order: { done: false }, RELEASE: 1,
+	const page = runWith(`${[CHOICE, SCENE, CLOCK, COVER, VIEW, LOOP, "open-builder.js", ROW, PANELS, ADVANCE].map((file) => edited(file, [...edits, ...LOADS.map((text) => [SCENE, text, "loadPark(tries)"])])).join("\n")}
+		return { parkChoice, parkScene, parkLoading, playClock, playView, startPitch, nextAtBat, pitchWaiting, syncPitchPause, paintParkRow, updateUI, advance };`, {
+		undefined, JSON, Math, Object, Promise, Set, makeShelf, PARKS, STARTING: "big", game, settings, document, stepOut, speedTest: { running: false }, buildAhead: { coming }, mode: "live", menu, fullGame: { on: false }, order: { done: false }, RELEASE: 1,
+		ui: new Proxy({ action }, { get: (all, name) => all[name] ?? anything }), paintResultCard: (review, hint) => { isCard = review || hint; },
 		deviceStore: { getItem: (key) => texts[key] ?? null, setItem(key, text) { if (isFull) throw new Error("the phone is full"); texts[key] = String(text); } },
 		console: { warn: (text) => { warnings.push(text); } }, $: (id) => elements[id] ??= element(), Option: function (name, value) { Object.assign(this, { name, value, remove() {} }); },
-		addEventListener: (name, handler) => { events[name] = handler; }, updateUI() { room.page?.parkLoading.paint(); }, drawNow() {},
+		addEventListener: (name, handler) => { events[name] = handler; }, drawNow() {},
 		setTimeout(run, ms) { timers.set(++timerId, { run, at: clock + ms }); return timerId; }, clearTimeout: (id) => timers.delete(id), performance: { now: () => 0 },
 		loadPark: (tries) => new Promise((accept, reject) => { loads.push({ accept, reject, tries }); }),
-		scene: { add: (one) => scene.add(one), remove: (one) => scene.delete(one) }, padding: parts[0], terraces: parts[1], lights: parts[2], home: parts[3], ground: {}, farGround: {}, skinPicture() {}, tile: {}, turfTile: {},
+		scene: { add: (one) => scene.add(one), remove: (one) => scene.delete(one) }, ground: {}, farGround: {}, skinPicture() {}, tile: {}, turfTile: {},
 		// A park that is half drawn cannot be taken.
-		parkFromAbove: { take() { if ([...scene].some(({ id }) => id === null)) throw new Error("half a park is in the scene"); takings.push(on()); }, drop() {} },
+		parkFromAbove: { take() { if ([...scene].some(({ id }) => id === null)) throw new Error("half a park is in the scene"); takings.push(on()); }, drop() {}, paintOn() {} },
+		parkCity: { settle() {}, onArrival(listener) { cityListeners.push(listener); }, reach: null },
 		makePitch: () => { pitches.push(on()); return { type: {} }; }, cancelAnimationFrame() {}, requestAnimationFrame: () => ++framesAsked, render() {},
 	});
-	// What is in the scene: the other park's id, "today", or both when something was left on.
-	const on = () => [...[...scene].map(({ id }) => id), ...(parts.some(({ visible }) => visible) ? [TODAY] : [])].join(" and ");
-	room.page = page;
+	// What is in the scene: the park's id, both when something was left on, "none" with nothing there.
+	const on = () => [...scene].map(({ id }) => id ?? "half a park").join(" and ") || "none";
+	page.updateUI();
+	const covers = () => ({ cover: elements["park-cover"], box: elements["park-failed"] });
 	return { ...page, game, settings, document, stepOut, texts, warnings, pitches, takings, on, elements, loads, events, shown,
 		async arrive() { loads.shift().accept({ makePark }); await settled(); },
 		async break() { loads.shift().reject(new Error("offline")); await settled(); },
@@ -90,8 +101,19 @@ function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu 
 			}
 		},
 		framesAsked: () => framesAsked,
-		// What lies over the field: the cover's words, the line of a park that was given up, or nothing.
-		over() { const { "park-cover": cover, "park-failed": line } = elements; return [!cover.hidden && cover.words.textContent, !line.hidden && line.textContent].filter(Boolean).join(" and "); },
+		cityComes() { for (const listener of cityListeners) listener(); },
+		// What lies over the field: the cover's words, the line of a park that could not be had, or nothing.
+		over() { const { cover, box } = covers(); return [!cover.hidden && !cover["data-failed"] && cover.line.textContent, !box.hidden && box.line.textContent].filter(Boolean).join(" and "); },
+		// What he can press on the bare cover of a park that could not be had; "not stuck" anywhere else.
+		buttons() { const { cover, box } = covers(); return !cover.hidden && cover["data-failed"] && !box.hidden && box["data-stuck"] ? ["park-again", "park-other"].filter((id) => !elements[id].hidden).join(" ") : "not stuck"; },
+		press(id) { elements[id].onclick(); },
+		offered: () => [!action.disabled && "READY", isCard && "the card"].filter(Boolean).join(" and "),
+		// All three at once: what lies over the field, what he is given of a pitch, and what he can press on a bare cover.
+		state() { return [this.over(), this.offered(), this.buttons()].join(" | "); },
+		// How often Settings was opened.
+		get entered() { return entered; },
+		// The pitch is over, and the at-bat goes on.
+		again() { Object.assign(game, { phase: "review", result: { terminal: false } }); },
 		// As a phone's own list: choosing what stands there already is no change, and the page hears nothing.
 		pick(id) {
 			const list = elements["pick-park"];
@@ -101,6 +123,12 @@ function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu 
 		},
 		says() { page.paintParkRow(); const { hidden, textContent } = elements["park-says"]; return hidden ? "" : textContent; },
 		shows: () => elements["pick-park"].value };
+}
+// An own park made from Small, kept on a phone of its own: { texts, shelf, park }.
+function ownPark() {
+	const texts = {}, shelf = makeShelf({ getItem: (key) => texts[key] ?? null, setItem(key, text) { texts[key] = text; } }, () => {}), park = shelf.fresh(PARKS[0]);
+	shelf.keep(park);
+	return { texts, shelf, park };
 }
 const differences = (wanted, seen) => Object.keys(wanted).filter((name) => wanted[name] !== seen[name]).map((name) => `${name}: ${JSON.stringify(seen[name])}, not ${JSON.stringify(wanted[name])}`).join("; ");
 async function holds(name, wrongs, versions) {
@@ -125,61 +153,65 @@ await holds("U10 a new park waits for the pitch on its way, and is on before the
 	page.game.phase = "review";
 	page.startPitch();
 	seen["the next pitch"] = page.pitches.join();
-	page.pick("today");
+	page.pick("classic");
 	page.nextAtBat();
 	seen["the next at-bat"] = page.on();
-	return differences({ "between pitches": "small", windup: "small", flight: "small", play: "small", "the next pitch": "big", "the next at-bat": "today" }, seen);
+	return differences({ "between pitches": "small", windup: "small", flight: "small", play: "small", "the next pitch": "big", "the next at-bat": "classic" }, seen);
 }, {
-	"the phase is not asked": [[SCENE, "if (pitchUnderway() || JSON", "if (JSON"]],
+	"the phase is not asked": [[SCENE, "!makePark || pitchUnderway() || ", "!makePark || "]],
 	"not put on before a pitch": [[LOOP, "  game.toCome=null;\n  parkScene.settle();\n", "  game.toCome=null;\n"]],
 	"not put on at an at-bat": [[LOOP, "  parkScene.settle();\n  parkCity.settle();\n  parkCrowd.quiet();\n  updateUI();\n", "  parkCrowd.quiet();\n  updateUI();\n"]],
-	"today's parts stay": [[SCENE, "part.visible = !park;", "part.visible = true;"]],
+	"a park is made for each change, and the old one stays": [[SCENE, "if (!made) scene.add(", "scene.add("]],
 });
 
-await holds("U11 a lost pick, a list that cannot be read, and a park that will not load or be drawn: today's park, the line, and nothing saved is changed", async (edits) => {
+await holds("U11 T1 a lost pick, a list that cannot be read, and a park that cannot be loaded or drawn: Big for a pick that is gone, none for one that cannot be had, the line, and nothing saved is changed", async (edits) => {
 	const list = '{"form":1,"next":9,"parks":[]}', seen = {}, wanted = {};
-	const look = (name, page, line, texts) => {
-		Object.assign(wanted, { [`${name}: on`]: "today", [`${name}: says`]: line, [`${name}: the row`]: ASKS, [`${name}: saved`]: JSON.stringify(texts) });
+	const look = (name, page, on, line, row, texts) => {
+		Object.assign(wanted, { [`${name}: on`]: on, [`${name}: says`]: line, [`${name}: the row`]: row, [`${name}: saved`]: JSON.stringify(texts) });
 		Object.assign(seen, { [`${name}: on`]: page.on(), [`${name}: says`]: page.says(), [`${name}: the row`]: page.shows(), [`${name}: saved`]: JSON.stringify(page.texts) });
 	};
+	const fresh = open({ edits });
+	await fresh.arrive();
+	look("nothing saved", fresh, "big", "", "big", {});
 	for (const [name, text] of [["gone", list], ["unreadable", "{"]]) {
-		const texts = { [PICK_KEY]: "own.8", [LIST_KEY]: text };
-		look(name, open({ edits, texts: { ...texts } }), LOST, texts);
+		const texts = { [PICK_KEY]: "own.8", [LIST_KEY]: text }, page = open({ edits, texts: { ...texts } });
+		await page.arrive();
+		look(name, page, "big", LOST, ASKS, texts);
 	}
 	const texts = { [PICK_KEY]: "small" }, away = open({ edits, texts: { ...texts } });
 	await away.break();
-	look("not loaded", away, FAILED, texts);
+	look("not loaded", away, "none", NONE("Small park"), ASKS, texts);
 	away.startPitch();
-	away.game.phase = "review";
-	Object.assign(wanted, { "pitches after that": "today", "picked again": "small", "its line": "" });
-	seen["pitches after that"] = away.pitches.join();
+	Object.assign(wanted, { "a pitch meanwhile": "", "picked again": "small", "the pitch then": "small", "its line": "" });
+	seen["a pitch meanwhile"] = away.pitches.join();
 	away.pick("small"); await away.arrive();
-	Object.assign(seen, { "picked again": away.on(), "its line": away.says() });
+	Object.assign(seen, { "picked again": away.on(), "the pitch then": away.pitches.join(), "its line": away.says() });
 	const undrawn = open({ edits, texts: { ...texts }, undrawable: ["small"] });
 	await undrawn.arrive();
-	look("not drawn", undrawn, FAILED, texts);
+	look("not drawn", undrawn, "none", NONE("Small park"), ASKS, texts);
 	return differences(wanted, seen);
 }, {
-	"a lost pick is written over with today": [[CHOICE, "  return {\n    get id()", "  if (picked !== TODAY && !find(picked)) shelf.pick(TODAY);\n  return {\n    get id()"]],
-	"a failed load is written over with today": [[SCENE, "    failed = true;\n", "    failed = true;\n    parkChoice.choose(TODAY);\n"]],
+	"a lost pick is written over with Big": [[CHOICE, "  return {\n    get id()", "  if (!byId(picked)) shelf.pick('big');\n  return {\n    get id()"]],
+	"a pick is never lost": [[CHOICE, "return !byId(picked);", "return false;"]],
+	"a failed load is written over with Big": [[SCENE, "    failed = ++failures;\n", "    failed = ++failures;\n    parkChoice.choose('big');\n"]],
 	"no line": [[ROW, "  says.hidden = !says.textContent;", "  says.hidden = true;"]],
-	"half a park is left": [[SCENE, "      put(null);\n", ""]],
+	"half a park is left": [[SCENE, "      takeOff();\n      if (before)", "      if (before)"]],
 });
 
-await holds("a pick that is lost or not loaded is cleared by choosing Original park, once, and the line goes with it", async (edits) => {
+await holds("a pick that is lost or not loaded is cleared by choosing a park, the one it would show too, once, and the line goes with it", async (edits) => {
 	const seen = {}, wanted = {};
-	for (const [name, id, break_] of [["lost", "own.8", () => {}], ["not loaded", "small", (page) => page.break()]]) {
+	for (const [name, id, then, came] of [["lost", "own.8", "big", (page) => page.arrive()], ["not loaded", "small", "small", (page) => page.break()]]) {
 		const page = open({ edits, texts: { [PICK_KEY]: id } });
-		await break_(page);
+		await came(page);
 		const before = page.says();
-		page.pick(TODAY);
-		Object.assign(wanted, { [`${name}: a line`]: true, [`${name}: then`]: "", [`${name}: the row`]: TODAY, [`${name}: saved`]: TODAY, [`${name}: in the list`]: true });
+		page.pick(then);
+		Object.assign(wanted, { [`${name}: a line`]: true, [`${name}: then`]: "", [`${name}: the row`]: then, [`${name}: saved`]: then, [`${name}: in the list`]: true });
 		Object.assign(seen, { [`${name}: a line`]: before !== "", [`${name}: then`]: page.elements["park-says"].textContent, [`${name}: the row`]: page.shows(), [`${name}: saved`]: page.texts[PICK_KEY],
 			[`${name}: in the list`]: page.elements["pick-park"].options.every(({ value }) => value !== ASKS) });
 	}
 	return differences(wanted, seen);
 }, {
-	"the row shows Original park already": [[ROW, "isOff ? noPick.value : parkChoice.id", "isOff ? TODAY : parkChoice.id"]],
+	"the row shows the park it would anyway": [[ROW, "isOff ? noPick.value : parkChoice.id", "isOff ? parkChoice.find(parkChoice.id).id : parkChoice.id"]],
 	"the row goes on asking": [[ROW, "  else noPick.remove();\n", ""]],
 });
 
@@ -204,7 +236,7 @@ const waits = async (edits, during = () => {}, after = () => {}) => {
 	await after(page);
 	return { before, held, thrown: page.pitches.join(), warnings: page.warnings.length };
 };
-await holds("U15 a pitch waits for its park: two taps give one, Settings, a hidden page and Step out hold it, a new at-bat cancels it, and it waits 10 s at most, and a park that comes later is on before the next one", async (edits) => {
+await holds("U15 a pitch waits for its park: two taps give one, Settings, a hidden page and Step out hold it, a new at-bat cancels it; after 10 s the park is given up and the pitch still waits, and is thrown once when the park comes", async (edits) => {
 	const open_ = (what) => (page) => { page[what].open = true; page.syncPitchPause(); }, close = (what) => (page) => { page[what].open = false; page.syncPitchPause(); };
 	const early = [], seen = {
 		"one tap": await waits(edits), "two taps": await waits(edits, (page) => page.startPitch()),
@@ -212,18 +244,20 @@ await holds("U15 a pitch waits for its park: two taps give one, Settings, a hidd
 		"a hidden page": await waits(edits, (page) => { page.document.hidden = true; page.syncPitchPause(); }, (page) => { page.document.hidden = false; page.syncPitchPause(); }),
 		"a new at-bat": await waits(edits, (page) => page.nextAtBat(), (page) => page.syncPitchPause()),
 		"Step out": await waits(edits, open_("stepOut"), (page) => { close("stepOut")(page); page.startPitch(); }),
-		"too long": await waits(edits, async (page) => { await page.late(MOST_LOAD_S - .1); early.push(page.pitches.length); await page.late(.2); }, (page) => { page.game.phase = "review"; page.startPitch(); }),
+		"too long": await waits(edits, async (page) => { await page.late(MOST_LOAD_S - .1); early.push(page.warnings.length); await page.late(.2); early.push(page.pitches.length); }, (page) => { page.again(); page.startPitch(); }),
 	};
-	seen["thrown before the 10 s"] = early[0];
+	[seen["given up before the 10 s"], seen["thrown as it is given up"]] = early;
 	const now = open({ edits });
 	now.startPitch();
-	seen["nothing to load"] = { thrown: now.pitches.join() };
+	seen["nothing saved"] = { thrown: now.pitches.join() };
+	await now.arrive();
+	seen["and then"] = { thrown: now.pitches.join() };
 	const busy = open({ edits, texts: { [PICK_KEY]: "small" } });
 	busy.startPitch();
 	seen["his taps meanwhile, and the pitch before"] = `${busy.pitchWaiting()} ${!!busy.pitchWaiting(false)}`;
 	const one = { before: 0, held: "small", thrown: "small", warnings: 0 }, later = { ...one, held: "" };
 	const wanted = { "one tap": one, "two taps": one, Settings: later, "a hidden page": later, "a new at-bat": { ...later, thrown: "" }, "Step out": later,
-		"too long": { before: 0, held: "today", thrown: "today,small", warnings: 1 }, "thrown before the 10 s": 0, "nothing to load": { thrown: "today" }, "his taps meanwhile, and the pitch before": "true false" };
+		"too long": { ...one, thrown: "small,small", warnings: 1 }, "given up before the 10 s": 0, "thrown as it is given up": 0, "nothing saved": { thrown: "" }, "and then": { thrown: "big" }, "his taps meanwhile, and the pitch before": "true false" };
 	const texts = (all) => Object.fromEntries(Object.entries(all).map(([name, value]) => [name, JSON.stringify(value)]));
 	return differences(texts(wanted), texts(seen));
 }, {
@@ -233,82 +267,158 @@ await holds("U15 a pitch waits for its park: two taps give one, Settings, a hidd
 	"Step out leaves it": [[LOOP, "    if(stepOut.open) game.toCome=null;\n", ""]],
 	"no limit": [[SCENE, "MOST_LOAD_MS = 10_000", "MOST_LOAD_MS = 1e9"]],
 	"the old 3 s": [[SCENE, "MOST_LOAD_MS = 10_000", "MOST_LOAD_MS = 3000"]],
-	"nobody waits": [[LOOP, "if(!wait) return beginPitch();", "return beginPitch();"]],
+	"nobody waits": [[LOOP, "if(!wait) return beginPitch();", "return beginPitch();"], [LOOP, "  if(!parkScene.shown) return startPitch();\n", ""]],
 });
 
 const LOADING = "Loading Small park";
-await holds("C8 the cover while a park loads and the line when it is given up: 10 s for each pick and a new try after one that never answered, no cover over a pitch on its way, the line until the next pitch and 6 s at least, and a late park still comes", async (edits) => {
+await holds("C8 T4 a park's file that does not answer: the cover, no READY, no card and no pitch; failed 10 s after the pick, and Try again asks under a new number; a slow file comes by itself; of the tries the older's error changes nothing and the first file to come is used", async (edits) => {
 	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; }, texts = { [PICK_KEY]: "small" };
+	const loading = `${LOADING} |  | not stuck`, failed = `${NONE("Small park")} |  | park-again`;
 	const page = open({ edits, texts: { ...texts } });
-	look("as the page opens", page.over(), LOADING);
+	look("as the page opens", page.state(), loading);
+	page.advance();
+	look("a press under the cover", `${page.pitches} ${!!page.game.toCome}`, " false");
 	page.playClock.hold("park"); page.playClock.start(() => false);
 	await page.late(9.9);
-	look("after 9.9 s", page.over(), LOADING);
+	look("after 9.9 s", page.state(), loading);
 	const asked = page.framesAsked();
 	await page.late(.2);
-	look("after 10.1 s", page.over(), FAILED);
-	look("the plays from above go on", page.framesAsked() - asked, 1);
+	look("after 10.1 s", page.state(), failed);
+	look("the plays from above stand still under it", page.framesAsked() - asked, 0);
 	look("kept", JSON.stringify(page.texts), JSON.stringify(texts));
 	await page.late(20);
-	look("20 s later, no pitch", page.over(), FAILED);
-	page.startPitch();
-	look("the next pitch", `${page.pitches} ${page.over()}`, `${TODAY} `);
-	page.game.phase = "review";
-	page.says(); page.pick("small");
-	look("picked again", page.over(), LOADING);
+	page.advance();
+	look("20 s later", `${page.state()} ${page.loads.length} ${page.pitches}`, `${failed} 1 `);
+	page.press("park-again");
+	look("Try again", page.state(), loading);
 	await page.late(9.9);
-	look("picked again, after 9.9 s", page.over(), LOADING);
+	look("that try, after 9.9 s", page.state(), loading);
 	await page.late(.2);
-	look("picked again, after 10.1 s", page.over(), FAILED);
-	look("its tries", page.loads.map(({ tries }) => tries).join(), "1,2");
-	page.startPitch();
-	look("a pitch at once", page.over(), FAILED);
-	await page.late(5.8);
-	look("5.8 s after it", page.over(), FAILED);
-	await page.late(.3);
-	look("6.1 s after it", page.over(), "");
+	look("that try, after 10.1 s", page.state(), failed);
+	page.press("park-again");
+	look("its tries", page.loads.map(({ tries }) => tries).join(), "1,2,3");
+	await page.break();
+	look("the first one fails late", page.state(), loading);
 	await page.arrive();
-	look("late, during the pitch", page.on(), TODAY);
-	page.game.phase = "review"; page.startPitch();
-	look("late, the pitch after", `${page.pitches.at(-1)} ${page.over()}`, "small ");
+	look("the second one comes", `${page.on()} | ${page.state()} | ${page.pitches}`, `small |  | ${OFFERED} | not stuck | `);
+	look("the plays from above go on with the park", page.framesAsked() - asked, 1);
+	page.advance();
+	await page.arrive();
+	look("his press, and then the third comes", `${page.pitches} ${page.on()} ${page.shown.length}`, "small small 1");
 
-	const same = open({ edits });
-	same.pick("small"); await same.late(6); same.says(); await same.late(4.1);
-	look("Settings opened after 6 s", same.over(), FAILED);
-	await same.arrive();
-	look("late, between pitches", `${same.on()} ${same.over()}`, "small ");
-	const other = open({ edits });
-	other.pick("small"); await other.late(6); other.pick("big"); await other.late(6);
-	look("another pick after 6 s", `${other.over()} ${other.loads.length}`, "Loading Big park 1");
-	other.pick(TODAY); other.startPitch();
-	look("then today's", `${other.pitches} ${other.over()}`, `${TODAY} `);
+	const slow = open({ edits, texts: { ...texts } });
+	await slow.late(10.1);
+	await slow.arrive();
+	look("a slow file, after the failure", `${slow.on()} | ${slow.state()} | ${slow.pitches}`, `small |  | ${OFFERED} | not stuck | `);
 
-	const menu = open({ edits, atMenu: true });
-	menu.pick("small"); await menu.late(15.9);
-	look("at the menu, 5.9 s after it was given up", menu.over(), FAILED);
-	await menu.late(.2);
-	look("at the menu, 6.1 s after it", menu.over(), "");
-
-	const flight = open({ edits });
-	flight.startPitch(); flight.game.phase = "flight"; flight.pick("small"); flight.parkLoading.paint();
-	look("picked during a pitch", flight.over(), "");
-	flight.game.phase = "review"; flight.parkLoading.paint();
-	look("when it ends", flight.over(), LOADING);
-	await flight.arrive();
-	look("when it is there", `${flight.on()} ${flight.over()}`, "small ");
+	const same = open({ edits, texts: { ...texts } });
+	await same.late(6); same.says(); await same.late(4.1);
+	look("Settings opened after 6 s", same.over(), NONE("Small park"));
+	const other = open({ edits, texts: { ...texts } });
+	await other.late(6); other.pick("classic"); await other.late(6);
+	look("another pick after 6 s", `${other.over()} ${other.loads.length}`, "Loading Classic park 1");
+	await other.late(4.1);
+	look("its own 10 s", other.over(), NONE("Classic park"));
 	return differences(wanted, seen);
 }, {
 	"nothing covers it": [[COVER, "cover.hidden = !name;", "cover.hidden = true;"]],
-	"over a pitch on its way": [[SCENE, " && !pitchUnderway() ? wanted.name", " ? wanted.name"]],
+	"Try again does nothing": [[COVER, "again.onclick = () => parkScene.retry();", "again.onclick = () => {};"]],
+	"retry returns while a try is open": [[SCENE, "    if (shown) return;\n    failed = 0;\n    startLimit();", "    if (shown || tries) return;\n    failed = 0;\n    startLimit();"]],
+	"a late file is dropped": [[SCENE, "      if (shown) return;\n", "      if (shown || failed) return;\n"]],
+	"the older try's error is heard": [[SCENE, "if (asked === mine && !shown) giveUp(error);", "if (!shown) giveUp(error);"]],
 	"one time for all picks": [[SCENE, "    clearTimeout(limit);\n    limit = setTimeout(", "    if (!limit) limit = setTimeout("]],
 	"Settings gives it more time": [[SCENE, "    if (isSame) return;\n", ""]],
-	"no new try": [[SCENE, "    asked = 0;\n    failed = true;", "    failed = true;"]],
-	"a late one is dropped": [[SCENE, "    failed = true;\n", "    failed = true;\n    wanted = null;\n"]],
+	"the plays are not let go": [[COVER, "    if (!waits) playClock.release('park');\n", ""]],
+	"waits left out of the button": [[PANELS, "underway || look || leaving || waits;", "underway || look || leaving;"]],
+	"the card stays": [[PANELS, "showResult && !waits, showGuide && !waits", "showResult, showGuide"]],
+	"updateUI is not called": [[COVER, "      updateUI();\n", "      paint();\n"]],
+	"the space bar asks for a pitch": [[ADVANCE, "pitchWaiting() || parkScene.loading", "pitchWaiting()"]],
+});
+
+await holds("T6 an own park that throws with none standing: Try again and Pick another park on the bare cover, the pick stays and it is not drawn again by itself; another pick plays; with the file missing Try again alone, and one that succeeds is not failed 10 s later", async (edits) => {
+	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
+	const { texts, park } = ownPark();
+	const page = open({ edits, texts: { ...texts, [PICK_KEY]: park.id }, undrawable: [park.id] });
+	await page.arrive();
+	const stuck = `${NONE(park.name)} |  | park-again park-other`;
+	look("it throws", `${page.on()} | ${page.state()}`, `none | ${stuck}`);
+	page.parkScene.settle(); page.advance();
+	look("the next look", `${page.state()} ${page.warnings.length} ${page.pitches} ${page.texts[PICK_KEY]}`, `${stuck} 1  ${park.id}`);
+	page.press("park-other");
+	look("Pick another park", page.entered, 1);
+	page.pick("small");
+	look("Small picked", `${page.on()} | ${page.state()} | ${page.texts[PICK_KEY]}`, `small |  | ${OFFERED} | not stuck | small`);
+	page.advance();
+	look("its pitch", page.pitches.join(), "small");
+
+	const away = open({ edits, texts: { [PICK_KEY]: "small" } });
+	await away.break();
+	look("the file missing", away.buttons(), "park-again");
+	away.press("park-again");
+	await away.arrive();
+	await away.late(11);
+	look("11 s after Try again", `${away.on()} | ${away.state()} ${away.warnings.length}`, `small |  | ${OFFERED} | not stuck 1`);
+	return differences(wanted, seen);
+}, {
+	"the failure is not cleared by another pick": [[SCENE, "    if (isSame) return;\n    failed = 0;\n", "    if (isSame) return;\n"]],
+	"it is drawn again at every look": [[SCENE, "if (held || failed || !makePark", "if (held || !makePark"]],
+	"no other park is offered": [[COVER, "other.hidden = !isStuck || !parkScene.hasFile;", "other.hidden = true;"]],
+	"another park is offered without the file": [[COVER, "other.hidden = !isStuck || !parkScene.hasFile;", "other.hidden = !isStuck;"]],
+	"Pick another park does nothing": [[COVER, "other.onclick = () => showParkRow();", "other.onclick = () => {};"]],
+	"the timer is left running": [[SCENE, "    clearTimeout(limit);\n    asked = 0;\n", "    asked = 0;\n"]],
+});
+
+await holds("C8 T7 an own park that throws while Big stands: Big stays, the line, the pick put back, a second throw says it again; the line stays 6 s and in a game until the next pitch; thrown by want alone, another pick stays; with the park from before throwing too none stands and the pitch asked for waits", async (edits) => {
+	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
+	const { texts, park } = ownPark(), own = (more = {}) => open({ edits, texts: { ...texts }, undrawable: [park.id], ...more });
+	const page = own(), line = STAYS("Big park");
+	await page.arrive();
+	page.pick(park.id);
+	look("it throws", `${page.on()} | ${page.over()} | ${page.offered()} | ${page.texts[PICK_KEY]} ${page.shows()}`, `big | ${line} | ${OFFERED} | big big`);
+	await page.late(20);
+	look("20 s later, no pitch", page.over(), line);
+	page.advance();
+	look("the next pitch", `${page.pitches} ${page.over()}`, "big ");
+	page.again(); page.pick(park.id);
+	look("a second throw", page.over(), line);
+	page.advance();
+	look("a pitch at once", page.over(), line);
+	await page.late(5.8);
+	look("5.8 s after it", page.over(), line);
+	await page.late(.3);
+	look("6.1 s after it", page.over(), "");
+
+	const menu = own({ atMenu: true });
+	await menu.arrive();
+	menu.pick(park.id); await menu.late(5.9);
+	look("at the menu, after 5.9 s", menu.over(), line);
+	await menu.late(.2);
+	look("at the menu, after 6.1 s", menu.over(), "");
+
+	const test = own({ texts: { ...texts, [PICK_KEY]: "small" } });
+	await test.arrive();
+	test.parkScene.want("classic"); test.parkScene.want(park.id);
+	look("thrown by want alone", `${test.on()} ${test.texts[PICK_KEY]}`, "classic small");
+
+	const undrawable = [park.id], both = own({ undrawable });
+	await both.arrive();
+	both.advance(); both.pick(park.id);
+	undrawable.push("big");
+	both.again(); both.advance();
+	look("both throw", `${both.on()} | ${both.buttons()} | ${both.pitches.length} ${!!both.game.toCome}`, "none | park-again park-other | 1 true");
+	both.pick("small");
+	await settled();
+	look("Small picked then", `${both.on()} ${both.over()} ${both.pitches}`, "small  big,small");
+	return differences(wanted, seen);
+}, {
+	"the pick is not put back": [[SCENE, "    if (parkChoice.id === thrown.id) parkChoice.choose(park.id);\n", ""]],
+	"the pick is saved for any want": [[SCENE, "if (parkChoice.id === thrown.id) parkChoice.choose(park.id);", "parkChoice.choose(park.id);"]],
+	"told once": [[COVER, "if (told !== parkScene.failed) begin();", "if (!told) begin();"]],
 	"the line goes with the pitch": [[COVER, "(isPitched || menu.open) && !hasTime", "isPitched || menu.open && !hasTime"]],
 	"the line goes after 6 s": [[COVER, "(isPitched || menu.open) && !hasTime", "!hasTime"]],
 	"the line stays at the menu": [[COVER, "isPitched || menu.open", "isPitched"]],
 	"the line goes from the menu at once": [[COVER, "(isPitched || menu.open) && !hasTime", "menu.open || isPitched && !hasTime"]],
-	"the plays are not let go": [[COVER, "    if (!parkScene.loading) playClock.release('park');\n", ""]],
+	"the pitch is thrown with no park": [[LOOP, "  if(!parkScene.shown) return startPitch();\n", ""]],
 });
 await holds("C8 the plays from above stand still while a park loads, from the start and in the middle of a play, and no press moves them", (edits) => {
 	const faults = [], same = (what, seen, want) => { if (seen !== want) faults.push(`${what}: ${JSON.stringify(seen)}, not ${JSON.stringify(want)}`); };
@@ -317,12 +427,15 @@ await holds("C8 the plays from above stand still while a park loads, from the st
 		const letGo = () => { scene.loading = null; room.look("playClock").release("park"); };
 		scene.loading = "Small park";
 		playDay(room, 1);
+		// The buttons under the picture that are disabled.
+		const off = () => [...room.find("full-game").innerHTML.matchAll(/data-do="(\w+)" disabled/g)].map(([, what]) => what).join();
 		room.pass(9000); room.look("playsFromAbove").press();
-		same("at the start", `${kind()} ${log()} ${room.framesAsked}`, "opening 0 0");
+		room.look("playsFromAbove").skip();
+		same("at the start", `${kind()} ${log()} ${room.framesAsked} ${off()}`, "opening 0 0 skip,step");
 		letGo();
 		for (let i = 0; i < 200 && !(kind() === "play" && room.view.moment.t > 500); i++) room.pass(50);
 		const at = room.view.moment.t, was = log();
-		same("a play is on", kind(), "play");
+		same("a play is on", `${kind()} ${off()}`, "play ");
 		scene.loading = "Small park";
 		room.pass(9000); room.look("playsFromAbove").press(); room.pass(9000);
 		same("in the middle of it", `${room.view.moment.t} ${log()} ${room.framesAsked}`, `${at} ${was} 0`);
@@ -336,36 +449,47 @@ await holds("C8 the plays from above stand still while a park loads, from the st
 }, {
 	"they go on": [[PLAYS, "    if (parkScene.loading) {\n", "    if (false) {\n"]],
 	"a press ends the play": [[PLAYS, "if (!step || parkScene.loading) return;", "if (!step) return;"]],
+	"skip goes on to his at-bat": [[PLAYS, "if (!hands || step?.kind === 'up' || parkScene.loading) return;", "if (!hands || step?.kind === 'up') return;"]],
+	"its buttons are not held": [[PLAYS, "playCards.deck(kind, rows(), !!parkScene.loading)", "playCards.deck(kind, rows())"]],
 });
-await holds("C9 the splash has today's park with nothing over it, and Play brings the picked one, or its cover, or a new try", async (edits) => {
+await holds("C9 T17 the splash has no park, cover or pitch: a pitch asked for waits, and the waiters hear of the file; Play brings the park, or its cover with 10 s from then, or after a failure a new try", async (edits) => {
 	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; }, start = () => { const page = open({ edits, texts: { [PICK_KEY]: "small" } }); page.parkScene.hold(true); return page; };
 	const there = start();
-	look("while it loads", `${there.on()} ${there.over()}`, `${TODAY} `);
+	let told = 0;
+	there.parkScene.onWait(() => { told++; });
+	look("while it loads", `${there.on()} ${there.over()}`, "none ");
 	await there.arrive();
-	look("when it is there", `${there.on()} ${there.over()}`, `${TODAY} `);
+	look("when it is there", `${there.on()} ${there.over()} | file ${there.parkScene.hasFile}, told ${told > 0}`, "none  | file true, told true");
+	there.advance();
+	look("a pitch meanwhile", `${there.pitches} ${!!there.game.toCome}`, " true");
 	there.parkScene.hold(false);
-	look("Play", `${there.on()} ${there.over()}`, "small ");
+	await settled();
+	look("Play", `${there.on()} ${there.over()} | ${there.pitches}`, "small  | small");
 	const slow = start();
 	await slow.late(9); slow.parkScene.hold(false);
-	look("Play before it is there", slow.over(), LOADING);
-	await slow.late(9);
-	look("9 s after that", slow.over(), LOADING);
+	look("Play before it is there", `${slow.over()} | ${slow.offered()}`, `${LOADING} | `);
+	await slow.late(9.9);
+	look("9.9 s after that", slow.over(), LOADING);
+	await slow.late(.2);
+	look("10.1 s after that", slow.over(), NONE("Small park"));
 	const away = start();
 	await away.break(); away.parkScene.hold(false);
 	look("Play after it failed", `${away.over()} ${away.loads[0]?.tries}`, `${LOADING} 2`);
-	const told = [], screen = { hidden: true, querySelector: () => ({ dataset: {}, focus() {}, getBoundingClientRect: () => ({}) }), addEventListener() {} }, note = (what) => told.push(`${what}${screen.hidden ? "" : ", open"}`);
+	const calls = [], screen = { hidden: true, querySelector: () => ({ dataset: {}, focus() {}, getBoundingClientRect: () => ({}) }), addEventListener() {} }, note = (what) => calls.push(`${what}${screen.hidden ? "" : ", open"}`);
 	const play = {}, page = runWith(`${edited(SPLASH, edits)}\n\t\treturn { splash };`, {
 		undefined, $: () => ({ ...screen, get hidden() { return screen.hidden; }, set hidden(is) { screen.hidden = is; }, querySelector: (what) => what === "[data-do=play]" ? Object.assign(play, { dataset: {}, focus() {} }) : { getBoundingClientRect: () => ({}) } }),
 		RELEASES: [{ build: 1, title: "" }], versionName: String, splashWords: () => [], parkScene: { hold: (on) => note(`hold ${on}`) }, splashBoard: { show() {}, hide() {}, frame() {} },
 		renderer: { render: () => note("drawn") }, performance: { now: () => 0 }, menuCamera: () => note("menu"),
 	});
 	page.splash.show(); play.onclick();
-	look("the splash itself", told.join("; "), "hold true; drawn, open; hold false; menu");
+	look("the splash itself", calls.join("; "), "hold true; drawn, open; hold false; menu");
 	return differences(wanted, seen);
 }, {
-	"the park comes on behind it": [[SCENE, "held || !makePark ? null : wanted", "!makePark ? null : wanted"]],
-	"a cover over it": [[SCENE, "isLoading() && !held && ", "isLoading() && "]],
-	"no new try": [[SCENE, "    if (!on && wanted && !makePark) {", "    if (false) {"]],
+	"the park comes on behind it": [[SCENE, "if (held || failed", "if (failed"]],
+	"a cover over it": [[SCENE, "shown || held ? null : wanted.name", "shown ? null : wanted.name"]],
+	"the file's arrival is not told while held": [[SCENE, "      settle();\n      tellWait();\n    }, error", "      settle();\n      if (!held) tellWait();\n    }, error"]],
+	"no new try": [[SCENE, "    if (!on && !makePark) {", "    if (false) {"]],
+	"the first try's 10 s go on": [[SCENE, "    if (!on && !makePark) {", "    if (!on && !makePark && !asked) {"]],
 	"the splash holds nothing": [[SPLASH, "    parkScene.hold(true);\n", ""]],
 	"let go while the splash is still open": [[SPLASH, "    setOpen(false);\n    // The park he picked comes on in front of him, or its cover does.\n    parkScene.hold(false);\n", "    parkScene.hold(false);\n    setOpen(false);\n"]],
 });
@@ -379,7 +503,7 @@ function crowdIn(edits, { hit = true, isStill = false, cutAt = Infinity } = {}) 
 	const page = runWith(`${[CROWD, LOOP].map((file) => edited(file, edits)).join("\n")}\n\t\treturn { parkCrowd, startPitch, animatePitch, nextAtBat };`, {
 		undefined, Math, Object, Infinity, game, mode: "live", slow: false, settings: { open: false }, stepOut: { open: false }, speedTest: { running: false }, document: { hidden: false }, fullGame: { on: false }, order: { done: false },
 		RELEASE: 1, STANCE_EASE_S: 0, LATE_TAP_MS: 100, clamp, menuMotion: { matches: isStill, addEventListener() {} }, performance: { now: () => now }, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
-		parkScene: { on: { crowd(values) { writes++; Object.assign(crowd, values); } }, onChange(listener) { listener(); }, coming: () => null, settle() {} }, buildAhead: { coming: () => null },
+		parkScene: { on: { crowd(values) { writes++; Object.assign(crowd, values); } }, onChange(listener) { listener(); }, coming: () => null, settle() {}, shown: {} }, buildAhead: { coming: () => null },
 		pitchStretch: () => 1, makePitch: () => ({ type: {}, flightMs: 450, caughtMs: 450 }), sinceRelease: (pitch, at) => at - pitch.releaseAt, finishPitch() { game.phase = "review"; },
 	});
 	page.startPitch();
@@ -422,7 +546,7 @@ await holds("U6 the crowd: nothing of it is told anything up to contact, a hit i
 	"reduced motion is not asked": [[CROWD, "isCheer && !menuMotion.matches", "isCheer"]],
 });
 
-// Look around and the follow, by the page's own files, `boxTop` m the highest point of the picked park, null for today's.
+// Look around and the follow, by the page's own files, `boxTop` m the highest point of the picked park, null while none stands.
 const { TL } = loadPage(["tl-physics", "tl-play"], join(FOLDER, "index.html")), { COUNT_PARK } = TL.PlayCount, CENTER_M = COUNT_PARK.radius_at(0), RAD = Math.PI / 180;
 function camerasIn(edits, ...boxTops) {
 	const listeners = [], handlers = {}, eye = { far: 0, polar: 0 }, parkScene = { on: null, onChange(listener) { listeners.push(listener); } };
@@ -450,10 +574,10 @@ function camerasIn(edits, ...boxTops) {
 		followHigh: (past) => page.followWant(new TL.Vec3(0, 0, -(CENTER_M + past + 21 * Math.cos(22.5 * RAD))), new TL.Vec3(0, 0, -1)).y,
 	};
 }
-await holds("U7 the cameras: today's park has today's numbers, also after another; in another park Look around is above its top from 53 m on and never lower farther out, and the follow rises over the fence", async (edits) => {
+await holds("U7 the cameras: with no park they have the bare field's numbers, also after a park; in a park Look around is above its top from 53 m on and never lower farther out, and the follow rises over the fence", async (edits) => {
 	const faults = [], same = (what, seen, wanted, most = .01) => { if (!(Math.abs(seen - wanted) <= most)) faults.push(`${what}: ${seen}, not ${wanted}`); };
 	const PAST = [-30, -12, -6, 0, 8, 20];
-	for (const [name, tops] of Object.entries({ "today's": [], "today's after the Big park": [28.4, null] })) {
+	for (const [name, tops] of Object.entries({ "no park": [], "no park after the Big park": [28.4, null] })) {
 		const seen = camerasIn(edits, ...tops);
 		same(`${name}, the start`, seen.start, 70);
 		for (const far of [12, 40, 53, 97.5, 152]) same(`${name}, the lowest at ${far} m`, seen.lowest(far), 84);
@@ -476,52 +600,53 @@ await holds("U7 the cameras: today's park has today's numbers, also after anothe
 	"the limit is left out": [[CAMERAS, "smoothstep(distance, INSIDE_M, OVER_M)", "0"]],
 	"the limit opens again farther out": [[CAMERAS, "clamp(top / OVER_M)", "clamp(top / Math.max(distance, OVER_M))"]],
 	"the limit is not asked again when he zooms": [[LOOK, "  limitLook();\n  if(", "  if("]],
-	"today's park keeps the other's top": [[CAMERAS, "top = on && new", "if (on) top = new"]],
+	"the park's top stays once it is gone": [[CAMERAS, "top = on && new", "if (on) top = new"]],
 	"the follow does not rise": [[FOLLOW, "    want.y += parkCameras.followRise(flat.length() - fence);\n", ""]],
 });
 
-await holds("the browser brings the page back: the pick and the changed park are read again", async (edits) => {
-	const page = open({ edits });
-	page.texts[PICK_KEY] = "classic";
-	page.events.pageshow({ persisted: false });
-	const first = page.loads.length;
-	page.events.pageshow({ persisted: true });
-	if (page.loads.length) await page.arrive();
-	return differences({ "at the opening": 0, back: "classic" }, { "at the opening": first, back: page.on() });
-}, { "the pick is not read again": [[SCENE, "    parkChoice.reread();\n", ""]] });
+await holds("T12 the browser brings the page back: the pick and the parks are read again, a changed own park is drawn anew, one as it was is not, and a deleted one gives Big and the line", async (edits) => {
+	const { texts, shelf, park } = ownPark();
+	texts[PICK_KEY] = park.id;
+	const page = open({ edits, texts }), back = (persisted = true) => { page.events.pageshow({ persisted }); return page.shown.map(({ id, colors }) => `${id} ${colors.seats}`).join(", "); };
+	await page.arrive();
+	const seen = { "as it was": back() };
+	shelf.keep({ ...park, colors: { ...park.colors, seats: "lake" } });
+	seen.changed = back();
+	shelf.remove(park.id);
+	back();
+	seen.deleted = `${page.on()} | ${page.says()} | ${texts[PICK_KEY]}`;
+	texts[PICK_KEY] = "classic";
+	back(false);
+	seen["not out of the cache"] = page.on();
+	back();
+	seen["another pick"] = page.on();
+	const first = `${park.id} ${park.colors.seats}`;
+	return differences({ "as it was": first, changed: `${first}, ${park.id} lake`, deleted: `big | ${LOST} | ${park.id}`, "not out of the cache": "big", "another pick": "classic" }, seen);
+}, {
+	"the pick is not read again": [[SCENE, "    parkChoice.reread();\n", ""]],
+	"nothing happens on coming back": [[SCENE, "    want(parkChoice.id);\n  });", "  });"]],
+	"the same id counts as the same park": [[SCENE, "JSON.stringify(wanted) === JSON.stringify(shown)", "wanted?.id === shown?.id"]],
+	"every look draws it": [[SCENE, "JSON.stringify(wanted) === JSON.stringify(shown)", "!wanted && !shown"]],
+});
 
-await holds("the view from above takes the park once for each change while it is open, the one that is on by then, and never while it is closed; a park that throws as it is drawn leaves today's whole", async (edits) => {
-	const page = open({ edits, undrawable: ["big"] }), seen = {};
+await holds("the view from above takes the park once for each change while it is open, the one that is on by then, and never while it is closed; a park that throws as it is drawn leaves the one before whole", async (edits) => {
+	const page = open({ edits, undrawable: ["classic"] }), seen = {};
+	await page.arrive();
 	const taken = async (work) => { const before = page.takings.length; await work(); return page.takings.slice(before); };
 	seen["it opens"] = (await taken(() => page.playView.open())).join();
-	seen["a ready park"] = (await taken(async () => { page.pick("small"); await page.arrive(); })).join();
-	seen["back to today's"] = (await taken(() => page.pick(TODAY))).join();
-	// Told twice: that it failed, and that the pick is settled.
-	seen["one that throws"] = [...new Set(await taken(() => page.pick("big")))].join();
+	seen["another park"] = (await taken(() => page.pick("small"))).join();
+	seen["back to the first"] = (await taken(() => page.pick("big"))).join();
+	// Told once it failed, with the one before back.
+	seen["one that throws"] = [...new Set(await taken(() => page.pick("classic")))].join();
 	Object.assign(seen, { "on after that": page.on(), "its line": page.says(), "not taken": page.warnings.filter((line) => line.includes("was not taken")).join() });
 	page.playView.close();
-	seen["closed"] = (await taken(() => page.pick("classic"))).join();
+	seen["closed"] = (await taken(() => page.pick("small"))).join();
 	seen["on behind it"] = page.on();
-	return differences({ "it opens": TODAY, "a ready park": "small", "back to today's": TODAY, "one that throws": TODAY, "on after that": TODAY, "its line": FAILED, "not taken": "", closed: "", "on behind it": "classic" }, seen);
+	return differences({ "it opens": "big", "another park": "small", "back to the first": "big", "one that throws": "big", "on after that": "big", "its line": STAYS("Big park"), "not taken": "", closed: "", "on behind it": "small" }, seen);
 }, {
 	"the view is not told": [[VIEW, "  parkScene.onChange(retake);\n", ""]],
 	"a closed view takes it too": [[VIEW, "if (screen.hidden || !width) return;", "if (!width) return;"]],
-	"it is told before today's park is back": [[SCENE, "      put(null);\n      // It would throw again before every pitch.\n      wanted = null;\n      return giveUp(error);\n", "      giveUp(error);\n      put(null);\n"]],
-});
-
-await holds("a park changed under the same id is drawn anew, and one that is as it was is not", async (edits) => {
-	const texts = {}, shelf = makeShelf({ getItem: (key) => texts[key] ?? null, setItem(key, text) { texts[key] = text; } }, () => {}), park = shelf.fresh(PARKS[0]);
-	shelf.keep(park);
-	texts[PICK_KEY] = park.id;
-	const page = open({ edits, texts }), back = () => { page.events.pageshow({ persisted: true }); return page.shown.map(({ id, colors }) => `${id} ${colors.seats}`).join(", "); };
-	await page.arrive();
-	const same = back();
-	shelf.keep({ ...park, colors: { ...park.colors, seats: "lake" } });
-	const first = `${park.id} ${park.colors.seats}`;
-	return differences({ "as it was": first, changed: `${first}, ${park.id} lake` }, { "as it was": same, changed: back() });
-}, {
-	"the same id counts as the same park": [[SCENE, "JSON.stringify(next) === JSON.stringify(shown)", "wanted?.id === shown?.id"]],
-	"every look draws it": [[SCENE, "JSON.stringify(next) === JSON.stringify(shown)", "!wanted && !shown"]],
+	"it is told before the park from before is back": [[SCENE, "      takeOff();\n      if (before) putBack(before, park);\n      return giveUp(error);\n", "      giveUp(error);\n      takeOff();\n      if (before) putBack(before, park);\n      return;\n"]],
 });
 
 // ---- The scoreboard: the park's own drawing and main/park-board.js, in the page as stand-in-page.mjs plays it ----
@@ -742,21 +867,24 @@ const [BIG, SMALL] = ["big", "small"].map((id) => PARKS.find((park) => park.id =
 // The city round the picked park, by the page's own park-city.js. `put(park)` puts a park on, as park-scene.js does. The shapes that were asked for
 // before a frame come with it, or fail while `shapes.fail` says so. `log`: what was asked for, taken in, shown and painted. `drawn()`: the city that
 // was made. `before(lens)`: what three does before it draws with that camera. `helper`: the page's own unpacked-block.js, with this in the place of
-// the browser's Worker; without it the shapes come by `shapes`. "A pitch is under way" is pitch-loop.js's own.
-const BARE_LIGHT = "the bare park's light";
-function cityIn(edits, { helper = null } = {}) {
-	const film = framePump(), log = [], warnings = [], grounds = [], listeners = [], asks = [], shapes = { fail: false };
+// the browser's Worker; without it the shapes come by `shapes`. "A pitch is under way" is pitch-loop.js's own. `hasFile`: the parks' file is there as
+// it begins; `pick(park)` picks one with no park standing, and `fileComes()` brings the file, each telling the waiters as park-scene.js does.
+// `mayBegin`: what city-tries.js answers; `makings`: what it was told.
+function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) {
+	const makings = [], cityTries = { mayBegin, begin() { makings.push("begun"); }, end() { makings.push("ended"); } };
+	const film = framePump(), log = [], warnings = [], grounds = [], rests = [], listeners = [], waiters = [], asks = [], shapes = { fail: false };
+	const tellWait = () => { for (const listener of waiters) listener(); };
 	const game = { phase: "ready", toCome: null }, backdrop = { visible: true }, camera = { far: 400, updateProjectionMatrix() {} }, scene = { add() {} };
-	const parkScene = { wanted: null, shown: null, failed: false, on: { layGround(isWhole) { grounds.push(isWhole); }, readyLand() { log.push(BARE_LIGHT); } }, coming: () => null, onChange(listener) { listeners.push(listener); }, onWait() {} };
+	const parkScene = { wanted: null, shown: null, failed: false, hasFile, on: { layGround(isWhole) { grounds.push(isWhole); } }, coming: () => null, onChange(listener) { listeners.push(listener); }, onWait(listener) { waiters.push(listener); } };
 	const turn = async (mayNow) => { do await new Promise(film.ask); while (!mayNow()); };
 	let city = null;
 	const makeCity = () => {
 		log.push("made");
-		return city = { object: { visible: true }, painting: () => "its walls", samples: () => [{ name: "a sample", geometry: { dispose() {} } }], meshes: () => [{ name: "a house" }], show: () => { log.push("shown"); }, showRest() {} };
+		return city = { object: { visible: true }, painting: () => "its walls", samples: () => [{ name: "a sample", geometry: { dispose() {} } }], meshes: () => [{ name: "a house" }], show: () => { log.push("shown"); }, showRest(isShown) { rests.push(isShown); } };
 	};
 	const files = [LOOP, ...(helper ? [UNPACKED] : [])].map((file) => edited(file, edits));
 	const page = runWith(`${[...files, edited(CITY, [...edits, ...KITS.map((text) => [CITY, text, text.replace("import(", "loadKit(")])])].join("\n")}\n\t\treturn { parkCity };`, {
-		undefined, JSON, Error, Promise, game, backdrop, parkScene, placeOf, VERSION: 7, tile: {}, preset: "A", menu: { open: false }, follow: { on: false }, drawNow() {},
+		undefined, JSON, Error, Promise, game, backdrop, parkScene, cityTries, placeOf, VERSION: 7, tile: {}, preset: "A", menu: { open: false }, follow: { on: false }, drawNow() {},
 		camera, scene, console: { warn: (text) => { warnings.push(text); } }, Worker: helper, URL, document: { baseURI: "https://count.test/" },
 		buildAhead: {
 			turn,
@@ -773,21 +901,19 @@ function cityIn(edits, { helper = null } = {}) {
 			await film.next();
 		}
 	};
-	return { ...page, game, backdrop, camera, log, warnings, shapes, frames,
+	return { ...page, game, backdrop, camera, log, warnings, shapes, frames, makings,
 		drawn: () => city,
 		before: (lens) => scene.onBeforeRender(null, null, lens),
 		put(park) { parkScene.wanted = parkScene.shown = park; for (const listener of listeners) listener(); },
+		pick(park) { parkScene.wanted = park; tellWait(); },
+		fileComes() { parkScene.hasFile = true; tellWait(); },
 		asked: () => log.filter((line) => line.startsWith("./")).join(),
 		ground: () => grounds.at(-1),
+		rest: () => rests.at(-1),
 		stands: () => !!city?.object.visible && !backdrop.visible && grounds.at(-1) === false };
 }
-await holds("C12 the city waits for the pitch: begun at any moment of its coming, in windup, flight, play or with a pitch to come, nothing more is asked for, taken in, shown or painted and the skyline stands; after it the city stands. The light of the park without its land is painted, not before the first picture", async (edits) => {
-	const early = cityIn(edits);
-	early.put(BIG);
-	await early.frames(1);
-	const faults = early.log.includes(BARE_LIGHT) ? ["the bare park's light before the first picture"] : [];
-	await early.frames(12);
-	if (!early.log.includes(BARE_LIGHT)) faults.push("no light for the bare park");
+await holds("C12 the city waits for the pitch: begun at any moment of its coming, in windup, flight, play or with a pitch to come, nothing more is asked for, taken in, shown or painted and the skyline stands; after it the city stands", async (edits) => {
+	const faults = [];
 	for (const [name, pitch] of Object.entries({ "the windup": { phase: "windup" }, "the flight": { phase: "flight" }, "the play": { phase: "play" }, "a pitch to come": { toCome: {} } })) {
 		// The pitch begins `at` frames after the park is on, one run for each, until the city is there before it.
 		for (let at = 0; ; at++) {
@@ -810,8 +936,6 @@ await holds("C12 the city waits for the pitch: begun at any moment of its coming
 	"the city is made whatever the pitch": [[CITY, "const mayBuild = () => !pitchUnderway() && !game.toCome;", "const mayBuild = () => true;"]],
 	"a pitch to come is not asked": [[CITY, " && !game.toCome;", ";"]],
 	"the skyline hidden from the start": [[CITY, "backdrop.visible = !isOn;", "backdrop.visible = !park;"]],
-	"the bare park's light in the first picture": [[CITY, "    await buildAhead.turn(mayBuild);\n    await buildAhead.turn(mayBuild);\n", "    await buildAhead.turn(mayBuild);\n"]],
-	"the bare park's light left to the picture from above": [[CITY, "    parkScene.on?.readyLand();\n", ""]],
 });
 
 await holds("C13 a city that cannot be had: one warning, the skyline and the whole ground stay, no new try at the next at-bat; another park and then this one again asks under a new address, and the city comes", async (edits) => {
@@ -839,24 +963,56 @@ await holds("C13 a city that cannot be had: one warning, the skyline and the who
 	"says nothing lacks": [[CITY, "return !!inCity(parkScene.shown) && !isOn;", "return false;"]],
 });
 
+await holds("T16 the city and a phone that cannot hold it: where no making may begin, nothing is asked for and the skyline stays; a city that comes and one that fails each begin and end the making once", async (edits) => {
+	const seen = {}, wanted = {}, asked = "./park/city-big.bin?v=7,./park/city.mjs";
+	for (const [name, mayBegin, fails, want] of [["may not begin", false, false, ["", true, ""]], ["it comes", true, false, [asked, false, "begun,ended"]], ["it fails", true, true, [asked, true, "begun,ended"]]]) {
+		const room = cityIn(edits, { mayBegin });
+		room.shapes.fail = fails;
+		room.put(BIG);
+		await room.frames(12);
+		Object.assign(seen, { [`${name}: asked`]: room.asked(), [`${name}: skyline`]: room.backdrop.visible, [`${name}: the making`]: room.makings.join() });
+		Object.assign(wanted, { [`${name}: asked`]: want[0], [`${name}: skyline`]: want[1], [`${name}: the making`]: want[2] });
+	}
+	return differences(wanted, seen);
+}, {
+	"the phone is not asked": [[CITY, "if (!cityTries.mayBegin) return;", ""]],
+	"a city that comes does not end the making": [[CITY, "then(() => { isMaking = false; cityTries.end(); }", "then(() => { isMaking = false; }"]],
+	"a city that fails does not end the making": [[CITY, "      cityTries.end();\n      tries++;", "      tries++;"]],
+});
+
+await holds("cityIn: with a park picked and none standing, the city's making begins once the parks' file is there, and not before", async (edits) => {
+	const room = cityIn(edits, { hasFile: false }), seen = {};
+	room.pick(BIG);
+	await room.frames(12);
+	seen["asked before the file"] = room.asked();
+	room.fileComes();
+	await room.frames(12);
+	Object.assign(seen, { "asked with it": room.asked(), "the city stands": room.stands() });
+	return differences({ "asked before the file": "", "asked with it": "./park/city-big.bin?v=7,./park/city.mjs", "the city stands": false }, seen);
+}, {
+	"begun before the file": [[CITY, "!parkScene.hasFile || ", ""]],
+	"begun only once a park stands": [[CITY, "!parkScene.hasFile", "!parkScene.shown"]],
+});
+
 // The speed test's `putOn` and `measureAll`, by the page's own file, without the hitting code. `city`: what park-city.js says; `onWant(id)` sets it as
-// that park is wanted. `told`: the words on the screen, `given`: what each text was made of, `readied`: the parks that were told to paint their bare light.
-const PARK_LIST = [{ id: TODAY, name: "Original park" }, { id: "small", name: "Small park" }, { id: "big", name: "Big park" }], WAITING = "Waiting for the city around the park.";
+// that park is wanted. `told`: the words on the screen, `given`: what each text was made of.
+// The list as Settings has it: the ready-made parks, and one of his own that the test leaves out.
+const PARK_LIST = [{ id: "small", name: "Small park" }, { id: "classic", name: "Classic park" }, { id: "big", name: "Big park" }, { id: "own.1", name: "Your park" }], WAITING = "Waiting for the city around the park.";
 function speedIn(edits, onWant = () => {}) {
-	const film = framePump(), told = [], given = [], readied = [], city = { isMaking: false, isMissing: false };
-	const parkScene = { shown: null, on: null, failed: false, want(id) { this.shown = PARKS.find((park) => park.id === id) ?? null; this.on = this.shown && { readyLand() { readied.push(id); } }; onWant(id, city); } };
+	const film = framePump(), told = [], given = [], city = { isMaking: false, isMissing: false };
+	const parkScene = { shown: null, on: null, failed: false, want(id) { this.shown = PARKS.find((park) => park.id === id) ?? null; this.on = this.shown && {}; onWant(id, city); } };
 	const says = { set textContent(text) { told.push(text); } };
 	const stubs = [[SPEED, "return { run,", "return { putOn, measureAll, run,"],
 		[SPEED, "function followedHit() {\n", "function followedHit() {\n    return { carry: 100 };\n"],
 		[SPEED, "async function runPart({ name, view, start }, seconds, hit) {\n", "async function runPart({ name, view, start }, seconds, hit) {\n    return { name };\n"]];
 	const page = runWith(`${edited(SPEED, [...edits, ...stubs])}\n\t\treturn { speedTest };`, {
-		undefined, Error, Promise, Object, Math, Set, Boolean, TODAY, PARKS, placeOf, parkScene, parkCity: city, parkChoice: { list: PARK_LIST },
+		undefined, Error, Promise, Object, Math, Set, Boolean, PARKS, placeOf, parkScene, parkCity: city, parkChoice: { list: PARK_LIST },
 		$: () => ({ dataset: {}, querySelector: (what) => what === ".says" ? says : anything }), document: { querySelector: () => anything, addEventListener() {} }, addEventListener() {},
 		requestAnimationFrame: film.ask, performance: { now: film.now }, FrameTimes: { beatOf: () => 16, text: (all) => { given.push(all); return "the text"; } },
 		versionName: (version) => `v${version}`, VERSION: 7, innerWidth: 400, innerHeight: 800, devicePixelRatio: 2, canvas: { width: 800, height: 1600 }, menuMotion: { matches: false },
 	});
 	const frames = async (count, ms) => { for (let i = 0; i < count; i++) await film.next(ms); };
-	return { ...page.speedTest, city, given, readied, frames, waits:() => told.filter((text) => text === WAITING).length };
+	return { ...page.speedTest, city, given, frames, waits:() => told.filter((text) => text === WAITING).length };
 }
 await holds("C14 the speed test waits: putOn ends only when no city is being made, also at a park that stands in none, and says whether one lacks or is still being made; after 120 s it goes on and does not wait for that making again; the text names each such park", async (edits) => {
 	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
@@ -866,7 +1022,6 @@ await holds("C14 the speed test waits: putOn ends only when no city is being mad
 		test.city.isMaking = true;
 		const end = endOf(test.putOn(PARK_LIST.find((park) => park.id === id)));
 		await test.frames(10, 16);
-		look(`${name}, its bare light asked for`, test.readied.join(), id);
 		look(`${name}, being made`, soFar(end), "waiting");
 		test.city.isMaking = false;
 		await test.frames(2, 16);
@@ -877,7 +1032,7 @@ await holds("C14 the speed test waits: putOn ends only when no city is being mad
 	let isNew = false;
 	const test = speedIn(edits, (_, city) => { if (isNew) city.isMaking = true; });
 	test.city.isMaking = true;
-	const [, small, big] = PARK_LIST, late = endOf(test.putOn(small));
+	const [small, , big] = PARK_LIST, late = endOf(test.putOn(small));
 	await test.frames(119, 1000);
 	look("after 119 s", soFar(late), "waiting");
 	await test.frames(2, 1000);
@@ -904,7 +1059,8 @@ await holds("C14 the speed test waits: putOn ends only when no city is being mad
 		look(`${key}, the end`, soFar(end), "ended, the text");
 		return { heads: heads.join(" / "), names: rounds.map(({ parks }) => parks.map(({ name }) => name).join(" | ")).join(" / ") };
 	};
-	const every = PARK_LIST.map(({ name }) => name);
+	// Small, Classic and Big, and no fourth.
+	const every = PARK_LIST.slice(0, -1).map(({ name }) => name);
 	for (const [key, lacking, ofBig, lines] of [["all there", null, "Big park", []], ["one lacks", "big", "Big park, WITHOUT ITS CITY", ["No city around Big park: it did not come."]]]) {
 		const run = speedIn(edits, (id, city) => { city.isMissing = id === lacking; }), got = await text(run, key);
 		look(`${key}, the head`, got.heads, [...HEADS, ...lines].join(" / "));
@@ -921,13 +1077,13 @@ await holds("C14 the speed test waits: putOn ends only when no city is being mad
 	return differences(wanted, seen);
 }, {
 	"no waiting": [[SPEED, "while (isWaitedFor()) {", "while (false) {"]],
-	"the bare park's light left to a part": [[SPEED, "    parkScene.on?.readyLand();\n", ""]],
 	"no limit": [[SPEED, "      isOverdue = performance.now() >= until;\n", ""]],
 	"waits only at a park with a place": [[SPEED, "parkCity.isMaking && !isOverdue", "parkCity.isMaking && placeOf(id) && !isOverdue"]],
 	"waits again after the limit": [[SPEED, "if (!parkCity.isMaking) isOverdue = false;", "isOverdue = false;"]],
 	"a making begun by want is not waited for": [[SPEED, "    if (!parkCity.isMaking) isOverdue = false;\n    parkScene.want(id);\n", "    parkScene.want(id);\n    if (!parkCity.isMaking) isOverdue = false;\n"]],
 	"a new run does not wait": [[SPEED, "    isOverdue = false;\n    for (const round", "    for (const round"]],
 	"the heading left out": [[SPEED, "city ? `${park.name}, ${city.after}` : park.name", "park.name"]],
+	"his own park is drawn too": [[SPEED, "parkChoice.list.filter(({ id }) => ready.includes(id))", "parkChoice.list"]],
 	"'making' left unsaid at a park with no place": [[SPEED, "return parkCity.isMaking ? 'making'", "return parkCity.isMaking && placeOf(id) ? 'making'"]],
 });
 
@@ -1034,35 +1190,9 @@ await holds("C15 a program built ahead: nothing is painted, built or drawn while
 	"lost memory is not heard": [[AHEAD, "await Promise.race([renderer.compileAsync(mesh, lens), lost]);", "await renderer.compileAsync(mesh, lens);"]],
 });
 
-await holds("C16 the picture from above: a park's land is out and the grass has the light without it while the picture is taken, and both are back after it, also when it throws; with no park on neither is asked", async (edits) => {
-	const seen = {}, wanted = {}, thing = () => ({ visible: true });
-	for (const [name, isOn, isThrown] of [["a park", true, false], ["a picture that throws", true, true], ["no park", false, false]]) {
-		const calls = [], stands = { land: true, light: "with the land" };
-		const on = { object: { children: Array.from({ length: 8 }, () => new three.Object3D()) }, showLand(isShown = true) { stands.land = isShown; calls.push("showLand"); }, get groundLight() { return stands.land ? "with the land" : "without the land"; } };
-		const page = runWith(`${edited(FROM_ABOVE, [...edits, [FROM_ABOVE, "return { take,", "return { onEmptyField, take,"]])}\n\t\treturn { parkFromAbove };`, {
-			undefined, Math, THREE: three, PlayPlaces: { EYE: [0, 40, 40] }, document: { createElement: () => ({}) }, parkScene: { on: isOn ? on : null, shown: isOn ? BIG : null },
-			fieldLight: { use(light) { calls.push("use"); stands.light = light; } }, batterShadow() {}, zone: thing(), baseball: thing(), landingRing: thing(), delivery: { body: thing() }, hitter: { body: thing() }, parkPeople: { body: thing() }, fielders: [], runners: [],
-		});
-		let during = "", threw = "";
-		try {
-			page.parkFromAbove.onEmptyField(() => {
-				during = `land ${stands.land}, ${stands.light}`;
-				if (isThrown) throw new Error("no room for it");
-			});
-		} catch (error) { threw = error.message; }
-		Object.assign(seen, { [`${name}: during`]: during, [`${name}: after`]: `land ${stands.land}, ${stands.light}`, [`${name}: thrown`]: threw, [`${name}: asked`]: calls.length > 0 });
-		Object.assign(wanted, { [`${name}: during`]: isOn ? "land false, without the land" : "land true, with the land", [`${name}: after`]: "land true, with the land", [`${name}: thrown`]: isThrown ? "no room for it" : "", [`${name}: asked`]: isOn });
-	}
-	return differences(wanted, seen);
-}, {
-	"the second fieldLight.use left out": [[FROM_ABOVE, "      land();\n", "      on?.showLand();\n"]],
-	"the land stays in the picture": [[FROM_ABOVE, "      land(false);\n", ""]],
-	"not put back when the picture throws": [[FROM_ABOVE, "      land();\n    }\n", "    }\n    land();\n"]],
-});
-
-await holds("WR1 leaving Big with its city standing, for a park with no place or for today's: no city, the skyline, the whole ground and the camera's own reach again", async (edits) => {
+await holds("WR1 leaving Big with its city standing, for a park with no place or for none: no city, the skyline, the whole ground and the camera's own reach again", async (edits) => {
 	const seen = {}, wanted = {};
-	for (const [name, next] of [["to Small park", SMALL], ["to today's park", null]]) {
+	for (const [name, next] of [["to Small park", SMALL], ["to no park", null]]) {
 		const room = cityIn(edits);
 		room.put(BIG);
 		await room.frames(12);
@@ -1075,21 +1205,69 @@ await holds("WR1 leaving Big with its city standing, for a park with no place or
 	return differences(wanted, seen);
 }, { "the city stays round another park": [[CITY, "if (city) city.object.visible = isOn;", "if (city) city.object.visible = true;"]] });
 
-await holds("WR2 the picture from above has no city, and the skyline and the whole ground; the game's next picture has the city again", async (edits) => {
-	const room = cityIn(edits), seen = {};
+await holds("WR2 the picture from above has the city, as the game shows it: another camera than the game's own leaves it seen, the skyline out and the city's own ground, and has what the seats would hide shown; the game's own has that hidden at bat", async (edits) => {
+	const room = cityIn(edits), seen = {}, wanted = {};
 	room.put(BIG);
 	await room.frames(12);
-	for (const [name, lens] of [["from above", {}], ["the game's next", room.camera]]) {
+	for (const [name, lens, isRest] of [["from above", {}, true], ["the game's own", room.camera, false]]) {
 		room.before(lens);
-		Object.assign(seen, { [`${name}: city`]: room.drawn().object.visible, [`${name}: skyline`]: room.backdrop.visible, [`${name}: whole ground`]: room.ground() });
+		Object.assign(seen, { [`${name}: city`]: room.drawn().object.visible, [`${name}: skyline`]: room.backdrop.visible, [`${name}: whole ground`]: room.ground(), [`${name}: the rest shown`]: room.rest() });
+		Object.assign(wanted, { [`${name}: city`]: true, [`${name}: skyline`]: false, [`${name}: whole ground`]: false, [`${name}: the rest shown`]: isRest });
 	}
-	return differences({ "from above: city": false, "from above: skyline": true, "from above: whole ground": true, "the game's next: city": true, "the game's next: skyline": false, "the game's next: whole ground": false }, seen);
-}, { "the city stays in the picture from above": [[CITY, "      city.object.visible = now;\n", ""]] });
+	return differences(wanted, seen);
+}, { "what the seats hide stays hidden from above": [[CITY, "lens !== camera || ", ""]] });
+
+await holds("T8a the picture from above and the city: taken again at once when a city comes with no play on; during a play not then, but once, at the next moment that is not of it; nothing while the view is closed; the city says how far it is seen and tells of its coming once", async (edits) => {
+	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
+	const page = open({ edits }), [x, y] = [{}, {}];
+	// How often the park is taken while `work` runs; `drawn` draws a moment of each of `plays`, null for one with no play on.
+	const taken = (work) => { const before = page.takings.length; work(); return page.takings.length - before; };
+	const drawn = (...plays) => taken(() => { for (const play of plays) page.playView.draw({ play }); });
+	const comes = () => taken(() => page.cityComes());
+	look("it opens", taken(() => page.playView.open()), 1);
+	look("no play on", drawn(null), 0);
+	look("no play on: the city comes", comes(), 1);
+	look("a play", drawn(x), 0);
+	look("in it the city comes", comes(), 0);
+	look("more of it", drawn(x, x), 0);
+	look("then no play", drawn(null), 1);
+	look("after that", drawn(null, y, y, null), 0);
+	drawn(x);
+	look("in a play that another follows, the city comes", comes(), 0);
+	look("the other play's first moment", drawn(y), 1);
+	look("after it", drawn(y, null), 0);
+	page.playView.close();
+	look("closed: the city comes", comes(), 0);
+
+	const room = cityIn(edits);
+	let told = 0;
+	room.parkCity.onArrival(() => { told++; });
+	room.put(BIG);
+	await room.frames(1);
+	look("reach before the city stands", room.parkCity.reach, null);
+	await room.frames(12);
+	look("reach with the city", room.parkCity.reach, 3000);
+	// Two at-bats.
+	room.parkCity.settle();
+	room.parkCity.settle();
+	look("told of one city", told, 1);
+	room.put(SMALL);
+	await room.frames(4);
+	look("reach with Small put on", room.parkCity.reach, null);
+	look("told after Small is put on", told, 1);
+	return differences(wanted, seen);
+}, {
+	"a city that comes during a play is forgotten": [[VIEW, "isBehind = true;", ";"]],
+	"taken at the next moment of the same play": [[VIEW, "if (isBehind && isOver) retake();", "if (isBehind) retake();"]],
+	"no reach": [[CITY, "return isOn ? SEES.city : null;", "return null;"]],
+	"the listener told at every change": [[CITY, "if (isOn && !wasOn) for", "for"]],
+});
 
 await holds("WR3 a pressed pitch waits for the program under way, and is thrown when that ends", async (edits) => {
 	let end;
 	const program = new Promise((done) => { end = done; });
 	const page = open({ edits, coming: () => program }), seen = {};
+	await page.arrive();
 	page.startPitch();
 	await settled();
 	Object.assign(seen, { "thrown while it is built": page.pitches.length, "a pitch to come": Boolean(page.game.toCome) });

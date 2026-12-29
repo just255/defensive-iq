@@ -17,7 +17,7 @@ const parkBoard = (() => {
     const { runs, hits } = game.tally;
     return { rows: [['Runs', String(runs)], ['Hits', String(hits)]], count, bases: TL.Bases.occupied(game.bases) };
   }
-  // Original park has no board, and between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
+  // While no park stands there is no board to tell. Between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
   // the board whole, so a change waits for their end; in the menu the full game is off already, and is told before the plays stop. `isNew`: a park just
   // put on, which is told under the plays too, for their picture of the park is taken with its board, and is not drawn then.
   function paint(isNew) {

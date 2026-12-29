@@ -50,3 +50,5 @@ function skyline(g,w,h) {
 }
 const backdrop = mesh(sky,new THREE.CylinderGeometry(230,230,181,128,1,true,PI/2,PI),
   new THREE.MeshBasicMaterial({map:paint(4096,1024,skyline),side:THREE.BackSide}),0,90.5,0);
+// The sky, the far city and the far ground stand around the plate's back point.
+sky.position.z=PLATE_DEPTH;

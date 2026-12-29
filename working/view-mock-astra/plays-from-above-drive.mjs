@@ -2,7 +2,6 @@
 // the warnings that fail a run, and the ways into the full game. Used by plays-from-above-spec.mjs, plays-from-above-live.mjs and the pictures
 // of a release (build-75/pictures-spec.mjs). The functions named "page side" are sent into the page as text, so each stands alone.
 import { pageCaller } from './page-call.mjs';
-import { TODAY } from './park/parks.mjs';
 
 // Page side, before the page itself runs: `window.clock`, the plays' own frames. clock.pass(ms) lets them go by; clock.until(test) lets them go by
 // until `test` gives true, and says whether it did.
@@ -123,7 +122,7 @@ function pickPark(id) {
 }
 
 // The page driven. `clocked(false)` leaves the plays the browser's own frames, for what is timed; it takes hold at the next load.
-export function driver({ go, refresh, evaluate, call, until, changeSize, testPage }) {
+export function driver({ go, refresh, evaluate, call, until, untilCity, changeSize, testPage }) {
   const run = pageCaller(evaluate);
   const screenIs = name => document.body.dataset.gameScreen === name && !document.body.hasAttribute('data-menu');
   const press = selector => run(at => document.querySelector(at).click(), selector);
@@ -156,18 +155,19 @@ export function driver({ go, refresh, evaluate, call, until, changeSize, testPag
     if (clock) await run(() => window.clock.pass(40));
     await until(() => run(() => !document.getElementById('plays-from-above').hidden), 'The first frame did not open the view');
   }
-  // The full game going by, by the menu's signs: day `day` from its start, or with `goesOn` on with the day as the phone keeps it.
-  async function between(width, height, { dpr = 2, day = 1, goesOn = false } = {}) {
+  // The full game going by, by the menu's signs: day `day` from its start, or with `goesOn` on with the day as the phone keeps it. Here and below,
+  // `page` is the address of another copy of the page, and `park` the pick of a phone that holds none (shoot.mjs, `go`).
+  async function between(width, height, { dpr = 2, day = 1, goesOn = false, page = testPage, park } = {}) {
     await changeSize(width, height, dpr);
-    await go(testPage);
+    await go(page, { park });
     // An unfinished game would be asked about first, and the page has read it by now.
     if (!goesOn && await run(() => { const kept = localStorage.getItem(GameSave.KEY) !== null; localStorage.removeItem(GameSave.KEY); return kept; })) await refresh();
     for (const sign of ['[data-group=count]', '[data-group=days]', `#day-tabs [data-day="${day}"]`, '#day-detail [data-do=play]']) await press(sign);
     await opened();
   }
   // A tab that stands on day `day` of a phone that keeps `game`, or no game, is loaded again. `query`: the address's.
-  async function standOn(day, game = null, query = '') {
-    await go(testPage + query);
+  async function standOn(day, game = null, query = '', { page = testPage, park } = {}) {
+    await go(page + query, { park });
     await run((day, game) => {
       localStorage.removeItem(GameSave.KEY);
       if (game) GameSave.open(localStorage).keep(game);
@@ -175,7 +175,7 @@ export function driver({ go, refresh, evaluate, call, until, changeSize, testPag
     }, day, game);
     await refresh();
   }
-  const openOn = async ({ day, game }, query) => { await standOn(day, game, query); await opened(); };
+  const openOn = async ({ day, game }, query, how) => { await standOn(day, game, query, how); await opened(); };
   // Lets the plays' frames go by until the step is `kind`.
   const toStep = async kind => {
     if (!await run(kind => window.clock.until(() => document.body.dataset.playStep === kind), kind)) throw Error(`The step "${kind}" did not come`);
@@ -188,7 +188,8 @@ export function driver({ go, refresh, evaluate, call, until, changeSize, testPag
     await evaluate('new Promise(done => setTimeout(done, 100))');
   }
   const name = own => run(keepName, own);
-  const parkIsOn = id => until(() => run((id, today) => (proof.parkScene.shown?.id ?? today) === id, id, TODAY), `The park ${id} did not come on`);
+  // A park is on when it stands, and with it the city of one that has a place in a city.
+  const parkIsOn = id => untilCity(() => run(id => proof.parkScene.shown?.id === id && !proof.parkCity?.isMissing, id), `The park ${id} did not come on, with its city`);
   async function park(id) {
     await run(pickPark, id);
     await parkIsOn(id);

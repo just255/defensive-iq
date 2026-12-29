@@ -92,12 +92,13 @@ const settings = (() => {
     addressEdited('ring');
     paint();
   }
-  $('open-settings').onclick = () => {
+  function enter() {
     if (sheet.open || closing) return;
     // Closed by the browser a moment ago, its step is still there.
     if (!history.state?.settings) menuStep({ ...history.state, settings: true });
     show();
-  };
+  }
+  $('open-settings').onclick = enter;
   $('settings-done').onclick = () => leave();
   $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
   slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
@@ -118,7 +119,7 @@ const settings = (() => {
   }
   sheet.addEventListener('pointerdown', event => { backdropPress = outside(event); });
   sheet.addEventListener('click', event => { if (backdropPress && outside(event)) leave(); });
-  return { get open() { return sheet.open; }, onHistory, addressEdited, leave };
+  return { get open() { return sheet.open; }, enter, onHistory, addressEdited, leave };
 })();
 
 function drawSettingsRing() {

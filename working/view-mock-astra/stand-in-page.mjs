@@ -267,8 +267,8 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,
 			ready(play) { (drawing ??= drawingParts(room)).view.ready(play); } },
 		playMen: { draw: nothing }, parkFromAbove: anything,
-		// Original park, always there; park-game-check.mjs plays the real parts.
-		parkScene: { coming: () => null, settle: nothing }, parkCity: { settle: nothing }, buildAhead: { coming: () => null }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
+		// A park that stands, always; park-game-check.mjs plays the real parts.
+		parkScene: { coming: () => null, settle: nothing, shown: {} },parkCity: { settle: nothing, onArrival: nothing, reach: null }, buildAhead: { coming: () => null }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
@@ -388,7 +388,7 @@ export function drawingParts(room, { width = 385, height = 395, park, given = {}
 		// The page's own, but with a point the real camera can project.
 		fromTL: ({ x, y, z }) => new THREE.Vector3(x, y, z + depth),
 		document: { documentElement: {}, createElement: () => standInCanvas(0, 0).sheet }, getComputedStyle: () => ({ getPropertyValue: (name) => ({ "--amber": "#ffc56e", "--mint": "#9edcb7" })[name] }),
-		canvas: { addEventListener() {} }, parkScene: { onChange() {} }, fullGame: room.look("fullGame"), dayBoard: room.look("dayBoard"), console: { warn: (line) => room.warnings.push(line) },
+		canvas: { addEventListener() {} }, parkScene: { onChange() {} }, parkCity: room.look("parkCity"), fullGame: room.look("fullGame"), dayBoard: room.look("dayBoard"), console: { warn: (line) => room.warnings.push(line) },
 		park: park ?? ((its) => ({ toImage: its.toImage, take() {}, drop() {}, paintOn: (g, crop, w, h) => painted.push({ ...crop, width: w, height: h }) })),
 		...given,
 	};

@@ -210,7 +210,7 @@ const slowMode = (() => {
   const scoutPanel = () => `<div class="card"><span class="micro">${situation().when}</span><h2>${situation().goal}</h2></div>
     <div class="card"><span class="micro">${mound.arm.man ? `${mound.arm.man.name} · ${mound.arm.man.type} · ` : ''}at ${game.balls}–${game.strikes}</span><div class="arsenal">${tendencies().map(row =>
       `<div><b style="color:${row.type.color}">${row.type.name}</b>${heat(row)}<strong>${Math.round(100 * row.share)}%</strong> <span>${mph(row.type)}</span></div>`).join('')}</div></div>
-    ${sign('step', 'Step into the box')}`;
+    ${sign('step', 'Step into the box', parkScene.loading ? 'disabled' : '')}`;
   function scorePanel() {
     const over = game.result.terminal, average = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
     return `<div class="card"><div class="total"><h2>${over ? `At-bat score ${average}` : 'This pitch'}</h2><strong>${graded.total} / 100</strong></div>
@@ -264,7 +264,7 @@ const slowMode = (() => {
 
   // The panel's one main button, and the space bar.
   function step() {
-    if (pitchWaiting()) return;
+    if (pitchWaiting() || parkScene.loading) return;
     if (fullGameScreen.open) return fullGameScreen.step();
     if (waiting()) return decide(true);
     if (stage === 'live' && game.phase !== 'review') return;

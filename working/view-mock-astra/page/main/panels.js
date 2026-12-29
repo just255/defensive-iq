@@ -17,7 +17,9 @@ function updateUI() {
   ui.slow.disabled = underway;
   ui.lookButton.disabled = pitching;
   const leaving = review && stepOut.asked;
-  ui.action.disabled = underway || look || leaving;
+  // No park stands: no pitch can be thrown, and nothing of one is offered.
+  const waits = !!parkScene.loading;
+  ui.action.disabled = underway || look || leaving || waits;
   ui.actionLabel.textContent = leaving ? "Stepping out" : review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
   const [swingGuide, battingGuide] = holdControls() ? ["Hold to load, let go to swing", "Release as the ball arrives. Aim is automatic."]
@@ -27,7 +29,7 @@ function updateUI() {
   const showResult = review && mode !== 'slow' && !finished;
   $('field-header').hidden = finished;
   ui.strip.hidden = mode === 'slow' || !(pitching || (ready && !showGuide));
-  paintResultCard(showResult, showGuide, look, swingGuide);
+  paintResultCard(showResult && !waits, showGuide && !waits, look, swingGuide);
   reviewTags.paint(showResult ? pitch : null, swing);
   canvas.setAttribute('aria-label', `Night game from behind the plate. ${mode === 'slow'
     ? slowMode.tip + '.' : swingGuide + '. ' + battingGuide}`);

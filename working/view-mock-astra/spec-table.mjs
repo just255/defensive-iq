@@ -3,7 +3,7 @@
 
 // The browser specs: `node shoot.mjs <spec>`, one Chrome at a time. The one list of them.
 export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
-	"look", "look-test", "forgive", "oval", "fuzz", "game", "wall", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news", "park"];
+	"look", "look-test", "forgive", "oval", "fuzz", "game", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news", "park"];
 
 // The files every mode runs through (the page's state, the loop, the renderer, the play) would reach every spec. They get the
 // three that between them play every mode, in under 3 minutes: `check` goes in and out of the modes by the menu and holds the
@@ -33,18 +33,18 @@ const ROWS = [
 	["page/art/", "", EVERY_SCREEN],   // the logo, on the menu, the header, the splash and the cards
 
 	// The park.
-	["page/main/", "skyline.js trees.js light-towers.js stands.js stand-behind-home.js ground.js", "look"],
-	["", "park-home.js", "look"],
-	["page/main/", "field-frame.js steelwork.js park-groups.js park-works.js", "look wall"],
+	["page/main/", "skyline.js light-towers.js ground.js", "look"],
+	["page/main/", "field-frame.js steelwork.js", "look"],
 	["page/main/", "strike-zone.js", "test derby"],
 
-	["page/main/", "park-choice.js park-scene.js park-loading.js skins-ahead.js", "park plays-from-above"],   // plays-from-above: its picture is of the park he picked
+	["page/main/", "park-choice.js park-scene.js park-loading.js skins-ahead.js city-tries.js", "park plays-from-above"],   // plays-from-above: its picture is of the park he picked
 	["page/main/", "park-board.js", "park full-game"],
 	["page/main/", "park-setting.js open-builder.js park-crowd.js speed-test.js frame-steps.js", "park"],
 	["page/main/", "park-cameras.js", "park look follow"],
 	["page/styles/", "park-setting.css park-loading.css", "park check"],
 	["park/", "", "park plays-from-above"],
-	["", "park-builder.html park-spec.mjs", "park"],
+	["", "park-builder.html", "park"],
+	["", "park-spec.mjs", "park plays-from-above"],   // plays-from-above serves its copies of the page by this file
 
 	// The men and the ball.
 	["page/main/", "player-lights.js figure-kit.js gloves-and-shoes.js uniform.js swing-clip.js arm-reach.js", "batter swing"],
@@ -184,7 +184,7 @@ const CANNOT_REACH = [
 	/^\./, /^(?:build|run|shots)(?:-[^/]*)?\//, /^(?:artifacts|refs|park-astra|anim)\//,   // scratch, old builds, pictures, the clips' sources
 	/-check\.mjs$/, /^(?:test-all|test-record|spec-table|run-checks|coverage|stand-in-page|wrong-versions|swing-by-hand|version|contact-probe|which-chip|drawing-chip-test)\.mjs$/,   // the node checks run every time
 	/^(?:results|cost)-spec\.mjs$/,   // `shoot.mjs results` and `cost` are run by hand, against another copy of the page
-	/^(?:backstop-sheet|leverage-slice)\.mjs$/, /^stats-\w+\.js$/, /^real-2025\.json$/,   // only node checks and `shoot.mjs home` read these
+	/^(?:backstop-sheet|leverage-slice)\.mjs$/, /^stats-\w+\.js$/, /^real-2025\.json$/,   // only node checks read these
 	/^full-game-cases\.json$/,   // only node checks read these
 	/^index(?:-v\d+)?\.html$/,   // built from the files above, which page-check.mjs holds it to; and the old pages
 	/^player\/(?!player\.mjs$)./,   // player.mjs has its row. screen.html and screen.mjs, the player's screen, are held to their sources by page-check.mjs, and no browser spec opens them yet. The rest reaches the page only through these three; and node_modules/

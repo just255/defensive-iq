@@ -51,6 +51,14 @@ function parkNow() {
 	return { meshes: meshes.sort(), camera: { shifted: !!camera.view?.enabled, lens: short(camera.projectionMatrix.elements), place: short(camera.matrixWorld.elements) },
 		drawn: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } };
 }
+// Presses `selector` and counts the meshes it takes out of the scene at once. The splash's board is taken out by Play; what the press only hides
+// stays in the scene, and the park comes later.
+function pressTakingDown(selector) {
+	const { scene } = proof, drawn = [];
+	scene.traverseVisible((one) => { if (one.isMesh) drawn.push(one); });
+	document.querySelector(selector).click();
+	return drawn.filter((one) => { while (one.parent) one = one.parent; return one !== scene; }).length;
+}
 // The message, and every button it lies on. The two pills over an upright field are not needed for the next pitch: the approved picture has it over them.
 function underMessage() {
 	const says = document.getElementById("update-says"), r = says.getBoundingClientRect(), upright = innerWidth / innerHeight < 5 / 4;
@@ -93,7 +101,7 @@ function watchFrom(source, protocol) {
 }
 
 // ---- The spec ----
-export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evaluate, call, changeSize, derbyPitch, setSite }) {
+export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evaluate, call, untilCity, changeSize, derbyPitch, setSite }) {
 	const only = option("only")?.split(","), failed = [];
 	const run = (code, ...args) => evaluate(`(${code})(${args.map((arg) => JSON.stringify(arg)).join()})`);
 	const see = () => run(look, SEEN_KEY);
@@ -127,11 +135,14 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 		await call("Page.navigate", { url: `${baseUrl}/site/version.json` });
 		await settled(({ at }) => at === "the page before the game");
 		await evaluate(`localStorage.clear();for(const [key,value] of Object.entries(${JSON.stringify(kept)}))localStorage.setItem(key,value)`);
-		await go(testPage + query);
+		await go(testPage + query, { park: null });
 		await evaluate("window.sameOpening=true");
 		if (site !== BUILD) await settled(({ button }) => button !== null);
 	}
+	// An opening with no splash over it has its park coming: it is waited for, with its city. None stands while the splash is open.
+	const parkStood = () => untilCity(() => evaluate("!!proof.parkScene.shown && !proof.parkCity.isMissing"), "The park did not come on, with its city");
 	async function play(mode) {
+		await parkStood();   // a pitch asked for before the park stands is not the one a player would get
 		if (mode !== "slow") await click(".menu [data-group=swing]");
 		await click(mode === "slow" ? ".menu [data-mode=slow]" : `#swing-modes [data-mode=${mode}]`);
 		if (mode === "derby") await click("#hitter-sheet [data-do=start]");
@@ -147,12 +158,14 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 		async C6() {
 			await stillMotion(true);   // else the menu's camera drifts
 			await open(SEEN);
+			await parkStood();
 			const plain = await run(parkNow);
 			await open(PLAYED);
 			const during = await run(parkNow);
-			await click(PLAY);
+			const board = await evaluate(`(${pressTakingDown})(${JSON.stringify(PLAY)})`);
+			await parkStood();
 			const after = await run(parkNow), extra = after.meshes.filter((one) => !plain.meshes.includes(one));
-			row("C6", "the splash puts its scoreboard in the park", during.meshes.length > plain.meshes.length && during.camera.shifted, [plain.meshes.length, during.meshes.length]);
+			row("C6", "the splash puts its scoreboard up, and the camera turns to it", board > 0 && during.camera.shifted, { board, shifted: during.camera.shifted });
 			row("C6", "after Play the park has the meshes of an opening without it", JSON.stringify(after.meshes) === JSON.stringify(plain.meshes) && JSON.stringify(after.drawn) === JSON.stringify(plain.drawn),
 				{ plain: [plain.meshes.length, plain.drawn], after: [after.meshes.length, after.drawn], extra: extra.slice(0, 2) });
 			row("C6", "after Play the camera is the menu's", JSON.stringify(after.camera) === JSON.stringify(plain.camera), { plain: plain.camera, after: after.camera });
@@ -345,7 +358,7 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 		async T14() {
 			await open({}, { query: "?mode=live" });
 			const first = await see(), saved = await evaluate("Object.keys(localStorage).sort()");
-			await go(`${testPage}?v=${BUILD}`);
+			await go(`${testPage}?v=${BUILD}`, { park: null });
 			const now = await see();
 			row("T14", "a new player who opened a mode first has no splash on the menu", first.mode === "live" && first.seen === String(BUILD) && saved.length > 1 && now.menu && now.splash === false, [saved, now]);
 		},
@@ -431,7 +444,7 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			await watched({}, async () => {
 				await open(SEEN);
 				await evaluate("history.pushState(null,'','/proof/slow.html')");
-				await go(`${testPage}?v=${BUILD}&again=1`);
+				await go(`${testPage}?v=${BUILD}&again=1`, { park: null });
 				await sleep(400);
 				const saw = await asking();
 				row("T22", "the old Work the Count page behind it is saved again", saw.asked.includes("slow.html reload"), saw);

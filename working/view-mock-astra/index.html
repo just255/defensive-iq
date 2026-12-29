@@ -743,6 +743,7 @@
   [data-game-screen="between"] .feed em { position: absolute; top: -1px; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 3px 3px; background: var(--trim); }
   [data-game-screen="between"] .feed p:nth-of-type(3), [data-play-step="up"] .feed p:nth-of-type(2) { display: none; }
   [data-game-screen="between"] .link { min-height: 44px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202b; color: var(--ink); font-size: .86rem; font-weight: 700; }
+  [data-game-screen="between"] .link:disabled { opacity: .5; cursor: default; }
 
   /* Beside the picture the panel is narrow: its two buttons stand side by side at the foot, and have no studs. */
   @media (min-aspect-ratio: 5/4) {
@@ -1619,20 +1620,33 @@
   #park-cover i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 28px; border-radius: inherit; background: var(--trim); animation: cover-mark 1.5s ease-in-out infinite alternate; }
   @keyframes cover-words { from { opacity: 0; } }
   @keyframes cover-mark { to { transform: translateX(56px); } }
+  /* It could not be had: what can be done stands over it (#park-failed). */
+  #park-cover[data-failed] > * { display: none; }
   /* What is said about a pitch points at a place on the field. */
   #park-cover:not([hidden]) ~ .review-tags { visibility: hidden; }
 
   /* The park was given up: one line, at the foot of the field, clear of the zone. */
   #park-failed { position: absolute; z-index: 5; bottom: 8px; left: 50%; width: max-content; max-width: calc(100% - 16px); padding: 6px 11px; border: 1px solid var(--trim); border-radius: 6px; transform: translateX(-50%); background: #0b1823f2; color: var(--ink); font-size: .84rem; font-weight: 650; text-align: center; text-wrap: balance; pointer-events: none; }
 
+  #park-failed p { margin: 0; }
+  /* No park stands: in the middle of the cover, with its buttons. */
+  #park-failed[data-stuck] { top: 50% !important; bottom: auto; width: min(260px, calc(100% - 32px)); padding: 0; border: 0; transform: translate(-50%, -50%); background: none; font-size: 1.05rem; }
+  #park-failed button:not([hidden]) { width: 100%; min-height: 44px; margin-top: 12px; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+
   [data-game-screen="between"] #park-cover { z-index: 4; }
   /* Their own words stand at the foot. */
   [data-game-screen="between"] #park-failed, [data-game-screen="final"] #park-failed { top: 8px; bottom: auto; }
 
-  /* The menu hides what is in the park, but not these; the splash has today's park, and says nothing of another. */
+  /* The menu hides what is in the park, but not these; the splash has none, and says nothing of another. */
   body[data-menu]:not([data-splash]) .park > #park-cover:not([hidden]) { display: grid !important; }
   body[data-menu]:not([data-splash]) .park > #park-failed:not([hidden]) { display: block !important; }
   [data-menu] #park-failed { top: 50%; bottom: auto; }
+  /* Between the logo and the first signs there is room for the buttons; between other signs, and on a low screen, for the line alone. */
+  [data-menu]:has(#main-modes[hidden]) #park-failed button { display: none; }
+  @media (max-height: 560px) { [data-menu] #park-failed button { display: none; } }
+  /* The menu lies over the field: between its signs a press goes through to these buttons. */
+  [data-menu]:has(#park-failed:not([hidden])) .menu { pointer-events: none; }
+  [data-menu]:has(#park-failed:not([hidden])) .menu > * { pointer-events: auto; }
   [data-splash] :is(#park-cover, #park-failed) { display: none; }
   @media (prefers-reduced-motion: reduce) {
     #park-cover > *, #park-cover i::after { animation: none; }
@@ -1641,7 +1655,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=81", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=81", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=81", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=81", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=81", "./park/light.mjs": "./park/light.mjs?v=81", "./park/shared-IRAUVOML.mjs": "./park/shared-IRAUVOML.mjs?v=81", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=81", "./park/original.mjs": "./park/original.mjs?v=81", "./park/parks.mjs": "./park/parks.mjs?v=81", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=81", "./park/people.mjs": "./park/people.mjs?v=81", "./player/player.mjs": "./player/player.mjs?v=81", "./park/park.mjs": "./park/park.mjs?v=81", "./park/city.mjs": "./park/city.mjs?v=81" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=82", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=82", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=82", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=82", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=82", "./park/light.mjs": "./park/light.mjs?v=82", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=82", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=82", "./park/parks.mjs": "./park/parks.mjs?v=82", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=82", "./park/people.mjs": "./park/people.mjs?v=82", "./player/player.mjs": "./player/player.mjs?v=82", "./park/park.mjs": "./park/park.mjs?v=82", "./park/city.mjs": "./park/city.mjs?v=82" } }
 </script>
 </head>
 <body>
@@ -1803,7 +1817,7 @@
       <p id="play-told" role="status"></p>
     </div>
     <div id="park-cover" role="status" hidden><p></p><i></i></div>
-    <p id="park-failed" role="status" hidden></p>
+    <div id="park-failed" hidden><p role="status"></p><button type="button" class="action" id="park-again" hidden><span>Try again</span></button><button type="button" class="chip" id="park-other" hidden>Pick another park</button></div>
     <div class="field-labels">
       <div class="field-header micro" id="field-header">
         <div class="field-picker">
@@ -10682,13 +10696,9 @@ globalThis.FrameTimes = (() => {
 	const line = (name, cells, heads = HEADS) => name.padEnd(NAME_WIDTH) + cells.map((cell, i) => String(cell).padStart(heads[i].length + 1)).join("");
 	const tenths = (value) => value.toFixed(1);
 
-	// `heads`: lines about the phone and the test. `rounds`: [{ name, parks: [{ name, parts }] }], a part { name, times, steps, triangles, calls }, or
-	// { name, none } with the reason why it was not run.
+	// `heads`: lines about the phone and the test. `rounds`: [{ name, parks: [{ name, parts }] }], a part { name, times, steps, triangles, calls }.
 	function text({ heads, beat, rounds }) {
-		const row = ({ name, none, times, triangles, calls }) => {
-			if (none) {
-				return `${` ${name}`.padEnd(NAME_WIDTH)} ${none}`;
-			}
+		const row = ({ name, times, triangles, calls }) => {
 			const part = measure(times, beat);
 			return line(` ${name}`, part ? [tenths(part.mean), tenths(part.longest), tenths(part.missedShare), triangles, calls] : ["-", "-", "-", triangles, calls]);
 		};
@@ -10699,7 +10709,7 @@ globalThis.FrameTimes = (() => {
 			return gap ? gapLine(` ${name}`, [Math.round(gap.began), tenths(gap.own), tenths(gap.outside)], `${gap.step} ${tenths(gap.stepMs)}`) : gapLine(` ${name}`, ["-", "-", "-"], "-");
 		};
 		const gapsIn = (parks) => ["", gapLine("Longest gap", GAP_HEADS.slice(0, 3), GAP_HEADS[3]),
-			...parks.flatMap((park) => [park.name, ...park.parts.filter(({ none }) => !none).map(gapRow)])];
+			...parks.flatMap((park) => [park.name, ...park.parts.map(gapRow)])];
 		return [...heads, `Screen beat ${tenths(beat)} ms, ${Math.round(1000 / beat)} a second`,
 			"Mean and longest: ms from picture to picture.", `Missed: beats with no new picture, in ${PER}.`,
 			"Longest gap: began, ms into its part. Own ms:", "our own work in it; most in: the step with most", "of that. Outside: the rest, the wait for the", "screen's beat too.",
@@ -10714,9 +10724,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeGeometricBatting } from "./geom/batting.mjs";
-import { builtMaterial, GLOWS, holdValues, LIGHT_TEXT, lightBuiltIn, makeParkLight, paintAhead, skinBoxes, skinNumber, skinPicture } from "./park/light.mjs";
-import { originalPark } from "./park/original.mjs";
-import { makeShelf, PARKS, placeOf, TODAY } from "./park/parks.mjs";
+import { GLOWS, LIGHT_TEXT, lightBuiltIn, makeParkLight, paintAhead, skinBoxes, skinNumber, skinPicture } from "./park/light.mjs";
+import { makeShelf, PARKS, placeOf, STARTING } from "./park/parks.mjs";
 import { figure, groupOf } from "./park/people.mjs";
 import { BATS, CHOICES, DEFAULT_LOOK, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, atPlate, fromText, makeRunnerFigure, makeSwingFigure, nameOf, numberOf, onBases, readSave, toText, withSize } from "./player/player.mjs";
 
@@ -10745,7 +10754,7 @@ const LEVELS = {
   hs:    { label: "HS", speedShare: 0.86 },
   mlb:   { label: "MLB", speedShare: 1 }
 };
-const { COUNT_PARK, BACKSTOP, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
+const { COUNT_PARK, PITCHER_HEIGHT, FIELDER_SCALE } = TL.PlayCount;
 const MOUND_H = 10 * IN;
 const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
 
@@ -10835,7 +10844,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 81;
+const VERSION = 82;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10844,6 +10853,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 82, date: '2026-12-28', title: 'Play-by-play in your park',
+    lines: [
+      ['New', 'Play-by-play shows the Big park with its city'],
+      ['Changed', 'The Big park is now the starting park. Pick another in Settings'],
+      ['Changed', 'The Original park is gone'],
+    ] },
   { build: 81, date: '2026-12-28', title: 'The Big park stands in a city',
     lines: [
       ['New', 'The Big park has a city around it: streets, houses, shops and a skyline at night'],
@@ -11122,13 +11137,14 @@ function skyline(g,w,h) {
 }
 const backdrop = mesh(sky,new THREE.CylinderGeometry(230,230,181,128,1,true,PI/2,PI),
   new THREE.MeshBasicMaterial({map:paint(4096,1024,skyline),side:THREE.BackSide}),0,90.5,0);
+// The sky, the far city and the far ground stand around the plate's back point.
+sky.position.z=PLATE_DEPTH;
 
 // One draw per group of repeated solid parts. Work in a local bay facing
 // home plate, with +Z toward the diamond. Bake the shadow under each lip.
-// `skinFor(width,height,depth,color)` names what a box is made of, or nothing for plain paint; all lie in the park's light but the lamps.
-const LAMP_COLORS = new Set([0xffde99,0xfcd28a,0xfffde4,0xffeac2,0xf4d5a0]);
-const PARK_SKINS = ['concrete','steel','vinyl','galvanized','wood','mulch','leaf','mesh','carpaint'];
-function steelwork(parent,shade=0,skinFor=null) {
+// A box is plain paint, which lies in the park's light, or has a lamp's color and gives light.
+const LAMP_COLORS = new Set([0xfffde4]);
+function steelwork(parent,shade=0) {
   const matrices=[], colors=[], made=[], axis=new THREE.Object3D(), part=new THREE.Object3D();
   const geo=cube.clone(), tints=[];
   const {position,normal}=geo.attributes;
@@ -11140,10 +11156,11 @@ function steelwork(parent,shade=0,skinFor=null) {
   geo.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));
   const material=new THREE.MeshBasicMaterial({vertexColors:true});
   material.userData.isLit=true;
-  material.onBeforeCompile=shader=>skinBoxes(shader,fieldLight.uniforms,PARK_SKINS);
+  // No box has a skin, so none is painted for them.
+  material.onBeforeCompile=shader=>skinBoxes(shader,fieldLight.uniforms,[]);
   material.customProgramCacheKey=()=>'box';
-  function bay(angle,radius,offset=0) {
-    axis.position.set(sin(angle)*radius+offset*cos(angle),0,offset*sin(angle)-cos(angle)*radius);
+  function bay(angle,radius) {
+    axis.position.set(sin(angle)*radius,0,-cos(angle)*radius);
     axis.rotation.y=-angle;
     axis.updateMatrix();
   }
@@ -11154,7 +11171,7 @@ function steelwork(parent,shade=0,skinFor=null) {
     part.updateMatrix();
     matrices.push(new THREE.Matrix4().multiplyMatrices(axis.matrix,part.matrix));
     colors.push(new THREE.Color(color));
-    made.push(LAMP_COLORS.has(color) ? GLOWS : skinNumber(skinFor?.(width,height,depth,color)));
+    made.push(LAMP_COLORS.has(color) ? GLOWS : skinNumber());   // no name: plain paint
   }
   function beam(x,y,u,t,z,size,color) {
     box((x+u)/2,(y+t)/2,z,Math.hypot(u-x,t-y),size,size,color,Math.atan2(t-y,u-x));
@@ -11171,90 +11188,17 @@ function steelwork(parent,shade=0,skinFor=null) {
   }
   return {bay,box,beam,finish};
 }
-
-// What the boxes of a stand are made of, by their size: slim ones are painted steel, broad ones concrete.
-const STEEL_MOST = .26;
-const standSkin = (width,height,depth) => [width,height,depth].sort((a,b)=>a-b)[1]<=STEEL_MOST ? 'steel' : 'concrete';
-
-// Bend the plan in its group's frame before scaling it to the park.
-const PARK_PLAN_RADIUS = 100;
-const fenceAtAngle = angle => TL.Park.rounded_fence(TL.Builtins.rad_to_deg(angle));
-function bendStands(root) {
-  const m=new THREE.Matrix4(), bend=new THREE.Matrix4(), p=new THREE.Vector3();
-  for(const part of root.children) {
-    if(part.isInstancedMesh) {
-      for(let i=0;i<part.count;i++) {
-        part.getMatrixAt(i,m);
-        p.setFromMatrixPosition(m);
-        const angle=Math.atan2(p.x,-p.z), {share,slope}=fenceAtAngle(angle);
-        const x=sin(angle), z=-cos(angle), tx=-z, tz=x;
-        // Differentiate the radial bend at the box center, including its turn across the bay.
-        bend.set(share+slope*x*tx,0,slope*x*tz,0, 0,1,0,0,
-          slope*z*tx,0,share+slope*z*tz,0, 0,0,0,1);
-        m.premultiply(bend).setPosition(p.x*share,p.y,p.z*share);
-        part.setMatrixAt(i,m);
-      }
-      part.instanceMatrix.needsUpdate=true;
-      part.computeBoundingBox();
-      part.computeBoundingSphere();
-    } else {
-      part.updateMatrix();
-      const inverse=m.copy(part.matrix).invert();
-      const points=part.geometry.attributes.position;
-      for(let i=0;i<points.count;i++) {
-        p.fromBufferAttribute(points,i).applyMatrix4(part.matrix);
-        const {share}=fenceAtAngle(Math.atan2(p.x,-p.z));
-        p.set(p.x*share,p.y,p.z*share).applyMatrix4(inverse);
-        points.setXYZ(i,p.x,p.y,p.z);
-      }
-      points.needsUpdate=true;
-      part.geometry.computeBoundingBox();
-      part.geometry.computeBoundingSphere();
-    }
-  }
-}
-// ---- The light on the Original park ----
-// The made parks say themselves where their lamps are and what throws shade; the Original park is placed by hand, so its lights and shades are listed here.
-// The towers have a flare of their own already (light-towers.js), so no haze is added to them. Each stands where light-towers.js, stands.js or park-home.js puts the thing itself. `fieldLight.uniforms` are the values of whichever park is on.
+// ---- The light the park lies in ----
+// Each park says itself where its lamps are and what throws shade. While none is on, the ground lies in the plain dusk of the empty light map.
+// `fieldLight.uniforms` are the values of whichever park is on.
 const fieldLight = (() => {
   const own = makeParkLight(), {mood} = own.uniforms;
-  // [angle from center, radius on the plan, height] of the towers on each side, as in light-towers.js; the angles of the roofed bleachers, as in stands.js.
-  const TOWERS = [[.195,112,20.1],[.416,111,24.8],[.764,106,25.3]], ROOFED = {'-1':[.279,.391,.727], '1':[.279,.503,.727]};
-  const ROOF_Y = 8.4, BLEACHERS = {radius:102, deep:6.48, wide:11.43}, SCALE = wall/PARK_PLAN_RADIUS;
-  const TOWER_AIM = .82, MIDDLE = [0,-30];                          // where the banks point: this share of the way to the middle of the field
-  const lights = [], shades = [];
-  // A place `radius` out at `angle` on the bent plan, in the park's meters.
-  const at = (angle,radius,y) => {
-    const r = radius*fenceAtAngle(angle).share*SCALE;
-    return [sin(angle)*r,y,PLATE_DEPTH-cos(angle)*r];
-  };
-  for (const side of [-1,1]) {
-    for (const [angle,radius,y] of TOWERS) {
-      const lamp = at(side*angle,radius,y*SCALE);
-      lights.push({at:lamp, reach:125, color:[1,.96,.85], strength:3, haze:0, toward:[lamp[0]*(1-TOWER_AIM)+MIDDLE[0]*TOWER_AIM,0,lamp[2]*(1-TOWER_AIM)+MIDDLE[1]*TOWER_AIM]});
-    }
-    // The strip of lamps under the front edge of each roof, and the roof over the last rows.
-    for (const angle of ROOFED[side]) {
-      const a = side*angle, back = BLEACHERS.radius+BLEACHERS.deep;
-      for (const off of [-.034,0,.034]) lights.push({at:at(a+off,back-3.4,ROOF_Y), reach:6.5, color:[.99,.82,.54], strength:1.4, toward:null});
-      shades.push({at:at(a,back-.5,ROOF_Y), way:[cos(a),-sin(a)], wide:BLEACHERS.wide*SCALE*1.05, deep:6*SCALE, soft:1.5, strength:.8});
-    }
-  }
-  // Behind home: the lit suites and the gallery under them.
-  const homeZ = PLATE_DEPTH+BACKSTOP.distanceFt*FT;
-  for (const x of [-8.6,-4.3,0,4.3,8.6]) lights.push({at:[x,7.4,homeZ+18.6], reach:12, color:[.9,.74,.5], strength:1.1, toward:[x,0,homeZ+10]});
-  shades.push({at:[0,6.3,homeZ+20.2], way:[1,0], wide:23.4, deep:7.2, soft:1.2, strength:.8});
-  own.paint([{lights,shades}]);
-  own.haze.frustumCulled = false;
-  scene.add(own.haze);
-
   const uniforms = {lightMap:{value:own.uniforms.lightMap.value}, lightArea:{value:own.uniforms.lightArea.value}, mood};
   return {
     uniforms, mood,
-    // The light of the park that is on: a made one's `groundLight`, or none for the Original park's own.
+    // The light of the park that is on, its `groundLight`; with none, the empty one.
     use(park) {
       uniforms.lightMap.value = (park ?? own.uniforms).lightMap.value;
-      own.haze.visible = !park;
     },
     // Everything solid under `root` that three draws with a program of its own lies in this light too. Steelwork sees to itself.
     layOn(root) {
@@ -11267,146 +11211,8 @@ const fieldLight = (() => {
     }
   };
 })();
-// The Original park's groups, in the frame that sits at the plate's back point: its wall, its stands, which are laid out 3 above the ground, and its lights.
-// They are laid out on a plan with the fence at PARK_PLAN_RADIUS, so each is as large as the field asks. The wall's heights are meters already.
-sky.position.z=PLATE_DEPTH;
-const PARK_SCALE=wall/PARK_PLAN_RADIUS;
-const padding=group(sky), terraces=group(sky,0,3), lights=group(sky);
-padding.scale.set(PARK_SCALE,1,PARK_SCALE);
-terraces.scale.setScalar(PARK_SCALE);
-lights.scale.setScalar(PARK_SCALE);
-
-// The stands' row step (rise, run), shared by bleachers() and the stand behind home (parkHome).
-const STAND_STEP = Object.freeze({rise:.34, run:.81});
-// Seated spectators on stepped rows: one quad per row cut from the `spectators` atlas, all rows in one mesh.
-// Shared by bleachers() and the stand behind home (parkHome); `rand` is the caller's stream.
-function crowd(rand) {
-  const points=[],uv=[],indices=[];
-  // One row seated on a step at height y, d back in the frame `local(x,y,d)`, from x1 to x2.
-  function row(local,x1,x2,y,d) {
-    const a=points.length/3;
-    points.push(...local(x1,y,d+.26),...local(x2,y,d+.26),...local(x2,y+.97,d+.26),...local(x1,y+.97,d+.26));
-    const v0=Math.floor(rand()*8)/8,u0=rand()*.33, u1=u0+(x2-x1)/21;
-    uv.push(u0,v0,u1,v0,u1,v0+.124,u0,v0+.124);
-    indices.push(a,a+1,a+2,a,a+2,a+3);
-  }
-  function finish(parent) {
-    const geo=new THREE.BufferGeometry();
-    geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    geo.setIndex(indices);
-    return mesh(parent,geo,new THREE.MeshBasicMaterial({color:0xabb6bf,map:spectators,alphaTest:.43}));
-  }
-  return {row,finish};
-}
-
-// Each stepped row carries its own cutout of seated spectators. Reuse the
-// same atlas on the straight foul-line tiers and the outfield bleachers.
-const spectators=paint(1024,512,(g,w,h)=>{
-  const rand=randomStream(4412);
-  const shirts=['#b4cdd1','#648eac','#e8b772','#e08968','#91abbc','#fff0cd','#529590','#516e8e'];
-  const oval=(x,y,rx,ry,c)=>{
-    g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*PI);g.fill();
-  };
-  for(let row=0;row<8;row++) {
-    const bottom=64*(row+1);
-    g.fillStyle='#172f40';g.fillRect(0,bottom-24,w,24);
-    for(let i=0;i<40;i++) {
-      const x=13+i*25.6,y=bottom-36-rand()*10;
-      oval(x,bottom-17,11,13,'#35586a');
-      if(rand()<.22) continue;
-      g.globalAlpha=.36+.55*rand();
-      const shirt=shirts[Math.floor(rand()*shirts.length)];
-      oval(x,y+19,11,13,shirt);
-      oval(x+1,y+3,6,8,rand()<.55?'#f4bb87':'#a46950');
-      oval(x,y-2,7,4,rand()<.34?shirt:'#203143');
-      g.globalAlpha=1;
-    }
-  }
-});
-{
-  const crowdRows=crowd(randomStream(561));
-  // Who sits on one block; the block itself is built in park/original.mjs from the same numbers.
-  function bleachers(angle,radius,width,rows,base,curved,offset=0) {
-    const local=(x,y,d)=>[(x+offset)*cos(angle)+(radius+d)*sin(angle),y,(x+offset)*sin(angle)-(radius+d)*cos(angle)];
-    const step=STAND_STEP.rise, run=STAND_STEP.run;
-    for(let i=0;i<rows;i++) {
-      const d=i*run, w=width*(curved?1+d/radius:1);
-      crowdRows.row(local,-w/2+.97,w/2-.18,base+i*step,d);
-    }
-  }
-  for(const s of [-1,1]) {
-    // Straight, level sections stop squarely at the open center-field gap.
-    for(let n=0;n<6;n++) bleachers(s*(.167+n*.112),102,11.43,8,.25,true);
-    for(let i=0;i<6;i++) {
-      const side=s*PI*3/4, offset=-s*(13+i*15);
-      bleachers(side,11,15,14,-1.55,false,offset);
-      bleachers(side,22,15,8,5.6,false,offset);
-    }
-  }
-  crowdRows.finish(terraces);
-}
-
-// The wood beyond the concourse breaks up the roofline: broad crowns, spruces and slim trees by turns, each kind grown once and stood in many
-// places. It leaves the sightline to the city open directly over the batter's eye.
-{
-  // The kinds, each 1 high: points in thousandths, and faces as [color, corner, corner, corner]. Written by make.mjs from the parks' own trees; never by hand.
-  // forms: begin
-  const FORMS={
-    broad:{points:[-23,291,39,51,290,-4,16,740,-10,-2,740,0,-23,290,-47,-2,740,-21,5,406,232,229,407,176,2,629,343,278,636,121,4,801,244,198,838,135,19,920,-1,233,408,-106,367,637,-70,229,806,-79,49,438,-239,87,634,-388,96,818,-226,-143,440,-241,-234,647,-302,-131,815,-219,-275,400,-28,-304,628,-7,-257,840,-39,-197,380,198,-291,641,225,-162,818,149,439,557,69,457,401,196,497,415,70,495,381,-61,406,479,-84,274,513,-109,273,549,25,245,519,141,359,488,174,-247,576,215,-118,583,93,-229,553,86,-314,472,55,-311,449,175,-285,387,261,-203,451,293,-95,483,286,-112,561,206,-388,543,-52,-347,420,154,-268,529,68,-146,585,4,-205,553,-129,-213,460,-246,-342,405,-192,-415,282,-117,-404,383,9,-184,519,-363,-243,353,-328,-259,450,-270,-235,507,-165,-135,552,-217,-21,552,-235,-30,492,-334,-32,393,-405,-153,385,-391,349,515,-311,407,379,-144,390,352,-284,307,301,-379,217,400,-398,91,471,-360,171,543,-258,211,571,-123,334,501,-146,269,740,-121,133,695,16,260,674,2,353,600,-5,360,602,-125,317,557,-225,229,635,-242,111,661,-224,136,705,-113,263,761,220,118,615,330,259,601,281,349,530,192,348,632,89,280,679,-29,179,761,33,27,770,90,93,725,231,-342,700,87,-397,519,57,-345,574,153,-258,586,248,-200,669,168,-114,713,85,-203,699,-4,-260,641,-102,-351,602,-21,-238,766,-148,-156,691,37,-94,728,-82,-23,685,-193,-140,665,-266,-239,586,-309,-314,617,-204,-375,597,-83,-282,675,-21,-8,740,-342,-33,520,-394,-120,618,-325,-196,666,-216,-88,745,-170,26,767,-78,112,729,-192,185,624,-253,88,597,-353,-20,918,189,38,887,27,-66,891,68,-171,842,91,-123,810,194,-80,729,270,24,785,255,136,795,210,82,866,128,-195,912,-3,-238,769,118,-139,843,109,-10,856,97,-35,880,-28,-31,836,-150,-159,824,-138,-265,754,-124,-266,785,-1,-5,941,-167,80,867,-24,117,859,-136,129,796,-247,6,813,-275,-112,778,-277,-144,840,-175,-145,839,-53,-35,886,-36,135,890,-125,91,825,72,198,800,-11,276,711,-80,207,738,-196,109,700,-293,15,785,-226,-89,804,-130,10,848,-36,-47,983,-87,-150,890,13,-49,933,26,53,924,44,79,922,-56,107,863,-150,-1,879,-183,-99,843,-182,-134,891,-96,93,960,82,196,810,122,178,863,14,128,861,-99,21,913,-64,-86,901,-17,-65,898,98,-31,837,209,92,849,169,-50,1,87,100,-1,0,68,290,-4,-31,291,53,-50,-1,-87,-31,289,-61],
-      colors:['#152930','#13252e','#13272e','#192c35','#12272c','#153233','#132b30','#173537','#12292e','#153033','#193737','#153032','#173335','#12252b','#152e32','#173337','#12252c','#102329','#173235','#10232b','#153235','#132e32','#10252b','#132c32','#152e33','#132b32','#132b2e','#173535','#193537','#1b3a39','#132c30','#193939','#132e33','#13292e','#173233','#1c3e3c','#1c3c3a','#1b3737','#193535','#1b3939','#193739'],
-      faces:[0,0,1,2,0,0,2,3,1,1,4,5,1,1,5,2,2,4,0,3,2,4,3,5,3,3,2,5,4,6,7,8,4,7,9,8,5,8,9,10,6,9,11,10,7,10,11,12,4,7,13,9,4,13,14,9,8,9,14,11,9,14,15,11,10,11,15,12,4,13,16,14,4,16,17,14,11,14,17,15,9,17,18,15,12,15,18,12,13,16,19,17,4,19,20,17,14,17,20,18,14,20,21,18,15,18,21,12,16,19,22,20,4,22,23,20,14,20,23,21,8,23,24,21,7,21,24,12,16,22,25,23,16,25,26,23,8,23,26,24,9,26,27,24,7,24,27,12,8,25,6,26,4,6,8,26,9,26,8,27,5,8,10,27,12,27,10,12,17,25,22,19,17,25,19,16,17,25,16,13,17,25,13,7,17,25,7,6,9,28,29,30,9,28,30,31,9,28,31,32,18,28,32,33,18,28,33,34,15,28,34,35,18,28,35,36,12,28,36,29,19,36,35,34,19,36,34,33,19,36,33,32,19,36,32,31,19,36,31,30,19,36,30,29,20,37,38,39,9,37,39,40,21,37,40,41,8,37,41,42,8,37,42,43,18,37,43,44,18,37,44,45,15,37,45,38,22,45,44,43,22,45,43,42,22,45,42,41,22,45,41,40,22,45,40,39,22,45,39,38,9,46,47,48,20,46,48,49,12,46,49,50,20,46,50,51,14,46,51,52,8,46,52,53,4,46,53,54,8,46,54,47,22,54,53,52,22,54,52,51,22,54,51,50,22,54,50,49,22,54,49,48,22,54,48,47,16,55,56,57,23,55,57,58,23,55,58,59,24,55,59,60,25,55,60,61,6,55,61,62,4,55,62,63,4,55,63,56,19,63,62,61,19,63,61,60,19,63,60,59,19,63,59,58,19,63,58,57,19,63,57,56,26,64,65,66,6,64,66,67,26,64,67,68,27,64,68,69,28,64,69,70,29,64,70,71,28,64,71,72,27,64,72,65,13,72,71,70,13,72,70,69,13,72,69,68,13,72,68,67,13,72,67,66,13,72,66,65,9,73,74,75,5,73,75,76,14,73,76,77,11,73,77,78,14,73,78,79,9,73,79,80,5,73,80,81,12,73,81,74,19,81,80,79,19,81,79,78,19,81,78,77,19,81,77,76,19,81,76,75,19,81,75,74,30,82,83,84,30,82,84,85,30,82,85,86,10,82,86,87,28,82,87,88,31,82,88,89,10,82,89,90,10,82,90,83,22,90,89,88,22,90,88,87,22,90,87,86,22,90,86,85,22,90,85,84,22,90,84,83,16,91,92,93,4,91,93,94,23,91,94,95,32,91,95,96,32,91,96,97,32,91,97,98,6,91,98,99,16,91,99,92,19,99,98,97,19,99,97,96,19,99,96,95,19,99,95,94,19,99,94,93,19,99,93,92,5,100,101,102,12,100,102,103,20,100,103,104,20,100,104,105,21,100,105,106,14,100,106,107,9,100,107,108,15,100,108,101,19,108,107,106,19,108,106,105,19,108,105,104,19,108,104,103,19,108,103,102,19,108,102,101,33,109,110,111,34,109,111,112,28,109,112,113,29,109,113,114,31,109,114,115,10,109,115,116,5,109,116,117,26,109,117,110,13,117,116,115,13,117,115,114,13,117,114,113,13,117,113,112,13,117,112,111,13,117,111,110,20,118,119,120,18,118,120,121,9,118,121,122,20,118,122,123,5,118,123,124,18,118,124,125,9,118,125,126,12,118,126,119,19,126,125,124,19,126,124,123,19,126,123,122,19,126,122,121,19,126,121,120,19,126,120,119,29,127,128,129,35,127,129,130,29,127,130,131,36,127,131,132,37,127,132,133,10,127,133,134,38,127,134,135,10,127,135,128,13,135,134,133,13,135,133,132,13,135,132,131,13,135,131,130,13,135,130,129,13,135,129,128,39,136,137,138,29,136,138,139,10,136,139,140,39,136,140,141,10,136,141,142,39,136,142,143,29,136,143,144,35,136,144,137,13,144,143,142,13,144,142,141,13,144,141,140,13,144,140,139,13,144,139,138,13,144,138,137,12,145,146,147,18,145,147,148,9,145,148,149,9,145,149,150,9,145,150,151,5,145,151,152,12,145,152,153,7,145,153,146,19,153,152,151,19,153,151,150,19,153,150,149,19,153,149,148,19,153,148,147,19,153,147,146,28,154,155,156,31,154,156,157,40,154,157,158,31,154,158,159,12,154,159,160,12,154,160,161,12,154,161,162,27,154,162,155,22,162,161,160,22,162,160,159,22,162,159,158,22,162,158,157,22,162,157,156,22,162,156,155,28,163,164,165,31,163,165,166,28,163,166,167,31,163,167,168,12,163,168,169,28,163,169,170,12,163,170,171,27,163,171,164,19,171,170,169,19,171,169,168,19,171,168,167,19,171,167,166,19,171,166,165,19,171,165,164,0,172,173,174,0,172,174,175,1,173,176,177,1,173,177,174,2,176,172,175,2,176,175,177,3,175,174,177]},
-    slim:{points:[-10,320,17,15,320,2,-1,920,6,-7,920,10,-10,320,-12,-7,920,3,-69,317,-90,-104,340,-23,-100,548,-127,-169,563,-5,-65,857,-77,-101,845,-15,-12,950,-4,-66,340,75,-106,589,124,-80,825,85,0,306,117,39,552,163,-2,856,88,104,350,65,135,551,108,101,811,42,94,293,-24,122,613,-72,83,798,-41,22,316,-126,60,561,-158,16,785,-98,-73,449,-113,-79,341,-140,-117,378,-91,-136,395,-21,-81,443,-9,-9,461,6,14,448,-64,50,405,-119,-22,385,-141,104,454,-69,129,398,19,123,382,-49,98,349,-100,54,395,-115,-9,426,-116,15,462,-60,23,480,4,83,450,6,-113,452,110,-47,349,161,-24,426,128,18,468,75,-46,482,30,-90,464,-37,-139,415,8,-161,336,37,-118,354,112,-86,545,121,-52,445,154,-14,502,137,39,540,95,-21,557,49,-62,546,-8,-119,520,29,-153,463,60,-109,465,119,-107,517,-131,-57,408,-192,-132,417,-150,-185,402,-83,-154,465,-32,-98,495,37,-39,517,-34,38,507,-83,-15,471,-149,52,547,-140,90,536,-27,107,499,-92,106,434,-127,42,447,-163,-34,442,-166,-42,508,-128,-50,547,-64,24,558,-59,35,533,172,-1,553,34,-45,516,109,-96,449,150,-23,425,203,53,378,210,104,435,166,150,462,87,77,522,77,127,775,12,25,762,83,96,722,83,144,661,76,160,669,0,141,660,-77,96,725,-81,19,757,-76,35,775,3,-119,809,11,-88,733,115,-46,782,57,14,790,5,-42,783,-53,-77,738,-110,-140,734,-60,-187,691,-8,-145,732,50,13,800,-134,-31,682,-167,-70,741,-124,-98,767,-45,-19,798,-26,56,789,13,91,766,-60,119,708,-114,47,709,-158,36,905,48,-49,849,86,20,841,100,78,810,90,98,836,32,97,840,-34,40,874,-41,-27,875,-43,-38,880,24,-57,896,29,-30,830,107,10,866,63,53,869,9,1,874,-34,-38,845,-79,-87,839,-35,-121,802,11,-82,829,61,-12,926,-64,-54,835,-107,-74,873,-53,-83,875,16,-20,903,30,51,896,48,66,888,-24,78,848,-82,12,858,-106,8,956,6,69,899,53,58,912,-7,52,892,-67,-8,912,-59,-66,895,-51,-64,912,8,-53,895,69,8,912,59,-12,0,21,24,0,0,-12,0,-21],
-      colors:['#152932','#13272e','#192e37','#12272c','#12292e','#173235','#173335','#132c30','#173537','#132b30','#13292e','#132b2e','#102329','#153033','#173337','#152e32','#10252b','#153235','#132e33','#132c32','#12272e','#10232b','#153233','#173737','#12252b','#153032','#173233','#193737','#193937','#1b3c3a','#193939','#1b3a3a','#1b3939','#1b3a39'],
-      faces:[0,0,1,2,0,0,2,3,1,1,4,5,1,1,5,2,1,4,0,3,1,4,3,5,2,3,2,5,3,6,7,8,3,7,9,8,4,8,9,10,4,9,11,10,5,10,11,12,3,7,13,9,3,13,14,9,4,9,14,11,4,14,15,11,6,11,15,12,3,13,16,14,4,16,17,14,7,14,17,15,7,17,18,15,8,15,18,12,4,16,19,17,4,19,20,17,9,17,20,18,9,20,21,18,8,18,21,12,3,19,22,20,3,22,23,20,10,20,23,21,11,23,24,21,6,21,24,12,3,22,25,23,4,25,26,23,4,23,26,24,11,26,27,24,6,24,27,12,3,25,6,26,3,6,8,26,4,26,8,27,11,8,10,27,5,27,10,12,12,25,22,19,12,25,19,16,12,25,16,13,12,25,13,7,12,25,7,6,4,28,29,30,13,28,30,31,13,28,31,32,14,28,32,33,8,28,33,34,8,28,34,35,15,28,35,36,4,28,36,29,16,36,35,34,16,36,34,33,16,36,33,32,16,36,32,31,16,36,31,30,16,36,30,29,11,37,38,39,9,37,39,40,11,37,40,41,17,37,41,42,5,37,42,43,8,37,43,44,6,37,44,45,6,37,45,38,16,45,44,43,16,45,43,42,16,45,42,41,16,45,41,40,16,45,40,39,16,45,39,38,18,46,47,48,13,46,48,49,18,46,49,50,13,46,50,51,19,46,51,52,20,46,52,53,3,46,53,54,4,46,54,47,21,54,53,52,21,54,52,51,21,54,51,50,21,54,50,49,21,54,49,48,21,54,48,47,9,55,56,57,6,55,57,58,6,55,58,59,8,55,59,60,6,55,60,61,22,55,61,62,4,55,62,63,9,55,63,56,16,63,62,61,16,63,61,60,16,63,60,59,16,63,59,58,16,63,58,57,16,63,57,56,4,64,65,66,11,64,66,67,13,64,67,68,6,64,68,69,8,64,69,70,23,64,70,71,17,64,71,72,22,64,72,65,16,72,71,70,16,72,70,69,16,72,69,68,16,72,68,67,16,72,67,66,16,72,66,65,22,73,74,75,11,73,75,76,11,73,76,77,11,73,77,78,15,73,78,79,22,73,79,80,8,73,80,81,8,73,81,74,24,81,80,79,24,81,79,78,24,81,78,77,24,81,77,76,24,81,76,75,24,81,75,74,17,82,83,84,5,82,84,85,22,82,85,86,7,82,86,87,9,82,87,88,6,82,88,89,22,82,89,90,6,82,90,83,16,90,89,88,16,90,88,87,16,90,87,86,16,90,86,85,16,90,85,84,16,90,84,83,17,91,92,93,17,91,93,94,10,91,94,95,11,91,95,96,13,91,96,97,14,91,97,98,6,91,98,99,8,91,99,92,16,99,98,97,16,99,97,96,16,99,96,95,16,99,95,94,16,99,94,93,16,99,93,92,6,100,101,102,8,100,102,103,8,100,103,104,14,100,104,105,13,100,105,106,13,100,106,107,25,100,107,108,5,100,108,101,21,108,107,106,21,108,106,105,21,108,105,104,21,108,104,103,21,108,103,102,21,108,102,101,26,109,110,111,27,109,111,112,28,109,112,113,29,109,113,114,27,109,114,115,27,109,115,116,6,109,116,117,7,109,117,110,24,117,116,115,24,117,115,114,24,117,114,113,24,117,113,112,24,117,112,111,24,117,111,110,17,118,119,120,6,118,120,121,22,118,121,122,5,118,122,123,17,118,123,124,14,118,124,125,6,118,125,126,6,118,126,119,21,126,125,124,21,126,124,123,21,126,123,122,21,126,122,121,21,126,121,120,21,126,120,119,30,127,128,129,31,127,129,130,30,127,130,131,32,127,131,132,6,127,132,133,6,127,133,134,6,127,134,135,27,127,135,128,16,135,134,133,16,135,133,132,16,135,132,131,16,135,131,130,16,135,130,129,16,135,129,128,13,136,137,138,6,136,138,139,5,136,139,140,8,136,140,141,5,136,141,142,5,136,142,143,25,136,143,144,13,136,144,137,21,144,143,142,21,144,142,141,21,144,141,140,21,144,140,139,21,144,139,138,21,144,138,137,27,145,146,147,33,145,147,148,27,145,148,149,32,145,149,150,27,145,150,151,30,145,151,152,32,145,152,153,33,145,153,146,16,153,152,151,16,153,151,150,16,153,150,149,16,153,149,148,16,153,148,147,16,153,147,146,0,154,155,1,0,154,1,0,1,155,156,4,1,155,4,1,1,156,154,0,1,156,0,4,2,0,1,4]},
-    spruce:{points:[9,662,7,204,342,-31,105,422,-103,39,342,-231,-66,422,-132,-222,342,-116,-146,422,22,-178,342,175,-24,422,146,93,342,186,131,422,68,10,794,8,152,474,-125,29,554,-113,-67,474,-172,-99,554,-63,-197,474,12,-90,554,74,-50,474,191,43,554,109,150,474,96,117,554,-7,12,926,9,111,606,51,85,686,-17,98,606,-107,10,686,-86,-70,606,-125,-78,686,-36,-137,606,28,-58,686,63,-16,606,137,42,686,75,13,1000,10,53,738,65,54,818,14,73,738,-28,30,818,-47,-4,738,-81,-35,818,-43,-79,738,-21,-52,818,20,-49,738,76,3,818,56,-18,0,31,36,0,0,28,300,3,-8,300,24,-18,1,-31,-8,300,-18,7,530,5,-118,210,220,24,290,177,184,210,192,175,290,32,239,210,-116,84,290,-157,-38,210,-281,-123,290,-129,-290,210,-52,-160,290,77],
-      colors:['#132e35','#122b32','#132c33','#133037','#102229','#133035','#153239','#10232b','#132b32','#122930','#153237','#132e33','#132c32','#122b30','#12292e','#132730','#12252c','#13252e','#172c33','#122c33','#122932','#122b33'],
-      faces:[0,0,1,2,1,0,2,3,2,0,3,4,1,0,4,5,2,0,5,6,1,0,6,7,3,0,7,8,2,0,8,9,0,0,9,10,1,0,10,1,4,10,9,8,4,10,8,7,4,10,7,6,4,10,6,5,4,10,5,4,4,10,4,3,4,10,3,2,4,10,2,1,5,11,12,13,2,11,13,14,5,11,14,15,2,11,15,16,3,11,16,17,2,11,17,18,6,11,18,19,0,11,19,20,3,11,20,21,2,11,21,12,7,21,20,19,7,21,19,18,7,21,18,17,7,21,17,16,7,21,16,15,7,21,15,14,7,21,14,13,7,21,13,12,8,22,23,24,9,22,24,25,10,22,25,26,11,22,26,27,10,22,27,28,11,22,28,29,12,22,29,30,9,22,30,31,2,22,31,32,13,22,32,23,7,32,31,30,7,32,30,29,7,32,29,28,7,32,28,27,7,32,27,26,7,32,26,25,7,32,25,24,7,32,24,23,8,33,34,35,9,33,35,36,8,33,36,37,9,33,37,38,13,33,38,39,14,33,39,40,13,33,40,41,9,33,41,42,2,33,42,43,1,33,43,34,7,43,42,41,7,43,41,40,7,43,40,39,7,43,39,38,7,43,38,37,7,43,37,36,7,43,36,35,7,43,35,34,15,44,45,46,15,44,46,47,16,45,48,49,16,45,49,46,17,48,44,47,17,48,47,49,18,47,46,49,2,50,51,52,1,50,52,53,19,50,53,54,20,50,54,55,21,50,55,56,9,50,56,57,1,50,57,58,9,50,58,59,1,50,59,60,9,50,60,51,4,60,59,58,4,60,58,57,4,60,57,56,4,60,56,55,4,60,55,54,4,60,54,53,4,60,53,52,4,60,52,51]},
-  };
-  // forms: end
-  // NEAR and DEEP: how far off the first row stands and how deep the wood is. HAZE: how much of red, green and blue it adds to the farthest.
-  const NEAR=124, DEEP=14, HAZE=[.6,.2,.3];
-  const FOOT=-3, PER_SIDE=26, TURNS=['broad','spruce','broad','slim','broad','slim','spruce'];
-  // Low trees stand by the gap: slim ones only, so that no crown hangs into the sightline.
-  const SLIM_FIRST=2;
-  // The right side begins one step farther out, with a lower tree, so that the two sides do not flank the gap alike.
-  const STEP=.0295, RIGHT={later:1, lower:1};
-  const rand=randomStream(716), places=Object.fromEntries(Object.keys(FORMS).map(kind=>[kind,[]]));
-  for(const side of [-1,1]) for(let i=0;i<PER_SIDE;i++) {
-    const a=side*(.09+(i+(side>0 ? RIGHT.later : 0))*STEP+rand()*.018), r=NEAR+(i*2+(side>0?1:0))%3*5+rand()*4;
-    const top=5.9+rand()*1.5+.6*sin(i*1.4+side)+Math.min(1.1,i*.5)-(side>0 && i===0 ? RIGHT.lower : 0), kind=i<SLIM_FIRST ? 'slim' : TURNS[(i+(side>0?3:0))%TURNS.length];
-    const tall=top-FOOT+(kind==='spruce' ? .8 : 0), wide=tall*(1+rand()*.2);
-    // the farther a tree, the more of the evening haze lies on it; by the gap, where the eye rests, there is none
-    const light=.84+rand()*.16, haze=(r-NEAR)/DEEP*Math.min(1,i/6);
-    places[kind].push({x:sin(a)*r, z:-cos(a)*r, tall, wide, turn:rand()*2*PI, light:HAZE.map(share=>light*(1+share*haze))});
-  }
-  const paint=new THREE.MeshBasicMaterial({vertexColors:true}), stood=new THREE.Object3D(), tint=new THREE.Color();
-  for(const [kind,{points,colors,faces}] of Object.entries(FORMS)) {
-    const at=[], hue=[], shades=colors.map(hex=>new THREE.Color(hex).toArray());
-    for(let f=0;f<faces.length;f+=4) for(let k=1;k<4;k++) {
-      const p=3*faces[f+k];
-      at.push(points[p]/1000,points[p+1]/1000,points[p+2]/1000);
-      hue.push(...shades[faces[f]]);
-    }
-    const tree=new THREE.BufferGeometry();
-    tree.setAttribute('position',new THREE.Float32BufferAttribute(at,3));
-    tree.setAttribute('color',new THREE.Float32BufferAttribute(hue,3));
-    const trees=new THREE.InstancedMesh(tree,paint,places[kind].length);
-    places[kind].forEach(({x,z,tall,wide,turn,light},i)=>{
-      stood.position.set(x,FOOT,z);
-      stood.scale.set(wide,tall,wide);
-      stood.rotation.y=turn;
-      stood.updateMatrix();
-      trees.setMatrixAt(i,stood.matrix);
-      trees.setColorAt(i,tint.setRGB(...light));
-    });
-    terraces.add(trees);
-  }
-}
-bendStands(terraces);
-
-// One soft flare in front of each bank of lamps; the towers themselves are built in park/original.mjs.
-// Neither the lighting of the players nor the grass shader depends on them.
+// The soft glow of a lamp bank, for the splash's board: a flare in front of each of its lamps (splash-board.js).
+// Neither the lighting of the players nor the grass shader depends on it.
 const bloom=paint(512,512,(g,w,h)=>{
   g.translate(w/2,h/2);
   function pool(radius,aspect,color) {
@@ -11420,463 +11226,7 @@ const bloom=paint(512,512,(g,w,h)=>{
   pool(104,.43,'#fffde6b0');
   pool(243,.038,'#fffde4ca');
 });
-// One soft flare plane in front of each lamp bank: the light towers and the stand behind home.
 const lampGlow=new THREE.MeshBasicMaterial({map:bloom,transparent:true,depthWrite:false});
-const lampFlare=new THREE.PlaneGeometry(28,28);
-for(const s of [-1,1]) for(const [angle,r,y] of [[.195,112,20.1],[.416,111,24.8],[.764,106,25.3]]) {
-  const a=s*angle, radius=r*fenceAtAngle(a).share;
-  mesh(lights,lampFlare,lampGlow,(radius-.9)*sin(a),y,-(radius-.9)*cos(a)).rotation.y=-a;
-}
-// What the Original park is built of: wall, dark screen, poles, stands, light towers and flags, from the same pieces as the made parks (park/original.mjs).
-// The shapes come in the scene's own meters; each group takes its own with its place and size undone.
-{
-  const made=originalPark({shareAt:angle=>fenceAtAngle(angle).share, scale:PARK_SCALE, plateBack:PLATE_DEPTH, lift:terraces.position.y, step:STAND_STEP});
-  const material=builtMaterial(holdValues(),fieldLight,PARK_SKINS);
-  for(const [parent,shapes] of [[padding,made.wall],[terraces,made.stands],[lights,made.lights]]) {
-    parent.updateWorldMatrix(true,false);
-    for(const shape of shapes) {
-      const part=mesh(parent,shape,material);
-      part.matrixAutoUpdate=false;
-      part.matrix.copy(parent.matrixWorld).invert();
-    }
-  }
-}
-// Home-plate grandstand with a padded backstop, net, stepped bowl and lit pavilion.
-// INFERRED lower bowl: 12 rows. INFERRED suite: floor 6.60 m, enclosure 22.8 × 5.0 × 3.25 m (W × D × H).
-// INFERRED press box: floor 10.20 m, centered enclosure 11.4 × 4.6 × 3.20 m, below a gabled canopy.
-function parkHome(kit) {
-  const {THREE, steelwork, crowd, mesh, lampGlow, lampFlare, paint, randomStream, STAND_STEP, BACKSTOP} = kit;
-  const {halfWidth, wallH, netH} = BACKSTOP;
-  const {rise, run} = STAND_STEP;
-  const width = 2 * halfWidth;
-  const home = new THREE.Group();
-  const backstop = new THREE.Group();
-  backstop.name = 'backstop';
-  home.add(backstop);
-
-  // Positive z runs from the face of the padding toward the street entrance.
-  const barrier = steelwork(backstop, .27);
-  barrier.bay(0, 0);
-  const padCount = 16, pitch = width / padCount;
-  barrier.box(0, wallH / 2, .156, width, wallH, .30, 0x173c42);
-  for (let i = 0; i < padCount; i++) {
-    const x = -halfWidth + (i + .5) * pitch;
-    barrier.box(x, (wallH - .052) / 2, .088, pitch - .009, wallH - .052, .176, i % 3 ? 0x295657 : 0x2c595a);
-    barrier.box(x, wallH - .026, .14, pitch - .012, .052, .28, 0x426c6a);
-  }
-
-  const posts = [-halfWidth + .07, -halfWidth * .48, halfWidth * .48, halfWidth - .07];
-  for (const x of posts) {
-    barrier.box(x, netH / 2, .218, .105, netH, .12, 0x486068);
-    barrier.box(x, wallH + .21, .218, .14, .42, .15, 0x29444c);
-    barrier.box(x, netH - .038, .218, .14, .076, .15, 0x94a6a3);
-  }
-
-  // Continuous UVs keep the knots the same size across all three cable spans.
-  const twine = paint(128, 128, (g, w, h) => {
-    g.strokeStyle = '#81948b';
-    g.lineWidth = 3.4;
-    g.beginPath();
-    for (let shift = -w; shift <= w; shift += w) {
-      g.moveTo(shift, 0); g.lineTo(shift + w, h);
-      g.moveTo(shift, 0); g.lineTo(shift - w, h);
-    }
-    g.stroke();
-    g.fillStyle = '#576d68';
-    g.beginPath(); g.arc(w / 2, h / 2, 2.7, 0, Math.PI * 2); g.fill();
-  });
-  twine.wrapS = twine.wrapT = THREE.RepeatWrapping;
-  const netPoints = [], netUV = [], netIndices = [];
-  for (let span = 0; span < posts.length - 1; span++) {
-    let prevX = posts[span], prevY = netH - .026;
-    for (let j = 0; j <= 10; j++) {
-      const t = j / 10, x = posts[span] + t * (posts[span + 1] - posts[span]);
-      const y = netH - .026 - .52 * t * (1 - t);
-      const k = netPoints.length / 3;
-      netPoints.push(x, wallH, .19, x, y, .19);
-      netUV.push((x + halfWidth) / .235, 0, (x + halfWidth) / .235, (y - wallH) / .235);
-      if (j) {
-        netIndices.push(k - 2, k - 1, k, k - 1, k + 1, k);
-        barrier.beam(prevX, prevY, x, y, .19, .025, 0x8b9b96);
-      }
-      prevX = x; prevY = y;
-    }
-  }
-  barrier.finish();
-  const netGeo = new THREE.BufferGeometry();
-  netGeo.setAttribute('position', new THREE.Float32BufferAttribute(netPoints, 3));
-  netGeo.setAttribute('uv', new THREE.Float32BufferAttribute(netUV, 2));
-  netGeo.setIndex(netIndices);
-  const netMat = new THREE.MeshBasicMaterial({map: twine, transparent: true, opacity: .68,
-    side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true});
-  mesh(backstop, netGeo, netMat).name = 'backstop-net';
-
-  const bowl = steelwork(home, .13), rows = crowd(randomStream(2251));
-  bowl.bay(0, 0);
-  const rowCount = 12, rowBase = .84, front = 1.72;
-  const landing = rowBase + (rowCount - 1) * rise, bowlEnd = front + rowCount * run;
-  const rearWall = 23.8, suiteFront = rearWall - 5, suiteY = 6.60, suiteW = 22.8, suiteH = 3.25;
-  const pressFront = 19.95, pressY = 10.20, pressW = 11.4, pressH = 3.20, pressD = 4.6;
-  const aisle = 5.6, aisleW = 1.08, passageW = 2.16, passageRow = 6;
-  const passageY = rowBase + passageRow * rise;
-  const sections = [[-halfWidth + .23, -aisle - aisleW / 2],
-    [-aisle + aisleW / 2, -passageW / 2 - .09], [passageW / 2 + .09, aisle - aisleW / 2],
-    [aisle + aisleW / 2, halfWidth - .23]];
-  // Reverse x so the atlas quads face the field.
-  const seatFrame = (x, y, d) => [-x, y, d];
-  // The middle aisle rises to a concourse entry halfway up the bowl. Its returns
-  // are the solid end faces of the seating blocks, all the way to the back wall.
-  function splitSlab(topY, centerY, z, depth, w, color, centerColor) {
-    const wingW = (w - passageW) / 2;
-    for (const s of [-1, 1]) bowl.box(s * (w - wingW) / 2, topY / 2, z, wingW, topY, depth, color);
-    bowl.box(0, centerY / 2, z, passageW, centerY, depth, centerColor);
-  }
-  bowl.box(0, .26, (front + .30) / 2, width - .05, .52, front - .30, 0x405459);
-  for (let i = 0; i < rowCount; i++) {
-    const d = front + i * run, y = rowBase + i * rise;
-    splitSlab(y, Math.min(y, passageY), d + run / 2, run, width - .04, 0x243f4b, 0x6e8082);
-    if (i < passageRow) {
-      bowl.box(0, y + rise / 4, d + .75 * run, passageW, rise / 2, run / 2, 0x829091);
-      bowl.box(0, y + rise / 2 + .009, d + run / 2 + .035, passageW, .018, .07, 0xc0baa1);
-    }
-    if (i > passageRow) {
-      for (const s of [-1, 1]) {
-        const x = s * (passageW / 2 + .07);
-        bowl.box(x, y + .36, d + run / 2, .060, .72, .060, 0x667f84);
-        bowl.box(x, y + .72, d + run / 2, .070, .065, run, 0x9caeae);
-      }
-    }
-    for (const x of [-aisle, aisle]) {
-      bowl.box(x, y + .018, d + run / 2, aisleW, .036, run, 0x8e9995);
-      bowl.box(x, y + rise / 4, d + .75 * run, aisleW, rise / 2, run / 2, 0x788989);
-      bowl.box(x, y + rise / 2 + .008, d + run / 2 + .035, aisleW, .016, .07, 0xd1c8a2);
-      if (i % 4 === 1) {
-        for (const end of [-1, 1]) {
-          bowl.box(x, y + .46, d + run / 2 + end * .26, .043, .91, .046, 0x899b9a);
-        }
-        bowl.box(x, y + .92, d + run / 2, .054, .058, .57, 0xb5c1b9);
-      }
-    }
-    for (const [x1, x2] of sections) {
-      rows.row(seatFrame, x1, x2, y, d);
-      const x = (x1 + x2) / 2, w = x2 - x1;
-      bowl.box(x, y + .26, d + .44, w, .10, .32, 0x365965);
-      bowl.box(x, y + .43, d + .57, w, .28, .065, 0x426975);
-    }
-    for (const side of [-1, 1]) {
-      bowl.box(side * (halfWidth - .095), y + .12, d + run / 2, .16, .24, run, 0x708385);
-    }
-  }
-  // Close the rake and its underside, and carry its highest tread back as a concourse.
-  const entryZ = rearWall + 1.8;
-  bowl.box(0, -.18, (front + entryZ) / 2, width - .04, .36, entryZ - front, 0x273d43);
-  // The turf ends partway under this building. Carry a solid, shadowed
-  // foundation and a paved threshold under the entrance and side returns.
-  const courtEnd = entryZ + 1.30, foundationFront = .32;
-  const foundationZ = (foundationFront + courtEnd) / 2, foundationD = courtEnd - foundationFront;
-  bowl.box(0, -.30, foundationZ, width - .03, .50, foundationD, 0x415357);
-  bowl.box(0, -2.62, foundationZ, width - .09, 4.20, foundationD - .06, 0x1a2b34);
-  bowl.box(0, -1.02, foundationZ, width - .055, .085, foundationD - .025, 0x30434a);
-  bowl.box(0, -.025, (rearWall + courtEnd) / 2, width - .035, .068, courtEnd - rearWall, 0x586a6b);
-  splitSlab(landing, passageY, (bowlEnd + rearWall) / 2, rearWall - bowlEnd, width - .10, 0x536b70, 0x64777b);
-  const passageStart = front + passageRow * run;
-  for (let z = passageStart + .4; z < suiteFront; z += 2.15) {
-    bowl.box(0, passageY + .004, z, passageW - .03, .008, .023, 0x4d6062);
-    for (const s of [-1, 1]) {
-      bowl.box(s * (passageW / 2 - .11), passageY + .009, z + .67, .047, .018, 1.22, 0xb8ab8f);
-      if (z > passageStart + 2) {
-        bowl.box(s * (passageW / 2 - .014), passageY + .26, z, .035, .11, .26, 0x334c55);
-        bowl.box(s * (passageW / 2 - .036), passageY + .258, z, .01, .046, .16, 0xf4d5a0);
-      }
-    }
-  }
-  for (const s of [-1, 1]) {
-    const x = s * (passageW / 2 + .08);
-    bowl.box(x, landing + .78, (bowlEnd + suiteFront) / 2, .065, .07, suiteFront - bowlEnd, 0x93a6a7);
-    for (let j = 0; j < 4; j++) {
-      bowl.box(x, landing + .39, bowlEnd + j * (suiteFront - bowlEnd) / 3, .065, .78, .065, 0x647a80);
-    }
-  }
-  for (const s of [-1, 1]) {
-    const x = s * (halfWidth - .12);
-    for (let i = 0; i <= rowCount; i += 3) {
-      const y = rowBase + Math.min(i, rowCount - 1) * rise, d = front + i * run;
-      bowl.box(x, y + .50, d, .08, 1, .08, 0x7b9192);
-      if (i === rowCount) continue;
-      // A side elevation lets the same beam builder follow the rake in y/z.
-      bowl.bay(Math.PI / 2, x);
-      const nextY = rowBase + Math.min(i + 3, rowCount - 1) * rise;
-      for (const h of [.55, 1.0]) bowl.beam(d, y + h, d + 3 * run, nextY + h, 0, .068, 0xa2b2ae);
-      bowl.bay(0, 0);
-    }
-    const sideDepth = suiteFront - bowlEnd;
-    bowl.box(x, landing + 1, bowlEnd + sideDepth / 2, .075, .075, sideDepth, 0xa2b2ae);
-    for (let j = 1; j <= 3; j++) bowl.box(x, landing + .5, bowlEnd + j * sideDepth / 3, .075, 1, .075, 0x7b9192);
-  }
-  bowl.finish();
-  rows.finish(home);
-
-  const frame = steelwork(home, .19);
-  frame.bay(0, 0);
-  const {box, beam} = frame;
-  const iron = 0x203b47, steel = 0x576e75, cap = 0x91a8a9, trim = 0xc29a65;
-  const suiteZ = suiteFront + 2.5, pressZ = pressFront + pressD / 2;
-  const suiteTop = suiteY + suiteH, pressTop = pressY + pressH;
-  box(0, (landing + suiteY) / 2, suiteZ, suiteW, suiteY - landing, 5, 0x374c51);
-  box(0, (landing + passageY) / 2, suiteZ, passageW + .02, landing - passageY, 5, 0x384e55);
-  box(0, suiteY + suiteH / 2, suiteZ, suiteW, suiteH, 5, 0x455c61);
-  box(0, pressY - .10, pressZ, pressW + .23, .24, pressD + .24, iron);
-  box(0, pressY + pressH / 2, pressZ, pressW, pressH, pressD, 0x36515b);
-
-  // Glass, enamel signs and their painted interiors share one opaque atlas.
-  const cw = 512, ch = 224;
-  const atlas = paint(4 * cw, 2 * ch, (g) => {
-    const rand = randomStream(14739);
-    for (let cell = 0; cell < 8; cell++) {
-      g.save();
-      g.translate((cell % 4) * cw, Math.floor(cell / 4) * ch);
-      g.beginPath(); g.rect(0, 0, cw, ch); g.clip();
-      const rect = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-      if (cell >= 6) {
-        rect(0, 0, cw, ch, '#284450');
-        rect(8, 10, cw - 16, 4, '#ba9669'); rect(8, ch - 14, cw - 16, 4, '#ba9669');
-        g.font = '700 88px system-ui, sans-serif';
-        g.fillStyle = '#eee1bd'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(cell === 6 ? 'PRESS BOX' : 'HOME PLATE', cw / 2, ch / 2, cw - 42);
-      } else {
-        const booth = cell >= 3;
-        const glow = g.createLinearGradient(0, 0, 0, ch);
-        glow.addColorStop(0, booth ? '#78949a' : '#aa855e');
-        glow.addColorStop(.25, booth ? '#c9c4a6' : ['#e5bd80', '#ceac7f', '#efc993'][cell]);
-        glow.addColorStop(.78, booth ? '#667d7c' : '#987a5a');
-        glow.addColorStop(1, '#344a4e');
-        rect(0, 0, cw, ch, glow);
-        rect(0, 0, cw, 15, booth ? '#506971' : '#8b7158');
-        rect(77, 18, 138, 5, '#fff0cc'); rect(305, 18, 105, 5, '#f9e4b7');
-        rect(30, 35, 8, 130, '#52636a66'); rect(328, 32, 9, 130, '#52636a55');
-        if (!booth) {
-          g.fillStyle = '#574e421f';
-          g.beginPath(); g.moveTo(0, 0); g.lineTo(53, 32); g.lineTo(53, 171); g.lineTo(0, ch); g.fill();
-          if (cell !== 2) {
-            rect(220, 54, 68, 37, '#635f54'); rect(223, 57, 62, 31, cell ? '#7d9190' : '#87988b');
-            rect(235, 77, 38, 2, '#bec6ae');
-          } else {
-            for (let k = 0; k < 4; k++) rect(335, 41 + k * 8, 135, 3, '#846d55');
-          }
-        }
-        const n = booth ? 3 : 2;
-        for (let j = 0; j < n; j++) {
-          const x = (j + .38 + rand() * .30) * cw / n, y = (booth ? 102 : 92) + rand() * 26;
-          g.fillStyle = booth ? '#475c62' : '#756450';
-          g.beginPath(); g.ellipse(x, y, 10, 13, -.1, 0, 2 * Math.PI); g.fill();
-          g.beginPath(); g.ellipse(x - 2, y + 31, 20, 25, -.12, 0, 2 * Math.PI); g.fill();
-          if (booth) {
-            rect(x + 13, 125, 42, 29, '#3f5158'); rect(x + 16, 128, 36, 21, '#a3c8c6');
-            rect(x + 31, 154, 5, 9, '#34474c');
-          } else {
-            rect(x + 18, 146, 60, 5, '#5c5b4f'); rect(x + 48, 150, 4, 36, '#5c5b4f');
-          }
-        }
-        rect(0, booth ? 164 : 186, cw, 60, booth ? '#4c666b' : '#695f52');
-        g.fillStyle = '#d2e1d512';
-        g.beginPath(); g.moveTo(40, 0); g.lineTo(114, 0); g.lineTo(233, ch); g.lineTo(191, ch); g.fill();
-      }
-      g.restore();
-    }
-  });
-  const panePos = [], paneUV = [], paneIndices = [];
-  // Start at the viewer's bottom left. The horizontal vector winds the quad toward the viewer.
-  function pane(cell, x, y, z, dx, dz, h) {
-    const k = panePos.length / 3;
-    panePos.push(x, y, z, x + dx, y, z + dz, x + dx, y + h, z + dz, x, y + h, z);
-    const u = (cell % 4) / 4, v = (1 - Math.floor(cell / 4)) / 2;
-    paneUV.push(u + .001, v + .003, u + .249, v + .003, u + .249, v + .497, u + .001, v + .497);
-    paneIndices.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  }
-
-  // Ticket doors close the ends of the two promenades. Small vents and
-  // transoms break up the spandrel under the suites on both elevations.
-  box(0, passageY + 1.19, suiteFront - .035, 2.03, 2.38, .11, iron);
-  for (const s of [-1, 1]) {
-    box(s * .49, passageY + 1.15, suiteFront - .11, .92, 2.30, .09, 0x3e5962);
-    pane(4, s * .49 + .37, passageY + 1.18, suiteFront - .16, -.74, 0, .90);
-  }
-  for (const s of [-1, 1]) {
-    const z = s === 1 ? rearWall + .026 : suiteFront - .026;
-    for (let j = 0; j < 6; j++) {
-      const x = (j - 2.5) * 3.64, h = suiteY - landing;
-      box(x, landing + h / 2, z, .19, h, .15, steel);
-      if (j === 5 || (j === 2 && s === -1)) continue;
-      const mid = x + 1.82, wy = landing + h * .62;
-      box(mid, wy, z + s * .08, 2.78, .66, .12, iron);
-      for (let k = 0; k < 6; k++) {
-        box(mid + (k - 2.5) * .43, wy, z + s * .16, .37, .39, .04, k % 3 ? 0x617c7d : 0x83928a);
-      }
-    }
-  }
-
-  // Recessed gallery behind the last row, with paired stairs up to the suite balcony.
-  const balcony = 16.65, stairCount = 10;
-  box(0, suiteY - .165, (balcony + rearWall) / 2, suiteW + .65, .33, rearWall - balcony, 0x364e59);
-  box(0, suiteY - .04, balcony + .07, suiteW + .69, .10, .15, cap);
-  for (const s of [-1, 1]) {
-    const x = s * 9.6, tread = .30;
-    for (let i = 0; i < stairCount; i++) {
-      const h = (i + 1) * (suiteY - landing) / stairCount, z = balcony - (stairCount - i - .5) * tread;
-      box(x, landing + h / 2, z, 1.62, h, tread, 0x697d80);
-      box(x, landing + h + .009, z - tread / 2 + .032, 1.62, .018, .064, 0xb1b2a0);
-    }
-    for (const xx of [x - .77, x + .77]) {
-      frame.bay(Math.PI / 2, xx);
-      beam(balcony - stairCount * tread, landing + .94, balcony, suiteY + .94, 0, .066, cap);
-      frame.bay(0, 0);
-      for (let j = 0; j <= 2; j++) {
-        box(xx, landing + .47 + j * (suiteY - landing) / 2, balcony - (1 - j / 2) * stairCount * tread, .059, .94, .06, steel);
-      }
-    }
-  }
-  for (const [a, b] of [[-suiteW / 2, -10.46], [-8.74, 8.74], [10.46, suiteW / 2]]) {
-    for (const h of [.51, .97]) box((a + b) / 2, suiteY + h, balcony + .06, b - a, .066, .075, cap);
-    const n = Math.ceil((b - a) / 1.9);
-    for (let i = 0; i <= n; i++) box(a + (b - a) * i / n, suiteY + .47, balcony + .06, .068, .94, .074, steel);
-  }
-
-  // Aluminum window frames stand proud of the painted rooms. The corner glazing turns with the wall.
-  function windows(w, d, y, z, h, n, firstCell) {
-    const sill = y + .73, glassH = h - 1.07, bayW = (w - .60) / n;
-    for (const s of [-1, 1]) {
-      const face = z + (s === 1 ? d + .018 : -.018);
-      for (let i = 0; i < n; i++) {
-        const x = (i - (n - 1) / 2) * bayW, gw = bayW - .13;
-        pane(firstCell + (i + (s === 1 ? 1 : 0)) % 3, x - s * gw / 2, sill, face, s * gw, 0, glassH);
-        box(x, sill + glassH / 2, face + s * .02, .054, glassH, .052, iron);
-      }
-      box(0, sill - .055, face, w + .07, .11, .21, cap);
-      box(0, sill + glassH - .32, face + s * .035, w - .55, .047, .07, steel);
-      const sideX = s * (w / 2 + .018);
-      for (let j = 0; j < 2; j++) {
-        const depth = (d - .85) / 2, mid = z + d / 2 + (j - .5) * depth;
-        pane(firstCell + j, sideX, sill, mid + s * (depth - .14) / 2, 0, -s * (depth - .14), glassH);
-      }
-      box(sideX, sill - .055, z + d / 2, .18, .11, d, cap);
-    }
-  }
-  windows(suiteW, 5, suiteY, suiteFront, suiteH, 8, 0);
-  windows(pressW, pressD, pressY, pressFront, pressH, 4, 3);
-
-  // A deep eave shades the gallery. Open steel webs are visible between the wing columns.
-  const eave = 15.86, roofBack = rearWall + .54;
-  box(0, suiteTop + .11, (eave + roofBack) / 2, width - .20, .22, roofBack - eave, 0x42616c);
-  box(0, suiteTop + .255, (eave + roofBack) / 2, width - .13, .09, roofBack - eave + .08, cap);
-  for (let j = 0; j <= 8; j++) {
-    const x = (j / 8 - .5) * (suiteW - .36);
-    box(x, (suiteY + suiteTop) / 2, balcony + .18, .14, suiteH, .19, iron);
-    if (j !== 4) box(x, (landing + suiteY) / 2, balcony + .18, .16, suiteY - landing, .21, steel);
-    if (j === 8) break;
-    const next = x + (suiteW - .36) / 8;
-    beam(x, suiteTop - .04, (x + next) / 2, suiteTop - .47, eave + .18, .082, steel);
-    beam((x + next) / 2, suiteTop - .47, next, suiteTop - .04, eave + .18, .082, steel);
-  }
-  box(0, suiteTop - .48, eave + .18, suiteW, .10, .15, steel);
-  box(0, suiteTop + .05, eave - .013, width - .49, .073, .05, trim);
-
-  // A shallow standing-seam gable and a narrower booth give the press roof a distinct silhouette from center field.
-  const roofHalf = pressW / 2 + .82, roofDepth = pressD + 2.05;
-  const fascia = pressTop + .25, peak = fascia + .76, slope = Math.atan2(peak - fascia, roofHalf);
-  const roofZ = pressZ - .38, frontEave = roofZ - roofDepth / 2;
-  for (const s of [-1, 1]) {
-    const roll = -s * slope;
-    box(s * roofHalf / 2, (peak + fascia) / 2, roofZ, roofHalf / Math.cos(slope), .16, roofDepth, 0x527581, roll);
-    box(s * roofHalf, fascia - .06, roofZ, .12, .21, roofDepth, cap);
-    for (let i = 1; i < 7; i++) {
-      const t = i / 7;
-      box(s * roofHalf * t, peak - (peak - fascia) * t + .098, roofZ, .043, .042, roofDepth, 0x79979c, roll);
-    }
-    for (const z of [frontEave, roofZ + roofDepth / 2]) {
-      beam(0, peak, s * roofHalf, fascia, z, .14, cap);
-      for (let i = 0; i < 3; i++) {
-        const t = i / 3;
-        beam(s * roofHalf * t, peak - (peak - fascia) * t - .08,
-          s * roofHalf * (i + .5) / 3, fascia - .16, z + .018, .071, steel);
-      }
-    }
-  }
-  box(0, peak + .093, roofZ, .15, .075, roofDepth + .04, cap);
-  for (const z of [frontEave, roofZ + roofDepth / 2]) {
-    box(0, fascia - .17, z, roofHalf * 2, .12, .14, steel);
-    for (const x of [-pressW / 2, 0, pressW / 2]) box(x, pressTop + .13, z + .08, .12, .39, .16, iron);
-  }
-  box(0, pressY + .17, pressFront - .07, pressW + .25, .35, .22, iron);
-  box(0, pressY + .22, pressFront - .20, 4.37, .75, .10, iron);
-  pane(6, 2.12, pressY - .12, pressFront - .26, -4.24, 0, .68);
-
-  // The street elevation has a continuous plinth, masonry piers and double doors under an entry canopy.
-  const street = rearWall + .06, pierColor = 0x785c50;
-  box(0, 2.41, rearWall - .05, width - .22, 4.82, .25, 0x624d45);
-  box(0, .12, rearWall + .82, width - .14, .24, 1.85, 0x758184);
-  for (let j = -3; j <= 3; j++) {
-    const x = j * 3.64;
-    box(x, 2.31, street + .09, .40, 4.62, .24, pierColor);
-    if (j === 3) continue;
-    const mid = x + 1.82;
-    if (j === -3 || j === 2) {
-      box(mid, 2.47, street + .09, 2.26, 1.54, .10, iron);
-      for (let k = 0; k < 7; k++) box(mid, 1.84 + k * .20, street + .16, 2.10, .065, .10, steel);
-    } else {
-      box(mid, 1.56, street + .10, 2.56, 2.70, .15, iron);
-      for (const s of [-1, 1]) {
-        const xx = mid + s * .60;
-        box(xx, 1.57, street + .19, 1.14, 2.62, .07, 0x49636a);
-        pane(1, xx - .48, 1.45, street + .24, .96, 0, 1.24);
-        box(xx - s * .38, 1.22, street + .26, .045, .35, .07, cap);
-      }
-    }
-  }
-  box(0, 3.64, street + .63, 15.95, .19, 1.51, iron);
-  box(0, 3.76, street + .63, 16.06, .07, 1.58, cap);
-  box(0, 4.32, street + .12, 4.20, .82, .16, iron);
-  pane(7, -2.03, 3.95, street + .21, 4.06, 0, .73);
-  for (const s of [-1, 1]) {
-    const sideX = s * (halfWidth - .046);
-    for (let j = 0; j < 5; j++) {
-      const z = bowlEnd + .6 + j * 2.64;
-      box(sideX, landing / 2, z, .06, landing, .22, steel);
-      box(sideX, landing - .49, z + .94, .08, .52, 1.48, 0x273e47);
-    }
-  }
-
-  // Two small roof-mounted flood banks, each on a steel yoke with its own field-facing flare.
-  for (const s of [-1, 1]) {
-    const x = s * 8.95, y = suiteTop + 2.15, z = eave + 1.22;
-    for (const t of [-1, 1]) {
-      box(x + t * .42, suiteTop + 1.12, z, .10, 1.85, .17, steel);
-      beam(x + t * .39, y - 1.12, x + t * 1.00, y - .35, z, .10, cap);
-    }
-    box(x, y, z, 2.47, 1.00, .31, iron);
-    box(x, y + .53, z, 2.57, .075, .41, cap);
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
-      box(x + (i - 2) * .465, y + (j - .5) * .46, z - .19, .38, .37, .13, (i + j) % 3 ? 0xfff4d8 : 0xffe3ae);
-    }
-    const flare = mesh(home, lampFlare, lampGlow, x, y, z - .32);
-    flare.rotation.y = Math.PI;
-    flare.scale.set(.22, .19, 1);
-  }
-  frame.finish();
-  const panels = new THREE.BufferGeometry();
-  panels.setAttribute('position', new THREE.Float32BufferAttribute(panePos, 3));
-  panels.setAttribute('uv', new THREE.Float32BufferAttribute(paneUV, 2));
-  panels.setIndex(paneIndices);
-  mesh(home, panels, new THREE.MeshBasicMaterial({map: atlas}));
-  return home;
-}
-// Sky sits at the plate's back point.
-// park-home.js stays as it is: what its boxes are made of is told to the steelwork it is given.
-const PAD_COLORS = new Set([0x173c42,0x295657,0x2c595a]);
-const homeSkin = (width,height,depth,color) => PAD_COLORS.has(color) ? 'vinyl' : standSkin(width,height,depth);
-const home = parkHome({THREE, steelwork: (parent,shade) => steelwork(parent,shade,homeSkin), crowd, mesh, lampGlow, lampFlare, paint, randomStream, STAND_STEP,
-  BACKSTOP});
-home.position.z=BACKSTOP.distanceFt*FT;
-sky.add(home);
 
 // ---- What the ground is made of, close up ----
 // One small picture that repeats, made by code at the start: `bakeTurf` gives its dots, four numbers each, 0 to 255 with 128 as the mean.
@@ -12981,7 +12331,7 @@ const memoryInForce = () => fullGame.on ? fullGame.memory : habits;
 const deviceStore = (() => {
   try { return localStorage; } catch (error) {
     console.warn(`Nothing is saved on this device (${error.message})`);
-    return { getItem: () => null, setItem() {} };
+    return { getItem: () => null, setItem() {}, removeItem() {} };
   }
 })();
 // ---- A choice from a fixed list, kept on the phone ----
@@ -13052,21 +12402,22 @@ const aimChoice = (() => {
   };
 })();
 // ---- Which park he plays in ----
-// Original park, a ready one, or one he built. The shelf keeps the pick and his own parks on the phone, and the builder's page keeps them on the
+// A ready one, or one he built. The shelf keeps the pick and his own parks on the phone, and the builder's page keeps them on the
 // same one (park/parks.mjs). `parkScene` shows what is picked, `park-setting.js` has the row.
 const parkChoice = (() => {
   // The shelf warns by itself when the phone gives or keeps nothing. The game changes no park of his, so there is no loss to tell him of here.
   const shelf = makeShelf(deviceStore, () => {});
   let picked = shelf.picked, isKept = true;
   const others = () => [...PARKS, ...shelf.all()];
-  // The park with this id, as the phone has it now. Null is today's park, and so is one that is gone.
-  const find = id => others().find(park => park.id === id) ?? null;
+  const byId = id => others().find(park => park.id === id);
+  // The park with this id, as the phone has it now; for one that is gone, the park of everybody who has picked none.
+  const find = id => byId(id) ?? byId(STARTING);
   return {
     get id() { return picked; },
     // Whether the phone kept his last pick.
     get isKept() { return isKept; },
-    get isLost() { return picked !== TODAY && !find(picked); },
-    get list() { return [{ id: TODAY, name: 'Original park' }, ...others().map(({ id, name }) => ({ id, name }))]; },
+    get isLost() { return !byId(picked); },
+    get list() { return others().map(({ id, name }) => ({ id, name })); },
     find,
     // A pick that cannot be kept still counts until the page closes, and Settings says so.
     choose(id) {
@@ -13311,7 +12662,7 @@ function contactLabel(c) {
 }
 
 function advance() {
-  if(pitchWaiting()) return;
+  if(pitchWaiting() || parkScene.loading) return;
   if (mode === 'slow') return slowMode.step();
   if (mode === 'derby' && derbyMode.over) {
     newGame();
@@ -13950,7 +13301,9 @@ function updateUI() {
   ui.slow.disabled = underway;
   ui.lookButton.disabled = pitching;
   const leaving = review && stepOut.asked;
-  ui.action.disabled = underway || look || leaving;
+  // No park stands: no pitch can be thrown, and nothing of one is offered.
+  const waits = !!parkScene.loading;
+  ui.action.disabled = underway || look || leaving || waits;
   ui.actionLabel.textContent = leaving ? "Stepping out" : review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
   const [swingGuide, battingGuide] = holdControls() ? ["Hold to load, let go to swing", "Release as the ball arrives. Aim is automatic."]
@@ -13960,7 +13313,7 @@ function updateUI() {
   const showResult = review && mode !== 'slow' && !finished;
   $('field-header').hidden = finished;
   ui.strip.hidden = mode === 'slow' || !(pitching || (ready && !showGuide));
-  paintResultCard(showResult, showGuide, look, swingGuide);
+  paintResultCard(showResult && !waits, showGuide && !waits, look, swingGuide);
   reviewTags.paint(showResult ? pitch : null, swing);
   canvas.setAttribute('aria-label', `Night game from behind the plate. ${mode === 'slow'
     ? slowMode.tip + '.' : swingGuide + '. ' + battingGuide}`);
@@ -15129,7 +14482,7 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
-// Throws the next pitch. While the park he picked is still loading, or a program is being built that would stop the page in the middle of it, the
+// Throws the next pitch. While no park stands yet, or a program is being built that would stop the page in the middle of it, the
 // pitch waits for that in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
   if(pitchWaiting()) return;
@@ -15145,6 +14498,8 @@ function startPitch() {
 function beginPitch() {
   game.toCome=null;
   parkScene.settle();
+  // Neither the new park nor the one from before could be drawn: the pitch waits for one that can.
+  if(!parkScene.shown) return startPitch();
   parkCrowd.quiet();
   if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);
@@ -15660,14 +15015,15 @@ const playCards = (() => {
     return `<div class="sign ${good ? 'good' : ''}"><span class="micro">${small}</span><h2>${large}</h2><b>${score}</b></div>`;
   }
 
-  // Under the picture: the short list of `rows`, and the buttons.
-  function deck(kind, rows) {
-    const { sign } = fullGameScreen;
-    if (kind === 'stuck') return `<div class="card"><h2>${NOTE}</h2></div>${sign('step', 'Back to the days')}`;
+  // Under the picture: the short list of `rows`, and the buttons. With `isHeld` the plays cannot go on, so the buttons that would move them are disabled.
+  function deck(kind, rows, isHeld) {
+    const off = isHeld ? 'disabled' : '';
+    const sign = label => fullGameScreen.sign('step', label, '', off);
+    if (kind === 'stuck') return `<div class="card"><h2>${NOTE}</h2></div>${sign('Back to the days')}`;
     const list = rows.length ? `<button class="card feed" data-do="list" aria-label="The game so far">${gameSoFar.short(rows)}<em></em></button>` : NO_ROWS;
-    if (kind !== 'up') return `${list}<button class="link" data-do="skip">Skip to my at-bat</button>${sign('step', 'Skip play')}`;
+    if (kind !== 'up') return `${list}<button class="link" data-do="skip" ${off}>Skip to my at-bat</button>${sign('Skip play')}`;
     const [small, large, last] = telling(kind);
-    return `<div class="card moment"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>${list}${sign('step', 'Go bat')}`;
+    return `<div class="card moment"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>${list}${sign('Go bat')}`;
   }
 
   return { card, drawMen, words, upWords, team, runs, deck };
@@ -15729,11 +15085,12 @@ const playsFromAbove = (() => {
     fullGame.load(board);
     updateUI();
   }
-  // Under the picture. Before the first frame the first step is not made yet, and its deck is there already.
+  // Under the picture. Before the first frame the first step is not made yet, and its deck is there already. Its buttons wait for that frame: after a
+  // refresh there is no `parkScene` to ask before it.
   function paintDeck() {
     const kind = step?.kind ?? comes();
     document.body.dataset.playStep = kind;
-    fullGameScreen.write(DECK, playCards.deck(kind, rows()));
+    fullGameScreen.write(DECK, playCards.deck(kind, rows(), !opened || !!parkScene.loading));
   }
   function paint() {
     const { write } = fullGameScreen, { kind, play } = step, { told, all } = toldNow(), entry = play?.entry;
@@ -15868,7 +15225,7 @@ const playsFromAbove = (() => {
   }
   // All plays up to his at-bat, with no picture of them. That turn's sides card is left out too.
   function skip() {
-    if (!hands || step?.kind === 'up') return;
+    if (!hands || step?.kind === 'up' || parkScene.loading) return;
     forward(fullGame.skip, () => 'up');
     goOn();
   }
@@ -15943,7 +15300,7 @@ const fullGameScreen = (() => {
     return true;
   }
   // `tone` is "green" for the second of two signs.
-  const sign = (action, label, tone = '') => `<button class="action ${tone}" data-do="${action}"><span>${label}</span></button>`;
+  const sign = (action, label, tone = '', attributes = '') => `<button class="action ${tone}" data-do="${action}" ${attributes}><span>${label}</span></button>`;
   // "Bottom of the 7th" as a small triangle and "7th".
   function inningMark(at) {
     const [half, , , inning] = GameWords.inning(at).split(' ');
@@ -16537,7 +15894,7 @@ const slowMode = (() => {
   const scoutPanel = () => `<div class="card"><span class="micro">${situation().when}</span><h2>${situation().goal}</h2></div>
     <div class="card"><span class="micro">${mound.arm.man ? `${mound.arm.man.name} · ${mound.arm.man.type} · ` : ''}at ${game.balls}–${game.strikes}</span><div class="arsenal">${tendencies().map(row =>
       `<div><b style="color:${row.type.color}">${row.type.name}</b>${heat(row)}<strong>${Math.round(100 * row.share)}%</strong> <span>${mph(row.type)}</span></div>`).join('')}</div></div>
-    ${sign('step', 'Step into the box')}`;
+    ${sign('step', 'Step into the box', parkScene.loading ? 'disabled' : '')}`;
   function scorePanel() {
     const over = game.result.terminal, average = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
     return `<div class="card"><div class="total"><h2>${over ? `At-bat score ${average}` : 'This pitch'}</h2><strong>${graded.total} / 100</strong></div>
@@ -16591,7 +15948,7 @@ const slowMode = (() => {
 
   // The panel's one main button, and the space bar.
   function step() {
-    if (pitchWaiting()) return;
+    if (pitchWaiting() || parkScene.loading) return;
     if (fullGameScreen.open) return fullGameScreen.step();
     if (waiting()) return decide(true);
     if (stage === 'live' && game.phase !== 'review') return;
@@ -17750,7 +17107,7 @@ const stepOut = (() => {
   return { get open() { return !!where; }, get asked() { return isAsked(); }, show, paint, onHistory };
 })();
 // ---- The speed test ----
-// How fast this phone draws today's park and the three ready ones, each in four parts, all of them twice. It starts from the menu, by the
+// How fast this phone draws the three ready parks, each in four parts, all of them twice. It starts from the menu, by the
 // address alone (?speed=1, open-page.js), and runs a loop of its own: nothing here goes through what saves a pitch, a game or the pick. Its screen lies
 // over the page until he leaves it, and is a step of its own in the tab's history. The sums and the text are FrameTimes's.
 // It waits while a city is being made (park-city.js), and its text says when a park was measured without its city, or while one was still being made.
@@ -17804,7 +17161,7 @@ const speedTest = (() => {
       };
     } },
     // The same view as the first part, so that what the crowd costs is what these two differ in.
-    { name: 'crowd cheers', view: 'A', seconds: 3, needsCrowd: true, start(seconds) {
+    { name: 'crowd cheers', view: 'A', seconds: 3, start(seconds) {
       const cheer = parkCrowd.cheerFor(seconds);
       return s => {
         cheer(s);
@@ -17864,12 +17221,10 @@ const speedTest = (() => {
     // Asked before `want`, which can begin a new making: that one is waited for.
     if (!parkCity.isMaking) isOverdue = false;
     parkScene.want(id);
-    while ((parkScene.shown?.id ?? TODAY) !== id) {
+    while (parkScene.shown?.id !== id) {
       if (parkScene.failed) throw new Error(`${name} could not be loaded`);
       await frame();
     }
-    // A park in a city paints one more light map a little after it is on (park-city.js): here, so that it is in no part's numbers.
-    parkScene.on?.readyLand();
     // At every park: a making would be in the numbers of whatever park is on.
     const isWaitedFor = () => parkCity.isMaking && !isOverdue, until = performance.now() + 1000 * MOST_CITY_S;
     if (isWaitedFor()) tell('Waiting for the city around the park.');
@@ -17898,8 +17253,8 @@ const speedTest = (() => {
   }
   // The whole test, as its text. `seconds`: every part this long, from the test page only.
   async function measureAll(seconds) {
-    const ready = [TODAY, ...PARKS.map(({ id }) => id)], parks = parkChoice.list.filter(({ id }) => ready.includes(id));
-    const all = ROUNDS.length * parks.reduce((sum, { id }) => sum + PARTS.filter(({ needsCrowd }) => id !== TODAY || !needsCrowd).length, 0);
+    const ready = PARKS.map(({ id }) => id), parks = parkChoice.list.filter(({ id }) => ready.includes(id));
+    const all = ROUNDS.length * parks.length * PARTS.length;
     tell('Getting ready.');
     const beat = FrameTimes.beatOf((await frames(BEAT_S)).times), hit = followedHit(), rounds = [];
     let part = 0;
@@ -17912,10 +17267,6 @@ const speedTest = (() => {
         if (city) cityLines.add(city.line(park.name));
         const parts = [];
         for (const each of PARTS) {
-          if (each.needsCrowd && !parkScene.on) {
-            parts.push({ name: each.name, none: 'no crowd' });
-            continue;
-          }
           tell(`${park.name}: ${each.name}. Part ${++part} of ${all}.`);
           parts.push(await runPart(each, seconds ?? each.seconds, hit));
         }
@@ -18555,7 +17906,8 @@ const parkFromAbove = (() => {
   const LOOK = [0, 0, -42], FOV = 60;   // where the camera looks and how wide; it stands at PlayPlaces.EYE
   const SHARP = 1.05;   // real px to a picture px of the picture that is taken
   const MOST_PX = 12e6;   // the canvas of the picture holds at most: some phones give a blank one above 16.7 million
-  const above = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 1, 900);
+  const SEES = 900;   // m, with no city there
+  const above = new THREE.PerspectiveCamera(FOV, WIDTH / HEIGHT, 1, SEES);
   above.position.set(...PlayPlaces.EYE);
   above.lookAt(...LOOK);
   above.updateMatrixWorld();
@@ -18592,7 +17944,7 @@ const parkFromAbove = (() => {
     return found;
   }
 
-  // The levels of the park that is on that are cut away. None in today's park: nothing hangs over its field.
+  // The levels of the park that is on that are cut away. None while no park stands.
   function overhead() {
     const { on, shown } = parkScene, level = name => on.object.children[LEVELS.indexOf(name)];
     if (!on) return [];
@@ -18604,26 +17956,16 @@ const parkFromAbove = (() => {
     return cut.map(level);
   }
 
-  // Runs `work` with the men, the ball, the zone, what hangs over the field and the land of a park that stands in a city out of the scene, for the
-  // city is not in this picture either, and puts each back as it was.
+  // Runs `work` with the men, the ball, the zone and what hangs over the field out of the scene, and puts each back as it was.
   function onEmptyField(work) {
     const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body, ...overhead()], seen = things.map(({ visible }) => visible);
-    const { on } = parkScene;
-    // The park takes its land out or back with the light that goes with it; the game's own grass keeps the map it was given, so it is told each time.
-    const land = (...isShown) => {
-      if (!on) return;
-      on.showLand(...isShown);
-      fieldLight.use(on.groundLight);
-    };
     try {
       for (const thing of things) thing.visible = false;
       batterShadow();
-      land(false);
       work();
     } finally {
       things.forEach((thing, i) => { thing.visible = seen[i]; });
       batterShadow();
-      land();
     }
   }
 
@@ -18644,6 +17986,7 @@ const parkFromAbove = (() => {
     }
     const { x, y, k } = Follow.limits(toImage, width, height), wide = width / k, tall = height / k;
     part = { x, y, width: wide, height: tall };
+    above.far = parkCity.reach ?? SEES;
     [picture.width, picture.height] = sizeFor(wide, tall);
     const brush = picture.getContext('2d'), across = Math.ceil(picture.width / canvas.width), down = Math.ceil(picture.height / canvas.height);
     // The edges of the pieces are whole px of the picture, so no seam shows.
@@ -18807,98 +18150,120 @@ function placeField() {
   return middle.flightMs;
 }
 // ---- The picked park in the scene ----
-// Original park is always built; another one is loaded when it is first wanted, and stands in its place. `want(id)` says which, and `settle()`
-// puts it on as soon as it is loaded and no pitch is on its way. Both the making of a park and its first picture, which readies its
-// materials, happen in there. While it loads, the next pitch and the plays from above wait for it, and park-loading.js covers the field.
+// Every park is loaded, the one a new player gets too. `want(id)` says which, and `settle()` puts it on as soon as its file is there and no pitch is on
+// its way. Both the making of a park and its first picture, which readies its materials, happen in there. Until the first one stands, every pitch
+// and the plays from above wait, also when it cannot be had: park-loading.js covers the field and offers what can be done.
 const parkScene = (() => {
-  // His stands, trees, poles, dark eye, pads, towers and the stand behind home: another park brings its own.
-  const TODAYS = [padding, terraces, lights, home], MOST_LOAD_MS = 10_000;
+  const MOST_LOAD_MS = 10_000;
   const changeListeners = [], waitListeners = [], waiting = [];
-  // `wanted` and `shown` are descriptions, null for today's park. `made` is the drawn park, null while today's is on. `failed`: the wanted one was
-  // given up, and today's stands in for it. `held`: today's is to stand there for now, whatever is wanted.
-  let makePark = null, wanted = null, shown = null, made = null, failed = false, held = false;
-  // `tries`: how often the park's file was asked for. `asked`: the try that may still end in time, 0 for none. `limit`: the timer of this pick.
+  // `wanted` and `shown` are descriptions, `made` is the drawn park; `shown` and `made` are null while none stands yet. `failed`: the number of the
+  // failure that keeps the wanted one away, 0 for none, so that a second one in a row is told apart. `held`: none is to stand there for now.
+  let makePark = null, wanted = null, shown = null, made = null, failed = 0, failures = 0, held = false;
+  // `tries`: how often the parks' file was asked for. `asked`: the try whose error counts, 0 for none. `limit`: the timer of this pick or try.
   let tries = 0, asked = 0, limit = 0;
   const tell = listeners => { for (const listener of listeners) listener(); };
-  const isLoading = () => !!wanted && !makePark && !failed;
 
-  // Loading has begun or may have ended: a pitch that waits is let go when it has.
+  // A park may stand now, or the file is there: a pitch that waits is let go when one does.
   function tellWait() {
-    if (!isLoading()) for (const go of waiting.splice(0)) go();
+    if (shown) for (const go of waiting.splice(0)) go();
     tell(waitListeners);
+  }
+  function noMoreWaiting() {
+    clearTimeout(limit);
+    asked = 0;
   }
   function giveUp(error) {
     console.warn(`The picked park could not be shown (${error.message})`);
-    clearTimeout(limit);
-    asked = 0;
-    failed = true;
+    noMoreWaiting();
+    failed = ++failures;
     tell(changeListeners);
     tellWait();
   }
   // The same address again would share the answer of the first try, or wait with it for one that never comes. So each later try has its own.
   const ask = () => ++tries === 1 ? import('./park/park.mjs') : import(`./park/park.mjs?v=${VERSION}&try=${tries}`);
-  // Every pick has its own time. A file that is still on its way serves the next pick too.
-  function load() {
-    clearTimeout(limit);
-    limit = setTimeout(() => giveUp(new Error(`not there after ${MOST_LOAD_MS / 1000} s`)), MOST_LOAD_MS);
-    if (asked) return;
+  function askAnew() {
     const answer = ask(), mine = asked = tries;
     answer.then(module => {
-      // One that comes late, after it was given up, still goes on when no pitch is on its way.
-      makePark ??= module.makePark;
-      clearTimeout(limit);
-      asked = 0;
+      // Of several tries the first to come is used, one that was given up too.
+      if (shown) return;
+      ({ makePark } = module);
+      noMoreWaiting();
+      failed = 0;
       settle();
       tellWait();
     }, error => {
-      const isMine = asked === mine;
-      if (isMine) asked = 0;
-      if (isMine && isLoading()) giveUp(error);
-      else console.warn(`The park's file did not come, and nothing waits for it any more (${error.message})`);
+      if (asked === mine && !shown) giveUp(error);
+      else console.warn(`The parks' file did not come, and nothing waits for this try any more (${error.message})`);
     });
   }
+  function startLimit() {
+    clearTimeout(limit);
+    limit = setTimeout(() => giveUp(new Error(`not there after ${MOST_LOAD_MS / 1000} s`)), MOST_LOAD_MS);
+  }
+  // Every pick has its own time. A file that is still on its way serves the next pick too.
+  function load() {
+    startLimit();
+    if (!asked) askAnew();
+  }
+  // What he presses when no park came: always a new try, for the one before may never answer.
+  function retry() {
+    if (shown) return;
+    failed = 0;
+    startLimit();
+    askAnew();
+    tellWait();
+  }
   function put(park) {
-    if (park) {
-      if (!made) scene.add((made = makePark({ mood: fieldLight.mood, grounds: [ground, farGround], pictures: { skinPicture, noise: tile, turf: turfTile } })).object);
-      made.show(park);
-      failed = false;
-    } else if (made) {
-      scene.remove(made.object);
-      made.dispose();
-      made = null;
-    }
-    for (const part of TODAYS) part.visible = !park;
-    fieldLight.use(made?.groundLight);
+    if (!made) scene.add((made = makePark({ mood: fieldLight.mood, grounds: [ground, farGround], pictures: { skinPicture, noise: tile, turf: turfTile } })).object);
+    made.show(park);
+    noMoreWaiting();
+    fieldLight.use(made.groundLight);
     shown = park;
     drawNow();
   }
+  function takeOff() {
+    if (made) {
+      scene.remove(made.object);
+      made.dispose();
+    }
+    made = shown = null;
+    fieldLight.use(null);
+  }
+  // The park that stood before one that threw: made anew, for that one may have left it half changed. It is his pick again.
+  function putBack(park, thrown) {
+    try { put(park); } catch (error) {
+      console.warn(`Nor could the park from before (${error.message})`);
+      return takeOff();
+    }
+    wanted = park;
+    // The speed test wants parks he did not pick.
+    if (parkChoice.id === thrown.id) parkChoice.choose(park.id);
+  }
   function settle() {
-    const next = held || !makePark ? null : wanted;
-    // By its content: he may have changed a park of the same id in the builder.
-    if (pitchUnderway() || JSON.stringify(next) === JSON.stringify(shown)) return;
-    try { put(next); } catch (error) {
-      put(null);
-      // It would throw again before every pitch.
-      wanted = null;
+    // One that threw would throw again before every pitch. The same park by its content: he may have changed it in the builder.
+    if (held || failed || !makePark || pitchUnderway() || JSON.stringify(wanted) === JSON.stringify(shown)) return;
+    const before = shown, park = wanted;
+    try { put(park); } catch (error) {
+      takeOff();
+      if (before) putBack(before, park);
       return giveUp(error);
     }
     tell(changeListeners);
   }
   function want(id) {
-    const park = parkChoice.find(id), isSame = isLoading() && park?.id === wanted.id;
+    const park = parkChoice.find(id), isSame = !shown && !failed && park.id === wanted?.id;
     wanted = park;
     if (isSame) return;
-    failed = false;
-    if (!park) clearTimeout(limit);
-    else if (!makePark) load();
+    failed = 0;
+    if (!makePark) load();
     settle();
     tellWait();
   }
-  // Lets today's park stand there, with nothing over it, until it is let go. A park that was given up meanwhile is tried again then.
+  // Keeps the first park off the field until it is let go; its file is loaded meanwhile. One that was given up is tried again then.
   function hold(on) {
     held = on;
-    if (!on && wanted && !makePark) {
-      failed = false;
+    if (!on && !makePark) {
+      failed = 0;
       load();
     }
     settle();
@@ -18913,19 +18278,21 @@ const parkScene = (() => {
   fieldLight.layOn(sky);
   want(parkChoice.id);
   return {
-    want, settle, hold,
-    // Null when the next pitch can be thrown now. While its park is still loading: a promise that ends when that does, or when it is given up.
-    coming: () => isLoading() ? new Promise(done => { waiting.push(done); }) : null,
-    // The name of the park the field waits for now, or null. A pitch or a play on its way is never held up: then it is null until that ends.
-    get loading() { return isLoading() && !held && !pitchUnderway() ? wanted.name : null; },
-    // The park that is on, as makePark() gives it, or null for today's; `onChange` is told when that changes or fails.
+    want, settle, hold, retry,
+    // Null when the next pitch can be thrown now. While no park stands: a promise that ends when one does.
+    coming: () => shown ? null : new Promise(done => { waiting.push(done); }),
+    // The name of the park the field waits for, also when it could not be had; null once one stands, and while it is held.
+    get loading() { return shown || held ? null : wanted.name; },
+    // Whether the parks' file is there: then another park can be had when the wanted one cannot.
+    get hasFile() { return !!makePark; },
+    // The park that is on, as makePark() gives it, or null while none stands yet; `onChange` is told when that changes or fails.
     get on() { return made; },
     get shown() { return shown; },
-    // The picked one, on or not yet; null for today's.
+    // The picked one, on or not yet.
     get wanted() { return wanted; },
     get failed() { return failed; },
     onChange(listener) { changeListeners.push(listener); },
-    // Told when loading begins or ends, and at some other times too.
+    // Told when loading begins or ends and when the file comes, and at some other times too.
     onWait(listener) { waitListeners.push(listener); }
   };
 })();
@@ -19098,21 +18465,78 @@ function unpackedBlock(address) {
     helper.postMessage(new URL(address, document.baseURI).href);
   });
 }
+// ---- A phone that cannot hold the city ----
+// The browser ends a page that takes more memory than the phone has, and tells nobody. So the phone keeps how often the page ended while a city was
+// being made: the count is written as a making begins and taken away as it ends, well or badly. After MOST such endings in a row no city is asked
+// for, and the painted skyline stays, until a new version. A page that is left in the ordinary way does not count, and neither does a hidden one,
+// which a phone ends without telling: hiding the page takes the count away, and it is written again when the page is seen, for the making still runs.
+const cityTries = (() => {
+  const KEY = 'count-city-tries', MOST = 2, NONE = 0;
+  let isUnderWay = false, hasWarned = false;
+
+  // The unfinished makings of this version. `kept`: the text on the phone.
+  function read(kept) {
+    if (kept === null) return NONE;
+    try {
+      const { version, count } = JSON.parse(kept);
+      if (!Number.isInteger(version) || !Number.isInteger(count)) throw new Error('not a version and a count');
+      return version === VERSION ? count : NONE;
+    } catch (error) {
+      console.warn(`The unfinished makings of the city could not be read, so none counts (${error.message})`);
+      return NONE;
+    }
+  }
+  function keep(text) {
+    try {
+      if (text === null) deviceStore.removeItem(KEY);
+      else deviceStore.setItem(KEY, text);
+    } catch (error) {
+      if (!hasWarned) console.warn(`The making of the city could not be noted (${error.message})`);
+      hasWarned = true;
+    }
+  }
+  let before = read(deviceStore.getItem(KEY));
+  const write = () => keep(JSON.stringify({ version: VERSION, count: before + 1 }));
+  const takeAway = () => keep(null);
+  // The count is on the phone only while a making is under way on a page that is seen.
+  function note(isHidden) {
+    if (!isUnderWay) return;
+    if (isHidden) takeAway(); else write();
+  }
+  addEventListener('pagehide', () => note(true));
+  document.addEventListener('visibilitychange', () => note(document.hidden));
+  return {
+    get mayBegin() { return before < MOST; },
+    begin() {
+      isUnderWay = true;
+      note(document.hidden);
+    },
+    end() {
+      if (!isUnderWay) return;
+      isUnderWay = false;
+      // A making that ended breaks the row.
+      before = NONE;
+      takeAway();
+    }
+  };
+})();
 // ---- The city round the picked park ----
 // A park that has a place in a city (`placeOf`, park/parks.mjs) stands in it: streets, houses and a sky of its own, in the place of the painted
 // skyline. The city was made at the desk: park/city.mjs is what it is drawn with, park/city-<id>.bin its shapes. Both are asked for once such a park
 // is picked and its own file has come, also behind the splash. Meanwhile the programs of its houses are built (build-ahead.js), then all of it is
 // taken in by the graphics chip, a little for each picture and nothing while a pitch is on its way. Until that is done, and when it cannot be had,
-// the skyline and the whole ground stay. It is never stepped: its cars and its people stand still in this first look.
+// the skyline and the whole ground stay. It is never stepped: its cars and its people stand still in this first look. A phone that could not hold
+// it twice running (city-tries.js) keeps the skyline until a new version.
 const parkCity = (() => {
   const SEES = { today: camera.far, city: 3000 };
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
-  // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it. `isGame`: the last picture was taken with the game's own camera, and not from above.
-  let city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, isGame = true, last = null;
+  // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it.
+  const arrivalListeners = [];
+  let city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
   const mayBuild = () => !pitchUnderway() && !game.toCome;
   const inCity = park => park && placeOf(park.id) ? park : null;
   // The park a city is made for: the picked one, on or not yet.
-  const wanted = () => parkScene.failed ? null : inCity(parkScene.wanted);
+  const wanted = () => parkScene.failed && !parkScene.shown ? null : inCity(parkScene.wanted);
 
   function change() {
     const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
@@ -19125,25 +18549,21 @@ const parkCity = (() => {
     if (city) city.object.visible = isOn;
     begin();
     if (isOn !== wasOn || isOther) drawNow();
-    if (park && isOther) readyLand();
-  }
-  // A park in a city has a second light map, that of the park without its land, for the picture from above (park-from-above.js). It takes long to
-  // paint, so that happens here: after the park's first picture, and while no pitch is on its way. A picture from above that comes first paints it itself.
-  async function readyLand() {
-    // The first of these turns comes before the browser has shown the picture.
-    await buildAhead.turn(mayBuild);
-    await buildAhead.turn(mayBuild);
-    parkScene.on?.readyLand();
+    if (isOn && !wasOn) for (const listener of arrivalListeners) listener();
   }
   // Asked for at every pick and at-bat: it does something only when a city is wanted that is neither there, nor under way, nor given up.
   function begin() {
     const park = wanted(), key = park && JSON.stringify(park);
     // With another park picked and then this one again, it is asked for again; the next at-bat does not ask.
     if (key !== gaveUp) gaveUp = null;
-    if (isMaking || !park || key === madeFor || key === gaveUp) return;
+    // The park's own file goes first on the line, and the city's after it.
+    if (isMaking || !parkScene.hasFile || !park || key === madeFor || key === gaveUp) return;
+    if (!cityTries.mayBegin) return;
     isMaking = true;
-    make(park, key).then(() => { isMaking = false; }, error => {
+    cityTries.begin();
+    make(park, key).then(() => { isMaking = false; cityTries.end(); }, error => {
       isMaking = false;
+      cityTries.end();
       tries++;
       console.warn(`The city round the park could not be shown (${error.message})`);
       gaveUp = key;
@@ -19154,9 +18574,7 @@ const parkCity = (() => {
   const kit = () => tries ? import(`./park/city.mjs?v=${VERSION}${again()}`) : import('./park/city.mjs');
   async function make(park, key) {
     const isWanted = () => JSON.stringify(wanted()) === key;
-    // The park's own file goes first on the line, and the city's after it.
-    await parkScene.coming();
-    // A pitch can have waited for the park as well.
+    // A pitch can have waited for the park.
     await buildAhead.turn(mayBuild);
     if (!isWanted()) return;
     // Asked for before anything is built. When it fails, the next look at `mayGoOn` ends the building too: a city without shapes needs no programs.
@@ -19188,17 +18606,9 @@ const parkCity = (() => {
     await buildAhead.run(city.meshes(), mayBuild);
     madeFor = key;
   }
-  // three calls it before it sorts what it draws. The plays from above have a camera of their own, and no city.
+  // three calls it before it sorts what it draws. Another camera than the game's own is that of the plays from above: no seats hide the rest from it.
   scene.onBeforeRender = (_, __, lens) => {
-    if (!isOn) return;
-    const now = lens === camera;
-    if (now !== isGame) {
-      isGame = now;
-      city.object.visible = now;
-      backdrop.visible = !now;
-      parkScene.on.layGround(!now);
-    }
-    city.showRest(!menu.open && (preset === 'L' || follow.on));
+    if (isOn) city.showRest(lens !== camera || !menu.open && (preset === 'L' || follow.on));
   };
   parkScene.onChange(change);
   parkScene.onWait(begin);
@@ -19207,28 +18617,36 @@ const parkCity = (() => {
   // without its own; that is true while it is still being made, too.
   return {
     settle: change,
+    // How far a camera has to see for the city that stands round the park that is on, m; null while none does.
+    get reach() { return isOn ? SEES.city : null; },
+    // Told when a city has come to stand round the park that is on. That it goes, parkScene.onChange tells: only another park takes it away.
+    onArrival(listener) { arrivalListeners.push(listener); },
     get isMaking() { return isMaking; },
     get isMissing() { return !!inCity(parkScene.shown) && !isOn; }
   };
 })();
 // ---- While the picked park loads ----
-// A cover over the field with the park's name, so that today's park is never seen first and then changes under him. When the park is given up,
-// one line says so on whatever screen he is on. `parkScene` knows when; this only shows it, and lets the plays from above go on.
+// A cover over the field with the park's name, so that the field is never seen without a park. When the park cannot be had, the cover stays, and
+// what can be done stands over it: try again, or another park when the parks' file is there. When another park stands already, that one stays on,
+// and one line says so on whatever screen he is on. `parkScene` knows when; this only shows it, and lets the plays from above go on.
 const parkLoading = (() => {
   const LEAST_MS = 6000;   // the line stays at least this long, and in a game until the next pitch: at the menu none comes
-  const cover = $('park-cover'), words = cover.querySelector('p'), line = $('park-failed');
-  // `told`: this failure has its line, or had it. `hasTime`: LEAST_MS have not passed. `pitchThen`: the pitch there was as it was given up; `isPitched`: another
-  // was thrown since.
-  let told = false, hasTime = false, pitchThen = null, isPitched = false, timer = 0;
+  const cover = $('park-cover'), words = cover.querySelector('p'), box = $('park-failed'), line = box.querySelector('p');
+  const again = $('park-again'), other = $('park-other');
+  // `told`: the failure that has its line, or had it; 0 for none. `hasTime`: LEAST_MS have not passed. `pitchThen`: the pitch there was as the park was
+  // given up; `isPitched`: another was thrown since.
+  let told = 0, hasTime = false, pitchThen = null, isPitched = false, timer = 0;
   // Read by Settings too.
-  const FAILED = 'That park could not be loaded. Original park is on.';
-  line.textContent = FAILED;
+  const says = () => parkScene.shown ? `That park could not be loaded. ${parkScene.shown.name} is on.` : `${parkScene.wanted.name} could not be loaded.`;
 
   function begin() {
-    told = hasTime = true;
+    clearTimeout(timer);
+    told = parkScene.failed;
+    hasTime = true;
     isPitched = false;
     pitchThen = game.pitch;
-    line.hidden = false;
+    line.textContent = says();
+    box.hidden = false;
     timer = setTimeout(() => {
       hasTime = false;
       paint();
@@ -19236,24 +18654,37 @@ const parkLoading = (() => {
   }
   function end() {
     clearTimeout(timer);
-    told = false;
-    line.hidden = true;
+    told = 0;
+    box.hidden = true;
   }
   function paint() {
-    const name = parkScene.loading;
+    const name = parkScene.loading, isStuck = !!name && !!parkScene.failed;
     cover.hidden = !name;
+    cover.toggleAttribute('data-failed', isStuck);
     if (name) words.textContent = `Loading ${name}`;
+    box.toggleAttribute('data-stuck', isStuck);
+    again.hidden = !isStuck;
+    other.hidden = !isStuck || !parkScene.hasFile;
     if (!parkScene.failed) return end();
-    if (!told) begin();
+    if (told !== parkScene.failed) begin();
     isPitched ||= !!game.pitch && game.pitch !== pitchThen;
-    if ((isPitched || menu.open) && !hasTime) line.hidden = true;
+    if (!isStuck && (isPitched || menu.open) && !hasTime) box.hidden = true;
   }
+  again.onclick = () => parkScene.retry();
+  other.onclick = () => showParkRow();
+  // Whether no park stood when this was last told.
+  let waited = !!parkScene.loading;
   parkScene.onWait(() => {
-    paint();
-    if (!parkScene.loading) playClock.release('park');
+    const waits = !!parkScene.loading;
+    // What is offered of a pitch changes with it, and updateUI() paints this too.
+    if (waits !== waited) {
+      waited = waits;
+      updateUI();
+    } else paint();
+    if (!waits) playClock.release('park');
   });
   paint();
-  return { paint, FAILED };
+  return { paint, says };
 })();
 // ---- What the picked park's scoreboard says ----
 // In a full game the score over the count, the count and the line score, in the park itself; in Swing Away his runs and hits, the count and the bases; in Practice and
@@ -19274,7 +18705,7 @@ const parkBoard = (() => {
     const { runs, hits } = game.tally;
     return { rows: [['Runs', String(runs)], ['Hits', String(hits)]], count, bases: TL.Bases.occupied(game.bases) };
   }
-  // Original park has no board, and between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
+  // While no park stands there is no board to tell. Between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
   // the board whole, so a change waits for their end; in the menu the full game is off already, and is told before the plays stop. `isNew`: a park just
   // put on, which is told under the plays too, for their picture of the park is taken with its board, and is not drawn then.
   function paint(isNew) {
@@ -19365,7 +18796,7 @@ const parkPeople = (() => {
 })();
 // ---- The crowd of the picked park ----
 // It lives only while a ball is in play, and cheers a hit. From the windup to contact nothing of it is written, so nothing moves behind the
-// pitcher. Original park has no crowd: there all of this does nothing.
+// pitcher. While no park stands there is no crowd: then all of this does nothing.
 const parkCrowd = (() => {
   // How long a cheer takes to rise, and to die down before its end.
   const CHEER_EASE_S = .4;
@@ -19405,14 +18836,14 @@ const parkCrowd = (() => {
   };
 })();
 // ---- What the cameras need to clear the picked park ----
-// Look around and the ball follow hand in today's own number and get back the one for the park that is on: with today's park, the same number.
+// Look around and the ball follow hand in their own number and get back the one for the park that is on: while none stands, the same number.
 const parkCameras = (() => {
   const CLEAR_M = 2;                                          // over the park's highest point
   const START_POLAR = 50 * PI/180;                            // of Look around, from straight up
   const INSIDE_M = 40, OVER_M = 53;                           // from its target: up to there he is inside the park, from there on over it
   const RISE_M = 6, RISE_FROM_M = 12;                         // of the follow, over the eye and the board, and how far before the fence it begins
   const { smoothstep } = THREE.MathUtils;
-  // What the camera must be above when it is outside, or null with today's park.
+  // What the camera must be above when it is outside, or null while no park stands.
   let top = null;
   parkScene.onChange(() => {
     const { on } = parkScene;
@@ -19420,13 +18851,13 @@ const parkCameras = (() => {
     if (orbit.enabled && !menu.open) drawLook();
   });
   return {
-    startPolar: todays => top === null ? todays : START_POLAR,
+    startPolar: own => top === null ? own : START_POLAR,
     // How low Look around may go, `distance` m from its target, which lies on the grass.
-    maxPolar(todays, distance) {
-      if (top === null) return todays;
+    maxPolar(own, distance) {
+      if (top === null) return own;
       // The angle that clears it at OVER_M is kept farther out: lower, though still above it, the roof hides the bases.
       const over = Math.acos(clamp(top / OVER_M));
-      return mix(todays, Math.min(todays, over), smoothstep(distance, INSIDE_M, OVER_M));
+      return mix(own, Math.min(own, over), smoothstep(distance, INSIDE_M, OVER_M));
     },
     // How much higher the follow goes, `past` m past the fence (less than 0 before it).
     followRise: past => top === null ? 0 : RISE_M * smoothstep(past, -RISE_FROM_M, 0)
@@ -20023,6 +19454,7 @@ const playView = (() => {
   let width = 0, height = 0, dense = 1, last = null;
   let idle = null;   // the scene with no play that was made last, { key, play }
   let warned = null;   // the step whose picture was last warned of
+  let isBehind = false;   // the city came during the play that is on: the park is taken again before the next moment that is not of it
 
   const box = () => ({ toImage: parkFromAbove.toImage, width, height });
   const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: { day: fullGame.day, own: dayBoard.ownName } });
@@ -20136,13 +19568,16 @@ const playView = (() => {
 
   // Draws `moment`, which stays on the screen, at whatever size, until the next one.
   function draw(moment) {
+    const isOver = moment.play !== last?.play;
     last = moment;
-    if (width) paint(moment);
+    if (isBehind && isOver) retake();
+    else if (width) paint(moment);
   }
 
   // Takes the park that is in the scene now, and draws the last moment on it again. Nothing while the view is closed.
   function retake() {
     if (screen.hidden || !width) return;
+    isBehind = false;
     playFigure.fit(dense);   // the drawings are gone with the graphics memory, too
     try {
       parkFromAbove.take(width, height);
@@ -20150,6 +19585,12 @@ const playView = (() => {
       console.warn(`The park from above was not taken: ${error.message}`);
     }
     if (last) paint(last);
+  }
+
+  // The picture has the city from now on, but no play stands still for that.
+  function onCity() {
+    if (last?.play) isBehind = true;
+    else retake();
   }
 
   // The team's label stands and is as large as the views leave room for.
@@ -20186,12 +19627,14 @@ const playView = (() => {
     watch?.disconnect();
     screen.hidden = true;
     last = idle = warned = null;
+    isBehind = false;
     playFigure.fit(dense);
     parkFromAbove.drop();
   }
 
   canvas.addEventListener('webglcontextrestored', retake);
   parkScene.onChange(retake);
+  parkCity.onArrival(onCity);
 
   return { open, close, retake, draw, ready, viewOf };
 })();
@@ -20289,12 +19732,13 @@ const settings = (() => {
     addressEdited('ring');
     paint();
   }
-  $('open-settings').onclick = () => {
+  function enter() {
     if (sheet.open || closing) return;
     // Closed by the browser a moment ago, its step is still there.
     if (!history.state?.settings) menuStep({ ...history.state, settings: true });
     show();
-  };
+  }
+  $('open-settings').onclick = enter;
   $('settings-done').onclick = () => leave();
   $('settings-reset').onclick = () => { ringSize.reset(); changed(); };
   slider.oninput = () => { ringSize.save(slider.valueAsNumber / 100); changed(); };
@@ -20315,7 +19759,7 @@ const settings = (() => {
   }
   sheet.addEventListener('pointerdown', event => { backdropPress = outside(event); });
   sheet.addEventListener('click', event => { if (backdropPress && outside(event)) leave(); });
-  return { get open() { return sheet.open; }, onHistory, addressEdited, leave };
+  return { get open() { return sheet.open; }, enter, onHistory, addressEdited, leave };
 })();
 
 function drawSettingsRing() {
@@ -20373,8 +19817,8 @@ function openBuilder() {
 }
 // The settings sheet's Park row: the parks he can pick, and from the menu the way to build one. The pick is on as soon as no pitch is on its way.
 const parkSelect = $('pick-park');
-// Stands in the list while the park he picked is not on. A list tells only of a change, so with today's park standing there already, choosing it
-// would do nothing.
+// Stands in the list while the park he picked is gone, or no park stands for it could not be loaded. A list tells only of a change, so choosing what
+// it shows already would do nothing.
 const noPick = new Option('Pick a park', '');
 noPick.disabled = true;
 parkSelect.onchange = () => {
@@ -20384,9 +19828,9 @@ parkSelect.onchange = () => {
 };
 // His pick, or why it is not on, or that it is not kept.
 function showPark() {
-  const says = $('park-says'), isOff = parkScene.failed || parkChoice.isLost;
-  says.textContent = parkScene.failed ? parkLoading.FAILED
-    : parkChoice.isLost ? 'The park you picked can’t be found. Original park is on.'
+  const says = $('park-says'), isOff = parkChoice.isLost || !!parkScene.failed && !parkScene.shown;
+  says.textContent = parkScene.failed ? parkLoading.says()
+    : parkChoice.isLost ? `The park you picked can’t be found. ${parkChoice.find(parkChoice.id).name} is on.`
     : parkChoice.isKept ? '' : 'That pick can’t be kept. It stays until the page closes.';
   says.hidden = !says.textContent;
   if (isOff) parkSelect.prepend(noPick);
@@ -20398,6 +19842,12 @@ function paintParkRow() {
   parkSelect.replaceChildren(...parkChoice.list.map(({ id, name }) => new Option(name, id)));
   if (!parkScene.failed) parkScene.want(parkChoice.id);
   showPark();
+}
+// From the cover of a park that could not be loaded.
+function showParkRow() {
+  settings.enter();
+  parkSelect.scrollIntoView({ block: 'center' });
+  parkSelect.focus();
 }
 parkScene.onChange(showPark);
 $('settings-sheet').addEventListener('close', () => parkScene.settle());
@@ -20497,7 +19947,7 @@ function eachBlockDigit(g, text, x, y, height, draw) {
   g.restore();
 }
 // ---- The splash's scoreboard ----
-// It stands over the center-field wall while the splash is open, built of the park's own steelwork and lamps. `show({ version, title })` puts
+// It stands alone beyond center field while the splash is open, built of steelwork and lamps. `show({ version, title })` puts
 // it up, `frame(spot)` aims the camera so that it fills the screen rectangle `spot`, and `hide()` takes all of it down again.
 const splashBoard = (() => {
   const WIDTH = 32, HEIGHT = 14, LOW = 9.2, BEHIND = 7;   // m; BEHIND the wall
@@ -20580,7 +20030,7 @@ const splashBoard = (() => {
       for (const part of node.children) {
         part.geometry.dispose();
         if (part.isInstancedMesh) part.dispose();
-        if (part.material === lampGlow) continue;   // the park's own lamps have it too
+        if (part.material === lampGlow) continue;   // made once (light-towers.js), for each time the board goes up
         part.material.map?.dispose();
         part.material.dispose();
       }
@@ -20590,7 +20040,7 @@ const splashBoard = (() => {
   };
 })();
 // ---- The splash, once after an update ----
-// It lies over the main menu, with the scoreboard in today's park behind it, whatever park he picked, and says what the newest release changed. While it is open the menu
+// It lies over the main menu, with the scoreboard alone on the field behind it, before the painted sky, and says what the newest release changed. While it is open the menu
 // loop, a turn of the phone and a graphics context that comes back all draw it through menuCamera(). Only Play closes it for good, and only
 // Play makes the version seen: Escape does nothing here, and a reload brings it back.
 const splash = (() => {
@@ -20800,10 +20250,11 @@ if(speedDue) {
   speedTest.run();
 }
 // ---- Skins painted ahead ----
-// Another park needs skins that today's does not. While the menu the page opened on stands there, they are painted one a turn, so that the first
+// Another park needs skins that the one on does not. While the menu the page opened on stands there, they are painted one a turn, so that the first
 // visit to that park waits less. What is still missing when he leaves the menu or picks a park, that park paints itself (skinPicture). Not
 // beside the speed test, whose times they would be in.
 async function paintSkinsAhead() {
+  await parkScene.coming();   // the picture that holds the skins is made by the first park that stands
   do await whenIdle(); while (menu.open && paintAhead());
 }
 if (menu.open && !speedDue) paintSkinsAhead().catch(error => console.error('Painting skins ahead failed', error));

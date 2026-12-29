@@ -51,7 +51,7 @@ const cases = (name, all) => row(name, () => {
 const unless = (ok, said) => (ok ? "" : JSON.stringify(said));
 
 const BROKEN = "{ \"form\": 1, \"parks\": [ { \"id\": \"own.7\"", BAD = { ...saved(8), around: "a ring" };
-cases("T8 nothing saved is written over by what cannot be read, and new parks are saved again", {
+cases("T8 T1 nothing saved is written over by what cannot be read, and new parks are saved again; with no other park picked, Big is", {
 	"looking alone writes nothing": () => {
 		const texts = { [LIST]: list(saved(1), BAD) }, store = phone(texts), { shelf } = visit(store);
 		return unless(ids(shelf.all()) === "own.1" && JSON.stringify(store.texts) === JSON.stringify(texts), store.texts);
@@ -93,25 +93,31 @@ cases("T8 nothing saved is written over by what cannot be read, and new parks ar
 	"a phone that may not be read": () => {
 		const page = visit({ getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } });
 		page.shelf.keep(page.shelf.fresh(small));
-		return unless(page.shelf.all().length === 1 && page.said === 1 && page.shelf.picked === "today" && !page.shelf.pick("small"), page.said);
+		return unless(page.shelf.all().length === 1 && page.said === 1 && page.shelf.picked === "big" && !page.shelf.pick("small"), [page.shelf.picked, page.said]);
 	},
+	// "today" is what a phone holds that has no other park picked.
+	"T1 nothing saved and a saved \"today\" give Big, and nothing is written": () => [{}, { [PICK]: "today" }].map((texts) => {
+		const store = phone(texts), picked = visit(store).shelf.picked;
+		return unless(picked === "big" && JSON.stringify(store.texts) === JSON.stringify(texts), [picked, store.texts]);
+	}).join(""),
 });
 
 const { TL } = loadPage(["tl-physics", "tl-play"], join(FOLDER, PAGE)), { COUNT_PARK } = TL.PlayCount;
-const TODAYS = { center: COUNT_PARK.radius_at(0), left: COUNT_PARK.radius_at(-45), right: COUNT_PARK.radius_at(45), high: COUNT_PARK.FENCE_H };
-const isTodays = (fence) => fence && Object.keys(TODAYS).every((name) => Math.abs(fence[name] - TODAYS[name]) < 1e-6);
-cases("T15 every saved park has its form and its fence: today's when it had none, its own when it had one", {
+// The fence of the rules' own field.
+const FIELD_FENCE = { center: COUNT_PARK.radius_at(0), left: COUNT_PARK.radius_at(-45), right: COUNT_PARK.radius_at(45), high: COUNT_PARK.FENCE_H };
+const isFieldFence = (fence) => fence && Object.keys(FIELD_FENCE).every((name) => Math.abs(fence[name] - FIELD_FENCE[name]) < 1e-6);
+cases("T15 every saved park has its form and its fence: the field's when it had none, its own when it had one", {
 	"a new park": () => {
 		const store = phone(), { shelf } = visit(store);
 		shelf.keep(shelf.fresh(small));
 		const { form, fence, from, ...rest } = store.parks[0];
-		return unless(form === 1 && isTodays(fence) && from === "Small park" && !("line" in rest) && Object.keys(saved(1)).every((name) => name in store.parks[0]), store.parks);
+		return unless(form === 1 && isFieldFence(fence) && from === "Small park" && !("line" in rest) && Object.keys(saved(1)).every((name) => name in store.parks[0]), store.parks);
 	},
 	"an old park without one": () => {
 		const { fence: _, form: __, ...old } = saved(1), store = phone({ [LIST]: list(old) }), { shelf } = visit(store), [park] = shelf.all();
-		const read = isTodays(park?.fence);
+		const read = isFieldFence(park?.fence);
 		shelf.keep(changed(park, "lake"));
-		return unless(read && isTodays(store.parks[0].fence) && store.parks[0].form === 1 && store.parks[0].colors.seats === "lake", store.texts);
+		return unless(read && isFieldFence(store.parks[0].fence) && store.parks[0].form === 1 && store.parks[0].colors.seats === "lake", store.texts);
 	},
 	"a park with a fence of its own": () => {
 		const store = phone({ [LIST]: list(saved(1)) }), { shelf } = visit(store);

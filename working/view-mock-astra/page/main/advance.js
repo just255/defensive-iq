@@ -1,5 +1,5 @@
 function advance() {
-  if(pitchWaiting()) return;
+  if(pitchWaiting() || parkScene.loading) return;
   if (mode === 'slow') return slowMode.step();
   if (mode === 'derby' && derbyMode.over) {
     newGame();

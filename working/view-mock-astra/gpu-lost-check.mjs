@@ -2,6 +2,7 @@
 // under the menu, waits for the page to recover, and compares the park with how it looked before.
 // node gpu-lost-check.mjs <folder for the two pictures> [page, 'index.html' if left out] [--park=<id>]. Needs a real GPU: software
 // drawing never loses a canvas. `--park`: that park is picked first, and it is looked at in Look around, its scoreboard in view.
+// With none the small park is picked, which has no city to wait for, and it is looked at as the page opens.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const here = dirname(fileURLToPath(import.meta.url)), PARK = '--park=', { park = [], rest } = Object.groupBy(process.argv.slice(2), arg => arg.startsWith(PARK) ? 'park' : 'rest');
-const [folder, address = park.length ? 'index.html?mode=live' : 'index.html'] = rest, parkId = park[0]?.slice(PARK.length), out = resolve(folder);
+const named = park[0]?.slice(PARK.length), parkId = named ?? 'small';
+const [folder, address = named ? 'index.html?mode=live' : 'index.html'] = rest, out = resolve(folder);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const server = createServer((req, res) => {
   try {
@@ -55,20 +57,18 @@ try {
   // Stillness, so the two pictures can be compared.
   await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   const site = `http://127.0.0.1:${server.address().port}/`;
-  if (parkId) {
-    // The profile is empty: the pick is put on the phone from a plain file of the site, before the page opens.
-    await page('Page.navigate', { url: site + 'version.json' });
-    await sleep(500);
-    await js(`localStorage.setItem('count-park', ${JSON.stringify(parkId)})`);
-  }
+  // The profile is empty: the pick is put on the phone from a plain file of the site, before the page opens.
+  await page('Page.navigate', { url: site + 'version.json' });
+  await sleep(500);
+  await js(`localStorage.setItem('count-park', ${JSON.stringify(parkId)})`);
   await page('Page.navigate', { url: site + address });
   await sleep(5000);
-  if (parkId) {
-    // The Settings row says today's park when the picked one is not on.
-    const on = await js(`document.getElementById('open-settings').click();document.getElementById('pick-park').value`);
-    await js(`document.getElementById('settings-done').click()`);
-    await sleep(500);
-    if (on !== parkId || !await js(`performance.getEntriesByType('resource').some(({ name }) => name.includes('/park/park.mjs'))`)) throw new Error(`the park ${parkId} is not on: ${on}`);
+  // The Settings row does not show the picked park when that one is not on.
+  const on = await js(`document.getElementById('open-settings').click();document.getElementById('pick-park').value`);
+  await js(`document.getElementById('settings-done').click()`);
+  await sleep(500);
+  if (on !== parkId || !await js(`performance.getEntriesByType('resource').some(({ name }) => name.includes('/park/park.mjs'))`)) throw new Error(`the park ${parkId} is not on: ${on}`);
+  if (named) {
     await js(`document.getElementById('camera-pill').click();document.querySelector('[data-cam=L]').click()`);
     // To its scoreboard: near, then low. What the page writes over the field is taken away.
     const mouse = (type, x, y, more) => page('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: 1, clickCount: 1, ...more });

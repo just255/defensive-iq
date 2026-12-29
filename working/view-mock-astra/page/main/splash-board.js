@@ -1,5 +1,5 @@
 // ---- The splash's scoreboard ----
-// It stands over the center-field wall while the splash is open, built of the park's own steelwork and lamps. `show({ version, title })` puts
+// It stands alone beyond center field while the splash is open, built of steelwork and lamps. `show({ version, title })` puts
 // it up, `frame(spot)` aims the camera so that it fills the screen rectangle `spot`, and `hide()` takes all of it down again.
 const splashBoard = (() => {
   const WIDTH = 32, HEIGHT = 14, LOW = 9.2, BEHIND = 7;   // m; BEHIND the wall
@@ -82,7 +82,7 @@ const splashBoard = (() => {
       for (const part of node.children) {
         part.geometry.dispose();
         if (part.isInstancedMesh) part.dispose();
-        if (part.material === lampGlow) continue;   // the park's own lamps have it too
+        if (part.material === lampGlow) continue;   // made once (light-towers.js), for each time the board goes up
         part.material.map?.dispose();
         part.material.dispose();
       }

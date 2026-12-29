@@ -25,13 +25,13 @@ const CASES = [...PARKS, { ...big, id: "big without its upper deck", upper: "", 
 	{ ...big, id: "nothing but the field", seats: "", concourse: "", club: "", upper: "", roof: "", left: "", right: "" }];
 const IN_GAME = ["players", "ground", "trees"];   // what the game has of its own
 const built = new Map(CASES.map((park) => [park.id, makeBuilder({ without: IN_GAME })(park)]));
-// Every triangle of a park's object, the kit's stands too: [[x, y, z], ...]. walk: "traverse" for all of them, "traverseVisible" for those one sees. but: a mesh left out.
-function trianglesIn(object, walk = "traverse", but = null) {
+// Every triangle of a park's object, the kit's stands too: [[x, y, z], ...].
+function trianglesIn(object) {
 	const triangles = [];
 	object.updateMatrixWorld(true);
-	object[walk]((mesh) => {
+	object.traverse((mesh) => {
 		const { geometry, matrixWorld } = mesh;
-		if (!geometry || mesh === but) return;
+		if (!geometry) return;
 		const { position } = geometry.attributes, count = geometry.index?.count ?? position.count, point = object.position.clone();
 		const corner = (i) => point.fromBufferAttribute(position, geometry.index ? geometry.index.getX(i) : i).applyMatrix4(matrixWorld).toArray();
 		for (let i = 0; i < count; i += 3) triangles.push([corner(i), corner(i + 1), corner(i + 2)]);
@@ -151,42 +151,6 @@ row("T3 the game draws the builder's ground and trees only for a park that stand
 		const own = farthest(park.solids.flatMap(({ s }) => s.faces.flatMap(({ points }) => points))), seen = farthest(drawn.get(id).flat()), text = `${id}: drawn to ${seen.toFixed(1)} m out, its own parts to ${own.toFixed(1)}`;
 		told.push(text);
 		if (!(own > 0 && Math.abs(seen - own) < 1)) wrong.push(text);
-	}
-	return [!wrong.length, (wrong.length ? wrong : told).join("; ")];
-});
-
-// What a park shows and lights: the triangles one sees, the farthest of them, its haze (told apart, by what it is made of) and the light map.
-const hazeOf = (park) => park.object.children.find(({ material }) => material?.name === "haze");
-function lookOf(park) {
-	const haze = hazeOf(park), seen = trianglesIn(park.object, "traverseVisible", haze);
-	const bytes = ({ buffer, byteOffset, byteLength }) => Buffer.from(buffer, byteOffset, byteLength);
-	const ofHaze = Object.fromEntries(["position", "corner", "hue"].map((name) => [`haze's ${name}`, bytes(haze.geometry.attributes[name].array)]));
-	return { "count of triangles": seen.length, "farthest triangle": farthest(seen.flat()), ...ofHaze, "light map": bytes(park.groundLight.lightMap.value.image.data) };
-}
-const differing = (one, other) => Object.keys(one).filter((key) => (Buffer.isBuffer(one[key]) ? !one[key].equals(other[key]) : one[key] !== other[key]));
-row("T5 from above, a park in a city is the one without its city: its land comes off in one piece", () => {
-	const wrong = [], told = [];
-	for (const description of PARKS) {
-		const { id } = description, park = shown(description), bare = shown({ ...description, id: `${id} without its city` });
-		const before = lookOf(park), without = lookOf(bare);
-		park.showLand(false);
-		const off = lookOf(park);
-		park.showLand();
-		// the picture from above hides the haze too, before it takes the land off
-		hazeOf(park).visible = false;
-		for (const isOn of [false, true]) {
-			park.showLand(isOn);
-			if (hazeOf(park).visible) wrong.push(`${id}: a haze that was hidden is seen again with its land ${isOn ? "back" : "off"}`);
-		}
-		const back = lookOf(park), land = before["count of triangles"] - off["count of triangles"];
-		park.dispose();
-		bare.dispose();
-		if (placeOf(id) ? !(land > 0) : land !== 0) wrong.push(`${id}: ${land} triangles of land`);
-		for (const key of differing(off, without)) wrong.push(`${id} with its land off: its ${key} is not that of the park without its city`);
-		for (const key of differing(back, before)) wrong.push(`${id} with its land back: its ${key} is not as before`);
-		// a haze is two triangles of six corners, three numbers each
-		const lamps = (look) => look["haze's position"].length / (6 * 3 * Float32Array.BYTES_PER_ELEMENT);
-		told.push(`${id}: ${land} triangles of land, ${lamps(before) - lamps(off)} of ${lamps(before)} hazes round its lamps`);
 	}
 	return [!wrong.length, (wrong.length ? wrong : told).join("; ")];
 });

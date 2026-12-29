@@ -6,13 +6,16 @@
 //        the cards, the buttons and the list fit; with reduced motion a play is one still
 //   C7, C8, C14, C20, C33, C34  the plays played on a player's screen: plays-from-above-live.mjs
 //   T10  the picture is of the park that is in the scene now, it outlives the graphics memory and a refresh, and the at-bat is after it as it was before;
-//        every park he picks in Settings is in the open view at once, and after a refresh as soon as it is loaded
+//        every park he picks in Settings is in the open view at once, and after a refresh as soon as it is loaded. T10-blocked: a full game loaded
+//        again with the parks' file not to be had stands under the cover, and goes on once it is tried again
+//   T8b  at Big the city is in the picture, taken once, after the play that was on as it came
 // The page is driven by plays-from-above-drive.mjs: the game opens the view, nothing moves by itself (the plays' clock runs only when a row lets it),
 // and a warning or an error of the page stops the run. The timeline's rules are play-timeline-check.mjs's, the clock's and the presses'
 // plays-from-above-check.mjs's.
 import { savedGames } from './full-game-spec.mjs';
 import { walkDay } from './full-game-walk.mjs';
-import { PARKS, TODAY } from './park/parks.mjs';
+import { PARK_FILE, notThere, serveBase } from './park-spec.mjs';
+import { PARKS } from './park/parks.mjs';
 import { ballBox, covered, figure, WORDS } from './play-stake.mjs';
 import { driver } from './plays-from-above-drive.mjs';
 import { liveRows, underChange } from './plays-from-above-live.mjs';
@@ -29,6 +32,8 @@ const MANY_RUNS = [12, 10];
 // The longest names an at-bat of his can have (page/main/play-words.js), and one longer than any.
 const LONG_RESULTS = ['Single to center', 'Ground-rule double', 'Home run to center'];
 const SEED = '?seed=full-game';
+const CITY_KIT = 'park/city.mjs';   // what the city round a park is drawn with: nothing of a city is in the scene before it has come
+const BALL_HIGH_MS = 3000;   // into a homer: earlier the view is the one every play opens with, which ends below the stands
 // Shares of the picture's px: another park differs in more than OTHER, the same one in less than SAME.
 const OTHER = .02, SAME = .005;
 const BLOCKS = ['tl-physics', 'tl-play', 'tl-pitching', 'staff', 'leaderboard-rivals', 'lineup', 'game-rules', 'game-endings', 'game-days', 'game-script', 'game-words'];
@@ -228,11 +233,11 @@ function drawPlay(entry, t) {
   proof.playView.draw(moment);
 }
 
-// Page side: `window.otherPark(on)`: the purple tower beyond the wall in place of the wall's padding, or the park as it was.
+// Page side: `window.otherPark(on)`: a purple tower stands in the park, or the park is as it was.
 function watchPark() {
-  const { scene, THREE, padding } = proof, tower = new THREE.Mesh(new THREE.BoxGeometry(60, 20, 60), new THREE.MeshBasicMaterial({ color: 0xff00ff }));
+  const { scene, THREE } = proof, tower = new THREE.Mesh(new THREE.BoxGeometry(60, 20, 60), new THREE.MeshBasicMaterial({ color: 0xff00ff }));
   tower.position.set(0, 10, -80);
-  window.otherPark = on => { padding.visible = !on; if (on) scene.add(tower); else tower.removeFromParent(); };
+  window.otherPark = on => { if (on) scene.add(tower); else tower.removeFromParent(); };
 }
 
 // Page side: pictures of the view. pictures.now() reads it, pictures.apart(a, b) is the share of px that differ clearly.
@@ -248,7 +253,7 @@ function watchPictures() {
 }
 
 // Page side, before the page itself runs, after the plays' own clock: the plays' first frames go by as soon as the page is loaded, before anything it asked for
-// can arrive. `window.early`: whether the view was open then, and the id of the park that was on, null for today's.
+// can arrive. `window.early`: whether the view was open then, and the id of the park that was on, null while none stands.
 function openEarly() {
   const watch = new MutationObserver(() => {
     if (document.body?.dataset.loaded !== 'true') return;
@@ -257,6 +262,24 @@ function openEarly() {
     window.early = { isOpen: !document.getElementById('plays-from-above').hidden, park: proof.parkScene.shown?.id ?? null };
   });
   watch.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-loaded'] });
+}
+
+// Page side: what a full game shows of a park that is not to be had: the cover, its line, the step, how much of the game is played, and whether Skip
+// and the gold button under the picture can be pressed.
+function underCover() {
+  const isThere = selector => document.querySelector(selector).getClientRects().length > 0;
+  return { cover: isThere('#park-cover'), line: isThere('#park-failed') ? document.querySelector('#park-failed p').textContent : null, step: document.body.dataset.playStep,
+    log: proof.fullGame.state.log.length, buttons: [...document.querySelectorAll('#full-game :is([data-do=skip], [data-do=step])')].map(({ dataset, disabled }) => `${dataset.do} ${disabled ? 'off' : 'on'}`).join(', ') };
+}
+
+// Page side: of the rows of the picture of `moment` that lie above the far end of the park's stands: how many there are, and the share of their px in
+// which the picture there is now differs from window.last.
+function aboveThePark() {
+  const { THREE, toTL, parkScene, parkFromAbove, playView } = proof, { sheet } = seen, stands = new THREE.Box3();
+  for (const level of parkScene.on.object.children.slice(1, 6)) stands.expandByObject(level);   // the seats to the roof
+  const view = playView.viewOf(moment), farM = -toTL(new THREE.Vector3(0, 0, stands.min.z)).z;
+  const rows = Math.max(0, Math.floor((parkFromAbove.toImage([0, farM])[1] - view.y) * view.k / view.height * sheet.height)), length = rows * sheet.width * 4;
+  return { rows, of: sheet.height, share: rows ? pictures.apart(last.subarray(0, length), pictures.now().subarray(0, length)) : 0 };
 }
 
 // Page side: the at-bat as it is: where the game's camera is, its canvas, what of the men, ball and zone is seen, and the pixels of the field and of what
@@ -284,8 +307,8 @@ function atThePlate() {
     clear: String(!middle.closest('#plays-from-above')) };
 }
 
-export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, changeSize, shot, testPage, pageFile, baseFile, setPage }) {
-  const drive = driver({ go, refresh, evaluate, call, until, changeSize, testPage }), { run, press, screenIs, toStep } = drive, under = underChange(run);
+export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, untilCity, changeSize, shot, testPage, pageFile, baseFile, specPark, setPage }) {
+  const drive = driver({ go, refresh, evaluate, call, until, untilCity, changeSize, testPage }), { run, press, screenIs, toStep } = drive, under = underChange(run);
   const { homers, words, signs } = scripted(pageFile), saves = savedGames(pageFile), failed = [];
   const rows = option('rows')?.split(','), isAsked = fits => !rows || rows.some(fits);
   // The warning a lost graphics memory brings is the page's own, and the rows that take the memory away ask for it.
@@ -329,8 +352,8 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
   // `window.last`: the picture kept to compare with. apart() is the share of px in which the one there is now differs from it.
   const keep = () => run(() => { window.last = pictures.now(); });
   const apart = () => run(() => pictures.apart(last, pictures.now()));
-  // Whatever comes of `test`, today's park is picked after it: the phone keeps the pick, and the next rows are about today's.
-  const thenTodays = test => async () => { try { return await test(); } finally { await drive.park(TODAY); } };
+  // Whatever comes of `test`, the specs' own park is picked after it: the phone keeps the pick, and the next rows are about that one.
+  const thenSpecPark = test => async () => { try { return await test(); } finally { await drive.park(specPark); } };
   async function loseMemory() {
     await run(() => {
       window.context = proof.renderer.getContext();
@@ -498,12 +521,15 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     const back = await run(() => { const apart = pictures.apart(last, pictures.now()); otherPark(false); proof.playView.retake(); const same = pictures.apart(last, pictures.now()); return { apart, same }; });
     return [lost === 0 && isNew(back.apart) && back.same < SAME, `gone: ${lost * 100} % differs; back, with another park: ${(back.apart * 100).toFixed(2)} %; with the first again: ${(back.same * 100).toFixed(3)} %`];
   }, LOST);
-  await row('T10-parks', 'each park he picks in Settings is in the open view at once, as when the game opens it again, and it outlives the graphics memory', thenTodays(async () => {
+  await row('T10-parks', 'each park he picks in Settings is in the open view at once, as when the game opens it again, and it outlives the graphics memory', thenSpecPark(async () => {
     const faults = [], figures = [], openedAgain = async () => { await toPlate(); await picture(); };
     await picture();
-    for (const id of [...PARKS.map(({ id }) => id), TODAY]) {
+    // The specs' own park is on as the row begins, so it is picked last.
+    for (const id of [...PARKS.map(({ id }) => id).filter(id => id !== specPark), specPark]) {
       await keep();
       await drive.park(id);
+      // A city that came while a play stood on the screen is in the picture from the next play on.
+      await run(drawPlay, homers[0], 1500);
       const changed = await apart();
       await keep();
       await openedAgain();
@@ -511,7 +537,6 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
       if (changed <= OTHER) faults.push(`${id} picked: the picture is the one before, ${percent(changed)} differs`);
       if (again >= SAME) faults.push(`${id} picked: ${percent(again)} differs once opened again`);
       figures.push(`${id} picked ${percent(changed)}, opened again ${percent(again)}`);
-      if (id === TODAY) continue;
       await keep();
       await loseMemory();
       // Only a new picture can show it.
@@ -543,7 +568,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     }, before);
     return [apart < SAME && !blank && now === step, `step "${step}", then "${now}"; ${(apart * 100).toFixed(3)} % differs${blank ? ', and it is blank' : ''}`];
   });
-  await row('T10-parks-refresh', 'after a refresh that opens the view before the park he picked is loaded, that park is in the picture once it is on', thenTodays(async () => {
+  await row('T10-parks-refresh', 'after a refresh that opens the view before the park he picked is loaded, that park is in the picture once it is on', thenSpecPark(async () => {
     const { id } = PARKS.at(-1);
     await goOn(saves.changed);
     await drive.park(id);
@@ -559,8 +584,93 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, c
     await picture();
     const again = await apart();
     if (again >= SAME) faults.push(`${id}: ${percent(again)} differs once opened again`);
-    return told({ faults, figures: `opened on ${early?.park ?? TODAY}, then ${id}; opened again ${percent(again)}` });
+    return told({ faults, figures: `opened on ${early?.park ?? 'no park'}, then ${id}; opened again ${percent(again)}` });
   }));
+  // Runs `body` on a copy of the page whose server answers by `send` (park-spec.mjs). The page's own faults are kept on the copy's address, so they
+  // are read while the page is there; one fails row `id` in the place of what stopped it.
+  async function onCopy(id, send, body) {
+    const site = await serveBase('.', testPage, send);
+    try { return await body(site.address); } finally {
+      try { await drive.check(id); } finally { site.close(); }
+    }
+  }
+  await row('T10-blocked', 'a full game loaded again with the parks\' file not to be had: the cover, no play runs, Skip and the gold button are off; tried again, the plays go on in Big', () => {
+    let isGone = false;
+    return onCopy('T10-blocked', (file, give, answer) => isGone && file === PARK_FILE ? notThere(answer) : give(), async address => {
+      const faults = [], say = (is, what) => { if (!is) faults.push(what); };
+      const BIG_FAILED = 'Big park could not be loaded.', OFF = 'skip off, step off';
+      const STILL_MS = 10000;   // of the plays' clock: a card, the sides and more than one play would go by in it
+      await changeSize(...SIZES[0], 2);
+      await drive.openOn(saves.changed, SEED, { page: address, park: 'big' });
+      isGone = true;
+      await refresh();
+      await drive.opened();
+      await until(async () => (await run(underCover)).line === BIG_FAILED, `no "${BIG_FAILED}"`);
+      const was = await run(underCover);
+      await run(ms => clock.pass(ms), STILL_MS);
+      const is = await run(underCover);
+      say(was.cover && is.cover, 'there is no cover');
+      say(is.step === was.step && is.log === was.log, `under the cover it went from step "${was.step}" and ${was.log} at-bats to "${is.step}" and ${is.log}`);
+      say(was.buttons === OFF && is.buttons === OFF, `under the cover: ${was.buttons}, then ${is.buttons}`);
+      isGone = false;
+      await drive.tap('#park-again');
+      await drive.parkIsOn('big');
+      const went = await run(log => clock.until(() => proof.fullGame.state.log.length > log), is.log), now = await run(underCover);
+      say(went && !now.cover && now.line === null && !now.buttons.includes(' off'), `tried again: ${JSON.stringify(now)}`);
+      return told({ faults, figures: `step "${was.step}", ${was.log} at-bats under the cover, ${now.log} once Big was on` });
+    });
+  });
+  await row('T8b', 'at Big the picture from above has the city, taken once, after the play that was on as it came; a city is not seen that far at Small', () => {
+    const held = [];
+    let isHeld = true;
+    return onCopy('T8b', (file, give) => isHeld && file === CITY_KIT ? held.push(give) : give(), async address => {
+      const faults = [], say = (is, what) => { if (!is) faults.push(what); };
+      const city = () => run(() => ({ reach: proof.parkCity.reach, missing: proof.parkCity.isMissing })), takes = () => run(() => seen.takes.length);
+      await drive.between(...SIZES[0], { page: address, park: 'big' });
+      await readies();
+      const before = await city();
+      say(before.missing && before.reach === null, `before the city ${JSON.stringify(before)}`);
+      // The picture of one moment before the city stands, and what is in the scene then. A homer's ball is high by then, and the view reaches past the
+      // stands.
+      await run(drawPlay, homers[0], BALL_HIGH_MS);
+      await keep();
+      await run(() => { window.sceneThen = new Set(proof.scene.children); });
+      await toStep('play');
+      await run(() => { clock.pass(200); window.onPlay = seen.last.play; });
+      const had = await takes();
+      isHeld = false;
+      for (const give of held.splice(0)) give();
+      await untilCity(() => run(() => !proof.parkCity.isMissing), 'Big\'s city did not come');
+      await run(() => clock.pass(200));
+      const during = await takes() - had, reach = (await city()).reach;
+      say(await run(() => !!onPlay && seen.last.play === onPlay), 'no play was on as the city came');
+      say(during === 0, `during the play it was taken ${during} times`);
+      say(reach === 3000, `with the city it is seen ${reach} m far`);
+      await run(() => clock.until(() => seen.last.play !== onPlay));
+      await run(() => clock.pass(500));
+      const after = await takes() - had;
+      say(after === 1, `after the play it was taken ${after} times`);
+      // The same moment again, as a play of its own.
+      await run(drawPlay, homers[0], BALL_HIGH_MS);
+      const came = await run(aboveThePark);
+      say(came.rows > 0 && came.share > OTHER, `above the stands (${came.rows} rows of ${came.of}) ${percent(came.share)} differs from before the city`);
+      // What has come into the scene since is the city: a picture taken without it must be another.
+      await keep();
+      const added = await run(() => {
+        window.added = proof.scene.children.filter(each => !sceneThen.has(each));
+        for (const each of added) each.visible = false;
+        proof.playView.retake();
+        return added.length;
+      });
+      const without = await run(aboveThePark);
+      await run(() => { for (const each of added) each.visible = true; proof.playView.retake(); });
+      say(added > 0 && without.share > OTHER, `${added} things came into the scene, and without them ${percent(without.share)} differs above the stands`);
+      await drive.park('small');
+      const small = await city();
+      say(small.reach === null, `at Small ${JSON.stringify(small)}`);
+      return told({ faults, figures: `${came.rows} rows of ${came.of} above the stands: ${percent(came.share)} from before the city, ${percent(without.share)} from the same without it; taken ${after} times` });
+    });
+  });
   if (baseFile) for (const [width, height] of TURN) await row(`T10-base ${width}x${height}`, `after "Go bat" camera, lens, canvas, men, zone, score and board are those of ${baseFile}`, async () => {
     const stands = {};
     await changeSize(width, height, 2);

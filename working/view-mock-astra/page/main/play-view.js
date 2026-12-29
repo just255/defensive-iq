@@ -15,6 +15,7 @@ const playView = (() => {
   let width = 0, height = 0, dense = 1, last = null;
   let idle = null;   // the scene with no play that was made last, { key, play }
   let warned = null;   // the step whose picture was last warned of
+  let isBehind = false;   // the city came during the play that is on: the park is taken again before the next moment that is not of it
 
   const box = () => ({ toImage: parkFromAbove.toImage, width, height });
   const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: { day: fullGame.day, own: dayBoard.ownName } });
@@ -128,13 +129,16 @@ const playView = (() => {
 
   // Draws `moment`, which stays on the screen, at whatever size, until the next one.
   function draw(moment) {
+    const isOver = moment.play !== last?.play;
     last = moment;
-    if (width) paint(moment);
+    if (isBehind && isOver) retake();
+    else if (width) paint(moment);
   }
 
   // Takes the park that is in the scene now, and draws the last moment on it again. Nothing while the view is closed.
   function retake() {
     if (screen.hidden || !width) return;
+    isBehind = false;
     playFigure.fit(dense);   // the drawings are gone with the graphics memory, too
     try {
       parkFromAbove.take(width, height);
@@ -142,6 +146,12 @@ const playView = (() => {
       console.warn(`The park from above was not taken: ${error.message}`);
     }
     if (last) paint(last);
+  }
+
+  // The picture has the city from now on, but no play stands still for that.
+  function onCity() {
+    if (last?.play) isBehind = true;
+    else retake();
   }
 
   // The team's label stands and is as large as the views leave room for.
@@ -178,12 +188,14 @@ const playView = (() => {
     watch?.disconnect();
     screen.hidden = true;
     last = idle = warned = null;
+    isBehind = false;
     playFigure.fit(dense);
     parkFromAbove.drop();
   }
 
   canvas.addEventListener('webglcontextrestored', retake);
   parkScene.onChange(retake);
+  parkCity.onArrival(onCity);
 
   return { open, close, retake, draw, ready, viewOf };
 })();

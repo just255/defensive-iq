@@ -2,6 +2,6 @@
 const deviceStore = (() => {
   try { return localStorage; } catch (error) {
     console.warn(`Nothing is saved on this device (${error.message})`);
-    return { getItem: () => null, setItem() {} };
+    return { getItem: () => null, setItem() {}, removeItem() {} };
   }
 })();

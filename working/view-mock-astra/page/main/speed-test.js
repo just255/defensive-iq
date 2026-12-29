@@ -1,5 +1,5 @@
 // ---- The speed test ----
-// How fast this phone draws today's park and the three ready ones, each in four parts, all of them twice. It starts from the menu, by the
+// How fast this phone draws the three ready parks, each in four parts, all of them twice. It starts from the menu, by the
 // address alone (?speed=1, open-page.js), and runs a loop of its own: nothing here goes through what saves a pitch, a game or the pick. Its screen lies
 // over the page until he leaves it, and is a step of its own in the tab's history. The sums and the text are FrameTimes's.
 // It waits while a city is being made (park-city.js), and its text says when a park was measured without its city, or while one was still being made.
@@ -53,7 +53,7 @@ const speedTest = (() => {
       };
     } },
     // The same view as the first part, so that what the crowd costs is what these two differ in.
-    { name: 'crowd cheers', view: 'A', seconds: 3, needsCrowd: true, start(seconds) {
+    { name: 'crowd cheers', view: 'A', seconds: 3, start(seconds) {
       const cheer = parkCrowd.cheerFor(seconds);
       return s => {
         cheer(s);
@@ -113,12 +113,10 @@ const speedTest = (() => {
     // Asked before `want`, which can begin a new making: that one is waited for.
     if (!parkCity.isMaking) isOverdue = false;
     parkScene.want(id);
-    while ((parkScene.shown?.id ?? TODAY) !== id) {
+    while (parkScene.shown?.id !== id) {
       if (parkScene.failed) throw new Error(`${name} could not be loaded`);
       await frame();
     }
-    // A park in a city paints one more light map a little after it is on (park-city.js): here, so that it is in no part's numbers.
-    parkScene.on?.readyLand();
     // At every park: a making would be in the numbers of whatever park is on.
     const isWaitedFor = () => parkCity.isMaking && !isOverdue, until = performance.now() + 1000 * MOST_CITY_S;
     if (isWaitedFor()) tell('Waiting for the city around the park.');
@@ -147,8 +145,8 @@ const speedTest = (() => {
   }
   // The whole test, as its text. `seconds`: every part this long, from the test page only.
   async function measureAll(seconds) {
-    const ready = [TODAY, ...PARKS.map(({ id }) => id)], parks = parkChoice.list.filter(({ id }) => ready.includes(id));
-    const all = ROUNDS.length * parks.reduce((sum, { id }) => sum + PARTS.filter(({ needsCrowd }) => id !== TODAY || !needsCrowd).length, 0);
+    const ready = PARKS.map(({ id }) => id), parks = parkChoice.list.filter(({ id }) => ready.includes(id));
+    const all = ROUNDS.length * parks.length * PARTS.length;
     tell('Getting ready.');
     const beat = FrameTimes.beatOf((await frames(BEAT_S)).times), hit = followedHit(), rounds = [];
     let part = 0;
@@ -161,10 +159,6 @@ const speedTest = (() => {
         if (city) cityLines.add(city.line(park.name));
         const parts = [];
         for (const each of PARTS) {
-          if (each.needsCrowd && !parkScene.on) {
-            parts.push({ name: each.name, none: 'no crowd' });
-            continue;
-          }
           tell(`${park.name}: ${each.name}. Part ${++part} of ${all}.`);
           parts.push(await runPart(each, seconds ?? each.seconds, hit));
         }

@@ -57,14 +57,15 @@ const playCards = (() => {
     return `<div class="sign ${good ? 'good' : ''}"><span class="micro">${small}</span><h2>${large}</h2><b>${score}</b></div>`;
   }
 
-  // Under the picture: the short list of `rows`, and the buttons.
-  function deck(kind, rows) {
-    const { sign } = fullGameScreen;
-    if (kind === 'stuck') return `<div class="card"><h2>${NOTE}</h2></div>${sign('step', 'Back to the days')}`;
+  // Under the picture: the short list of `rows`, and the buttons. With `isHeld` the plays cannot go on, so the buttons that would move them are disabled.
+  function deck(kind, rows, isHeld) {
+    const off = isHeld ? 'disabled' : '';
+    const sign = label => fullGameScreen.sign('step', label, '', off);
+    if (kind === 'stuck') return `<div class="card"><h2>${NOTE}</h2></div>${sign('Back to the days')}`;
     const list = rows.length ? `<button class="card feed" data-do="list" aria-label="The game so far">${gameSoFar.short(rows)}<em></em></button>` : NO_ROWS;
-    if (kind !== 'up') return `${list}<button class="link" data-do="skip">Skip to my at-bat</button>${sign('step', 'Skip play')}`;
+    if (kind !== 'up') return `${list}<button class="link" data-do="skip" ${off}>Skip to my at-bat</button>${sign('Skip play')}`;
     const [small, large, last] = telling(kind);
-    return `<div class="card moment"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>${list}${sign('step', 'Go bat')}`;
+    return `<div class="card moment"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>${list}${sign('Go bat')}`;
   }
 
   return { card, drawMen, words, upWords, team, runs, deck };

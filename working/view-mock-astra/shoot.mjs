@@ -11,7 +11,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { createServer } from 'node:http';
 import * as CASES from './strategy-cases.mjs';
 import { tally } from './input-tally.mjs';
-import { BACKSTOP_SHEET_FT } from './backstop-sheet.mjs';
 import { testTapTiming } from './tap-timing-proof.mjs';
 import { COLLISION, MIDDLE_LEAN, curvePoints, forgiveSpec, overlayPaint } from './forgive-proof.mjs';
 import { gameSpec } from './game-spec.mjs';
@@ -62,14 +61,17 @@ const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Appli
 let log = '', seq = 0, errors = 0, ws, server, debugHost;
 chrome.stderr.on('data', chunk => log+=chunk);
 const waiting = new Map();
-async function until(test, message) {
-  for (let i=0; i<200; i++) {
+// A city is made behind its park, and its programs are built first: in a fresh browser that takes far longer than any other wait here.
+const UNTIL_S=15, CITY_UNTIL_S=120, UNTIL_STEP_MS=75;
+async function until(test, message, seconds=UNTIL_S) {
+  for (let i=0; i<seconds*1000/UNTIL_STEP_MS; i++) {
     if (await test()) return;
     if (errors || chrome.exitCode!=null) break;
-    await sleep(75);
+    await sleep(UNTIL_STEP_MS);
   }
   throw Error(message+'\n'+log.slice(-1200));
 }
+const untilCity=(test, message)=>until(test, message, CITY_UNTIL_S);
 function call(method, params={}) {
   return new Promise((accept,reject) => {
     const id = ++seq;
@@ -89,12 +91,34 @@ function withSpecChoices(url) {
   if([...searchParams.keys()].every(key=>key==='v')) return url;
   return url+(searchParams.has('contact') ? '' : '&contact=new')+(searchParams.has('aim') ? '' : '&aim=tap');
 }
+// Every page the tab opens from now on runs `source` first, one script for each `slot`; with no `source` the slot's is taken away.
+const atLoad=new Map();
+async function keepAtLoad(slot,source) {
+  const kept=atLoad.get(slot);
+  if(kept?.source===source || !kept && !source) return;
+  if(kept) await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:kept.identifier});
+  atLoad.delete(slot);
+  if(source) atLoad.set(slot,{source,identifier:(await call('Page.addScriptToEvaluateOnNewDocument',{source})).identifier});
+}
+// The park a spec's phone has picked unless the spec says otherwise: the lightest one, with no city to build.
+const SPEC_PARK='small';
+// Every page from now on finds `park` picked, unless its phone holds a pick already; null: nothing is put there.
+const keepPark=park=>keepAtLoad('park',park && `if(location.protocol==='http:' && localStorage.getItem('count-park')===null) localStorage.setItem('count-park',${JSON.stringify(park)})`);
+// Page side: whether the page has the park it waits for. None is waited for behind the splash, or on a page with no parks of this kind.
+function parkStands() {
+  if(document.getElementById('splash')?.hidden===false) return true;
+  if(window.proof) return !proof.parkScene || !!proof.parkScene.shown;
+  return document.getElementById('park-cover')?.hidden!==false;
+}
 // `asOwner` leaves the address alone: the page as the owner gets it, with Standard hitting and Automatic aim unless his phone has saved others.
-async function go(address,{asOwner=false}={}) {
+// `park`: see keepPark. `null` is for a new player's phone, which keeps nothing, and then no park is waited for.
+async function go(address,{asOwner=false,park=SPEC_PARK}={}) {
   const url=asOwner ? address : withSpecChoices(address);
+  await keepPark(park);
   await call('Page.navigate',{url});
   // The address the page was opened at: the page takes the sliders' scales out of its own.
   await until(()=>evaluate('performance.getEntriesByType("navigation")[0]?.name==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
+  if(park) await until(()=>evaluate('('+parkStands.toString()+')()'), 'The park did not come on at '+url);
   // The proofs were written for one slugger, so he bats every time; the `cards` spec lets the nine bat.
   if(url.includes('/proof/')) await evaluate(KIT_INSTALL+';proof.order.pinned=proof.SLUGGER;proof.seatBatter();proof.putOnMound(proof.PRACTICE_ARM)');
 }
@@ -302,13 +326,9 @@ async function slowSpec(testPage) {
 }
 // Every page the tab opens from now on finds this build seen on its phone, so no splash lies over it; `false` stops that. The `news` spec alone
 // sees the splash, and sets what has been seen itself.
-let seenScript=null;
 async function keepBuildSeen(on) {
-  if(on===(seenScript!==null)) return;
-  if(!on) { await call('Page.removeScriptToEvaluateOnNewDocument',{identifier:seenScript}); seenScript=null; return; }
   const {version}=JSON.parse(readFileSync('version.json','utf8'));
-  const source=`if(location.protocol==='http:') localStorage.setItem('${SEEN_KEY}','${version}')`;
-  seenScript=(await call('Page.addScriptToEvaluateOnNewDocument',{source})).identifier;
+  await keepAtLoad('seen',on && `if(location.protocol==='http:') localStorage.setItem('${SEEN_KEY}','${version}')`);
 }
 // On the main menu the Update button shows only when the site serves a newer version than the page, and opens that version.
 async function updateButton(baseUrl) {
@@ -330,13 +350,13 @@ async function updateButton(baseUrl) {
 }
 // The page asks for each of its modules once, at the address with its own version, as the site serves it and from a folder's root.
 async function moduleAddresses(baseUrl) {
-  const WHEN_PICKED=['park/park.mjs','park/city.mjs'];
+  const WITH_A_CITY=['park/city.mjs'];   // asked for only with a park that stands in a city, which the specs' own does not
   const {version}=JSON.parse(readFileSync('version.json','utf8'));
   for(const root of ['/site/','/proof/']) {
     await go(baseUrl+root+(root==='/site/'?PAGE_FILE:''));
     const asked=await evaluate('performance.getEntriesByType("resource").map(e=>e.name)'), own=baseUrl+root;
     const seen=asked.filter(url=>/^(?:geom|park|player)\//.test(url.slice(own.length)) && url.startsWith(own)).sort();
-    const wanted=pageModules('.').filter(file=>!WHEN_PICKED.includes(file)).map(file=>own+file+'?v='+version).sort();
+    const wanted=pageModules('.').filter(file=>!WITH_A_CITY.includes(file)).map(file=>own+file+'?v='+version).sort();
     if(!wanted.length || JSON.stringify(seen)!==JSON.stringify(wanted)) throw Error('Modules at '+root+': '+JSON.stringify({seen,wanted}));
     console.log('MODULES PASS '+root+' '+seen.length+' at v'+version);
   }
@@ -891,7 +911,6 @@ function gloveCloseup() {
 
 async function runTests(spec,page,baseUrl) {
   const testPage=baseUrl+'/proof/';
-  if(spec==='home') { await homeSpec(page,testPage); return; }
   if(spec==='slow') { await slowSpec(testPage); return; }
   if(spec==='fuzz') { await fuzzSpec(testPage); return; }
   if(spec==='game') { await gameSpec({page,testPage,go,evaluate,changeSize,sleep,shot,phone:PHONE}); return; }
@@ -901,7 +920,7 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='news') {
-    await newsSpec({testPage,baseUrl,pageFile:PAGE_FILE,go,refresh,evaluate,call,changeSize,derbyPitch,setSite:version=>{ siteVersion=version; }});
+    await newsSpec({testPage,baseUrl,pageFile:PAGE_FILE,go,refresh,evaluate,call,untilCity,changeSize,derbyPitch,setSite:version=>{ siteVersion=version; }});
     return;
   }
   if(spec==='full-game') {
@@ -911,29 +930,18 @@ async function runTests(spec,page,baseUrl) {
   }
   if(spec==='plays-from-above') {
     const { playsFromAboveSpec } = await import('./plays-from-above-spec.mjs');
-    await playsFromAboveSpec({ go, refresh, evaluate, call, until, changeSize, shot, testPage, pageFile: PAGE_FILE, baseFile: process.env.BASE, setPage: file=>{ provedPage=file; } });
+    await playsFromAboveSpec({ go, refresh, evaluate, call, until, untilCity, changeSize, shot, testPage, pageFile: PAGE_FILE, baseFile: process.env.BASE, specPark: SPEC_PARK, setPage: file=>{ provedPage=file; } });
     return;
   }
   if(spec==='drawn-batter') { const { drawnBatterSpec } = await import('./drawn-batter-spec.mjs'); await drawnBatterSpec({ go, evaluate, changeSize, shot, testPage }); return; }
   // Both compare this page with another copy of it, so they run by hand, never by default (NOTES-tests.md).
   if(spec==='results') { const { resultsSpec } = await import('./results-spec.mjs'); await resultsSpec({ testPage, pageFile: PAGE_FILE, go, evaluate }); return; }
   if(spec==='cost') { const { costSpec } = await import('./cost-spec.mjs'); await costSpec({ testPage, pageFile: PAGE_FILE, go, evaluate, call, until }); return; }
-  if(spec==='park') { const { parkSpec } = await import('./park-spec.mjs'); await parkSpec({ testPage, baseUrl, pageFile: PAGE_FILE, go, refresh, evaluate, call, until, changeSize, writeOut, pageErrors: ()=>errors }); return; }
+  if(spec==='park') { const { parkSpec } = await import('./park-spec.mjs'); await parkSpec({ testPage, baseUrl, pageFile: PAGE_FILE, go, refresh, evaluate, call, until, untilCity, changeSize, writeOut, pageErrors: ()=>errors }); return; }
   if(spec==='cards') { await cardsSpec(testPage); return; }
   if(spec==='derby') { await derbySpec(page,testPage); return; }
   if(spec==='leaderboard') { await leaderboardSpec({go,evaluate,testPage,derbyPitch,changeSize,shot,sleep,call,phone:PHONE}); return; }
   if(spec==='rivals') { await rivalsSpec({go,evaluate,testPage,derbyPitch}); return; }
-  if(spec==='wall') {
-    await changeSize(...DESKTOP);
-    await go(testPage+'?level=mlb');
-    const {summary,errors}=await evaluate('('+wallFit.toString()+')()');
-    console.log('W6 '+summary);
-    if(errors.length) throw Error('W6 '+errors.join('; '));
-    const png=await evaluate('('+wallPicture.toString()+')()');
-    writeOut('build-25/wall.png',Buffer.from(png,'base64'));
-    console.log('W6 PASS | build-25/wall.png');
-    return;
-  }
   if(spec==='swing') {
     await go(testPage+'?level=13u&seed=atbats');
     await evaluate(RIG_INSTALL);
@@ -1879,46 +1887,6 @@ function followTrace(untilS=Infinity) {
   }
   return {frames,phase:game.phase,result:result.textContent};
 }
-// W6 measures the inside face of each pad from the instanced boxes' world matrices.
-// The wall as it is drawn against the wall the ball meets: rays from the plate to the pads, over and under the letters, and to the letters themselves.
-function wallFit() {
-  const {THREE,TL,padding}=proof, {COUNT_PARK}=TL.PlayCount, DEG=Math.PI/180, plate=17*.0254;
-  padding.updateWorldMatrix(true,true);
-  const [built,...more]=padding.children;
-  if(!built?.isMesh || more.length) return {summary:'padding',errors:['expected one mesh of the wall']};
-  const ray=new THREE.Raycaster(), fmt=x=>(100*x).toFixed(2)+' cm', errors=[];
-  // how far before the wall the first thing at bearing b and height h is
-  const before=(b,h)=>{
-    ray.set(new THREE.Vector3(0,h,plate),new THREE.Vector3(Math.sin(b*DEG),0,-Math.cos(b*DEG)));
-    const [hit]=ray.intersectObject(built);
-    return hit ? COUNT_PARK.solve(b)-hit.distance : NaN;
-  };
-  let measured=0, worst=0;
-  for(let b=-43.5;b<=43.5;b+=.5) for(const h of [.5,2.5]) {
-    const gap=Math.abs(before(b,h));
-    measured++;
-    worst=Math.max(worst,gap);
-    if(!(gap<=.12)) errors.push('pad at '+b.toFixed(2)+' degrees, '+h+' m up, is '+fmt(gap)+' from the wall');
-  }
-  const letters=[-1,1].map(side=>{
-    let most=0, count=0;
-    for(let b=-2.2;b<=2.2;b+=.05) { const gap=before(side*.216/DEG+b,1.46); most=Math.max(most,gap); if(gap>=.1) count++; }
-    if(!(most<=.25 && count>=20)) errors.push('the letters at side '+side+' stand '+fmt(most)+' out, met by '+count+' rays');
-    return fmt(most);
-  });
-  return {summary:measured+' rays on pads, worst '+fmt(worst)+' | letters stand out '+letters.join(' / '),errors};
-}
-
-function wallPicture() {
-  const {camera,renderer,scene}=proof;
-  camera.fov=60;
-  camera.position.set(0,75,35);
-  camera.lookAt(0,0,-55);
-  camera.updateProjectionMatrix();
-  renderer.render(scene,camera);
-  return renderer.domElement.toDataURL('image/png').split(',')[1];
-}
-
 // The four look-around sides, from the default start distance and height.
 function lookSide(az) {
   const {orbit,camera,THREE}=proof;
@@ -2265,6 +2233,8 @@ function pageKit() {
     const pitch=throwPitch(Object.assign(game.pitch,place),delivery.inHand(RELEASE));
     pitch.inZone=inZone;
     game.swing=swing ? {point:pitch.crossing,aimIn:0,...swing} : null;
+    // A park with a board draws the review at once, and that needs the moment of contact: at the plate, unless the swing says.
+    if(swing?.contact) game.swing.contact={t_contact:pitch.flightMs/1000,...swing.contact};
     game.play=null;
     finishPitch();
   };
@@ -3009,278 +2979,6 @@ function strategyShot(b,s,band,searchMax,pitchPlace) {
   return {number:n,situation:p.situation,role:p.role,kind:p.type.kind,x:p.x,y:p.y,band:landed(p)};
 }
 
-// ==== home: the park behind home plate (SHEET-9) ====
-// The bounds of the home rows (plan-9 MUST-PLAN 1 and 4), stated before building.
-const HOME_LIMIT=Object.freeze({
-  face:.01,                       // H-B1: the backstop's field face (and which parts form it) and its width, m
-  onGround:.05,                   // H-B1: a padding part stands on the ground (its least y), m
-  coverage:.99,                   // H-B1: share of the backstop's width covered by the padding's field face
-  height:.01,                     // H-B2: drawn padding and net tops against the sheet's 4 ft and 24 ft, m (1 cm,
-                                  // the sheet's own drawn-vs-physics bound; a wrong height is feet off)
-  calls:8, triangles:40000,       // H-perf: added in any view
-  batCalls:3, batTriangles:3000,  // H-perf: added in the batting views A and B
-  refDelta:1,                     // H-ref: launch noise passed, any px count: each channel off by at most 1 (both
-                                  // kinds seen are delta 1, 1-3 px or ~107k px; mutant M11 moves 148-225)
-});
-// The stored pictures H-ref compares with: drawn by the graphics card (the same page on the CPU is far off them), from the
-// version in the folder's name. After a wanted change of the look: NOTES-tests.md, "New pictures for home".
-const HOME_REFS='shots-v66/';
-// The page draws its pitcher and pitch by chance (since version 50) and writes the pitch's speed on the field. The seed fixes the
-// pitch, and the pitcher too once the page has forgotten the last one: he never starts twice in a row (Staff.next).
-const HOME_SEED='&seed=home';
-const forgetSaved=page=>call('Storage.clearDataForOrigin',{origin:new URL(page).origin,storageTypes:'local_storage'});
-// The card now and then draws one frame a little off, and the next one right again: measured 2026-12-25, 3 of 720 pictures (up to
-// 121,000 px, 9 of them more than 1 off, by up to 10) and, seen once, 3 px of an H-AB frame. So what differs is taken again, up to this
-// many times in all, and one equal take passes: a real change is in every take. The row tells when it took more than one.
-const HOME_TAKES=3;
-// In the page: its version number is not drawn, so a new version alone does not make the stored pictures stale.
-const HIDE_VERSION='document.querySelectorAll("[data-version]").forEach(e=>{e.style.visibility="hidden"})';
-const isBatting=name=>/^[AB]-/.test(name);
-// The center-field camera: on the line through home, CF_BACK of the wall's radius out, looking at the stand.
-const CF_BACK=.78;
-const fromCenterField=(y,targetY,targetBack)=>({
-  pos:w=>[0,y,-CF_BACK*w.wall], target:w=>[0,targetY,w.bz+targetBack]});
-// Each view: a page preset (A, B, L) or a placed camera, in the plate frame; `w.bz` is the level's backstop
-// distance and `w.wall` its center-field radius (m), both read from the Count's park.
-function homeViews(levelKeys) {
-  const list=[];
-  for(const lv of levelKeys) {
-    list.push({name:'A-'+lv,level:lv,preset:'A',size:PHONE});
-    list.push({name:'B-'+lv,level:lv,preset:'B',size:PHONE});
-    list.push({name:'home-look-'+lv,level:lv,preset:'L',size:PHONE});
-    list.push({name:'home-backstop-'+lv,level:lv,size:PHONE,fov:34,...fromCenterField(9,7,12)});
-  }
-  list.push({name:'home-stands',level:'13u',size:DESKTOP,fov:30,...fromCenterField(9,8,12)});
-  list.push({name:'home-press-box',level:'13u',size:DESKTOP,fov:34,
-    pos:()=>[10,14,-14],target:w=>[0,14,w.bz+22]});
-  list.push({name:'home-night',level:'mlb',size:DESKTOP,fov:40,
-    pos:()=>[-30,3,-45],target:w=>[0,12,w.bz+14]});
-  return list;
-}
-// In the page: the Count's wall radius and backstop distance, in meters.
-function homeField() {
-  const {TL}=proof, {COUNT_PARK}=TL.PlayCount;
-  return {wall:COUNT_PARK.radius_at(0),bz:COUNT_PARK.FOUL_WALL[0].y};
-}
-
-// In the page (homeKit.view): set the level and the view (a preset's button, or the placed camera of `spec`,
-// plate frame), render it through pix.frame(); that render's draw calls and triangles. The view stays set.
-function homeView(spec) {
-  const {camera,PLATE_DEPTH}=proof;
-  const sel=document.getElementById('level');
-  if(sel.value!==spec.level) { sel.value=spec.level; proof.selectLevel(); }
-  if(spec.preset) document.querySelector('[data-cam="'+spec.preset+'"]').click();
-  else {
-    const p=spec.pos, t=spec.target;
-    camera.fov=spec.fov; camera.near=.5;
-    camera.position.set(p[0],p[1],p[2]+PLATE_DEPTH);
-    camera.up.set(0,1,0);
-    camera.lookAt(t[0],t[1],t[2]+PLATE_DEPTH);
-    camera.updateProjectionMatrix();
-  }
-  camera.updateMatrixWorld();
-  const {calls,triangles}=pix.frame();
-  return {calls,triangles};
-}
-// In the page (homeKit.numbers), the view set: one render with `home` hidden and one with it shown, their draw
-// calls and triangles, and in a batting view the px whose RGB differ between the two, one number a take: it takes both
-// again while they differ, up to `takes` times (`diff` = pixelDiff; else null).
-function homeNumbers(isBatting,takes,diff) {
-  const {home}=proof, pixels=[];
-  let a,b;
-  do {
-    home.visible=false;
-    a=pix.frame();
-    home.visible=true;
-    b=pix.frame();
-    if(isBatting) pixels.push(diff(a.px,b.px,a.w).pixels);
-  } while(pixels.at(-1)>0 && pixels.length<takes);
-  return {before:{calls:a.calls,triangles:a.triangles},after:{calls:b.calls,triangles:b.triangles},
-    pixels:isBatting?pixels:null};
-}
-// In the page (homeKit.face), at the current level (proof.L): the child group `backstop` of `home` in the plate
-// frame (x to first base, y up, z from the plate's back point, + behind home). faceZ (its parts' least z), width
-// (their x extent) and faceCoverage, the share of [-hw, hw] covered by its padding: the parts whose field face is
-// within limit.face of faceZ and that stand on the ground (abs(least y) <= limit.onGround). hw is half PARK_JSON's
-// backstop edge, measured here (not the Count's BACKSTOP). Beside them the table's distance (tableZ) and the
-// physics park's backstop z (physicsZ), m. H-B2's heights: padTop, the highest top of the padding parts above, and
-// netTop, the highest top of any part of `backstop` (the net's posts and caps reach it; so it also catches any part
-// drawn higher than the net), against the heights `sheetFt` gives in feet (padWant, netWant), m.
-function backstopFace(limit,sheetFt) {
-  const {THREE,TL,home,scene,PLATE_DEPTH,FT}=proof;
-  // fn(world matrix, geometry bounding box, object) for every drawn part under root: each instance of an
-  // InstancedMesh with its own matrix, any other mesh, points or line once. The matrix is reused: use it at once.
-  function forEachPart(root, fn) {
-    root.updateMatrixWorld(true);
-    const m = new THREE.Matrix4();
-    root.traverse(o => {
-      if (!(o.isMesh || o.isPoints || o.isLine)) return;
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      const bb = o.geometry.boundingBox;
-      if (o.isInstancedMesh) {
-        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); fn(m.premultiply(o.matrixWorld), bb, o); }
-      } else fn(o.matrixWorld, bb, o);
-    });
-  }
-  function corners(m, bb) {
-    const out = [];
-    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z])
-      out.push(new THREE.Vector3(x, y, z).applyMatrix4(m));
-    return out;
-  }
-  // Each part's axis-aligned box in the frame `toFrame` takes world points to.
-  function boxesIn(root, toFrame) {
-    const boxes = [], mm = new THREE.Matrix4();
-    forEachPart(root, (m, bb) =>
-      boxes.push(new THREE.Box3().setFromPoints(corners(mm.copy(m).premultiply(toFrame), bb))));
-    return boxes;
-  }
-  scene.updateMatrixWorld();
-  const park=TL.PlayCount.DATA.park, k=park.foul_wall_kind.indexOf(TL.PlayCount.TL_PARK.BACKSTOP);
-  const [p,q]=[park.foul_wall[k],park.foul_wall[k+1]], hw=Math.hypot(q[0]-p[0],q[1]-p[1])/2;
-  const boxes=boxesIn(home.getObjectByName('backstop'),new THREE.Matrix4().makeTranslation(0,0,-PLATE_DEPTH));
-  const faceZ=Math.min(...boxes.map(b=>b.min.z));
-  const width=Math.max(...boxes.map(b=>b.max.x))-Math.min(...boxes.map(b=>b.min.x));
-  const pads=boxes.filter(b=>Math.abs(b.min.z-faceZ)<=limit.face && Math.abs(b.min.y)<=limit.onGround);
-  const spans=pads.map(b=>[Math.max(-hw,b.min.x),Math.min(hw,b.max.x)]).filter(s=>s[1]>s[0]).sort((a,b)=>a[0]-b[0]);
-  let covered = 0, end = -hw;
-  for (const [a, b] of spans) { if (b > end) { covered += b - Math.max(a, end); end = b; } }
-  return {faceZ,width,faceCoverage:covered/(2*hw),tableZ:TL.PlayCount.BACKSTOP.distanceFt*FT,
-    physicsZ:TL.PlayCount.COUNT_PARK.FOUL_WALL[0].y,hw,
-    padTop:Math.max(...pads.map(b=>b.max.y)),netTop:Math.max(...boxes.map(b=>b.max.y)),
-    padWant:sheetFt.padding*FT,netWant:sheetFt.net*FT};
-}
-// The px whose R, G or B differ between the RGBA arrays a and b (rows `w` px wide), their box (else null) and the
-// largest channel difference (maxDelta). Runs in the page, passed in as source.
-function pixelDiff(a,b,w) {
-  let pixels=0, box=null, maxDelta=0;
-  for(let i=0;i<a.length;i+=4) {
-    const d=Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]));
-    if(d===0) continue;
-    pixels++; maxDelta=Math.max(maxDelta,d);
-    const x=i/4%w, y=Math.floor(i/4/w);
-    box??={x0:x,x1:x,y0:y,y1:y};
-    box.x0=Math.min(box.x0,x);box.x1=Math.max(box.x1,x);box.y0=Math.min(box.y0,y);box.y1=Math.max(box.y1,y);
-  }
-  return {pixels,box,maxDelta};
-}
-// The page expression that installs `window.homeKit` (after PIX_INSTALL, once per page load).
-const HOME_INSTALL='window.homeKit={view:'+homeView.toString()+',numbers:isBatting=>('+homeNumbers.toString()+
-  ')(isBatting,'+HOME_TAKES+','+pixelDiff.toString()+'),face:'+backstopFace.toString()+'}';
-// In the page: the two PNGs (data URLs) drawn in turn to one canvas and read back, compared by `diff` (pixelDiff).
-async function pngPixels(diff,a,b) {
-  const load=src=>new Promise((ok,fail)=>{
-    const img=new Image();
-    img.onload=()=>ok(img);
-    img.onerror=()=>fail(Error('a PNG did not load'));
-    img.src=src;
-  });
-  const [ia,ib]=await Promise.all([load(a),load(b)]);
-  const c=document.createElement('canvas'), w=Math.max(ia.width,ib.width), h=Math.max(ia.height,ib.height);
-  c.width=w; c.height=h;
-  const g=c.getContext('2d',{willReadFrequently:true});
-  const read=img=>{g.clearRect(0,0,w,h);g.drawImage(img,0,0);return g.getImageData(0,0,w,h).data;};
-  return diff(read(ia),read(ib),w);
-}
-// Two PNG files' buffers: 0 px when the bytes are equal, else the px whose RGB differ and their box (in the page).
-async function pngDiff(a,b) {
-  if(a.equals(b)) return {pixels:0,box:null,maxDelta:0};
-  const url=buf=>JSON.stringify('data:image/png;base64,'+buf.toString('base64'));
-  return evaluate('('+pngPixels.toString()+')('+pixelDiff.toString()+','+url(a)+','+url(b)+')');
-}
-// H-ref: the picture just taken, shots/<name>.png, against the stored one; taken again while it differs (HOME_TAKES).
-async function sameAsStored(name) {
-  const id='H-ref '+name, stored=HOME_REFS+name+'.png';
-  if(!existsSync(stored)) return {id,pass:false,text:'no stored picture '+stored};
-  const compare=()=>pngDiff(readFileSync('shots/'+name+'.png'),readFileSync(stored)), takes=[await compare()];
-  while(takes.at(-1).maxDelta>HOME_LIMIT.refDelta && takes.length<HOME_TAKES) {
-    await shot(name);
-    takes.push(await compare());
-  }
-  return {id,pass:takes.at(-1).maxDelta<=HOME_LIMIT.refDelta,text:takes.map(d=>d.pixels+' px, max delta '+d.maxDelta+
-    (d.box?' box '+JSON.stringify(d.box):'')).join('; taken again: ')+' (pass: delta <= '+HOME_LIMIT.refDelta+')'};
-}
-// The `home` spec (plan-9-p2 "The checks"): H-ref first (the five plain A/B shots, taken as the plain specs take
-// them, against HOME_REFS), then on the proof page H-B1 and H-B2 per level, every view's numbers (H-perf, H-AB) and the
-// home- shots, each with its own H-ref row. Throws at the end when any row failed.
-async function homeSpec(page,testPage) {
-  const failed=[];
-  // Some Chrome launches (SwiftShader) draw part of an A/B shot 1 off in one channel, on the base page too: 1-3 px
-  // on the COUNT sign (artifacts/SHEET-9/p2/base-rerun-vs-v8.txt A-13u; v8-probe/), or ~107k px over the whole frame
-  // (B4-home-1.txt, B4-home-2.txt). H-ref passes a max delta within HOME_LIMIT.refDelta whatever the px count, and
-  // prints count, delta and box; the stand itself is held to 0 px by H-AB.
-  for(const name of ['A-13u','B-13u','A-mlb','B-mlb','A-youth']) {
-    await changeSize(...PHONE);
-    await forgetSaved(page);
-    await presetShot(name,page,{query:HOME_SEED,setUp:HIDE_VERSION});
-    printRows([await sameAsStored(name)],failed);
-  }
-  let size=PHONE;
-  const open=async()=>{
-    await forgetSaved(testPage);
-    await go(testPage+'?level=13u'+HOME_SEED);
-    await evaluate(PIX_INSTALL);
-    await evaluate(HOME_INSTALL);
-    await evaluate(HIDE_VERSION);
-  };
-  await changeSize(...size);
-  await open();
-  const levels={mlb:await evaluate('('+homeField.toString()+')()')};
-  const r=x=>+x.toFixed(4), near=(x,want,tol=HOME_LIMIT.face)=>Math.abs(x-want)<=tol;
-  for(const lv of Object.keys(levels)) {
-    let rows;
-    try {
-      await evaluate('homeKit.view('+JSON.stringify({level:lv,preset:'A'})+')');
-      const f=await evaluate('homeKit.face('+JSON.stringify(HOME_LIMIT)+','+JSON.stringify(BACKSTOP_SHEET_FT)+')');
-      rows=[{id:'H-B1 '+lv,pass:near(f.faceZ,f.tableZ) && near(f.faceZ,f.physicsZ) && near(f.width,2*f.hw) &&
-        f.faceCoverage>=HOME_LIMIT.coverage, text:'faceZ '+r(f.faceZ)+' (table '+r(f.tableZ)+', physics '+
-        r(f.physicsZ)+', within '+HOME_LIMIT.face+') width '+r(f.width)+' (2 x '+r(f.hw)+') faceCoverage '+
-        r(f.faceCoverage)+' (>= '+HOME_LIMIT.coverage+')'},
-      {id:'H-B2 '+lv,pass:near(f.padTop,f.padWant,HOME_LIMIT.height) && near(f.netTop,f.netWant,HOME_LIMIT.height),
-        text:'padding top '+r(f.padTop)+' (sheet '+BACKSTOP_SHEET_FT.padding+' ft = '+r(f.padWant)+') net top '+
-          r(f.netTop)+' (sheet '+BACKSTOP_SHEET_FT.net+' ft = '+r(f.netWant)+'), within '+HOME_LIMIT.height}];
-    } catch(e) { rows=['H-B1 '+lv,'H-B2 '+lv].map(id=>({id,pass:false,text:'threw: '+e.message.split('\n')[0]})); }
-    printRows(rows,failed);
-  }
-  const views=homeViews(Object.keys(levels)), numbers=[];
-  for(const v of views) {
-    if(v.size!==size) {
-      size=v.size;
-      await changeSize(...size);
-      await open();
-    }
-    const spec={level:v.level,preset:v.preset,fov:v.fov};
-    if(v.pos) { spec.pos=v.pos(levels.mlb); spec.target=v.target(levels.mlb); }
-    const view='homeKit.view('+JSON.stringify(spec)+')';
-    await evaluate(view);
-    const n=await evaluate('homeKit.numbers('+isBatting(v.name)+')');
-    numbers.push({name:v.name,...n});
-    console.log(v.name+' calls '+n.before.calls+' -> '+n.after.calls+' tris '+n.before.triangles+' -> '+
-      n.after.triangles+' pixels '+n.pixels);
-    // The shot right after its view is set again (no render loop runs while the page is idle).
-    if(v.name.startsWith('home-')) {
-      await evaluate(view);
-      await shot(v.name);
-      printRows([await sameAsStored(v.name)],failed);
-    }
-  }
-  const added=n=>({calls:n.after.calls-n.before.calls,triangles:n.after.triangles-n.before.triangles});
-  const bound=name=>isBatting(name) ? {calls:HOME_LIMIT.batCalls,triangles:HOME_LIMIT.batTriangles}
-    : {calls:HOME_LIMIT.calls,triangles:HOME_LIMIT.triangles};
-  const show=n=>n.name+' +'+added(n).calls+' calls +'+added(n).triangles+' tris';
-  const over=numbers.filter(n=>added(n).calls>bound(n.name).calls || added(n).triangles>bound(n.name).triangles);
-  const most=key=>numbers.reduce((m,n)=>added(n)[key]>added(m)[key]?n:m);
-  printRows([{id:'H-perf',pass:!over.length,text:numbers.length+' views; most calls '+show(most('calls'))+
-    '; most tris '+show(most('triangles'))+(over.length?'; over the bound: '+over.map(show).join(', '):'')}],failed);
-  const ab=numbers.filter(n=>isBatting(n.name)), abChanged=ab.filter(n=>n.pixels.at(-1)!==0), abAgain=ab.filter(n=>n.pixels.length>1);
-  printRows([{id:'H-AB',pass:ab.length===2*Object.keys(levels).length && !abChanged.length,text:ab.length+
-    ' A/B views'+(abChanged.length?'; changed: '+abChanged.map(n=>n.name+' '+n.pixels+' px').join(', '):', 0 px')+
-    (abAgain.length?'; taken again: '+abAgain.map(n=>n.name+' '+n.pixels.join(' then ')+' px').join(', '):'')}],
-    failed);
-  if(failed.length) throw Error('home failed: '+failed.join(' '));
-}
-
-
 try {
   await until(()=>log.includes('DevTools listening'), 'Chrome failed to start');
   const base = debugHost = log.match(/ws:\/\/([^/]+)\//)[1];
@@ -3324,12 +3022,12 @@ try {
     if(flamePage) return res.end(source.replace("document.body.dataset.loaded=",
       "window.proof={game,order,SLUGGER,seatBatter,putOnMound,PRACTICE_ARM,newGame,nextAtBat,startPitch,animatePitch,screen,RELEASE,CONTACT_POSE_MS};document.body.dataset.loaded="));
     res.end(path==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,home,padding,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,parkScene:typeof parkScene==='undefined'?null:parkScene,speedTest:typeof speedTest==='undefined'?null:speedTest,terraces,lights,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,playView:typeof playView==='undefined'?null:playView,playMen:typeof playMen==='undefined'?null:playMen,playFigure:typeof playFigure==='undefined'?null:playFigure,parkFromAbove:typeof parkFromAbove==='undefined'?null:parkFromAbove,playCards:typeof playCards==='undefined'?null:playCards,playClock:typeof playClock==='undefined'?null:playClock,fullGameScreen,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,parkScene:typeof parkScene==='undefined'?null:parkScene,parkCity:typeof parkCity==='undefined'?null:parkCity,speedTest:typeof speedTest==='undefined'?null:speedTest,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,playView:typeof playView==='undefined'?null:playView,playMen:typeof playMen==='undefined'?null:playMen,playFigure:typeof playFigure==='undefined'?null:playFigure,parkFromAbove:typeof parkFromAbove==='undefined'?null:parkFromAbove,playCards:typeof playCards==='undefined'?null:playCards,playClock:typeof playClock==='undefined'?null:playClock,fullGameScreen,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
   const requested = process.argv.slice(2).filter(s=>!s.startsWith('--'));
-  const specs = requested.length ? requested : ['home','physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
+  const specs = requested.length ? requested : ['physics','strategy','A-13u','B-13u','A-mlb','B-mlb','A-youth',
     'camera','glove-closeup','delivery-sheet','swing','swing-rig','check','owner','sweep','hit','follow','forgive','look',
     'look-test','batter','slow','cards','derby','leaderboard','fuzz','game','full-game','plays-from-above','test'];
   for (const spec of specs) {
@@ -3369,8 +3067,8 @@ try {
       console.log('build-49/photo-*.jpg');
       continue;
     }
-    if (['home','test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','wall','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','plays-from-above','drawn-batter','news','park','results','cost'].includes(spec)) {
+    if (['test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
+      'physics','follow','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','plays-from-above','drawn-batter','news','park','results','cost'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

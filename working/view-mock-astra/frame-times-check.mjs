@@ -59,15 +59,14 @@ holds("the spread of a part: its middle gap, the slowest one in a hundred, and t
 	"all gaps count": ["sorted(counted(times))", "sorted(gapsOf(times))"],
 	"the middle by the mean": ["middle: rank(gaps, MIDDLE)", "middle: gaps.reduce((sum, ms) => sum + ms, 0) / gaps.length"],
 });
-holds("the text has every part with its numbers, the reason where one was not run, and fits a phone", (times) => {
-	const parts = [{ name: "batting", times: after([20, 20, 40], [0, 300]), steps: [{}, { park: 9 }, { park: 9 }, { play: 5, park: 25 }, { play: 99 }], triangles: 123456, calls: 78 }, { name: "crowd cheers", none: "no crowd" }, { name: "too short", times: [0, 100], steps: [{}, {}], triangles: 5, calls: 6 }];
+holds("the text has every part with its numbers, and fits a phone", (times) => {
+	const parts = [{ name: "batting", times: after([20, 20, 40], [0, 300]), steps: [{}, { park: 9 }, { park: 9 }, { play: 5, park: 25 }, { play: 99 }], triangles: 123456, calls: 78 }, { name: "too short", times: [0, 100], steps: [{}, {}], triangles: 5, calls: 6 }];
 	const lines = times.text({ heads: ["Screen 412 x 807"], beat: 20, rounds: [{ name: "First time", parks: [{ name: "Small park", parts }] }] }).split("\n");
-	const MOST_LETTERS = 50, wanted = ["Screen 412 x 807", "Screen beat 20.0 ms, 50 a second", "First time     mean longest missed triangles calls", "Small park", " batting       26.7    40.0   25.0    123456    78", " crowd cheers  no crowd", " too short        -       -      -         5     6",
+	const MOST_LETTERS = 50, wanted = ["Screen 412 x 807", "Screen beat 20.0 ms, 50 a second", "First time     mean longest missed triangles calls", "Small park", " batting       26.7    40.0   25.0    123456    78", " too short        -       -      -         5     6",
 		"Longest gap    began own ms outside  most in", " batting         340   30.0    10.0  park 25.0"];
 	return [...wanted.filter((line) => !lines.includes(line)).map((line) => `no line "${line}"`), ...lines.filter(({ length }) => length > MOST_LETTERS).map((line) => `too wide: "${line}"`)].join("; ");
 }, {
 	"the longest left out": ["tenths(part.longest), ", ""],
-	"the reason left out": ["if (none)", "if (false)"],
 	"the work of the frame after the gap": ["Object.entries(steps[i])", "Object.entries(steps[i + 1])"],
 });
 process.exit(failures.length ? 1 : 0);

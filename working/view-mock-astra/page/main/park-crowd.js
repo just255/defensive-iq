@@ -1,6 +1,6 @@
 // ---- The crowd of the picked park ----
 // It lives only while a ball is in play, and cheers a hit. From the windup to contact nothing of it is written, so nothing moves behind the
-// pitcher. Original park has no crowd: there all of this does nothing.
+// pitcher. While no park stands there is no crowd: then all of this does nothing.
 const parkCrowd = (() => {
   // How long a cheer takes to rise, and to die down before its end.
   const CHEER_EASE_S = .4;
