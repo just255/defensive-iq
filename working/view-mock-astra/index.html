@@ -1655,7 +1655,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=82", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=82", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=82", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=82", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=82", "./park/light.mjs": "./park/light.mjs?v=82", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=82", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=82", "./park/parks.mjs": "./park/parks.mjs?v=82", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=82", "./park/people.mjs": "./park/people.mjs?v=82", "./player/player.mjs": "./player/player.mjs?v=82", "./park/park.mjs": "./park/park.mjs?v=82", "./park/city.mjs": "./park/city.mjs?v=82" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=83", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=83", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=83", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=83", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=83", "./park/light.mjs": "./park/light.mjs?v=83", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=83", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=83", "./park/parks.mjs": "./park/parks.mjs?v=83", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=83", "./park/people.mjs": "./park/people.mjs?v=83", "./player/player.mjs": "./player/player.mjs?v=83", "./park/park.mjs": "./park/park.mjs?v=83", "./park/city.mjs": "./park/city.mjs?v=83" } }
 </script>
 </head>
 <body>
@@ -8579,17 +8579,19 @@ globalThis.GameDays = (() => {
 	// change how fast a man runs in a script that was proven at his own speed.
 	// His speed is an average man's. `BATTER` in main/tuning.js is the page's own value for him, which a block cannot read:
 	// full-game-page-check.mjs holds the two equal.
+	// A man's hands: `bats` and `throws` are "L" where they are left and not there where they are right; a team's `throws` is its own `pitcher`'s.
 	const HERONS_PITCHER = "Amos Tully";
-	const HOME = { name: "Herons", pitcher: HERONS_PITCHER, men: [...Lineup.PLAYERS.slice(0, HIM).map((man) => ({ ...man })), { name: "You", speed: AVERAGE, pos: Lineup.PLAYERS[HIM].pos }] };
+	const HOME = { name: "Herons", pitcher: HERONS_PITCHER, throws: "L", men: [...Lineup.PLAYERS.slice(0, HIM).map((man) => ({ ...man })), { name: "You", speed: AVERAGE, pos: Lineup.PLAYERS[HIM].pos }] };
 	// The Lanterns are nine of the made-up hitters on the leaderboard, in batting order, each with where he plays. They have no running speed there:
 	// AVERAGE. Who pitches for them is the day's `pitcher`.
-	const ORDER = [["sato", "2B"], ["ocampo", "SS"], ["calderon", "RF"], ["maddox", "1B"], ["brisco", "DH"], ["pike", "CF"], ["haverty", "3B"], ["lindqvist", "LF"], ["farrow", "C"]];
-	const AWAY = { name: "Lanterns", men: ORDER.map(([id, pos]) => {
+	const LEFT = { bats: "L" };
+	const ORDER = [["sato", "2B", LEFT], ["ocampo", "SS"], ["calderon", "RF"], ["maddox", "1B", { ...LEFT, throws: "L" }], ["brisco", "DH"], ["pike", "CF", LEFT], ["haverty", "3B"], ["lindqvist", "LF", LEFT], ["farrow", "C"]];
+	const AWAY = { name: "Lanterns", men: ORDER.map(([id, pos, hands]) => {
 		const man = Rivals.rows.find((row) => row.id === id);
 		if (!man) {
 			throw new Error(`no hitter "${id}" on the leaderboard`);
 		}
-		return { name: man.name, speed: AVERAGE, pos };
+		return { name: man.name, speed: AVERAGE, pos, ...hands };
 	}) };
 	// By half: the team at bat.
 	const TEAMS = [AWAY, HOME];
@@ -8741,9 +8743,35 @@ globalThis.Motion = (() => {
 	return { walker, along, unit, sub, gap };
 })();
 </script>
+<script id="play-hands">
+// Which hand a man of a play uses, and so whether he is drawn left-handed, which is mirrored: the pitcher and a fielder by the hand he throws with, a
+// batter and a runner by the side he bats from. Pure. Uses game-days, and is the one reader of its `bats` and `throws`. `side`: the team, by its
+// half. A man the team does not have throws.
+//
+// PlayHands.bats(side, slot): whether the man of `slot` in the order of `side` bats left.
+// PlayHands.left(man): whether `man`, of Tell's list, is drawn left-handed.
+// PlayHands.sign(left): -1 for a left-handed man, else 1: what a sideways length of a right-handed man is multiplied by to be his.
+globalThis.PlayHands = (() => {
+	"use strict";
+
+	const { TEAMS } = GameDays;
+
+	const bats = (side, slot) => TEAMS[side].men[slot].bats === "L";
+
+	function left({ team, who, runs, slot }) {
+		if (runs) return bats(team, slot);
+		const side = TEAMS[team];
+		return (who === "P" ? side : side.men.find(({ pos }) => pos === who)).throws === "L";
+	}
+
+	const sign = (isLeft) => isLeft ? -1 : 1;
+
+	return { bats, left, sign };
+})();
+</script>
 <script id="play-timeline">
 // One play of the full game's script as a timeline in real seconds: who runs where, where the ball is, and when each fact becomes true. Pure.
-// Uses tl-play and motion. It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back
+// Uses tl-play, motion and play-hands. It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back
 // point: x toward first base's side, y toward center field. Times are ms from the play's start.
 //
 // A timeline: { dur, contact, pitch (when the bat meets the ball, when the pitch leaves the hand), sign: when the sign for its runs comes, or null
@@ -8772,6 +8800,8 @@ globalThis.PlayTimeline = (() => {
 	const [HOME, FIRST, SECOND, THIRD] = BASES, MIDDLE = [0, SECOND[1] / 2];
 	const BOX = [-1, .7], CATCHER = [0, -1.2], AT_PLATE = [3.2, 2.8], SHALLOW = [4, 20];   // the batter's place, the catcher's before and after the hit, and what a pop out drifts to
 	const OUTSIDE = [.75, .4];   // where ball four crosses, on first base's side of the plate
+	// BOX and OUTSIDE are a right-handed batter's. `p`, a place by the plate for him, or the same on the other side of it for a left-handed one.
+	const sided = ([x, y], left) => [left ? 0 - x : x, y];
 	// In Big park the roof hides the ground just behind home from the picture. So a man who leaves the plate's own places goes out in front of the
 	// plate, who backs up home stands in foul ground on first base's side, a scorer comes in a step inside the line, slows past home and turns, and a
 	// batter who is out steps out of his box, by who bats, before he goes to his dugout.
@@ -8838,12 +8868,12 @@ globalThis.PlayTimeline = (() => {
 	}
 
 	// The men of a moment before anything happens, and the hand that puts a man on his base or in the batter's box. Every play starts from this, and
-	// `standing` is this with nobody moving.
-	function scene(bases, outs, park) {
+	// `standing` is this with nobody moving. `side`: the team at bat.
+	function scene(bases, outs, park, side) {
 		const stand = { ...spots(bases, outs, park), C: CATCHER }, men = Object.fromEntries(Object.entries(stand).map(([who, p]) => [who, walker(p)])), runners = [];
 		// The man of slot `slot` on base `from`, 0 for the batter: with a lead.
 		function man(slot, from) {
-			const walk = walker(from ? along(BASES[from], unit(sub(BASES[from + 1], BASES[from])), LEAD[from]) : BOX);
+			const walk = walker(from ? along(BASES[from], unit(sub(BASES[from + 1], BASES[from])), LEAD[from]) : sided(BOX, PlayHands.bats(side, slot)));
 			const it = { slot, from, to: from, keys: walk.keys, walk, breaks: null, there: null, slide: null, end: null, out: false, outAt: null, swings: false };
 			runners.push(it);
 			return it;
@@ -8856,7 +8886,7 @@ globalThis.PlayTimeline = (() => {
 
 	// The play being built: its parts, and the hands that add to them. Every kind of play below is written with these.
 	function stage(entry, park) {
-		const { before, play, slot: batter, side } = entry, { kind, fielder } = play, { stand, men, man: placed, timeline } = scene(before.bases, before.outs, park);
+		const { before, play, slot: batter, side } = entry, { kind, fielder } = play, { stand, men, man: placed, timeline } = scene(before.bases, before.outs, park, side);
 		const ends = before.outs + play.outs >= OUTS_PER_HALF, counted = play.scored.slice(0, entry.runs);
 		const ball = [], events = [], covers = {}, bent = [];
 		let last = CONTACT;
@@ -8946,7 +8976,7 @@ globalThis.PlayTimeline = (() => {
 			return timeline({ dur, sign, wide, ball, covers, bent, entry, events: events.sort((a, b) => a.t - b.t) });
 		}
 		const [plate, over] = MISSED[kind] ?? [HOME, CONTACT];
-		flight(PITCH, over, stand.P, plate, { h0: 1.7, h1: .9, kind: "pitch", sender: "P", taker: kind in MISSED ? "C" : null });
+		flight(PITCH, over, stand.P, sided(plate, PlayHands.bats(side, batter)), { h0: 1.7, h1: .9, kind: "pitch", sender: "P", taker: kind in MISSED ? "C" : null });
 		return { entry, kind, fielder, before, batter, side, park, stand, ends, ball, until, flight, send, cover, carry, throwTo, where, event, out, man, run, safe, back, goes, jogsOff, onBase, bent, finish };
 	}
 
@@ -9235,7 +9265,7 @@ globalThis.PlayTimeline = (() => {
 	// The moment before anything: every fielder at his spot, the catcher, the men on base with their leads, and the batter when there is one
 	// (`batter` is his slot, or EMPTY). `half`: who bats.
 	function standing({ bases, outs, half, batter }, park) {
-		const { man, timeline } = scene(bases, outs, park);
+		const { man, timeline } = scene(bases, outs, park, half);
 		bases.forEach((slot, i) => { if (slot !== EMPTY) man(slot, i + 1); });
 		if (batter !== EMPTY) man(batter, 0);
 		return timeline({ dur: 0, sign: null, wide: false, ball: [], covers: {}, bent: [], entry: { side: half, before: { half, outs, bases }, play: {} }, events: [] });
@@ -9253,7 +9283,7 @@ globalThis.PlayTimeline = (() => {
 		return DRAWN[kind](stage(entry, park));
 	}
 
-	return { make, standing, spots, homerBalls, toward, BASES, BOX };
+	return { make, standing, spots, homerBalls, toward, sided, BASES, BOX };
 })();
 </script>
 <script id="play-moment">
@@ -9319,7 +9349,7 @@ globalThis.PlayMoment = (() => {
 <script id="play-acts">
 // What each man does through a play and why: his poses one after another, the way he faces, and his steps. Read once from the play's timeline.
 // Pure. A pose follows from its cause: a glove opens because a ball comes to him, a throw begins only while he has the ball. Uses motion,
-// play-timeline's form and play-moment.
+// play-hands, play-timeline's form and play-moment.
 //
 // Acts.of(play): { position, or runner's slot as "r3": { poses: [{ t0, t1, pose, leg }], at(t): { pose, was, k, u, wasU, face, steps, speed,
 //   way, stepLong, leg } } }. `was`, `k`: the pose before, and how much of the way to this one he has come; `u`: how far on the pose itself is,
@@ -9408,9 +9438,11 @@ globalThis.Acts = (() => {
 	// ---- Where he looks ----
 	function lookOf(who, man, play, legs, ballAt) {
 		const to = (p, q) => { const d = gap(p, q); return d < .4 ? null : atan2(q[0] - p[0], q[1] - p[1]); }, safe = play.runners.filter(({ out }) => !out);
+		// In the box a batter faces the plate: toward first base's side from a right-handed batter's, third base's from a left-handed one's.
+		const inBox = man && (PlayHands.bats(play.entry.side, man.slot) ? -PI / 2 : PI / 2);
 		return (t, { pose, leg }, { p, v, way }) => {
 			const goes = way && atan2(way[0], way[1]);
-			if (man) return pose === "bat" ? PI / 2 : pose === "slide" ? null : pose === "ready" ? to(p, MOUND) : pose === "run" ? goes : v > .4 ? null : to(p, ballAt(t));
+			if (man) return pose === "bat" ? inBox : pose === "slide" ? null : pose === "ready" ? to(p, MOUND) : pose === "run" ? goes : v > .4 ? null : to(p, ballAt(t));
 			if (pose === "pitch") return PI;
 			if (who === "C" && t < play.contact) return 0;
 			if (pose === "throw") return to(leg.from, leg.to);
@@ -9513,7 +9545,7 @@ globalThis.Tell = (() => {
 </script>
 <script id="play-poses">
 // The joints of a small man's pose: a hip, a chest, two feet and two hands; knees and elbows follow where he is drawn. A man's own frame: x to
-// his right, y ahead, z up, in shares of his size. Pure numbers, no canvas. Uses play-acts.
+// his right, y ahead, z up, in shares of his size. Pure numbers, no canvas. Uses play-hands and play-acts.
 //
 // PlayPoses.posed(man): { hip, chest, feet, hands, yaw, look, knee, elbow, up, out, bat: { grip, way } or null } of a man as Acts has him at a
 // moment, on the way from the pose before to this one. `man.stride`, when given, is how far a foot goes from its place as he moves.
@@ -9568,9 +9600,11 @@ globalThis.PlayPoses = (() => {
 
 	// Feet that step while he moves, the way he goes: up and forward through the air, down and back as fast as the ground goes by under him.
 	const STANDS = ["bat", "slide", "pitch", "crouch"], NONE = { up: 0, out: .12, bat: null };
-	function stepped(P, { pose, face, way, steps, stride = 0 }) {
+	function stepped(P, man) {
+		const { pose, face, way, steps, stride = 0 } = man;
 		if (!(stride > .005) || !way || STANDS.includes(pose)) return P;
-		const lift = pose === "run" ? .2 * min(1, .3 + stride * 3) : .06, x = way[0] * face[1] - way[1] * face[0], y = way[0] * face[0] + way[1] * face[1];
+		// `x`, how much of his way is to his side, in his frame, which is drawn mirrored when he is left-handed.
+		const lift = pose === "run" ? .2 * min(1, .3 + stride * 3) : .06, x = (way[0] * face[1] - way[1] * face[0]) * PlayHands.sign(PlayHands.left(man)), y = way[0] * face[0] + way[1] * face[1];
 		return { ...P, feet: P.feet.map((foot, i) => { const b = (steps + i) * PI, far = sin(b) * stride; return [foot[0] + x * far, foot[1] + y * far, foot[2] + lift * max(0, cos(b)) ** 1.3]; }) };
 	}
 	// His joints now: on the way from the pose before to this one.
@@ -9585,11 +9619,12 @@ globalThis.PlayPoses = (() => {
 </script>
 <script id="play-places">
 // Where each small man of a moment stands on the picture: at the place the field gives him, moved only so far that nobody is on anybody and no
-// label is hidden. Pure: the picture is handed in. Uses motion, play-timeline, play-acts.
+// label is hidden. Pure: the picture is handed in. Uses motion, play-hands, play-timeline, play-acts.
 //
 // PlayPlaces.lensOf(crop, toImage): { place(p, h): { x, y } in CSS px of the field point p, h m up; meter(p): CSS px a meter is there;
 //   flat(p): how flat a circle on the grass looks there; size(p): a man's size there, CSS px }. `crop`: { x, y, k }.
 // PlayPlaces.put(told, lens): gives each man of Tell's list `at` { x, y } (his feet), `size`, `flat`, `stride` and, a runner, `ring`.
+// PlayPlaces.boxMiddle(left): the field point in the middle of the batter's box of a right-handed or a left-handed batter.
 globalThis.PlayPlaces = (() => {
 	"use strict";
 
@@ -9607,7 +9642,8 @@ globalThis.PlayPlaces = (() => {
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
 	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
 	const RING = .5, RING_IN_BOX = .3;   // a runner's gold ring, in shares of his size; in the box it leaves the plate free
-	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of the batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
+	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of a right-handed batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
+	const boxMiddle = (left) => PlayTimeline.sided(BOX_MIDDLE, left);
 
 	function lensOf(crop, toImage) {
 		const place = (p, h = 0) => { const [x, y] = toImage(p, h); return { x: (x - crop.x) * crop.k, y: (y - crop.y) * crop.k }; };
@@ -9645,8 +9681,8 @@ globalThis.PlayPlaces = (() => {
 				const goal = BASES.findIndex((b, n) => n && gap(b, man.goal) < .1), coming = close(man.p, man.goal, 5);
 				man.ring = RING;
 				if (!man.from) {
-					const k = close(man.p, man.start, 3), box = lens.place(BOX_MIDDLE), plate = lens.place(BASES[0]), here = lens.place(man.p);
-					at.x += (min(box.x, plate.x - PLATE * lens.meter(BASES[0]) - 1.5) - here.x) * k; at.y += (box.y - here.y) * k;
+					const left = PlayHands.left(man), way = PlayHands.sign(left), k = close(man.p, man.start, 3), box = lens.place(boxMiddle(left)), plate = lens.place(BASES[0]), here = lens.place(man.p);
+					at.x += (way * min(way * box.x, way * plate.x - PLATE * lens.meter(BASES[0]) - 1.5) - here.x) * k; at.y += (box.y - here.y) * k;   // clear of the plate, on his side of it
 					man.ring = RING + (RING_IN_BOX - RING) * k;
 				}
 				const shared = (b) => max(0, ...told.list.filter((m) => !m.runs && m.who !== "C").map((m) => close(m.p, b, 4)));
@@ -9677,7 +9713,7 @@ globalThis.PlayPlaces = (() => {
 		}
 	}
 
-	return { lensOf, put, EYE, LABEL, BOX_MIDDLE };
+	return { lensOf, put, EYE, LABEL, boxMiddle };
 })();
 </script>
 <script id="play-follow">
@@ -9877,7 +9913,7 @@ globalThis.PlayNames = (() => {
 <script id="play-labels">
 // Whose name shows on the picture of a play, when, and at which place by him it stands. Worked out once for a play and a size of box, before it
 // starts. Pure: the projection and the measure of a text are handed in. Uses motion's form of point, play-timeline, play-tell, play-places,
-// play-follow, play-names.
+// play-follow, play-names, play-hands.
 //
 // PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
 //   { holder(t): the position of the one fielder who has a label, who has the ball, "P" before the bat, or null; side(slot, t): "left", "right",
@@ -9903,7 +9939,8 @@ globalThis.PlayLabels = (() => {
 	// Of two that cost the same, the first.
 	const SIDES = ["left", "right", "above", "below", "low left", "low right", "upper left", "upper right", null];
 	// What it costs to lie on something, a px² of it: a man, a bag, a name, or out of sight. In the same measure, what it costs to show no name,
-	// to change sides, and for the batter in the box to show it anywhere but left of him.
+	// to change sides, and for the batter in the box to show it anywhere but on his side away from the plate: left of a right-handed batter, right of
+	// a left-handed one.
 	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 8000, change: 150, boxed: 40 };
 	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
 	// A bag as drawn: a square on the grass, turned with the infield. The true one is too small to be seen from up here, so it is drawn ENLARGED times
@@ -10025,7 +10062,7 @@ globalThis.PlayLabels = (() => {
 			const cost = SIDES.map((side) => side === "below" && b >= outFrom ? Infinity : !here.length ? 0 : here.reduce((sum, scene) => {
 				const man = scene.men[slot];
 				if (side === null) return sum + COSTS.none;
-				return sum + price(beside(man, name.width, side), man, scene, width, height) + (side !== "left" && man.pose === "bat" ? COSTS.boxed : 0);
+				return sum + price(beside(man, name.width, side), man, scene, width, height) + (man.pose === "bat" && side !== (PlayHands.left(man) ? "right" : "left") ? COSTS.boxed : 0);
 			}, 0) / here.length / HOLD);
 			const next = new Map();
 			for (const end of ends) for (const [i, side] of SIDES.entries()) {
@@ -10844,7 +10881,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 82;
+const VERSION = 83;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10853,6 +10890,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 83, date: '2026-12-29', title: 'Left-handed players',
+    lines: [
+      ['New', 'Play-by-play has left-handed batters and throwers'],
+      ['Changed', 'The outfield wall is one color'],
+      ['Fixed', 'Play-by-play keeps its size after the game was in the background'],
+    ] },
   { build: 82, date: '2026-12-28', title: 'Play-by-play in your park',
     lines: [
       ['New', 'Play-by-play shows the Big park with its city'],
@@ -18866,11 +18909,12 @@ const parkCameras = (() => {
 // ---- One small man of the plays from above ----
 // The small men seen from above, drawn flat on a canvas; play-figures.js is the 3D field's men, another thing. A man is pieces with flat faces,
 // seen from as high up as the park is, with one light. His joints are PlayPoses'; his frame is x to his right, y ahead, z up, in shares of his size.
-// A man here is one of Tell's list after PlayPlaces.put.
+// A man here is one of Tell's list after PlayPlaces.put. A left-handed man, as PlayHands tells, is drawn mirrored in his own frame.
 //
 // playFigure.pose(play, told, view): before any is drawn, tells the men of a play how they are drawn: in the pose of the nearest of POSES moments
-//   a second. man(g, man): draws him. under(g, men): under all of them, runners' rings, dust and shadows. letGo(play, t, men): first of all, when the
-//   batter let his bat go, or null. dropped(g, { x, y }, size, age): the bat let go `age` ms ago. hand(man, what): where the ball is at his
+//   a second. man(g, man): draws him. under(g, men): under all of them, runners' rings, dust and shadows. letGo(play, t, men): first of all, the
+//   batter of the play who has let his bat go, with `breaks`, when, or null. dropped(g, { x, y }, size, age, left): the bat let go `age` ms ago, by a
+//   left-handed batter or a right-handed one. hand(man, what): where the ball is at his
 //   throwing hand ("throw") or in his glove, { x, y }. held(man): the same for the
 //   ball he has now. prepare(play, view, t, ms): makes drawings for the moments after `t`, until this frame's
 //   have taken about `ms`, those it had to make itself among them. `view`: { toImage, width, height }.
@@ -18977,7 +19021,9 @@ const playFigure = (() => {
   }
 
   // ---- On the picture ----
-  const world = (man) => { const [i, j] = man.face, d = hypot(i, j) || 1, s = i / d, c = j / d; return ([x, y, z]) => [x * c + y * s, -x * s + y * c, z]; };
+  // From his frame to the park's, turned the way he faces; a left-handed man is mirrored in his own frame first. The light and the way the shadows
+  // fall are the park's, so they are not.
+  const world = (man) => { const [i, j] = man.face, d = hypot(i, j) || 1, s = i / d, c = j / d, m = PlayHands.sign(PlayHands.left(man)); return ([x, y, z]) => [m * x * c + y * s, -m * x * s + y * c, z]; };
   const flat = (man, [X, Y, Z]) => [man.at.x + X * man.size, man.at.y - (Z * CE + Y * SE) * man.size];
   function hand(man, what) {
     const as = man.shown ?? man, { arms, glove } = jointsOf(as), [x, y] = flat(man, world(as)(what === 'throw' ? add(arms[1].end, [0, .04, .04]) : glove?.pocket ?? arms[0].end));
@@ -19008,7 +19054,8 @@ const playFigure = (() => {
     const parts = build(man).map(({ points, faces, middle, more }) => {
       const turned = points.map(turn), flat = turned.map(([x, y, z]) => [x, -(z * CE + y * SE)]), fallen = turned.map(([x, y, z]) => [x + z * .72, -(y * SE + z * .1)]), seen = [];
       faces.forEach(({ at, color, from }, i) => {
-        // Of its sides those toward the light are enough for the shadow: they cover the others. Its two ends count whichever way they look.
+        // Of its sides those wound one way in the shadow are enough for it, they cover the others: on a right-handed man those toward the light, on a
+        // mirrored one those away from it. Its two ends count whichever way they look.
         let area = 0, x = 0, y = 0, z = 0;
         for (let n = 0; n < at.length; n++) {
           const p = turned[at[n]], a = fallen[at[n]], b = fallen[at[(n + 1) % at.length]];
@@ -19072,7 +19119,7 @@ const playFigure = (() => {
     const step = (v, n) => Math.round(v * n) / n, quarter = step(Math.atan2(man.face[0], man.face[1]) / (2 * PI), TURNS), u = step(man.u, STEPS), k = man.was ? step(man.k, 6) : 1, wasU = step(man.wasU, STEPS), stride = step(man.stride, 25), goes = stride && man.way && !STANDS.includes(man.pose), steps = goes || man.pose === 'run' ? step(man.steps % 2, STEPS / 2) : 0;
     const from = goes ? step((Math.atan2(man.way[0], man.way[1]) / (2 * PI) - quarter + 2) % 1, 12) : 0, turnedTo = (quarter + from) * 2 * PI, was = k < 1 ? man.was : null, speed = man.pose === 'run' || was === 'run' ? step(min(9, man.speed), 1) : 0, mask = man.who === 'C' && was === 'crouch' && man.k < .35;
     const tall = Math.round(Math.log(man.size) / Math.log(GROWS));
-    const key = [man.team, man.runs, man.who === 'C', man.out, man.carries, man.pose, quarter, u, steps, stride, from, speed, was, was && wasU, k, mask, tall].join();
+    const key = [man.team, man.runs, man.who === 'C', man.out, man.carries, man.pose, quarter, u, steps, stride, from, speed, was, was && wasU, k, mask, tall, PlayHands.left(man)].join();
     let made = kept.get(key);
     if (made) kept.delete(key);   // it goes to the end of the line: the one not shown for the longest is dropped first
     else {
@@ -19124,19 +19171,19 @@ const playFigure = (() => {
   }
 
   // What becomes of the batter's bat at `t`, told before any man is drawn: after a strikeout he keeps it, and is marked so; else he lets it go
-  // as he leaves. The time he let it go, or null while none lies on the grass.
+  // as he leaves. Gives him, as the timeline has him, or null while none lies on the grass.
   function letGo({ entry, runners }, t, men) {
     const bats = runners.find((man) => !man.from);
     if (!bats || bats.breaks === null || t <= bats.breaks) return null;
-    if (entry.play.kind !== 'strikeout') return bats.breaks;
+    if (entry.play.kind !== 'strikeout') return bats;
     const batter = men.find((man) => man.runs && !man.from);
     if (batter) batter.carries = true;
     return null;
   }
 
-  // The bat he let go: from his hands to the grass beside the box, where it stays.
-  function dropped(g, { x, y }, size, age) {
-    const u = min(1, age / 300), h = .8 * (1 - u * u), at = [x + (.1 + .5 * u) * size, y - h * size * CE + .12 * u * size], w = -.5 - 1.1 * u, d = [cos(w) * size * .3, -sin(w) * size * .3 * SE];
+  // The bat he let go: from his hands to the grass beside the box, where it stays; a left-handed batter's to the other side.
+  function dropped(g, { x, y }, size, age, left) {
+    const m = PlayHands.sign(left), u = min(1, age / 300), h = .8 * (1 - u * u), at = [x + m * (.1 + .5 * u) * size, y - h * size * CE + .12 * u * size], w = -.5 - 1.1 * u, d = [m * cos(w) * size * .3, -sin(w) * size * .3 * SE];
     g.save();
     g.lineCap = 'round';
     for (const [color, k] of [[INK, .1], [BAT, .055]]) shape(g, [[at[0] - d[0], at[1] - d[1]], [at[0] + d[0], at[1] + d[1]]], null, color, size * k);
@@ -19512,7 +19559,7 @@ const playView = (() => {
     const told = Tell.men({ play, t, batting }), names = labelsOf(play);
     PlayPlaces.put(told, lens);
     if (!still) playFigure.pose(play, told, box());   // the one picture of a still is exact
-    const batDown = playFigure.letGo(play, t, told.list);
+    const batter = playFigure.letGo(play, t, told.list);   // the batter whose bat lies on the grass
     for (const man of told.list) man.alpha = (still && man.runs ? 1 : man.alpha) * fresh * whole(man);
     const men = [...told.list].sort((a, b) => a.at.y - b.at.y), all = playMarks.flights(told, lens), air = playMarks.air(told, all, lens);
     const you = him && !moment.play ? men.find((man) => man.runs && !man.from) : null;
@@ -19524,7 +19571,10 @@ const playView = (() => {
     playMarks.ways(g, all, t, play.dur, still);
     if (air) playMarks.shadow(g, air);
     playFigure.under(g, men);
-    if (batDown !== null) playFigure.dropped(g, lens.place(PlayPlaces.BOX_MIDDLE), lens.size(PlayPlaces.BOX_MIDDLE), t - batDown);
+    if (batter) {
+      const left = PlayHands.bats(play.entry.side, batter.slot), box = PlayPlaces.boxMiddle(left);
+      playFigure.dropped(g, lens.place(box), lens.size(box), t - batter.breaks, left);
+    }
     for (const man of men) {
       playMarks.rings(g, man);
       playFigure.man(g, man);
@@ -19551,8 +19601,10 @@ const playView = (() => {
   }
 
   // A moment that cannot be drawn never stops the game: the park alone is painted.
+  // The scale is set each time: a phone that took the canvas's memory in the background gives it back without one.
   function paint(moment) {
     try {
+      g.setTransform(dense, 0, 0, dense, 0, 0);
       compose(moment);
     } catch (error) {
       complain(moment, error);
@@ -19633,6 +19685,7 @@ const playView = (() => {
   }
 
   canvas.addEventListener('webglcontextrestored', retake);
+  sheet.addEventListener('contextrestored', retake);
   parkScene.onChange(retake);
   parkCity.onArrival(onCity);
 

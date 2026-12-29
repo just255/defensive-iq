@@ -3,7 +3,7 @@
 import { loadPage } from './tl-blocks.mjs';
 
 const BLOCKS = ['tl-physics', 'tl-play', 'tl-pitching', 'staff', 'leaderboard-rivals', 'lineup', 'game-rules', 'game-endings', 'game-days', 'game-script', 'game-save',
-  'result-points', 'game-words', 'motion', 'play-timeline', 'play-moment', 'play-names'];
+  'result-points', 'game-words', 'motion', 'play-hands', 'play-timeline', 'play-moment', 'play-names'];
 // How many kinds of play the walk reaches.
 export const KINDS = 13;
 // His own name in the checks of the longest names, of 20 letters.

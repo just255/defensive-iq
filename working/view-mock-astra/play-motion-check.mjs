@@ -10,11 +10,11 @@ import vm from "node:vm";
 import { scriptedPlays } from "./full-game-walk.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
 import { brokenBlock, codeOf } from "./wrong-versions.mjs";
-import { atStake, ballBox, covered, cutOf, figure, gap, hadLately, hasIt, hitBalls, KNOWN, lookedFrom, meets, moving, NAMED, whoIs, WORDS } from "./play-stake.mjs";
+import { atStake, ballBox, batsLeft, batSign, covered, cutOf, figure, gap, hadLately, hasIt, hitBalls, KNOWN, lookedFrom, meets, moving, NAMED, whoIs, WORDS } from "./play-stake.mjs";
 
 const PAGE = argPage(), { row, passed, failures } = checker();
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion",
-	"play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels"];
+	"play-hands", "play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels"];
 const page = loadPage(BLOCKS, PAGE);
 const { min, max, abs, hypot, atan2, PI } = Math, most = (list) => max(...list), sum = (list) => list.reduce((a, b) => a + b, 0), text = JSON.stringify;
 const FT = 3.28084, MPH = 2236.94;
@@ -104,10 +104,10 @@ function sampled(world, entry) {
 	for (let t = 0; t <= play.dur; t += DT) {
 		const { told, lens } = picture(world, entry, play, t, PHONE), now = {};
 		for (const man of told.list) {
-			const joints = world.PlayPoses.posed(man), meter = lens.meter(man.p), [i, j] = man.face, d = hypot(i, j) || 1, [s, c] = [i / d, j / d];
+			const joints = world.PlayPoses.posed(man), meter = lens.meter(man.p), [i, j] = man.face, d = hypot(i, j) || 1, [s, c] = [i / d, j / d], m = world.PlayHands.sign(world.PlayHands.left(man));   // his own frame is mirrored when he is left-handed
 			now[man.id] = { p: man.p, pose: man.pose, u: man.u, ball: man.ball, face: atan2(i, j), steps: man.steps,
 				joints: JOINTS.flatMap((n) => typeof joints[n][0] === "number" ? [joints[n]] : joints[n]),
-				feet: joints.feet.map(([x, y]) => [man.p[0] + (x * c + y * s) * man.size / meter, man.p[1] + (-x * s + y * c) * man.size / meter]) };
+				feet: joints.feet.map(([x, y]) => [man.p[0] + (m * x * c + y * s) * man.size / meter, man.p[1] + (-m * x * s + y * c) * man.size / meter]) };
 		}
 		all.push({ t: t - C, men: now });
 	}
@@ -145,7 +145,8 @@ timed("C5 nobody runs faster than 30 ft/s", (s, say, note) => {
 // Who runs as hard as he can: nobody is forced late or early by the script on these, and they are no trot or walk.
 const HARD = ["ground out", "double play", "fielder's choice", "error", "single", "double", "triple", "pop out", "fly out", "sacrifice fly"];
 timed("C5 runners' times, s: home to first", (s, say, note) => {
-	if (HARD.includes(s.kind)) within(say, note)("batter to first", sec(s.touches(s.bats, 1)), 4.1, 4.75);
+	const soonest = batsLeft(s.entry.side, s.entry.slot) ? 4 : 4.1;   // a left-handed batter starts about 1.4 m nearer first
+	if (HARD.includes(s.kind)) within(say, note)("batter to first", sec(s.touches(s.bats, 1)), soonest, 4.75);
 }, ["a runner of 7.5 m/s", "play-timeline", [["RUN = 8.7", "RUN = 7.5"]]]);
 timed("C5 runners' times, s: from a base to the next and from second home, on a hit", (s, say, note) => {
 	if (!["single", "double", "triple"].includes(s.kind)) return;
@@ -635,21 +636,28 @@ row("C36 a runner or the batter is without a label in under 2% of the moments, a
 	const now = unlabeled(page), { what, world } = broken(["a label left, right or nowhere", "play-labels", [['"above", "below", "low left", "low right", "upper left", "upper right", ', ""]]]), before = unlabeled(world);
 	return [fits(now) && !fits(before), `without one in ${said(now)} | ${fits(before) ? "MISSED" : "caught"} "${what}": ${said(before)}`];
 });
-// Room: the box left of him is whole, clear of the words and the team's label, and on no other man nor the fielder's label.
-held("C37 the batter in the box has his label left of him where it has room", MOVES, (world, entry, say, note) => {
+// Room: the box on his side away from the plate, left of a right-handed batter and right of a left-handed one, is whole, clear of the words and the
+// team's label, and on no other man nor the fielder's label.
+function boxedName(world, entry, say, note) {
 	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
 	const { left, bottom, width, height } = world.Follow.teamLabel(...PHONE), team = { x: left, y: PHONE[1] - bottom - height, w: width, h: height };
 	for (let t = 0; t <= play.dur; t += STEP / 2) {
 		const { told } = picture(world, entry, play, t, PHONE), batter = told.list.find((man) => man.runs && man.pose === "bat");
 		if (!batter) continue;
-		const box = world.PlayLabels.beside(batter, labels.runners[batter.slot].width, "left"), holder = labels.holder(t);
+		const outer = batsLeft(entry.side, batter.slot) ? "right" : "left";
+		const box = world.PlayLabels.beside(batter, labels.runners[batter.slot].width, outer), holder = labels.holder(t);
 		const others = told.list.filter((man) => man !== batter && man.alpha > 0).flatMap((man) => [figure(man),
 			...!man.runs && man.who === holder ? [world.PlayLabels.under(man, labels.fielders[holder].width)] : []]);
 		if (covered(box, PHONE, team) || others.some((other) => meets(box, other))) continue;
-		if (labels.side(batter.slot, t) !== "left") return say(`${labels.side(batter.slot, t)} at ${t}, with room on the left`);
+		if (labels.side(batter.slot, t) !== outer) return say(`${labels.side(batter.slot, t)} at ${t}, with room on the ${outer}`);
 		note("looks with room", 1);
 	}
-}, ["the extra cost for right alone", "play-labels", [["side !== \"left\" && man.pose === \"bat\"", "side === \"right\" && man.pose === \"bat\""]]]);
+}
+const BOXED = `side !== (PlayHands.left(man) ? "right" : "left")`;
+held("C37 the batter in the box has his label on his side away from the plate where it has room", MOVES, boxedName,
+	["the extra cost for the plate's side alone", "play-labels", [[BOXED, `side === (PlayHands.left(man) ? "left" : "right")`]]]);
+held("L7 a left-handed batter's name in the box is right of him where it has room", MOVES.filter((entry) => batsLeft(entry.side, entry.slot)), boxedName,
+	["left of every batter", "play-labels", [[BOXED, `side !== "left"`]]]);
 held("C38 a man who is out never has his label below him, where his OUT tag stands", MOVES, (world, entry, say, note) => {
 	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
 	for (const { slot, out, outAt } of play.runners) if (out) for (let t = outAt; t <= play.dur; t += STEP / 2) {
@@ -837,6 +845,109 @@ row("C44 the OUT sign at first stands in its place from its first frame: it neve
 	const now = moves([], false), before = moves([late.slice(1)], true);
 	return [outs.length > 0 && now.looks > 0 && now.most <= SIGN_MOVES && before.most > SIGN_MOVES,
 		`${outs.length} outs at first, ${now.looks} frames, ${now.most.toFixed(2)} px at most between two${now.most > SIGN_MOVES ? `: ${now.where}` : ""} | ${before.most > SIGN_MOVES ? "caught" : "MISSED"} "${late[0]}": ${before.most.toFixed(1)} px, ${before.where}`];
+});
+
+// ---- L4: which way a batter faces in the box ----
+held("L4 a batter in the box faces the plate, in a play's first picture and between plays", ALL, (world, entry, say, note) => {
+	const { bases, outs } = entry.before, toPlate = batSign(entry.side, entry.slot);   // toward first base's side is 1
+	const still = world.PlayTimeline.standing({ bases, outs, half: entry.side, batter: entry.slot }, world.TL.PlayCount.COUNT_PARK);
+	for (const [when, play] of [["as the play begins", timeline(world, entry)], ["between plays", still]]) {
+		const { face } = world.Tell.men({ play, t: 0, batting: entry.side }).list.find((man) => man.runs && !man.from);
+		if (gap(face, [toPlate, 0]) > 1e-6) say(`he faces ${face.map((v) => v.toFixed(2))} ${when}, not ${[toPlate, 0]}`);
+		note("batters looked at", 1);
+	}
+}, ["every batter turned to first base's side", "play-acts", [["PlayHands.bats(play.entry.side, man.slot) ? -PI / 2 : PI / 2", "PI / 2"]]]);
+
+// ---- L5: a left-handed man's picture ----
+// The page's own small man with `edits` made in its files, his pieces handed out too, on canvases that keep what is stroked and filled.
+const SHOWS = ["page/main/play-figure.js", "return { pose, man: figure,", "return { build, pose, man: figure,"];
+function smallMan(edits) {
+	const pen = () => {
+		let path = [];
+		const kept = { stroked: [], filled: [], put: [] };
+		const g = { save: () => {}, restore: () => {}, setTransform: () => {}, beginPath: () => { path = []; }, moveTo: (x, y) => path.push([[x, y]]), lineTo: (x, y) => path.at(-1).push([x, y]),
+			stroke: () => kept.stroked.push(path), fill: () => kept.filled.push(path), drawImage: (sheet) => kept.put.push(sheet) };
+		return { g, kept };
+	};
+	const canvas = () => { const { g, kept } = pen(); return { kept, getContext: () => g }; };
+	const around = vm.createContext({ ...page, sin: Math.sin, cos: Math.cos, PI, performance, document: { documentElement: {}, createElement: canvas }, getComputedStyle: () => ({ getPropertyValue: () => "#ffc56e" }) });
+	const made = vm.runInContext(`${codeOf(FOLDER, ["page/main/helpers.js", "page/main/drawing.js", "page/main/play-men.js", "page/main/play-figure.js"], [SHOWS, ...edits])}\nplayFigure;`, around);
+	// The picture put down for `man`: { body: his faces, shadow: its faces }, each face its corners in shares of his size round his feet.
+	const drawn = (man) => {
+		const on = pen();
+		made.man(on.g, man);
+		const { stroked, filled } = on.kept.put[0].kept, open = (faces) => faces.map((face) => face.slice(0, -1));
+		return { body: open(stroked[0]), shadow: open(filled.at(-1)) };
+	};
+	const letGo = (age, left) => { const on = pen(); made.dropped(on.g, { x: 0, y: 0 }, 1, age, left); return on.kept.stroked.flat(2); };
+	return { ...made, drawn, letGo };
+}
+// Two men alike in all but the hand, the left-handed one first, and a pose of theirs.
+const PAIRS = [
+	["bat", .3, { team: AWAY, runs: true, who: "bat", slot: 0 }, { team: AWAY, runs: true, who: "bat", slot: 1 }],
+	["run", 0, { team: AWAY, runs: true, who: "run", slot: 5 }, { team: AWAY, runs: true, who: "run", slot: 6 }],
+	["pitch", .3, { team: HOME_SIDE, runs: false, who: "P" }, { team: HOME_SIDE, runs: false, who: "2B" }],
+	["ready", 0, { team: AWAY, runs: false, who: "1B" }, { team: AWAY, runs: false, who: "SS" }],
+	["throw", .6, { team: AWAY, runs: false, who: "1B" }, { team: AWAY, runs: false, who: "SS" }]];
+const STILL = { out: false, carries: false, was: null, wasU: 0, k: 1, steps: 0, stride: 0, speed: 4, way: null, size: 40, at: { x: 0, y: 0 }, alpha: 1 };
+const FACES = [[0, 1], [1, 0], [Math.sin(5 * PI / 24), Math.cos(5 * PI / 24)]];   // whole steps of the ways a man is kept turned
+const UP = Math.sin(atan2(58, 62));   // the share of a length into the picture that is seen from as high up as the camera
+const mark = ([x, y]) => `${Math.round(x * 1e5)},${Math.round(y * 1e5)}`;
+const facesOf = (faces, side) => faces.map((face) => face.map(([x, y]) => mark([side * x, y])).sort().join(" ")).sort();
+const spanOf = (points) => mark([min(...points.map(([x]) => x)), min(...points.map(([, y]) => y))]) + " " + mark([max(...points.map(([x]) => x)), max(...points.map(([, y]) => y))]);
+// What is wrong with the left-handers' pictures: { tried, wrong }.
+function mirrored(edits) {
+	const small = smallMan(edits), wrong = [];
+	let tried = 0;
+	const check = (what, ok) => { tried += 1; if (!ok) wrong.push(what); };
+	for (const [pose, u, lefty, righty] of PAIRS) for (const face of FACES) {
+		const [i, j] = face, L = { ...STILL, ...lefty, pose, u, face }, R = { ...STILL, ...righty, pose, u, face: [-i, j] }, as = `${pose} facing ${face.map((v) => v.toFixed(2))}`;
+		const other = small.drawn(R);
+		small.drawn({ ...R, face });   // one like him is kept turned the same way, so a picture kept without the hand would be given to the left-hander
+		const own = small.drawn(L);
+		check(`${as}: his body is not the right-hander's in a mirror`, text(facesOf(own.body, 1)) === text(facesOf(other.body, -1)));
+		// His shadow by hand: every corner of his pieces mirrored in his own frame and turned, then thrown by the park's light, which is not mirrored.
+		for (const [man, shadow, m] of [[L, own.shadow, -1], [{ ...R, face }, small.drawn({ ...R, face }).shadow, 1]]) {
+			const thrown = small.build(man).flatMap(({ points }) => points).map(([x, y, z]) => [m * x * j + y * i + z * .72, -((-m * x * i + y * j) * UP + z * .1)]);
+			const corners = shadow.flat(), known = new Set(thrown.map(mark));
+			check(`${as}: the ${m < 0 ? "left" : "right"}-handed shadow is not the one his body throws`, corners.length > 0 && corners.every((corner) => known.has(mark(corner))) && spanOf(corners) === spanOf(thrown));
+		}
+		for (const what of ["throw", "take"]) {
+			const mine = small.hand(L, what), his = small.hand(R, what);
+			check(`${as}: the ball's "${what}" place is not in the other hand`, gap([mine.x, mine.y], [-his.x, his.y]) < 1e-6);
+		}
+	}
+	for (const age of [0, 150, 300]) {
+		const mine = small.letGo(age, true), his = small.letGo(age, false);
+		check(`the bat let go ${age} ms ago does not lie on the other side`, mine.length > 0 && text(mine.map(mark)) === text(his.map(([x, y]) => mark([-x, y]))));
+	}
+	return { tried, wrong };
+}
+row("L5 a left-handed man is the mirror image of a right-handed one, throws the shadow of that body, has the ball in the other hand and lets his bat go to the other side", () => {
+	const now = mirrored([]), caught = [
+		["no hand in the key", "mask, tall, PlayHands.left(man)]", "mask, tall]"],
+		["the mirror left out of the shadow", "fallen = turned.map(", "fallen = points.map(world({ ...man, runs: true, team: 1, slot: 0 })).map("],
+		["the bat let go to the right-hander's side", "const m = PlayHands.sign(left),", "const m = 1,"]].map(([what, ...edit]) => [what, mirrored([["page/main/play-figure.js", ...edit]]).wrong]);
+	return [now.tried > 0 && !now.wrong.length && caught.every(([, found]) => found.length),
+		[`${now.tried} tried, ${now.wrong.length} wrong${now.wrong.length ? `: ${now.wrong.slice(0, 4).join("; ")}` : ""}`, ...caught.map(([what, found]) => found.length ? `caught "${what}": ${found.length} wrong, first ${found[0]}` : `MISSED "${what}"`)].join(" | ")];
+});
+
+// ---- L6: a left-handed man's steps ----
+// Facing center field and going toward first base's side, half way through a step his first foot is a whole stride that way in the park.
+const STRIDE = .1;
+function sidewaysOf(world) {
+	const wrong = [];
+	for (const [what, pose, man, m] of [["a left-handed first baseman", "ready", { team: AWAY, runs: false, who: "1B" }, -1], ["the left-handed pitcher", "ready", { team: HOME_SIDE, runs: false, who: "P" }, -1],
+		["a left-handed runner", "run", { team: AWAY, runs: true, who: "run", slot: 0 }, -1], ["a right-handed first baseman", "ready", { team: HOME_SIDE, runs: false, who: "1B" }, 1]]) {
+		const going = { ...STILL, ...man, pose, u: 0, steps: .5, speed: 2, way: [1, 0], face: [0, 1] };
+		const [to, from] = [STRIDE, 0].map((stride) => world.PlayPoses.posed({ ...going, stride }).feet[0]), moved = [m * (to[0] - from[0]), to[1] - from[1]];
+		if (gap(moved, [STRIDE, 0]) > 1e-6) wrong.push(`${what}'s foot goes ${moved.map((v) => v.toFixed(2))}`);
+	}
+	return wrong;
+}
+row("L6 a left-handed man's sideways step goes the way he moves", () => {
+	const now = sidewaysOf(page), { what, world } = broken(["x not turned for a left-hander", "play-poses", [[" * PlayHands.sign(PlayHands.left(man))", ""]]]), before = sidewaysOf(world);
+	return [!now.length && before.length > 0, `4 men${now.length ? `, wrong: ${now.join("; ")}` : ""} | ${before.length ? "caught" : "MISSED"} "${what}": ${before.join("; ")}`];
 });
 
 console.log(failures.length ? `FAIL: ${failures.length} of ${passed() + failures.length} rows fail` : `PASS: ${passed()} rows`);

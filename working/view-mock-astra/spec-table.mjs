@@ -76,7 +76,7 @@ const ROWS = [
 	["page/blocks/", "ring-size.js", "check game"],
 	["page/blocks/", "frame-times.js", "park"],
 	["page/blocks/", "game-rules.js game-endings.js game-days.js game-script.js game-save.js game-words.js result-points.js", "slow cards game full-game"],
-	["page/blocks/", "play-timeline.js play-moment.js motion.js play-acts.js play-tell.js play-poses.js play-places.js play-follow.js play-labels.js play-names.js", "full-game plays-from-above"],
+	["page/blocks/", "play-timeline.js play-moment.js motion.js play-acts.js play-tell.js play-poses.js play-places.js play-follow.js play-labels.js play-names.js play-hands.js", "full-game plays-from-above"],
 
 	// What is drawn over the field, and the panels.
 	["page/main/", "panels.js", `${EVERY_MODE} cards field-spot news`],   // news: when the update button shows

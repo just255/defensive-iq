@@ -1,5 +1,5 @@
 // One play of the full game's script as a timeline in real seconds: who runs where, where the ball is, and when each fact becomes true. Pure.
-// Uses tl-play and motion. It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back
+// Uses tl-play, motion and play-hands. It only builds; what a timeline says at a moment is PlayMoment's. Points are [x, y] in meters from the plate's back
 // point: x toward first base's side, y toward center field. Times are ms from the play's start.
 //
 // A timeline: { dur, contact, pitch (when the bat meets the ball, when the pitch leaves the hand), sign: when the sign for its runs comes, or null
@@ -28,6 +28,8 @@ globalThis.PlayTimeline = (() => {
 	const [HOME, FIRST, SECOND, THIRD] = BASES, MIDDLE = [0, SECOND[1] / 2];
 	const BOX = [-1, .7], CATCHER = [0, -1.2], AT_PLATE = [3.2, 2.8], SHALLOW = [4, 20];   // the batter's place, the catcher's before and after the hit, and what a pop out drifts to
 	const OUTSIDE = [.75, .4];   // where ball four crosses, on first base's side of the plate
+	// BOX and OUTSIDE are a right-handed batter's. `p`, a place by the plate for him, or the same on the other side of it for a left-handed one.
+	const sided = ([x, y], left) => [left ? 0 - x : x, y];
 	// In Big park the roof hides the ground just behind home from the picture. So a man who leaves the plate's own places goes out in front of the
 	// plate, who backs up home stands in foul ground on first base's side, a scorer comes in a step inside the line, slows past home and turns, and a
 	// batter who is out steps out of his box, by who bats, before he goes to his dugout.
@@ -94,12 +96,12 @@ globalThis.PlayTimeline = (() => {
 	}
 
 	// The men of a moment before anything happens, and the hand that puts a man on his base or in the batter's box. Every play starts from this, and
-	// `standing` is this with nobody moving.
-	function scene(bases, outs, park) {
+	// `standing` is this with nobody moving. `side`: the team at bat.
+	function scene(bases, outs, park, side) {
 		const stand = { ...spots(bases, outs, park), C: CATCHER }, men = Object.fromEntries(Object.entries(stand).map(([who, p]) => [who, walker(p)])), runners = [];
 		// The man of slot `slot` on base `from`, 0 for the batter: with a lead.
 		function man(slot, from) {
-			const walk = walker(from ? along(BASES[from], unit(sub(BASES[from + 1], BASES[from])), LEAD[from]) : BOX);
+			const walk = walker(from ? along(BASES[from], unit(sub(BASES[from + 1], BASES[from])), LEAD[from]) : sided(BOX, PlayHands.bats(side, slot)));
 			const it = { slot, from, to: from, keys: walk.keys, walk, breaks: null, there: null, slide: null, end: null, out: false, outAt: null, swings: false };
 			runners.push(it);
 			return it;
@@ -112,7 +114,7 @@ globalThis.PlayTimeline = (() => {
 
 	// The play being built: its parts, and the hands that add to them. Every kind of play below is written with these.
 	function stage(entry, park) {
-		const { before, play, slot: batter, side } = entry, { kind, fielder } = play, { stand, men, man: placed, timeline } = scene(before.bases, before.outs, park);
+		const { before, play, slot: batter, side } = entry, { kind, fielder } = play, { stand, men, man: placed, timeline } = scene(before.bases, before.outs, park, side);
 		const ends = before.outs + play.outs >= OUTS_PER_HALF, counted = play.scored.slice(0, entry.runs);
 		const ball = [], events = [], covers = {}, bent = [];
 		let last = CONTACT;
@@ -202,7 +204,7 @@ globalThis.PlayTimeline = (() => {
 			return timeline({ dur, sign, wide, ball, covers, bent, entry, events: events.sort((a, b) => a.t - b.t) });
 		}
 		const [plate, over] = MISSED[kind] ?? [HOME, CONTACT];
-		flight(PITCH, over, stand.P, plate, { h0: 1.7, h1: .9, kind: "pitch", sender: "P", taker: kind in MISSED ? "C" : null });
+		flight(PITCH, over, stand.P, sided(plate, PlayHands.bats(side, batter)), { h0: 1.7, h1: .9, kind: "pitch", sender: "P", taker: kind in MISSED ? "C" : null });
 		return { entry, kind, fielder, before, batter, side, park, stand, ends, ball, until, flight, send, cover, carry, throwTo, where, event, out, man, run, safe, back, goes, jogsOff, onBase, bent, finish };
 	}
 
@@ -491,7 +493,7 @@ globalThis.PlayTimeline = (() => {
 	// The moment before anything: every fielder at his spot, the catcher, the men on base with their leads, and the batter when there is one
 	// (`batter` is his slot, or EMPTY). `half`: who bats.
 	function standing({ bases, outs, half, batter }, park) {
-		const { man, timeline } = scene(bases, outs, park);
+		const { man, timeline } = scene(bases, outs, park, half);
 		bases.forEach((slot, i) => { if (slot !== EMPTY) man(slot, i + 1); });
 		if (batter !== EMPTY) man(batter, 0);
 		return timeline({ dur: 0, sign: null, wide: false, ball: [], covers: {}, bent: [], entry: { side: half, before: { half, outs, bases }, play: {} }, events: [] });
@@ -509,5 +511,5 @@ globalThis.PlayTimeline = (() => {
 		return DRAWN[kind](stage(entry, park));
 	}
 
-	return { make, standing, spots, homerBalls, toward, BASES, BOX };
+	return { make, standing, spots, homerBalls, toward, sided, BASES, BOX };
 })();

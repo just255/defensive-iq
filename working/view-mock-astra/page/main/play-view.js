@@ -73,7 +73,7 @@ const playView = (() => {
     const told = Tell.men({ play, t, batting }), names = labelsOf(play);
     PlayPlaces.put(told, lens);
     if (!still) playFigure.pose(play, told, box());   // the one picture of a still is exact
-    const batDown = playFigure.letGo(play, t, told.list);
+    const batter = playFigure.letGo(play, t, told.list);   // the batter whose bat lies on the grass
     for (const man of told.list) man.alpha = (still && man.runs ? 1 : man.alpha) * fresh * whole(man);
     const men = [...told.list].sort((a, b) => a.at.y - b.at.y), all = playMarks.flights(told, lens), air = playMarks.air(told, all, lens);
     const you = him && !moment.play ? men.find((man) => man.runs && !man.from) : null;
@@ -85,7 +85,10 @@ const playView = (() => {
     playMarks.ways(g, all, t, play.dur, still);
     if (air) playMarks.shadow(g, air);
     playFigure.under(g, men);
-    if (batDown !== null) playFigure.dropped(g, lens.place(PlayPlaces.BOX_MIDDLE), lens.size(PlayPlaces.BOX_MIDDLE), t - batDown);
+    if (batter) {
+      const left = PlayHands.bats(play.entry.side, batter.slot), box = PlayPlaces.boxMiddle(left);
+      playFigure.dropped(g, lens.place(box), lens.size(box), t - batter.breaks, left);
+    }
     for (const man of men) {
       playMarks.rings(g, man);
       playFigure.man(g, man);
@@ -112,8 +115,10 @@ const playView = (() => {
   }
 
   // A moment that cannot be drawn never stops the game: the park alone is painted.
+  // The scale is set each time: a phone that took the canvas's memory in the background gives it back without one.
   function paint(moment) {
     try {
+      g.setTransform(dense, 0, 0, dense, 0, 0);
       compose(moment);
     } catch (error) {
       complain(moment, error);
@@ -194,6 +199,7 @@ const playView = (() => {
   }
 
   canvas.addEventListener('webglcontextrestored', retake);
+  sheet.addEventListener('contextrestored', retake);
   parkScene.onChange(retake);
   parkCity.onArrival(onCity);
 

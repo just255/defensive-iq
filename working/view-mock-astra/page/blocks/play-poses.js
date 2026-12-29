@@ -1,5 +1,5 @@
 // The joints of a small man's pose: a hip, a chest, two feet and two hands; knees and elbows follow where he is drawn. A man's own frame: x to
-// his right, y ahead, z up, in shares of his size. Pure numbers, no canvas. Uses play-acts.
+// his right, y ahead, z up, in shares of his size. Pure numbers, no canvas. Uses play-hands and play-acts.
 //
 // PlayPoses.posed(man): { hip, chest, feet, hands, yaw, look, knee, elbow, up, out, bat: { grip, way } or null } of a man as Acts has him at a
 // moment, on the way from the pose before to this one. `man.stride`, when given, is how far a foot goes from its place as he moves.
@@ -54,9 +54,11 @@ globalThis.PlayPoses = (() => {
 
 	// Feet that step while he moves, the way he goes: up and forward through the air, down and back as fast as the ground goes by under him.
 	const STANDS = ["bat", "slide", "pitch", "crouch"], NONE = { up: 0, out: .12, bat: null };
-	function stepped(P, { pose, face, way, steps, stride = 0 }) {
+	function stepped(P, man) {
+		const { pose, face, way, steps, stride = 0 } = man;
 		if (!(stride > .005) || !way || STANDS.includes(pose)) return P;
-		const lift = pose === "run" ? .2 * min(1, .3 + stride * 3) : .06, x = way[0] * face[1] - way[1] * face[0], y = way[0] * face[0] + way[1] * face[1];
+		// `x`, how much of his way is to his side, in his frame, which is drawn mirrored when he is left-handed.
+		const lift = pose === "run" ? .2 * min(1, .3 + stride * 3) : .06, x = (way[0] * face[1] - way[1] * face[0]) * PlayHands.sign(PlayHands.left(man)), y = way[0] * face[0] + way[1] * face[1];
 		return { ...P, feet: P.feet.map((foot, i) => { const b = (steps + i) * PI, far = sin(b) * stride; return [foot[0] + x * far, foot[1] + y * far, foot[2] + lift * max(0, cos(b)) ** 1.3]; }) };
 	}
 	// His joints now: on the way from the pose before to this one.

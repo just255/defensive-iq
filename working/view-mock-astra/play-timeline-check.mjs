@@ -5,13 +5,14 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scriptedPlays } from "./full-game-walk.mjs";
+import { batsLeft, batSign } from "./play-stake.mjs";
 import { openPage, phone, playDay, pressButton, strikeOut } from "./stand-in-page.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
 import { brokenBlock, withPage } from "./wrong-versions.mjs";
 
 const PAGE = argPage(), { row, passed, failures } = checker(), text = JSON.stringify, same = (a, b) => text(a) === text(b);
 const FOLDER = PAGE instanceof URL ? dirname(fileURLToPath(PAGE)) : dirname(PAGE);
-const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-timeline", "play-moment", "play-names"];
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-hands", "play-timeline", "play-moment", "play-names"];
 const page = loadPage(BLOCKS, PAGE), { GameDays, GameRules } = page, WALL = page.TL.PlayCount.COUNT_PARK;
 const EMPTY = -1, OUTS_PER_HALF = 3, AWAY = 0, HOME_SIDE = 1, BATTER = 5, DAYS = [1, 2, 3, 4, 5, 6, 7];
 // A diamond of 90 ft sides, in meters: first, second and third.
@@ -363,7 +364,8 @@ const unhit = (at) => through(at, UNHIT, (play, entry, say) => {
 	if (batter.swings !== false) say("he swings");
 	when("call", TOLD);
 	if (walk) {
-		if (!(pitch.to[0] > .4 && pitch.to[1] >= 0)) say(`ball four ends at ${pitch.to}`);
+		// Ball four crosses on the far side of the plate from him.
+		if (!(pitch.to[0] * batSign(entry.side, entry.slot) > .4 && pitch.to[1] >= 0)) say(`ball four ends at ${pitch.to}`);
 		when("leave", LEFT); when("reach", REACHED); when("run", FORCED);
 		if (after(batter.breaks) !== BALL_FOUR) say(`he goes at ${after(batter.breaks)}`);
 	} else {
@@ -497,11 +499,12 @@ function hiddenTo(x) {
 	const [[x0, y0], [x1, y1]] = [HIDDEN[i - 1], HIDDEN[i]];
 	return y0 + (y1 - y0) * (a - x0) / (x1 - x0);
 }
-// The batter and the catcher must stand at these two places, hidden or not: a meter round each is his alone.
-const BOX = [-1, .7], OWN = 1, EVERY = 100, LEAVES = 250;   // ms after his end a runner is still seen
+// The batter and the catcher must stand at their places, hidden or not: a meter round each is his alone.
+const boxOf = (side, slot) => [-batSign(side, slot), .7];   // the batter's: on his own side of the plate
+const OWN = 1, EVERY = 100, LEAVES = 250;   // ms after his end a runner is still seen
 const clear = (at) => through(at, ALL, (play, entry, say) => {
 	const men = [...Object.entries(play.fielders).map(([who, keys]) => [who, keys, play.dur, who === "C" ? MITT : null]),
-		...play.runners.map((man) => [`slot ${man.slot}`, man.keys, Math.min(play.dur, (man.end ?? Infinity) + LEAVES), man.from ? null : BOX])];
+		...play.runners.map((man) => [`slot ${man.slot}`, man.keys, Math.min(play.dur, (man.end ?? Infinity) + LEAVES), man.from ? null : boxOf(entry.side, man.slot)])];
 	for (const [who, keys, until, own] of men) for (let t = 0; t <= until; t += EVERY) {
 		const { p } = at.PlayMoment.manAt(keys, t);
 		if (p[1] <= hiddenTo(p[0]) && !(own && gapOf(p, own) <= OWN)) { say(`${who} is on hidden ground at ${p.map((v) => v.toFixed(2))}, ${Math.round(t)} ms`); break; }
@@ -509,6 +512,59 @@ const clear = (at) => through(at, ALL, (play, entry, say) => {
 });
 held("C23 every man of every play stays on ground Big park's roof leaves in sight", clear, [
 	["the mock's pitcher behind the plate", "play-timeline", [["BACKS_HOME = [11, 4.5]", "BACKS_HOME = [9, -1]"]]]]);
+
+// ---- L1 to L3: who is left-handed, and what that changes in a play ----
+// By hand: of those in the field, Maddox on first for the Lanterns (the other side's four bat left but Maddox alone throws left), and the Herons'
+// pitcher.
+const THROWS_LEFT = { [AWAY]: ["1B"], [HOME_SIDE]: ["P"] }, IN_FIELD = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"], ORDERED = 9;
+const hands = ({ PlayHands }) => {
+	let tried = 0;
+	const wrong = [], is = (what, got, wanted) => { tried += 1; if (got !== wanted) wrong.push(`${what}: ${got}, not ${wanted}`); };
+	for (const side of [AWAY, HOME_SIDE]) {
+		for (let slot = 0; slot < ORDERED; slot++) {
+			is(`side ${side} slot ${slot} bats left`, PlayHands.bats(side, slot), batsLeft(side, slot));
+			is(`side ${side} slot ${slot} at bat or running is drawn left`, PlayHands.left({ team: side, runs: true, slot }), batsLeft(side, slot));
+		}
+		for (const who of IN_FIELD) is(`side ${side} ${who} is drawn left`, PlayHands.left({ team: side, who, runs: false }), THROWS_LEFT[side].includes(who));
+	}
+	return { tried, wrong };
+};
+held("L1 left-handed are the Lanterns' four at bat, Maddox in the field and the Herons' pitcher, and nobody else", hands, [
+	["`throws` read for a batter", "play-hands", [["TEAMS[side].men[slot].bats", "TEAMS[side].men[slot].throws"]]]]);
+
+const BALL_FOUR_AT = [.75, .4];   // for a right-handed batter; on the other side of the plate for a left-handed one
+const startsAt = (at) => through(at, ALL, (play, { side, slot, before: { bases, outs } }, say) => {
+	const box = boxOf(side, slot), first = ({ runners }) => at.PlayMoment.manAt(runners.find((man) => !man.from).keys, 0).p;
+	const still = at.PlayTimeline.standing({ bases, outs, half: side, batter: slot }, WALL);
+	if (!near(first(play), box)) say(`he begins the play at ${first(play)}, not ${box}`);
+	if (!near(first(still), box)) say(`he stands at ${first(still)} between plays, not ${box}`);
+	const four = [batSign(side, slot) * BALL_FOUR_AT[0], BALL_FOUR_AT[1]];
+	if (play.entry.play.kind === "walk" && !near(play.ball[0].to, four)) say(`ball four crosses at ${play.ball[0].to}, not ${four}`);
+});
+held("L2 a left-handed batter begins every play and waits between plays in the box on first base's side, a right-handed one on third base's, and ball four crosses on the far side of the plate from him", startsAt, [
+	["standing without the side", "play-timeline", [["scene(bases, outs, park, half)", "scene(bases, outs, park, 1)"]]],
+	["ball four at the right-hander's place for all", "play-timeline", [["sided(plate, PlayHands.bats(side, batter))", "plate"]]]]);
+
+// The same plays with nobody left-handed, which is how they were before there were hands.
+const NOBODY = broken("play-hands", [['TEAMS[side].men[slot].bats === "L"', "false"]]);
+const NEARER = 300, NEARER_WALK = 400;   // ms: the most a time of a left-hander's play may move, he being about 1.4 m nearer first; a walk is jogged, so by more
+const results = (at) => through(at, ALL, (play, entry, say) => {
+	const was = NOBODY.PlayTimeline.make(entry, WALL);
+	if (!batsLeft(entry.side, entry.slot)) {
+		if (!same(play, was)) say("not the play it was, and he bats right");
+		return;
+	}
+	const told = (line) => line.events.map(({ what, base, slot }) => [what, base ?? null, slot ?? null]);
+	if (!same(told(play), told(was))) return say("other events, or in another order");
+	const times = (line) => [line.dur, ...line.events.map(({ t }) => t), ...line.ball.flatMap(({ t0, t1 }) => [t0, t1]),
+		...line.runners.flatMap(({ breaks, there, slide, end, outAt }) => [breaks, there, slide, end, outAt].map((t) => t ?? 0))];
+	const before = times(was), now = times(play);
+	if (now.length !== before.length) return say("more or fewer flights or runners");
+	const moved = Math.max(...now.map((t, i) => Math.abs(t - before[i])));
+	if (moved > (entry.play.kind === "walk" ? NEARER_WALK : NEARER)) say(`a time of it moved by ${moved.toFixed(0)} ms`);
+});
+held("L3 every play tells what it told, in the same order: a right-handed batter's is the same in all, and a left-handed one's times move by 300 ms at most, 400 on a walk", results, [
+	["everybody moved to the other box", "play-timeline", [["const BOX = [-1, .7]", "const BOX = [1, .7]"]]]]);
 
 console.log(failures.length ? `PLAY TIMELINE: FAIL ${failures.length} of ${passed() + failures.length}` : `PLAY TIMELINE: PASS ${passed()}`);
 process.exitCode = failures.length ? 1 : 0;

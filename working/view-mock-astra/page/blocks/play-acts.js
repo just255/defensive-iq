@@ -1,6 +1,6 @@
 // What each man does through a play and why: his poses one after another, the way he faces, and his steps. Read once from the play's timeline.
 // Pure. A pose follows from its cause: a glove opens because a ball comes to him, a throw begins only while he has the ball. Uses motion,
-// play-timeline's form and play-moment.
+// play-hands, play-timeline's form and play-moment.
 //
 // Acts.of(play): { position, or runner's slot as "r3": { poses: [{ t0, t1, pose, leg }], at(t): { pose, was, k, u, wasU, face, steps, speed,
 //   way, stepLong, leg } } }. `was`, `k`: the pose before, and how much of the way to this one he has come; `u`: how far on the pose itself is,
@@ -89,9 +89,11 @@ globalThis.Acts = (() => {
 	// ---- Where he looks ----
 	function lookOf(who, man, play, legs, ballAt) {
 		const to = (p, q) => { const d = gap(p, q); return d < .4 ? null : atan2(q[0] - p[0], q[1] - p[1]); }, safe = play.runners.filter(({ out }) => !out);
+		// In the box a batter faces the plate: toward first base's side from a right-handed batter's, third base's from a left-handed one's.
+		const inBox = man && (PlayHands.bats(play.entry.side, man.slot) ? -PI / 2 : PI / 2);
 		return (t, { pose, leg }, { p, v, way }) => {
 			const goes = way && atan2(way[0], way[1]);
-			if (man) return pose === "bat" ? PI / 2 : pose === "slide" ? null : pose === "ready" ? to(p, MOUND) : pose === "run" ? goes : v > .4 ? null : to(p, ballAt(t));
+			if (man) return pose === "bat" ? inBox : pose === "slide" ? null : pose === "ready" ? to(p, MOUND) : pose === "run" ? goes : v > .4 ? null : to(p, ballAt(t));
 			if (pose === "pitch") return PI;
 			if (who === "C" && t < play.contact) return 0;
 			if (pose === "throw") return to(leg.from, leg.to);

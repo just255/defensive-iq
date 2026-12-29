@@ -1,6 +1,6 @@
 // Whose name shows on the picture of a play, when, and at which place by him it stands. Worked out once for a play and a size of box, before it
 // starts. Pure: the projection and the measure of a text are handed in. Uses motion's form of point, play-timeline, play-tell, play-places,
-// play-follow, play-names.
+// play-follow, play-names, play-hands.
 //
 // PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
 //   { holder(t): the position of the one fielder who has a label, who has the ball, "P" before the bat, or null; side(slot, t): "left", "right",
@@ -26,7 +26,8 @@ globalThis.PlayLabels = (() => {
 	// Of two that cost the same, the first.
 	const SIDES = ["left", "right", "above", "below", "low left", "low right", "upper left", "upper right", null];
 	// What it costs to lie on something, a px² of it: a man, a bag, a name, or out of sight. In the same measure, what it costs to show no name,
-	// to change sides, and for the batter in the box to show it anywhere but left of him.
+	// to change sides, and for the batter in the box to show it anywhere but on his side away from the plate: left of a right-handed batter, right of
+	// a left-handed one.
 	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 8000, change: 150, boxed: 40 };
 	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
 	// A bag as drawn: a square on the grass, turned with the infield. The true one is too small to be seen from up here, so it is drawn ENLARGED times
@@ -148,7 +149,7 @@ globalThis.PlayLabels = (() => {
 			const cost = SIDES.map((side) => side === "below" && b >= outFrom ? Infinity : !here.length ? 0 : here.reduce((sum, scene) => {
 				const man = scene.men[slot];
 				if (side === null) return sum + COSTS.none;
-				return sum + price(beside(man, name.width, side), man, scene, width, height) + (side !== "left" && man.pose === "bat" ? COSTS.boxed : 0);
+				return sum + price(beside(man, name.width, side), man, scene, width, height) + (man.pose === "bat" && side !== (PlayHands.left(man) ? "right" : "left") ? COSTS.boxed : 0);
 			}, 0) / here.length / HOLD);
 			const next = new Map();
 			for (const end of ends) for (const [i, side] of SIDES.entries()) {

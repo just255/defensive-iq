@@ -5,7 +5,12 @@ const { max, hypot } = Math;
 export const gap = (a, b) => hypot(...a.map((v, i) => v - b[i]));
 export const WORDS = 66;   // px at the foot: the words
 
-// The plays of `entries` that move differently: names and who bats move nobody. `playOf(entry)`: its timeline.
+// Who bats left, by hand, by the side at bat and his slot in its order: the Lanterns' Sato, Maddox, Pike and Lindqvist.
+export const batsLeft = (side, slot) => side === 0 && [0, 3, 5, 7].includes(slot);
+// 1 for a right-handed batter, -1 for a left-handed one: what turns a right-handed batter's sideways length by the plate into his.
+export const batSign = (side, slot) => batsLeft(side, slot) ? -1 : 1;
+
+// The plays of `entries` that move differently: a name moves nobody, and who bats only by his hand, which his way shows. `playOf(entry)`: its timeline.
 export const moving = (entries, playOf) => [...new Map(entries.map((entry) => {
 	const play = playOf(entry);
 	return [JSON.stringify([entry.play.kind, play.ball, play.runners.map(({ slot, ...it }) => it), play.fielders, play.dur]), entry];

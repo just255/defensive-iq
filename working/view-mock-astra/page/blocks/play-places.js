@@ -1,9 +1,10 @@
 // Where each small man of a moment stands on the picture: at the place the field gives him, moved only so far that nobody is on anybody and no
-// label is hidden. Pure: the picture is handed in. Uses motion, play-timeline, play-acts.
+// label is hidden. Pure: the picture is handed in. Uses motion, play-hands, play-timeline, play-acts.
 //
 // PlayPlaces.lensOf(crop, toImage): { place(p, h): { x, y } in CSS px of the field point p, h m up; meter(p): CSS px a meter is there;
 //   flat(p): how flat a circle on the grass looks there; size(p): a man's size there, CSS px }. `crop`: { x, y, k }.
 // PlayPlaces.put(told, lens): gives each man of Tell's list `at` { x, y } (his feet), `size`, `flat`, `stride` and, a runner, `ring`.
+// PlayPlaces.boxMiddle(left): the field point in the middle of the batter's box of a right-handed or a left-handed batter.
 globalThis.PlayPlaces = (() => {
 	"use strict";
 
@@ -21,7 +22,8 @@ globalThis.PlayPlaces = (() => {
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
 	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
 	const RING = .5, RING_IN_BOX = .3;   // a runner's gold ring, in shares of his size; in the box it leaves the plate free
-	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of the batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
+	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of a right-handed batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
+	const boxMiddle = (left) => PlayTimeline.sided(BOX_MIDDLE, left);
 
 	function lensOf(crop, toImage) {
 		const place = (p, h = 0) => { const [x, y] = toImage(p, h); return { x: (x - crop.x) * crop.k, y: (y - crop.y) * crop.k }; };
@@ -59,8 +61,8 @@ globalThis.PlayPlaces = (() => {
 				const goal = BASES.findIndex((b, n) => n && gap(b, man.goal) < .1), coming = close(man.p, man.goal, 5);
 				man.ring = RING;
 				if (!man.from) {
-					const k = close(man.p, man.start, 3), box = lens.place(BOX_MIDDLE), plate = lens.place(BASES[0]), here = lens.place(man.p);
-					at.x += (min(box.x, plate.x - PLATE * lens.meter(BASES[0]) - 1.5) - here.x) * k; at.y += (box.y - here.y) * k;
+					const left = PlayHands.left(man), way = PlayHands.sign(left), k = close(man.p, man.start, 3), box = lens.place(boxMiddle(left)), plate = lens.place(BASES[0]), here = lens.place(man.p);
+					at.x += (way * min(way * box.x, way * plate.x - PLATE * lens.meter(BASES[0]) - 1.5) - here.x) * k; at.y += (box.y - here.y) * k;   // clear of the plate, on his side of it
 					man.ring = RING + (RING_IN_BOX - RING) * k;
 				}
 				const shared = (b) => max(0, ...told.list.filter((m) => !m.runs && m.who !== "C").map((m) => close(m.p, b, 4)));
@@ -91,5 +93,5 @@ globalThis.PlayPlaces = (() => {
 		}
 	}
 
-	return { lensOf, put, EYE, LABEL, BOX_MIDDLE };
+	return { lensOf, put, EYE, LABEL, boxMiddle };
 })();

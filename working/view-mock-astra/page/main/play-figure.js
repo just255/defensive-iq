@@ -1,11 +1,12 @@
 // ---- One small man of the plays from above ----
 // The small men seen from above, drawn flat on a canvas; play-figures.js is the 3D field's men, another thing. A man is pieces with flat faces,
 // seen from as high up as the park is, with one light. His joints are PlayPoses'; his frame is x to his right, y ahead, z up, in shares of his size.
-// A man here is one of Tell's list after PlayPlaces.put.
+// A man here is one of Tell's list after PlayPlaces.put. A left-handed man, as PlayHands tells, is drawn mirrored in his own frame.
 //
 // playFigure.pose(play, told, view): before any is drawn, tells the men of a play how they are drawn: in the pose of the nearest of POSES moments
-//   a second. man(g, man): draws him. under(g, men): under all of them, runners' rings, dust and shadows. letGo(play, t, men): first of all, when the
-//   batter let his bat go, or null. dropped(g, { x, y }, size, age): the bat let go `age` ms ago. hand(man, what): where the ball is at his
+//   a second. man(g, man): draws him. under(g, men): under all of them, runners' rings, dust and shadows. letGo(play, t, men): first of all, the
+//   batter of the play who has let his bat go, with `breaks`, when, or null. dropped(g, { x, y }, size, age, left): the bat let go `age` ms ago, by a
+//   left-handed batter or a right-handed one. hand(man, what): where the ball is at his
 //   throwing hand ("throw") or in his glove, { x, y }. held(man): the same for the
 //   ball he has now. prepare(play, view, t, ms): makes drawings for the moments after `t`, until this frame's
 //   have taken about `ms`, those it had to make itself among them. `view`: { toImage, width, height }.
@@ -112,7 +113,9 @@ const playFigure = (() => {
   }
 
   // ---- On the picture ----
-  const world = (man) => { const [i, j] = man.face, d = hypot(i, j) || 1, s = i / d, c = j / d; return ([x, y, z]) => [x * c + y * s, -x * s + y * c, z]; };
+  // From his frame to the park's, turned the way he faces; a left-handed man is mirrored in his own frame first. The light and the way the shadows
+  // fall are the park's, so they are not.
+  const world = (man) => { const [i, j] = man.face, d = hypot(i, j) || 1, s = i / d, c = j / d, m = PlayHands.sign(PlayHands.left(man)); return ([x, y, z]) => [m * x * c + y * s, -m * x * s + y * c, z]; };
   const flat = (man, [X, Y, Z]) => [man.at.x + X * man.size, man.at.y - (Z * CE + Y * SE) * man.size];
   function hand(man, what) {
     const as = man.shown ?? man, { arms, glove } = jointsOf(as), [x, y] = flat(man, world(as)(what === 'throw' ? add(arms[1].end, [0, .04, .04]) : glove?.pocket ?? arms[0].end));
@@ -143,7 +146,8 @@ const playFigure = (() => {
     const parts = build(man).map(({ points, faces, middle, more }) => {
       const turned = points.map(turn), flat = turned.map(([x, y, z]) => [x, -(z * CE + y * SE)]), fallen = turned.map(([x, y, z]) => [x + z * .72, -(y * SE + z * .1)]), seen = [];
       faces.forEach(({ at, color, from }, i) => {
-        // Of its sides those toward the light are enough for the shadow: they cover the others. Its two ends count whichever way they look.
+        // Of its sides those wound one way in the shadow are enough for it, they cover the others: on a right-handed man those toward the light, on a
+        // mirrored one those away from it. Its two ends count whichever way they look.
         let area = 0, x = 0, y = 0, z = 0;
         for (let n = 0; n < at.length; n++) {
           const p = turned[at[n]], a = fallen[at[n]], b = fallen[at[(n + 1) % at.length]];
@@ -207,7 +211,7 @@ const playFigure = (() => {
     const step = (v, n) => Math.round(v * n) / n, quarter = step(Math.atan2(man.face[0], man.face[1]) / (2 * PI), TURNS), u = step(man.u, STEPS), k = man.was ? step(man.k, 6) : 1, wasU = step(man.wasU, STEPS), stride = step(man.stride, 25), goes = stride && man.way && !STANDS.includes(man.pose), steps = goes || man.pose === 'run' ? step(man.steps % 2, STEPS / 2) : 0;
     const from = goes ? step((Math.atan2(man.way[0], man.way[1]) / (2 * PI) - quarter + 2) % 1, 12) : 0, turnedTo = (quarter + from) * 2 * PI, was = k < 1 ? man.was : null, speed = man.pose === 'run' || was === 'run' ? step(min(9, man.speed), 1) : 0, mask = man.who === 'C' && was === 'crouch' && man.k < .35;
     const tall = Math.round(Math.log(man.size) / Math.log(GROWS));
-    const key = [man.team, man.runs, man.who === 'C', man.out, man.carries, man.pose, quarter, u, steps, stride, from, speed, was, was && wasU, k, mask, tall].join();
+    const key = [man.team, man.runs, man.who === 'C', man.out, man.carries, man.pose, quarter, u, steps, stride, from, speed, was, was && wasU, k, mask, tall, PlayHands.left(man)].join();
     let made = kept.get(key);
     if (made) kept.delete(key);   // it goes to the end of the line: the one not shown for the longest is dropped first
     else {
@@ -259,19 +263,19 @@ const playFigure = (() => {
   }
 
   // What becomes of the batter's bat at `t`, told before any man is drawn: after a strikeout he keeps it, and is marked so; else he lets it go
-  // as he leaves. The time he let it go, or null while none lies on the grass.
+  // as he leaves. Gives him, as the timeline has him, or null while none lies on the grass.
   function letGo({ entry, runners }, t, men) {
     const bats = runners.find((man) => !man.from);
     if (!bats || bats.breaks === null || t <= bats.breaks) return null;
-    if (entry.play.kind !== 'strikeout') return bats.breaks;
+    if (entry.play.kind !== 'strikeout') return bats;
     const batter = men.find((man) => man.runs && !man.from);
     if (batter) batter.carries = true;
     return null;
   }
 
-  // The bat he let go: from his hands to the grass beside the box, where it stays.
-  function dropped(g, { x, y }, size, age) {
-    const u = min(1, age / 300), h = .8 * (1 - u * u), at = [x + (.1 + .5 * u) * size, y - h * size * CE + .12 * u * size], w = -.5 - 1.1 * u, d = [cos(w) * size * .3, -sin(w) * size * .3 * SE];
+  // The bat he let go: from his hands to the grass beside the box, where it stays; a left-handed batter's to the other side.
+  function dropped(g, { x, y }, size, age, left) {
+    const m = PlayHands.sign(left), u = min(1, age / 300), h = .8 * (1 - u * u), at = [x + m * (.1 + .5 * u) * size, y - h * size * CE + .12 * u * size], w = -.5 - 1.1 * u, d = [m * cos(w) * size * .3, -sin(w) * size * .3 * SE];
     g.save();
     g.lineCap = 'round';
     for (const [color, k] of [[INK, .1], [BAT, .055]]) shape(g, [[at[0] - d[0], at[1] - d[1]], [at[0] + d[0], at[1] + d[1]]], null, color, size * k);

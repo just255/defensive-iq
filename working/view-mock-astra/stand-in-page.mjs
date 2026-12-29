@@ -12,7 +12,7 @@ import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
-	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels", "game-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
+	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-hands", "play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels", "game-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
@@ -367,7 +367,7 @@ export function standInCanvas(width, height) {
 		set(kept, name, value) { check(name, [value]); return true; },
 	});
 	const Path = class { moveTo(...args) { check("moveTo", args); } lineTo(...args) { check("lineTo", args); } closePath() { check("closePath", []); } };
-	const sheet = { width, height, box: { width, height }, getContext: () => context, getBoundingClientRect: () => ({ ...sheet.box }) };
+	const sheet = { width, height, box: { width, height }, getContext: () => context, getBoundingClientRect: () => ({ ...sheet.box }), addEventListener() {} };
 	return { sheet, context, Path, calls };
 }
 

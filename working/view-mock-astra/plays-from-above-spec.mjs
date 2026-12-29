@@ -466,7 +466,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
 
   await liveRows({ drive, row, go, changeSize, testPage, pageFile });
 
-  if (isAsked(id => ['T10-at-bat', 'T10-park', 'T10-memory', 'T10-parks'].includes(id))) {
+  if (isAsked(id => ['T10-at-bat', 'T10-park', 'T10-canvas', 'T10-memory', 'T10-parks'].includes(id))) {
     await between(...SIZES[0]);
     await goBat();
   }
@@ -504,7 +504,13 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
     });
     return [said.again > .02 && said.back === 0, `opened again ${(said.again * 100).toFixed(1)} % differs, with the first park back and retaken ${said.back * 100} %`];
   });
-  await row('T10-memory', 'with the graphics memory gone the last picture stays, and a new one is taken once it is back', async () => {
+  await row('T10-canvas', 'a canvas that came back from the background as new is drawn on in full again', async () => {
+    await picture();
+    await keep();
+    const off = await run(() => { seen.sheet.getContext('2d').reset(); proof.playView.draw(moment); return pictures.apart(last, pictures.now()); });
+    return [off === 0, `${off * 100} % differs`];
+  });
+  await row('T10-memory','with the graphics memory gone the last picture stays, and a new one is taken once it is back', async () => {
     await run(watchPark);
     await picture();
     await keep();
