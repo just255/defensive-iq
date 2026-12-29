@@ -330,13 +330,13 @@ async function updateButton(baseUrl) {
 }
 // The page asks for each of its modules once, at the address with its own version, as the site serves it and from a folder's root.
 async function moduleAddresses(baseUrl) {
-  const WHEN_PICKED='park/park.mjs';
+  const WHEN_PICKED=['park/park.mjs','park/city.mjs'];
   const {version}=JSON.parse(readFileSync('version.json','utf8'));
   for(const root of ['/site/','/proof/']) {
     await go(baseUrl+root+(root==='/site/'?PAGE_FILE:''));
     const asked=await evaluate('performance.getEntriesByType("resource").map(e=>e.name)'), own=baseUrl+root;
     const seen=asked.filter(url=>/^(?:geom|park|player)\//.test(url.slice(own.length)) && url.startsWith(own)).sort();
-    const wanted=pageModules('.').filter(file=>file!==WHEN_PICKED).map(file=>own+file+'?v='+version).sort();
+    const wanted=pageModules('.').filter(file=>!WHEN_PICKED.includes(file)).map(file=>own+file+'?v='+version).sort();
     if(!wanted.length || JSON.stringify(seen)!==JSON.stringify(wanted)) throw Error('Modules at '+root+': '+JSON.stringify({seen,wanted}));
     console.log('MODULES PASS '+root+' '+seen.length+' at v'+version);
   }

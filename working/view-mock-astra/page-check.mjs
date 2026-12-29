@@ -2,7 +2,7 @@
 // holds no code, player/player.mjs and player/screen.mjs are built from the files player/src has now, both pages load the same modules,
 // and the page paints the player before he is seen.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
-import { appendFileSync, cpSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { firstDifference, lineOf, MARKER, MARKUP, moduleAddress, modulesFrom, MODULES, PAGE, pageImports, pageModules, pagePieces, PAGES } from "./build-page.mjs";
@@ -97,9 +97,10 @@ function hasVersions(page, modules) {
 row("the import map gives every module the page loads, and nothing else here, the version of version.json", () => hasVersions(builtPage, pageModules(FOLDER)));
 row("U5 the builder's page gives every module it loads the version of version.json, and loads each piece in park/", () => {
 	const file = "park-builder.html", page = join(FOLDER, file), modules = [...new Set(modulesFrom(FOLDER, [{ file, text: readText(page) }]).map((one) => one.file))];
-	// The game's own three are not the builder's; what they share with it is.
-	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs", "light.mjs", "people.mjs", "original.mjs"].includes(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
-	return [ok && !unused.length, [told, unused.length && `not loaded: ${unused.join(", ")}`, (!ok || unused.length) && "after a change or a new version: node to-game.mjs in the builder's folder"].filter(Boolean).join("; ")];
+	// The game's own are not the builder's; what they share with it is. A helper it starts beside the page is no import: the page's text names it.
+	const helpers = [...readText(builtPage).matchAll(/new Worker\(`\.\/park\/([\w.-]+)/g)].map(([, name]) => name), missing = helpers.filter((name) => !existsSync(join(FOLDER, "park", name)));
+	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs", "light.mjs", "people.mjs", "original.mjs", "city.mjs", ...helpers].includes(name) && !/^city-.*\.bin$/.test(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
+	return [ok && !unused.length && !missing.length, [told, missing.length && `not there: ${missing.join(", ")}`, unused.length && `not loaded: ${unused.join(", ")}`, (!ok || unused.length || missing.length) && "after a change or a new version: node to-game.mjs in the builder's folder"].filter(Boolean).join("; ")];
 });
 // Where a browser goes for `specifier`, imported by the script at `by` in the page at `page`: the HTML standard's "resolve a module
 // specifier". The specifier is made a whole address first, from the importer's own; the map's keys and addresses start from the page.

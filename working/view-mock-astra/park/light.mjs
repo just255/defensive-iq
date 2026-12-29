@@ -1,4 +1,4 @@
-import{LIGHT_TEXT,SKIN_FRAGMENT,SKIN_VERTEX,builtMaterial,holdValues,lightBuiltIn,makeParkLight,paintAhead,skinOf,skinPicture,skinUniforms}from"./shared-JX45MZL5.mjs";import"./shared-7YWIDVSG.mjs";var GLOWS=-1,skinNumber=name=>name?skinOf(name).id:0,FACES=`
+import{LIGHT_TEXT,SKIN_FRAGMENT,SKIN_VERTEX,builtMaterial,holdValues,lightBuiltIn,makeParkLight,paintAhead,skinOf,skinPicture,skinUniforms}from"./shared-IRAUVOML.mjs";import"./shared-7YWIDVSG.mjs";var GLOWS=-1,skinNumber=name=>name?skinOf(name).id:0,FACES=`
 attribute float made;
 varying vec3 parkAt;
 void takeBox() {

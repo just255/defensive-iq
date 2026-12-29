@@ -56,16 +56,26 @@ const parkFromAbove = (() => {
     return cut.map(level);
   }
 
-  // Runs `work` with the men, the ball, the zone and what hangs over the field out of the scene, and puts each back as it was.
+  // Runs `work` with the men, the ball, the zone, what hangs over the field and the land of a park that stands in a city out of the scene, for the
+  // city is not in this picture either, and puts each back as it was.
   function onEmptyField(work) {
     const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body, ...overhead()], seen = things.map(({ visible }) => visible);
+    const { on } = parkScene;
+    // The park takes its land out or back with the light that goes with it; the game's own grass keeps the map it was given, so it is told each time.
+    const land = (...isShown) => {
+      if (!on) return;
+      on.showLand(...isShown);
+      fieldLight.use(on.groundLight);
+    };
     try {
       for (const thing of things) thing.visible = false;
       batterShadow();
+      land(false);
       work();
     } finally {
       things.forEach((thing, i) => { thing.visible = seen[i]; });
       batterShadow();
+      land();
     }
   }
 

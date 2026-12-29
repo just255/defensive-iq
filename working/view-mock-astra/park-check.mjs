@@ -1,10 +1,11 @@
 // node park-check.mjs [folder]: the parks a player can pick stand where the game plays, only what is wanted of them is made, and no file the two
 // pages load names a place outside this folder. It asks the modules in park/, as the pages load them, and the page's own fence.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { modulesFrom, PAGE, pageModules } from "./build-page.mjs";
 import { readText } from "./read-text.mjs";
 import { anything, checker, loadPage, withThree } from "./tl-blocks.mjs";
@@ -16,7 +17,7 @@ const at = (...path) => pathToFileURL(join(FOLDER, ...path)).href;
 withThree(FOLDER);
 // The crowd's pictures are painted on canvases that nobody looks at here.
 globalThis.document = { createElement: () => ({ getContext: () => anything }) };
-const { PARKS } = await import(at(PARTS, "parks.mjs")), { makeBuilder, makePark } = await import(at(PARTS, "park.mjs"));
+const { PARKS, placeOf } = await import(at(PARTS, "parks.mjs")), { makeBuilder, makePark } = await import(at(PARTS, "park.mjs"));
 const { TL } = loadPage(["tl-physics", "tl-play"], join(FOLDER, PAGE)), { COUNT_PARK } = TL.PlayCount;
 
 const big = PARKS.find(({ id }) => id === "big");
@@ -24,20 +25,32 @@ const CASES = [...PARKS, { ...big, id: "big without its upper deck", upper: "", 
 	{ ...big, id: "nothing but the field", seats: "", concourse: "", club: "", upper: "", roof: "", left: "", right: "" }];
 const IN_GAME = ["players", "ground", "trees"];   // what the game has of its own
 const built = new Map(CASES.map((park) => [park.id, makeBuilder({ without: IN_GAME })(park)]));
-// Every triangle of a park as the game draws it, the kit's stands too: [[x, y, z], ...].
-const drawn = new Map(CASES.map((description) => {
-	const park = makePark(), triangles = [];
-	park.show(description);
-	park.object.updateMatrixWorld(true);
-	park.object.traverse(({ geometry, matrixWorld }) => {
-		if (!geometry) return;
-		const { position } = geometry.attributes, count = geometry.index?.count ?? position.count, point = park.object.position.clone();
+// Every triangle of a park's object, the kit's stands too: [[x, y, z], ...]. walk: "traverse" for all of them, "traverseVisible" for those one sees. but: a mesh left out.
+function trianglesIn(object, walk = "traverse", but = null) {
+	const triangles = [];
+	object.updateMatrixWorld(true);
+	object[walk]((mesh) => {
+		const { geometry, matrixWorld } = mesh;
+		if (!geometry || mesh === but) return;
+		const { position } = geometry.attributes, count = geometry.index?.count ?? position.count, point = object.position.clone();
 		const corner = (i) => point.fromBufferAttribute(position, geometry.index ? geometry.index.getX(i) : i).applyMatrix4(matrixWorld).toArray();
 		for (let i = 0; i < count; i += 3) triangles.push([corner(i), corner(i + 1), corner(i + 2)]);
 	});
+	return triangles;
+}
+// A park as the game draws it, shown; whoever asks for it disposes it.
+function shown(description) {
+	const park = makePark();
+	park.show(description);
+	return park;
+}
+const drawn = new Map(CASES.map((description) => {
+	const park = shown(description), triangles = trianglesIn(park.object);
 	park.dispose();
 	return [description.id, triangles];
 }));
+// How far out the farthest of these points is, from the plate.
+const farthest = (points) => points.reduce((most, [x, , z]) => Math.max(most, Math.hypot(x, z)), 0);
 
 // ---- Where things stand. x to the right, z toward the backstop, in meters; bearings in degrees to the right of center, from the plate's back point ----
 const BACK_POINT = [0, 0.4318], BASE = 27.432, LINE = 45, LIMIT = 0.05;   // the back point and the bases: page/main/ground.js
@@ -129,15 +142,64 @@ row("U2 what is left out is not there, and all else is", () => {
 	return [!wrong.length, [...wrong, ...told].join("; ")];
 });
 
-// The ground reaches 6 m farther out than anything of the park, the trees over 100 m.
-row("T3 the game draws neither the builder's ground nor its trees around a park", () => {
-	const farthest = (points) => points.reduce((most, [x, , z]) => Math.max(most, Math.hypot(x, z)), 0), wrong = [], told = [];
-	for (const { id } of CASES) {
-		const own = farthest(built.get(id).solids.flatMap(({ s }) => s.faces.flatMap(({ points }) => points))), seen = farthest(drawn.get(id).flat()), text = `${id}: drawn to ${seen.toFixed(1)} m out, its own parts to ${own.toFixed(1)}`;
+// The ground reaches 6 m farther out than anything of the park, the trees over 100 m. A park in a city has the land of its block, which is made whatever is left out.
+row("T3 the game draws the builder's ground and trees only for a park that stands in a city", () => {
+	const wrong = [], told = [];
+	for (const description of CASES) {
+		const { id } = description, place = placeOf(id), park = place ? makeBuilder({ without: IN_GAME })({ ...description, place }) : built.get(id);
+		if (Boolean(place) !== park.solids.some(({ cell }) => cell === "ground") || Boolean(place) !== park.solids.some(({ cell }) => cell === "trees")) wrong.push(`${id}: its land is ${place ? "not " : ""}there`);
+		const own = farthest(park.solids.flatMap(({ s }) => s.faces.flatMap(({ points }) => points))), seen = farthest(drawn.get(id).flat()), text = `${id}: drawn to ${seen.toFixed(1)} m out, its own parts to ${own.toFixed(1)}`;
 		told.push(text);
 		if (!(own > 0 && Math.abs(seen - own) < 1)) wrong.push(text);
 	}
 	return [!wrong.length, (wrong.length ? wrong : told).join("; ")];
+});
+
+// What a park shows and lights: the triangles one sees, the farthest of them, its haze (told apart, by what it is made of) and the light map.
+const hazeOf = (park) => park.object.children.find(({ material }) => material?.name === "haze");
+function lookOf(park) {
+	const haze = hazeOf(park), seen = trianglesIn(park.object, "traverseVisible", haze);
+	const bytes = ({ buffer, byteOffset, byteLength }) => Buffer.from(buffer, byteOffset, byteLength);
+	const ofHaze = Object.fromEntries(["position", "corner", "hue"].map((name) => [`haze's ${name}`, bytes(haze.geometry.attributes[name].array)]));
+	return { "count of triangles": seen.length, "farthest triangle": farthest(seen.flat()), ...ofHaze, "light map": bytes(park.groundLight.lightMap.value.image.data) };
+}
+const differing = (one, other) => Object.keys(one).filter((key) => (Buffer.isBuffer(one[key]) ? !one[key].equals(other[key]) : one[key] !== other[key]));
+row("T5 from above, a park in a city is the one without its city: its land comes off in one piece", () => {
+	const wrong = [], told = [];
+	for (const description of PARKS) {
+		const { id } = description, park = shown(description), bare = shown({ ...description, id: `${id} without its city` });
+		const before = lookOf(park), without = lookOf(bare);
+		park.showLand(false);
+		const off = lookOf(park);
+		park.showLand();
+		// the picture from above hides the haze too, before it takes the land off
+		hazeOf(park).visible = false;
+		for (const isOn of [false, true]) {
+			park.showLand(isOn);
+			if (hazeOf(park).visible) wrong.push(`${id}: a haze that was hidden is seen again with its land ${isOn ? "back" : "off"}`);
+		}
+		const back = lookOf(park), land = before["count of triangles"] - off["count of triangles"];
+		park.dispose();
+		bare.dispose();
+		if (placeOf(id) ? !(land > 0) : land !== 0) wrong.push(`${id}: ${land} triangles of land`);
+		for (const key of differing(off, without)) wrong.push(`${id} with its land off: its ${key} is not that of the park without its city`);
+		for (const key of differing(back, before)) wrong.push(`${id} with its land back: its ${key} is not as before`);
+		// a haze is two triangles of six corners, three numbers each
+		const lamps = (look) => look["haze's position"].length / (6 * 3 * Float32Array.BYTES_PER_ELEMENT);
+		told.push(`${id}: ${land} triangles of land, ${lamps(before) - lamps(off)} of ${lamps(before)} hazes round its lamps`);
+	}
+	return [!wrong.length, (wrong.length ? wrong : told).join("; ")];
+});
+
+// ---- Stored cities ----
+const { fromBlock } = await import(at(PARTS, "city.mjs")), isStored = (file) => /^city-.*\.bin$/.test(file);
+const headOf = (file) => fromBlock(new Uint8Array(gunzipSync(readFileSync(join(FOLDER, PARTS, file)))).buffer).head;
+// The page refuses a city that was made for another shape of its park, and the old skyline stays.
+row("T4 each park that stands in a city has its stored one, made for the park as the list gives it, and no other is there", () => {
+	const wanted = PARKS.filter(({ id }) => placeOf(id)), files = readdirSync(join(FOLDER, PARTS)).filter(isStored), fileOf = ({ id }) => `city-${id}.bin`;
+	const wrong = [...wanted.filter((park) => !files.includes(fileOf(park))).map((park) => `${fileOf(park)} is missing`), ...files.filter((file) => !wanted.some((park) => fileOf(park) === file)).map((file) => `${file} is no park's`),
+		...wanted.filter((park) => files.includes(fileOf(park)) && headOf(fileOf(park)).park !== JSON.stringify(park)).map((park) => `${fileOf(park)} was made for another shape of the park`)];
+	return [wanted.length > 0 && !wrong.length, wrong.length ? `${wrong.join("; ")}; node to-game.mjs in the builder's folder` : files.join(", ")];
 });
 
 // ---- A park asked for again ----
@@ -153,7 +215,8 @@ row("T12 no file the two pages load names a user of this computer or a place out
 	const own = readdirSync(join(FOLDER, PARTS)).map((file) => `${PARTS}/${file}`), files = [...new Set([PAGE, BUILDER, "app.webmanifest", "version.json", ...pageModules(FOLDER), ...own])];
 	const user = new RegExp(`(?<!\\w)${userInfo().username.replace(/[^\w]/g, "\\$&")}(?!\\w)`, "i");
 	const wrong = files.flatMap((file) => {
-		const text = readText(join(FOLDER, file)), found = [...(file === BUILDER || own.includes(file) ? [/(?<![\w$])[A-Z]:[\\/]+\w[^"'`\n]{0,60}/] : []), /[\\/](?:Users|home)[\\/]\w+/, /\bfile:\/\/[^"'`\s]*/, user].map((pattern) => pattern.exec(text)?.[0]).filter(Boolean);
+		// Of a stored city its head: the rest is numbers.
+		const text = isStored(posix.basename(file)) ? JSON.stringify(headOf(posix.basename(file))) : readText(join(FOLDER, file)), found = [...(file === BUILDER || own.includes(file) ? [/(?<![\w$])[A-Z]:[\\/]+\w[^"'`\n]{0,60}/] : []), /[\\/](?:Users|home)[\\/]\w+/, /\bfile:\/\/[^"'`\s]*/, user].map((pattern) => pattern.exec(text)?.[0]).filter(Boolean);
 		// An import starts from the module's own folder, every other address from the page's.
 		const away = [...text.matchAll(/(\b(?:from|import)\s*\(?\s*)?["'`(=](\.{1,2}\/[^"'`)?#\s>]*)/g)].filter(([, load, address]) => posix.join(load ? posix.dirname(file) : ".", address).startsWith("..")).map(([, , address]) => address);
 		const rooted = [...text.matchAll(/\b(?:src|href)=["']?(\/[^"'\s>]*)/g)].map(([, address]) => address);

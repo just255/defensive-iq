@@ -2,6 +2,10 @@
 function pitchWaiting(taps=true) {
   return settings.open || stepOut.open || speedTest.running || document.hidden || taps && !!game.toCome;
 }
+// Is a pitch, or the play after it, on its way? No park changes then, and nothing is made or taken in for one. A pitch that only waits is `game.toCome`.
+function pitchUnderway() {
+  return ['windup','flight','play'].includes(game.phase);
+}
 let pitchPause = null;
 // Keep the same pitch and shift its clocks by the time without animation. The next frame picks up where it left off.
 function syncPitchPause() {
@@ -28,14 +32,15 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
-// Throws the next pitch. While the park he picked is still loading, the pitch waits for it in `game.toCome`: only one, and `nextAtBat` cancels it.
+// Throws the next pitch. While the park he picked is still loading, or a program is being built that would stop the page in the middle of it, the
+// pitch waits for that in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
   if(pitchWaiting()) return;
-  const park=parkScene.coming();
-  if(!park) return beginPitch();
+  const wait=parkScene.coming() ?? buildAhead.coming();
+  if(!wait) return beginPitch();
   const toCome=game.toCome={canCome:false};
   // Held by Settings or a hidden page, it is thrown when that ends.
-  park.then(()=>{
+  wait.then(()=>{
     toCome.canCome=true;
     syncPitchPause();
   });
@@ -158,6 +163,7 @@ function nextAtBat(newInning=false) {
   baseball.rotation.set(0,0,0);
   baseball.position.copy(delivery.inHand(0));
   parkScene.settle();
+  parkCity.settle();
   parkCrowd.quiet();
   updateUI();
   render();

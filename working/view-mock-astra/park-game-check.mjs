@@ -1,6 +1,7 @@
 // node park-game-check.mjs [folder]: when the picked park comes on, what a pitch does that waits for it, and what a lost pick or a park that will
 // not load leaves behind; what the crowd is told, what the cameras do, and which park the view from above takes. It plays the page's own files with stand-ins for the browser and for what is drawn. Each rule is tried on wrong versions
-// of those files too, and a row passes only when the real files hold and every wrong version is caught.
+// of those files too, and a row passes only when the real files hold and every wrong version is caught. And the city round a park: when it comes,
+// what waits for it, how its programs are built ahead, and its land in the view from above.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -12,11 +13,14 @@ import { withPage } from "./wrong-versions.mjs";
 
 const FOLDER = process.argv[2] ?? import.meta.dirname, { check, failures } = checker();
 withThree(FOLDER);
-const { makeShelf, PARKS, TODAY } = await import(pathToFileURL(join(FOLDER, "park", "parks.mjs")).href);
+const { makeShelf, PARKS, TODAY, placeOf } = await import(pathToFileURL(join(FOLDER, "park", "parks.mjs")).href), three = await import("three");
 const CHOICE = "park-choice.js", SCENE = "park-scene.js", LOOP = "pitch-loop.js", ROW = "park-setting.js", COVER = "park-loading.js", CLOCK = "play-clock.js", PLAYS = "plays-from-above.js", SPLASH = "splash.js";
 // The two ways the page asks for the park's file: the first time, and every time after that.
 const LOADS = ["import('./park/park.mjs')", "import(`./park/park.mjs?v=${VERSION}&try=${tries}`)"], MOST_LOAD_S = 10;
 const CROWD = "park-crowd.js", CAMERAS = "park-cameras.js", LOOK = "look-around.js", FOLLOW = "follow-camera.js", VIEW = "play-view.js";
+const CITY = "park-city.js", SPEED = "speed-test.js", AHEAD = "build-ahead.js", FROM_ABOVE = "park-from-above.js", UNPACKED = "unpacked-block.js";
+// The two ways the page asks for the city's kit, as LOADS for the park's file.
+const KITS = ["import('./park/city.mjs')", "import(`./park/city.mjs?v=${VERSION}${again()}`)"];
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 const PICK_KEY = "count-park", LIST_KEY = "count-parks";
 const LOST = "The park you picked can’t be found. Original park is on.", FAILED = "That park could not be loaded. Original park is on.";
@@ -41,7 +45,7 @@ const settled = () => new Promise((done) => { setImmediate(done); });
 // The page with what the phone keeps in `texts`. `pitches`: for each pitch thrown, the id of the park that was on. The loading of park.mjs ends when
 // `arrive()` or `break()` says so, and `late(s)` lets that many seconds pass. `undrawable`: the ids of the parks that throw as they are drawn. `takings`: for each time the view from above took
 // its park, what was on.
-function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu = false } = {}) {
+function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu = false, coming = () => null } = {}) {
 	const elements = {}, events = {}, warnings = [], pitches = [], timers = new Map(), loads = [], shown = [], takings = [], game = { phase: "ready", kinds: [], frame: 0 };
 	const settings = { open: false, leave() {} }, document = { hidden: false }, stepOut = { open: false }, scene = new Set();
 	const element = () => ({ hidden: false, style: {}, textContent: "", value: "", options: [], handlers: {}, replaceChildren(...all) { this.options = all; }, prepend(one) { this.options = [one, ...this.options.filter((other) => other !== one)]; one.remove = () => { this.options = this.options.filter((other) => other !== one); }; }, addEventListener(name, handler) { this.handlers[name] = handler; } });
@@ -58,7 +62,7 @@ function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu 
 	let clock = 0, timerId = 0, framesAsked = 0;
 	const page = runWith(`${[CHOICE, SCENE, CLOCK, COVER, VIEW, LOOP, "open-builder.js", ROW].map((file) => edited(file, [...edits, ...LOADS.map((text) => [SCENE, text, "loadPark(tries)"])])).join("\n")}
 		return { parkChoice, parkScene, parkLoading, playClock, playView, startPitch, nextAtBat, pitchWaiting, syncPitchPause, paintParkRow };`, {
-		undefined, JSON, Math, Object, Promise, Set, makeShelf, PARKS, TODAY, game, settings, document, stepOut, speedTest: { running: false }, mode: "live", menu, fullGame: { on: false }, order: { done: false }, RELEASE: 1,
+		undefined, JSON, Math, Object, Promise, Set, makeShelf, PARKS, TODAY, game, settings, document, stepOut, speedTest: { running: false }, buildAhead: { coming }, mode: "live", menu, fullGame: { on: false }, order: { done: false }, RELEASE: 1,
 		deviceStore: { getItem: (key) => texts[key] ?? null, setItem(key, text) { if (isFull) throw new Error("the phone is full"); texts[key] = String(text); } },
 		console: { warn: (text) => { warnings.push(text); } }, $: (id) => elements[id] ??= element(), Option: function (name, value) { Object.assign(this, { name, value, remove() {} }); },
 		addEventListener: (name, handler) => { events[name] = handler; }, updateUI() { room.page?.parkLoading.paint(); }, drawNow() {},
@@ -128,7 +132,7 @@ await holds("U10 a new park waits for the pitch on its way, and is on before the
 }, {
 	"the phase is not asked": [[SCENE, "if (pitchUnderway() || JSON", "if (JSON"]],
 	"not put on before a pitch": [[LOOP, "  game.toCome=null;\n  parkScene.settle();\n", "  game.toCome=null;\n"]],
-	"not put on at an at-bat": [[LOOP, "  parkScene.settle();\n  parkCrowd.quiet();\n  updateUI();\n", "  parkCrowd.quiet();\n  updateUI();\n"]],
+	"not put on at an at-bat": [[LOOP, "  parkScene.settle();\n  parkCity.settle();\n  parkCrowd.quiet();\n  updateUI();\n", "  parkCrowd.quiet();\n  updateUI();\n"]],
 	"today's parts stay": [[SCENE, "part.visible = !park;", "part.visible = true;"]],
 });
 
@@ -229,7 +233,7 @@ await holds("U15 a pitch waits for its park: two taps give one, Settings, a hidd
 	"Step out leaves it": [[LOOP, "    if(stepOut.open) game.toCome=null;\n", ""]],
 	"no limit": [[SCENE, "MOST_LOAD_MS = 10_000", "MOST_LOAD_MS = 1e9"]],
 	"the old 3 s": [[SCENE, "MOST_LOAD_MS = 10_000", "MOST_LOAD_MS = 3000"]],
-	"nobody waits": [[LOOP, "if(!park) return beginPitch();", "return beginPitch();"]],
+	"nobody waits": [[LOOP, "if(!wait) return beginPitch();", "return beginPitch();"]],
 });
 
 const LOADING = "Loading Small park";
@@ -375,7 +379,7 @@ function crowdIn(edits, { hit = true, isStill = false, cutAt = Infinity } = {}) 
 	const page = runWith(`${[CROWD, LOOP].map((file) => edited(file, edits)).join("\n")}\n\t\treturn { parkCrowd, startPitch, animatePitch, nextAtBat };`, {
 		undefined, Math, Object, Infinity, game, mode: "live", slow: false, settings: { open: false }, stepOut: { open: false }, speedTest: { running: false }, document: { hidden: false }, fullGame: { on: false }, order: { done: false },
 		RELEASE: 1, STANCE_EASE_S: 0, LATE_TAP_MS: 100, clamp, menuMotion: { matches: isStill, addEventListener() {} }, performance: { now: () => now }, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
-		parkScene: { on: { crowd(values) { writes++; Object.assign(crowd, values); } }, onChange(listener) { listener(); }, coming: () => null, settle() {} },
+		parkScene: { on: { crowd(values) { writes++; Object.assign(crowd, values); } }, onChange(listener) { listener(); }, coming: () => null, settle() {} }, buildAhead: { coming: () => null },
 		pitchStretch: () => 1, makePitch: () => ({ type: {}, flightMs: 450, caughtMs: 450 }), sinceRelease: (pitch, at) => at - pitch.releaseAt, finishPitch() { game.phase = "review"; },
 	});
 	page.startPitch();
@@ -582,13 +586,13 @@ const overTheCount = (page) => { const html = page.find("game-score").innerHTML;
 const runsOn = (board) => board.says().rows.map(([, n]) => n).join(" ");
 await holds("C11 the speed test hears no mark of a frame after a drawing that throws", async (edits) => {
 	let now = 0, drawn = 0;
-	const SPEED = "speed-test.js", page = runWith(`${["frame-steps.js", SPEED].map((file) => edited(file, [...edits, [SPEED, "return { run,", "return { frames, run,"]])).join("\n")}\n\t\treturn { frameSteps, speedTest };`, {
+	const page = runWith(`${["frame-steps.js", SPEED].map((file) => edited(file, [...edits, [SPEED, "return { run,", "return { frames, run,"]])).join("\n")}\n\t\treturn { frameSteps, speedTest };`, {
 		undefined, Error, Promise, Object, Math, document: { querySelector: () => anything, addEventListener() {} }, addEventListener() {}, requestAnimationFrame: (call) => { queueMicrotask(() => call(now += 16)); }, performance: { now: () => now },
 	});
 	const told = await page.speedTest.frames(1, () => { if (++drawn === 3) throw new Error("no room for it"); }).then(() => "it went on", ({ message }) => message);
 	page.frameSteps.mark("park");
 	return differences({ drawn: 3, told: "no room for it", heard: "null" }, { drawn, told, heard: JSON.stringify(page.frameSteps.end()) });
-}, { "the frame is not ended": [["speed-test.js", "try { draw?.((now - from) / 1000, (now - times.at(-1)) / 1000); } finally { steps.push(frameSteps.end()); }", "draw?.((now - from) / 1000, (now - times.at(-1)) / 1000); steps.push(frameSteps.end());"]] });
+}, { "the frame is not ended": [[SPEED,"try { draw?.((now - from) / 1000, (now - times.at(-1)) / 1000); } finally { steps.push(frameSteps.end()); }", "draw?.((now - from) / 1000, (now - times.at(-1)) / 1000); steps.push(frameSteps.end());"]] });
 
 // A day with hits and errors in its script.
 const BOARD_DAY = 4;
@@ -713,4 +717,400 @@ await holds("C7 the board is painted anew only when it says something else, neve
 	"painted at every call": [[BOARD, "!parkScene.on?.board(textNow())", "(parkScene.on?.board({ rows: [], inning: '' }), !parkScene.on?.board(textNow()))"]],
 	"painted during the pitch": [[BOARD, "['windup', 'flight'].includes(game.phase) || ", ""]],
 });
+
+// ---- The city round a park, and what waits for it ----
+// The browser's frames, one at a time: `ask` is requestAnimationFrame, `now` performance.now, `next(ms)` the frame that comes `ms` later, and
+// `spend(ms)` the time that some work takes within a frame.
+function framePump() {
+	let now = 0, asked = [];
+	return { ask: (run) => { asked.push(run); }, now: () => now, spend(ms) { now += ms; },
+		async next(ms = 16) {
+			now += ms;
+			const due = asked;
+			asked = [];
+			for (const run of due) run(now);
+			await settled();
+		} };
+}
+// What `work` has come to, as far as it has: `is` once it ended, `value` what it gave, or the words of what it threw.
+function endOf(work) {
+	const end = { is: false, value: undefined };
+	work.then((value) => Object.assign(end, { is: true, value }), (error) => Object.assign(end, { is: true, value: `threw ${error.message}` }));
+	return end;
+}
+const [BIG, SMALL] = ["big", "small"].map((id) => PARKS.find((park) => park.id === id));
+// The city round the picked park, by the page's own park-city.js. `put(park)` puts a park on, as park-scene.js does. The shapes that were asked for
+// before a frame come with it, or fail while `shapes.fail` says so. `log`: what was asked for, taken in, shown and painted. `drawn()`: the city that
+// was made. `before(lens)`: what three does before it draws with that camera. `helper`: the page's own unpacked-block.js, with this in the place of
+// the browser's Worker; without it the shapes come by `shapes`. "A pitch is under way" is pitch-loop.js's own.
+const BARE_LIGHT = "the bare park's light";
+function cityIn(edits, { helper = null } = {}) {
+	const film = framePump(), log = [], warnings = [], grounds = [], listeners = [], asks = [], shapes = { fail: false };
+	const game = { phase: "ready", toCome: null }, backdrop = { visible: true }, camera = { far: 400, updateProjectionMatrix() {} }, scene = { add() {} };
+	const parkScene = { wanted: null, shown: null, failed: false, on: { layGround(isWhole) { grounds.push(isWhole); }, readyLand() { log.push(BARE_LIGHT); } }, coming: () => null, onChange(listener) { listeners.push(listener); }, onWait() {} };
+	const turn = async (mayNow) => { do await new Promise(film.ask); while (!mayNow()); };
+	let city = null;
+	const makeCity = () => {
+		log.push("made");
+		return city = { object: { visible: true }, painting: () => "its walls", samples: () => [{ name: "a sample", geometry: { dispose() {} } }], meshes: () => [{ name: "a house" }], show: () => { log.push("shown"); }, showRest() {} };
+	};
+	const files = [LOOP, ...(helper ? [UNPACKED] : [])].map((file) => edited(file, edits));
+	const page = runWith(`${[...files, edited(CITY, [...edits, ...KITS.map((text) => [CITY, text, text.replace("import(", "loadKit(")])])].join("\n")}\n\t\treturn { parkCity };`, {
+		undefined, JSON, Error, Promise, game, backdrop, parkScene, placeOf, VERSION: 7, tile: {}, preset: "A", menu: { open: false }, follow: { on: false }, drawNow() {},
+		camera, scene, console: { warn: (text) => { warnings.push(text); } }, Worker: helper, URL, document: { baseURI: "https://count.test/" },
+		buildAhead: {
+			turn,
+			async inSlices(steps, mayNow) { await turn(mayNow); log.push(`painted ${steps}`); },
+			async run(meshes, mayNow) { await turn(mayNow); log.push(`taken in: ${meshes.map(({ name }) => name)}`); },
+		},
+		loadKit: async (address) => { log.push(address); return { makeCity }; },
+		unpackedBlock: (address) => { log.push(address); return new Promise((accept, reject) => { asks.push({ accept, reject }); }); },
+	});
+	const frames = async (count) => {
+		for (let i = 0; i < count; i++) {
+			for (const { accept, reject } of asks.splice(0)) if (shapes.fail) reject(new Error("offline")); else accept("the shapes");
+			await settled();
+			await film.next();
+		}
+	};
+	return { ...page, game, backdrop, camera, log, warnings, shapes, frames,
+		drawn: () => city,
+		before: (lens) => scene.onBeforeRender(null, null, lens),
+		put(park) { parkScene.wanted = parkScene.shown = park; for (const listener of listeners) listener(); },
+		asked: () => log.filter((line) => line.startsWith("./")).join(),
+		ground: () => grounds.at(-1),
+		stands: () => !!city?.object.visible && !backdrop.visible && grounds.at(-1) === false };
+}
+await holds("C12 the city waits for the pitch: begun at any moment of its coming, in windup, flight, play or with a pitch to come, nothing more is asked for, taken in, shown or painted and the skyline stands; after it the city stands. The light of the park without its land is painted, not before the first picture", async (edits) => {
+	const early = cityIn(edits);
+	early.put(BIG);
+	await early.frames(1);
+	const faults = early.log.includes(BARE_LIGHT) ? ["the bare park's light before the first picture"] : [];
+	await early.frames(12);
+	if (!early.log.includes(BARE_LIGHT)) faults.push("no light for the bare park");
+	for (const [name, pitch] of Object.entries({ "the windup": { phase: "windup" }, "the flight": { phase: "flight" }, "the play": { phase: "play" }, "a pitch to come": { toCome: {} } })) {
+		// The pitch begins `at` frames after the park is on, one run for each, until the city is there before it.
+		for (let at = 0; ; at++) {
+			const room = cityIn(edits);
+			room.put(BIG);
+			await room.frames(at);
+			if (room.stands()) break;
+			if (at > 20) { faults.push(`${name}: no city after ${at} frames`); break; }
+			Object.assign(room.game, pitch);
+			const was = room.log.length;
+			await room.frames(6);
+			if (room.log.length > was || !room.backdrop.visible || room.stands()) faults.push(`${name} after ${at} frames: then ${JSON.stringify(room.log.slice(was))}, skyline ${room.backdrop.visible}`);
+			Object.assign(room.game, { phase: "ready", toCome: null });
+			await room.frames(12);
+			if (!room.stands()) faults.push(`${name} after ${at} frames: no city after it`);
+		}
+	}
+	return faults.slice(0, 3).join("; ");
+}, {
+	"the city is made whatever the pitch": [[CITY, "const mayBuild = () => !pitchUnderway() && !game.toCome;", "const mayBuild = () => true;"]],
+	"a pitch to come is not asked": [[CITY, " && !game.toCome;", ";"]],
+	"the skyline hidden from the start": [[CITY, "backdrop.visible = !isOn;", "backdrop.visible = !park;"]],
+	"the bare park's light in the first picture": [[CITY, "    await buildAhead.turn(mayBuild);\n    await buildAhead.turn(mayBuild);\n", "    await buildAhead.turn(mayBuild);\n"]],
+	"the bare park's light left to the picture from above": [[CITY, "    parkScene.on?.readyLand();\n", ""]],
+});
+
+await holds("C13 a city that cannot be had: one warning, the skyline and the whole ground stay, no new try at the next at-bat; another park and then this one again asks under a new address, and the city comes", async (edits) => {
+	const room = cityIn(edits), seen = {};
+	room.shapes.fail = true;
+	room.put(BIG);
+	await room.frames(12);
+	Object.assign(seen, { warnings: room.warnings.length, skyline: room.backdrop.visible, "whole ground": room.ground(), missing: room.parkCity.isMissing, making: room.parkCity.isMaking });
+	for (let i = 0; i < 3; i++) {
+		room.parkCity.settle();
+		await room.frames(4);
+	}
+	seen["asked, after three at-bats"] = room.asked();
+	room.shapes.fail = false;
+	room.put(SMALL);
+	room.put(BIG);
+	await room.frames(12);
+	Object.assign(seen, { "asked, picked again": room.asked(), "the city then": room.stands(), "missing then": room.parkCity.isMissing });
+	const first = "./park/city-big.bin?v=7,./park/city.mjs";
+	return differences({ warnings: 1, skyline: true, "whole ground": true, missing: true, making: false, "asked, after three at-bats": first,
+		"asked, picked again": `${first},./park/city-big.bin?v=7&try=2,./park/city.mjs?v=7&try=2`, "the city then": true, "missing then": false }, seen);
+}, {
+	"asks at every at-bat": [[CITY, "      gaveUp = key;\n", ""]],
+	"the same address again": [[CITY, "const again = () => tries ? `&try=${tries + 1}` : '';", "const again = () => '';"]],
+	"says nothing lacks": [[CITY, "return !!inCity(parkScene.shown) && !isOn;", "return false;"]],
+});
+
+// The speed test's `putOn` and `measureAll`, by the page's own file, without the hitting code. `city`: what park-city.js says; `onWant(id)` sets it as
+// that park is wanted. `told`: the words on the screen, `given`: what each text was made of, `readied`: the parks that were told to paint their bare light.
+const PARK_LIST = [{ id: TODAY, name: "Original park" }, { id: "small", name: "Small park" }, { id: "big", name: "Big park" }], WAITING = "Waiting for the city around the park.";
+function speedIn(edits, onWant = () => {}) {
+	const film = framePump(), told = [], given = [], readied = [], city = { isMaking: false, isMissing: false };
+	const parkScene = { shown: null, on: null, failed: false, want(id) { this.shown = PARKS.find((park) => park.id === id) ?? null; this.on = this.shown && { readyLand() { readied.push(id); } }; onWant(id, city); } };
+	const says = { set textContent(text) { told.push(text); } };
+	const stubs = [[SPEED, "return { run,", "return { putOn, measureAll, run,"],
+		[SPEED, "function followedHit() {\n", "function followedHit() {\n    return { carry: 100 };\n"],
+		[SPEED, "async function runPart({ name, view, start }, seconds, hit) {\n", "async function runPart({ name, view, start }, seconds, hit) {\n    return { name };\n"]];
+	const page = runWith(`${edited(SPEED, [...edits, ...stubs])}\n\t\treturn { speedTest };`, {
+		undefined, Error, Promise, Object, Math, Set, Boolean, TODAY, PARKS, placeOf, parkScene, parkCity: city, parkChoice: { list: PARK_LIST },
+		$: () => ({ dataset: {}, querySelector: (what) => what === ".says" ? says : anything }), document: { querySelector: () => anything, addEventListener() {} }, addEventListener() {},
+		requestAnimationFrame: film.ask, performance: { now: film.now }, FrameTimes: { beatOf: () => 16, text: (all) => { given.push(all); return "the text"; } },
+		versionName: (version) => `v${version}`, VERSION: 7, innerWidth: 400, innerHeight: 800, devicePixelRatio: 2, canvas: { width: 800, height: 1600 }, menuMotion: { matches: false },
+	});
+	const frames = async (count, ms) => { for (let i = 0; i < count; i++) await film.next(ms); };
+	return { ...page.speedTest, city, given, readied, frames, waits:() => told.filter((text) => text === WAITING).length };
+}
+await holds("C14 the speed test waits: putOn ends only when no city is being made, also at a park that stands in none, and says whether one lacks or is still being made; after 120 s it goes on and does not wait for that making again; the text names each such park", async (edits) => {
+	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
+	const soFar = (end) => end.is ? `ended, ${end.value}` : "waiting";
+	for (const [name, id, isMissing, answer] of [["with its city", "big", false, null], ["without its city", "big", true, "missing"], ["a park with no place", "small", false, null]]) {
+		const test = speedIn(edits, (_, city) => { city.isMissing = isMissing; });
+		test.city.isMaking = true;
+		const end = endOf(test.putOn(PARK_LIST.find((park) => park.id === id)));
+		await test.frames(10, 16);
+		look(`${name}, its bare light asked for`, test.readied.join(), id);
+		look(`${name}, being made`, soFar(end), "waiting");
+		test.city.isMaking = false;
+		await test.frames(2, 16);
+		look(`${name}, made`, soFar(end), `ended, ${answer}`);
+		look(`${name}, told`, test.waits(), 1);
+	}
+	// A making that never ends, at a park with no place; then it ends between two parks, and the next park's `want` begins another.
+	let isNew = false;
+	const test = speedIn(edits, (_, city) => { if (isNew) city.isMaking = true; });
+	test.city.isMaking = true;
+	const [, small, big] = PARK_LIST, late = endOf(test.putOn(small));
+	await test.frames(119, 1000);
+	look("after 119 s", soFar(late), "waiting");
+	await test.frames(2, 1000);
+	look("after 121 s", soFar(late), "ended, making");
+	const next = endOf(test.putOn(big));
+	await test.frames(2, 16);
+	look("the next park", soFar(next), "ended, making");
+	test.city.isMaking = false;
+	isNew = true;
+	const other = endOf(test.putOn(small));
+	await test.frames(10, 16);
+	look("a new making", soFar(other), "waiting");
+	test.city.isMaking = false;
+	await test.frames(2, 16);
+	look("the new one made", soFar(other), "ended, null");
+	look("told in all", test.waits(), 2);
+
+	const HEADS = ["The Count v7: speed test", "Screen 400 x 800, pixel ratio 2.00", "Park drawn at 800 x 1600 pixels", "Ball hit: 100 m", " seed ball-5, practice pitcher, pitch 36"];
+	const names = (...all) => [all, all].map((round) => round.join(" | ")).join(" / ");
+	const text = async (run, key) => {
+		const end = endOf(run.measureAll());
+		await run.frames(200, 1000);
+		const { heads = [], rounds = [] } = run.given.at(-1) ?? {};
+		look(`${key}, the end`, soFar(end), "ended, the text");
+		return { heads: heads.join(" / "), names: rounds.map(({ parks }) => parks.map(({ name }) => name).join(" | ")).join(" / ") };
+	};
+	const every = PARK_LIST.map(({ name }) => name);
+	for (const [key, lacking, ofBig, lines] of [["all there", null, "Big park", []], ["one lacks", "big", "Big park, WITHOUT ITS CITY", ["No city around Big park: it did not come."]]]) {
+		const run = speedIn(edits, (id, city) => { city.isMissing = id === lacking; }), got = await text(run, key);
+		look(`${key}, the head`, got.heads, [...HEADS, ...lines].join(" / "));
+		look(`${key}, the parks`, got.names, names(...every.slice(0, -1), ofBig));
+	}
+	const stuck = speedIn(edits);
+	stuck.city.isMaking = true;
+	const got = await text(stuck, "still being made");
+	look("still being made, the head", got.heads, [...HEADS, ...every.map((name) => `A city was still being made at ${name}.`)].join(" / "));
+	look("still being made, the parks", got.names, names(...every.map((name) => `${name}, A CITY STILL BEING MADE`)));
+	look("still being made, told", stuck.waits(), 1);
+	await text(stuck, "a second run");
+	look("a second run waits again, told", stuck.waits(), 2);
+	return differences(wanted, seen);
+}, {
+	"no waiting": [[SPEED, "while (isWaitedFor()) {", "while (false) {"]],
+	"the bare park's light left to a part": [[SPEED, "    parkScene.on?.readyLand();\n", ""]],
+	"no limit": [[SPEED, "      isOverdue = performance.now() >= until;\n", ""]],
+	"waits only at a park with a place": [[SPEED, "parkCity.isMaking && !isOverdue", "parkCity.isMaking && placeOf(id) && !isOverdue"]],
+	"waits again after the limit": [[SPEED, "if (!parkCity.isMaking) isOverdue = false;", "isOverdue = false;"]],
+	"a making begun by want is not waited for": [[SPEED, "    if (!parkCity.isMaking) isOverdue = false;\n    parkScene.want(id);\n", "    parkScene.want(id);\n    if (!parkCity.isMaking) isOverdue = false;\n"]],
+	"a new run does not wait": [[SPEED, "    isOverdue = false;\n    for (const round", "    for (const round"]],
+	"the heading left out": [[SPEED, "city ? `${park.name}, ${city.after}` : park.name", "park.name"]],
+	"'making' left unsaid at a park with no place": [[SPEED, "return parkCity.isMaking ? 'making'", "return parkCity.isMaking && placeOf(id) ? 'making'"]],
+});
+
+// `buildAhead`, the page's own, with a stand-in renderer. What was being built before a frame is built with it: it fails while `build.fail` says so,
+// and never ends while `build.never` does. `log`: what was built, drawn and painted. `lose()`: the graphics memory goes.
+function aheadIn(edits) {
+	const film = framePump(), log = [], builds = [], properties = new Map(), losses = [], build = { fail: false, never: false };
+	const propertiesOf = (key) => properties.get(key) ?? properties.set(key, {}).get(key);
+	const gl = { getError() {}, getProgramParameter() {}, getParameter: () => null, bindBuffer() {}, readPixels() {} };
+	const renderer = {
+		getContext: () => gl, getViewport() {}, setViewport() {}, info: { render: { calls: 1 } }, properties: { get: propertiesOf },
+		render({ name }) { log.push(`drawn ${name}`); }, initTexture() { log.push("a picture"); },
+		compileAsync({ name, material }) {
+			log.push(`built ${name}`);
+			return new Promise((accept, reject) => {
+				builds.push(() => {
+					if (build.fail) return reject(new Error("no shader"));
+					propertiesOf(material).currentProgram = { program: {}, diagnostics: material.userData.diagnostics };
+					accept();
+				});
+			});
+		},
+	};
+	const page = runWith(`${edited(AHEAD, edits)}\n\t\treturn { buildAhead };`, {
+		undefined, Error, Promise, Object, Math, Uint8Array, AbortController, THREE: three, renderer, drawNow() {}, requestAnimationFrame: film.ask, performance: { now: film.now },
+		canvas: { addEventListener: (_, listener) => { losses.push(listener); } },
+	});
+	const mesh = (name, diagnostics) => {
+		const one = new three.Mesh(new three.BoxGeometry(), new three.MeshBasicMaterial({ name, userData: { diagnostics } }));
+		return Object.assign(one, { name });
+	};
+	const frames = async (count) => {
+		for (let i = 0; i < count; i++) {
+			if (!build.never) for (const end of builds.splice(0)) end();
+			await settled();
+			await film.next();
+		}
+	};
+	return { ...page, mesh, frames, log, build, spend: film.spend, lose() { for (const listener of losses) listener(); } };
+}
+await holds("C15 a program built ahead: nothing is painted, built or drawn while mayNow says no; coming() is null with nothing under way, else a promise that ends when the build ends or fails; a program that cannot run throws and a warning does not; lost graphics memory ends the run", async (edits) => {
+	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
+	// Two steps of painting and two meshes, the first with a picture of its own; no is said `at` frames on, one run for each, until all is done before it.
+	const faults = [];
+	for (let at = 0; ; at++) {
+		const room = aheadIn(edits), meshes = [room.mesh("wall"), room.mesh("roof")];
+		meshes[0].material.uniforms = { map: { value: { isTexture: true, version: 1 } } };
+		let left = 2, may = true;
+		const mayNow = () => may, steps = { next() { room.log.push("a step"); room.spend(10); return { done: --left === 0 }; } };
+		const end = endOf(room.buildAhead.inSlices(steps, mayNow).then(() => room.buildAhead.run(meshes, mayNow)));
+		await room.frames(at);
+		if (end.is) {
+			look("all of it, in order", room.log.join(), "a step,a step,a picture,built wall,drawn wall,built roof,drawn roof");
+			break;
+		}
+		if (at > 20) { faults.push(`not done after ${at} frames`); break; }
+		may = false;
+		const was = room.log.length;
+		await room.frames(5);
+		if (room.log.length > was) faults.push(`no after ${at} frames: then ${room.log.slice(was)}`);
+		may = true;
+		await room.frames(20);
+		if (!end.is) faults.push(`no after ${at} frames: not done once it may`);
+	}
+	look("while it may not", faults.slice(0, 2).join("; "), "");
+	for (const [name, fail, ran] of [["a build", false, "ended, undefined"], ["a build that fails", true, "ended, threw no shader"]]) {
+		const room = aheadIn(edits), { buildAhead } = room;
+		look(`${name}, before`, buildAhead.coming(), null);
+		room.build.fail = fail;
+		const run = endOf(buildAhead.run([room.mesh("wall")], () => true));
+		await room.frames(1);
+		const coming = buildAhead.coming(), end = coming && endOf(coming);
+		await settled();
+		look(`${name}, under way`, end && end.is, false);
+		await room.frames(4);
+		look(`${name}, its promise`, end && `${end.is} ${end.value}`, "true undefined");
+		look(`${name}, after`, buildAhead.coming(), null);
+		look(`${name}, the run`, run.is && `ended, ${run.value}`, ran);
+	}
+	for (const [name, diagnostics, ran] of [["cannot run", { runnable: false }, "threw the program of wall cannot be built"], ["a warning", { runnable: true }, undefined], ["no word", undefined, undefined]]) {
+		const room = aheadIn(edits), run = endOf(room.buildAhead.run([room.mesh("wall", diagnostics)], () => true));
+		await room.frames(6);
+		look(name, `${run.is} ${run.value}`, `true ${ran}`);
+	}
+	const room = aheadIn(edits);
+	room.build.never = true;
+	const run = endOf(room.buildAhead.run([room.mesh("wall")], () => true));
+	await room.frames(3);
+	look("before the memory goes", run.is, false);
+	// Asked for before it goes: a promise that fails and was never asked for would end the whole check.
+	const coming = room.buildAhead.coming(), end = coming && endOf(coming);
+	room.lose();
+	await room.frames(1);
+	look("the memory gone", `${run.is} ${run.value}`, "true threw the graphics memory was lost");
+	look("the memory gone, its promise", end && `${end.is} ${end.value}`, "true undefined");
+	return differences(wanted, seen);
+}, {
+	"mayNow is not asked": [[AHEAD, "do await new Promise(requestAnimationFrame); while (!mayNow());", "await new Promise(requestAnimationFrame);"]],
+	"drawn after a build without asking": [[AHEAD, "        await turn(mayNow);\n        takeIn(queue);", "        takeIn(queue);"]],
+	"no promise while a program is built": [[AHEAD, "coming: () => isInTheWay ? underway : null", "coming: () => null"]],
+	"the promise fails with the build": [[AHEAD, "underway = work.then(ended, ended);", "underway = work.then(ended);"]],
+	"a warning throws": [[AHEAD, "if (diagnostics?.runnable === false)", "if (diagnostics)"]],
+	"a program that cannot run passes": [[AHEAD, "if (diagnostics?.runnable === false)", "if (false)"]],
+	"lost memory is not heard": [[AHEAD, "await Promise.race([renderer.compileAsync(mesh, lens), lost]);", "await renderer.compileAsync(mesh, lens);"]],
+});
+
+await holds("C16 the picture from above: a park's land is out and the grass has the light without it while the picture is taken, and both are back after it, also when it throws; with no park on neither is asked", async (edits) => {
+	const seen = {}, wanted = {}, thing = () => ({ visible: true });
+	for (const [name, isOn, isThrown] of [["a park", true, false], ["a picture that throws", true, true], ["no park", false, false]]) {
+		const calls = [], stands = { land: true, light: "with the land" };
+		const on = { object: { children: Array.from({ length: 8 }, () => new three.Object3D()) }, showLand(isShown = true) { stands.land = isShown; calls.push("showLand"); }, get groundLight() { return stands.land ? "with the land" : "without the land"; } };
+		const page = runWith(`${edited(FROM_ABOVE, [...edits, [FROM_ABOVE, "return { take,", "return { onEmptyField, take,"]])}\n\t\treturn { parkFromAbove };`, {
+			undefined, Math, THREE: three, PlayPlaces: { EYE: [0, 40, 40] }, document: { createElement: () => ({}) }, parkScene: { on: isOn ? on : null, shown: isOn ? BIG : null },
+			fieldLight: { use(light) { calls.push("use"); stands.light = light; } }, batterShadow() {}, zone: thing(), baseball: thing(), landingRing: thing(), delivery: { body: thing() }, hitter: { body: thing() }, parkPeople: { body: thing() }, fielders: [], runners: [],
+		});
+		let during = "", threw = "";
+		try {
+			page.parkFromAbove.onEmptyField(() => {
+				during = `land ${stands.land}, ${stands.light}`;
+				if (isThrown) throw new Error("no room for it");
+			});
+		} catch (error) { threw = error.message; }
+		Object.assign(seen, { [`${name}: during`]: during, [`${name}: after`]: `land ${stands.land}, ${stands.light}`, [`${name}: thrown`]: threw, [`${name}: asked`]: calls.length > 0 });
+		Object.assign(wanted, { [`${name}: during`]: isOn ? "land false, without the land" : "land true, with the land", [`${name}: after`]: "land true, with the land", [`${name}: thrown`]: isThrown ? "no room for it" : "", [`${name}: asked`]: isOn });
+	}
+	return differences(wanted, seen);
+}, {
+	"the second fieldLight.use left out": [[FROM_ABOVE, "      land();\n", "      on?.showLand();\n"]],
+	"the land stays in the picture": [[FROM_ABOVE, "      land(false);\n", ""]],
+	"not put back when the picture throws": [[FROM_ABOVE, "      land();\n    }\n", "    }\n    land();\n"]],
+});
+
+await holds("WR1 leaving Big with its city standing, for a park with no place or for today's: no city, the skyline, the whole ground and the camera's own reach again", async (edits) => {
+	const seen = {}, wanted = {};
+	for (const [name, next] of [["to Small park", SMALL], ["to today's park", null]]) {
+		const room = cityIn(edits);
+		room.put(BIG);
+		await room.frames(12);
+		const stood = room.stands();
+		room.put(next);
+		await room.frames(4);
+		Object.assign(seen, { [`${name}: Big stood`]: stood, [`${name}: city`]: room.drawn().object.visible, [`${name}: skyline`]: room.backdrop.visible, [`${name}: whole ground`]: room.ground(), [`${name}: reach`]: room.camera.far });
+		Object.assign(wanted, { [`${name}: Big stood`]: true, [`${name}: city`]: false, [`${name}: skyline`]: true, [`${name}: whole ground`]: true, [`${name}: reach`]: 400 });
+	}
+	return differences(wanted, seen);
+}, { "the city stays round another park": [[CITY, "if (city) city.object.visible = isOn;", "if (city) city.object.visible = true;"]] });
+
+await holds("WR2 the picture from above has no city, and the skyline and the whole ground; the game's next picture has the city again", async (edits) => {
+	const room = cityIn(edits), seen = {};
+	room.put(BIG);
+	await room.frames(12);
+	for (const [name, lens] of [["from above", {}], ["the game's next", room.camera]]) {
+		room.before(lens);
+		Object.assign(seen, { [`${name}: city`]: room.drawn().object.visible, [`${name}: skyline`]: room.backdrop.visible, [`${name}: whole ground`]: room.ground() });
+	}
+	return differences({ "from above: city": false, "from above: skyline": true, "from above: whole ground": true, "the game's next: city": true, "the game's next: skyline": false, "the game's next: whole ground": false }, seen);
+}, { "the city stays in the picture from above": [[CITY, "      city.object.visible = now;\n", ""]] });
+
+await holds("WR3 a pressed pitch waits for the program under way, and is thrown when that ends", async (edits) => {
+	let end;
+	const program = new Promise((done) => { end = done; });
+	const page = open({ edits, coming: () => program }), seen = {};
+	page.startPitch();
+	await settled();
+	Object.assign(seen, { "thrown while it is built": page.pitches.length, "a pitch to come": Boolean(page.game.toCome) });
+	end();
+	await settled();
+	seen["thrown when it ends"] = page.pitches.length;
+	return differences({ "thrown while it is built": 0, "a pitch to come": true, "thrown when it ends": 1 }, seen);
+}, { "the program is not asked": [[LOOP, "const wait=parkScene.coming() ?? buildAhead.coming();", "const wait=parkScene.coming();"]] });
+
+await holds("WR4 a helper that fails ends the making with one warning that says why, and the skyline stays; one that answers brings the city", async (edits) => {
+	const seen = {}, wanted = {};
+	const answers = [["an error it sends", (one) => one.onmessage({ data: { error: "404" } }), "404"], ["it does not start", (one) => one.onerror({ message: "no such file" }), "no such file"], ["the shapes", (one) => one.onmessage({ data: { buffer: "the shapes" } }), null]];
+	for (const [name, answer, why] of answers) {
+		const helpers = [], room = cityIn(edits, { helper: class { constructor() { helpers.push(this); } postMessage() {} terminate() {} } });
+		room.put(BIG);
+		await room.frames(3);
+		answer(helpers[0]);
+		await room.frames(12);
+		Object.assign(seen, { [`${name}: warnings`]: room.warnings.length, [`${name}: says why`]: room.warnings.join().includes(why ?? ""), [`${name}: still making`]: room.parkCity.isMaking, [`${name}: skyline`]: room.backdrop.visible });
+		Object.assign(wanted, { [`${name}: warnings`]: why ? 1 : 0, [`${name}: says why`]: true, [`${name}: still making`]: false, [`${name}: skyline`]: Boolean(why) });
+	}
+	return differences(wanted, seen);
+}, { "the error is dropped": [[UNPACKED, "      else fail(new Error(`its shapes did not come: ${error}`));\n", ""]] });
 process.exitCode = failures.length ? 1 : 0;

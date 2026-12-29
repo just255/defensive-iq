@@ -12,7 +12,6 @@ const parkScene = (() => {
   // `tries`: how often the park's file was asked for. `asked`: the try that may still end in time, 0 for none. `limit`: the timer of this pick.
   let tries = 0, asked = 0, limit = 0;
   const tell = listeners => { for (const listener of listeners) listener(); };
-  const pitchUnderway = () => ['windup', 'flight', 'play'].includes(game.phase);
   const isLoading = () => !!wanted && !makePark && !failed;
 
   // Loading has begun or may have ended: a pitch that waits is let go when it has.
@@ -114,6 +113,8 @@ const parkScene = (() => {
     // The park that is on, as makePark() gives it, or null for today's; `onChange` is told when that changes or fails.
     get on() { return made; },
     get shown() { return shown; },
+    // The picked one, on or not yet; null for today's.
+    get wanted() { return wanted; },
     get failed() { return failed; },
     onChange(listener) { changeListeners.push(listener); },
     // Told when loading begins or ends, and at some other times too.

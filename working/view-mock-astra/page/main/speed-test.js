@@ -2,8 +2,16 @@
 // How fast this phone draws today's park and the three ready ones, each in four parts, all of them twice. It starts from the menu, by the
 // address alone (?speed=1, open-page.js), and runs a loop of its own: nothing here goes through what saves a pitch, a game or the pick. Its screen lies
 // over the page until he leaves it, and is a step of its own in the tab's history. The sums and the text are FrameTimes's.
+// It waits while a city is being made (park-city.js), and its text says when a park was measured without its city, or while one was still being made.
 const speedTest = (() => {
   const BEAT_S = 1, ROUNDS = ['First time', 'Second time'];
+  // A city that is being made is waited for this long at most, s: a file of code that never answers has no end of its own.
+  const MOST_CITY_S = 120;
+  // What the text says of a park's city, by what `putOn` gives: after the name in the park's heading, and in a line of its head.
+  const OF_CITY = {
+    missing: { after: 'WITHOUT ITS CITY', line: name => `No city around ${name}: it did not come.` },
+    making: { after: 'A CITY STILL BEING MADE', line: name => `A city was still being made at ${name}.` }
+  };
   // The ball that is followed, the same on every phone and at every load: what is thrown and hit comes from this seed and pitch number alone.
   const BALL = { seed: 'ball-5', number: 36, arm: PRACTICE_ARM, pitcher: 'practice' };
   const HIDDEN = 'The test stopped. Run it again.', TOUCH = 'Touch the screen now and then so it stays on.';
@@ -12,6 +20,8 @@ const speedTest = (() => {
   // `stopped`: he or the phone ended the run. `stepGone`: Back took this screen's step already. `leaving`: the step back is asked for and has
   // not come yet. `isHeld`: the phone ended the run, and those words wait for him. `mayGoDark`: it would not promise to keep its screen on.
   let running = false, stopped = false, stepGone = false, leaving = false, isHeld = false, mayGoDark = false, words = '', refuse = null;
+  // A making used up its time in this run: that one is not waited for again.
+  let isOverdue = false;
 
   // ---- What is drawn ----
   // `start(seconds)` gives what draws one picture, `s` seconds into the part and `dt` after the picture before. Each marks the steps that are its
@@ -100,11 +110,24 @@ const speedTest = (() => {
   async function putOn({ id, name }) {
     // No park changes while a ball is in play, and the part before may have left one there.
     backToThePlate();
+    // Asked before `want`, which can begin a new making: that one is waited for.
+    if (!parkCity.isMaking) isOverdue = false;
     parkScene.want(id);
     while ((parkScene.shown?.id ?? TODAY) !== id) {
       if (parkScene.failed) throw new Error(`${name} could not be loaded`);
       await frame();
     }
+    // A park in a city paints one more light map a little after it is on (park-city.js): here, so that it is in no part's numbers.
+    parkScene.on?.readyLand();
+    // At every park: a making would be in the numbers of whatever park is on.
+    const isWaitedFor = () => parkCity.isMaking && !isOverdue, until = performance.now() + 1000 * MOST_CITY_S;
+    if (isWaitedFor()) tell('Waiting for the city around the park.');
+    while (isWaitedFor()) {
+      await frame();
+      isOverdue = performance.now() >= until;
+    }
+    // What the text has to say of the city: a key of OF_CITY, or null.
+    return parkCity.isMaking ? 'making' : parkCity.isMissing ? 'missing' : null;
   }
   function backToThePlate() {
     orbit.autoRotate = false;
@@ -129,10 +152,13 @@ const speedTest = (() => {
     tell('Getting ready.');
     const beat = FrameTimes.beatOf((await frames(BEAT_S)).times), hit = followedHit(), rounds = [];
     let part = 0;
+    const cityLines = new Set();
+    isOverdue = false;
     for (const round of ROUNDS) {
       const done = [];
       for (const park of parks) {
-        await putOn(park);
+        const city = OF_CITY[await putOn(park)];
+        if (city) cityLines.add(city.line(park.name));
         const parts = [];
         for (const each of PARTS) {
           if (each.needsCrowd && !parkScene.on) {
@@ -142,13 +168,14 @@ const speedTest = (() => {
           tell(`${park.name}: ${each.name}. Part ${++part} of ${all}.`);
           parts.push(await runPart(each, seconds ?? each.seconds, hit));
         }
-        done.push({ name: park.name, parts });
+        done.push({ name: city ? `${park.name}, ${city.after}` : park.name, parts });
       }
       rounds.push({ name: round, parks: done });
     }
     return FrameTimes.text({ beat, rounds, heads: [`The Count ${versionName(VERSION)}: speed test`,
       `Screen ${innerWidth} x ${innerHeight}, pixel ratio ${devicePixelRatio.toFixed(2)}`, `Park drawn at ${canvas.width} x ${canvas.height} pixels`,
-      `Ball hit: ${Math.round(hit.carry)} m`, ` seed ${BALL.seed}, ${BALL.pitcher} pitcher, pitch ${BALL.number}`, ...(menuMotion.matches ? ['No cheer: reduced motion is on.'] : [])] });
+      `Ball hit: ${Math.round(hit.carry)} m`, ` seed ${BALL.seed}, ${BALL.pitcher} pitcher, pitch ${BALL.number}`, ...(menuMotion.matches ? ['No cheer: reduced motion is on.'] : []),
+      ...cityLines] });
   }
 
   // ---- Its screen ----

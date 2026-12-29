@@ -1641,7 +1641,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=80", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=80", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=80", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=80", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=80", "./park/light.mjs": "./park/light.mjs?v=80", "./park/shared-JX45MZL5.mjs": "./park/shared-JX45MZL5.mjs?v=80", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=80", "./park/original.mjs": "./park/original.mjs?v=80", "./park/parks.mjs": "./park/parks.mjs?v=80", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=80", "./park/people.mjs": "./park/people.mjs?v=80", "./player/player.mjs": "./player/player.mjs?v=80", "./park/park.mjs": "./park/park.mjs?v=80" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=81", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=81", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=81", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=81", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=81", "./park/light.mjs": "./park/light.mjs?v=81", "./park/shared-IRAUVOML.mjs": "./park/shared-IRAUVOML.mjs?v=81", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=81", "./park/original.mjs": "./park/original.mjs?v=81", "./park/parks.mjs": "./park/parks.mjs?v=81", "./park/shared-WZ7ROKJ7.mjs": "./park/shared-WZ7ROKJ7.mjs?v=81", "./park/people.mjs": "./park/people.mjs?v=81", "./player/player.mjs": "./player/player.mjs?v=81", "./park/park.mjs": "./park/park.mjs?v=81", "./park/city.mjs": "./park/city.mjs?v=81" } }
 </script>
 </head>
 <body>
@@ -10716,7 +10716,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeGeometricBatting } from "./geom/batting.mjs";
 import { builtMaterial, GLOWS, holdValues, LIGHT_TEXT, lightBuiltIn, makeParkLight, paintAhead, skinBoxes, skinNumber, skinPicture } from "./park/light.mjs";
 import { originalPark } from "./park/original.mjs";
-import { makeShelf, PARKS, TODAY } from "./park/parks.mjs";
+import { makeShelf, PARKS, placeOf, TODAY } from "./park/parks.mjs";
 import { figure, groupOf } from "./park/people.mjs";
 import { BATS, CHOICES, DEFAULT_LOOK, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, atPlate, fromText, makeRunnerFigure, makeSwingFigure, nameOf, numberOf, onBases, readSave, toText, withSize } from "./player/player.mjs";
 
@@ -10835,7 +10835,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 80;
+const VERSION = 81;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10844,6 +10844,11 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 81, date: '2026-12-28', title: 'The Big park stands in a city',
+    lines: [
+      ['New', 'The Big park has a city around it: streets, houses, shops and a skyline at night'],
+      ['Changed', 'In games, the Big park has no parking lot anymore: a plaza and a front street with a bus stop, as in a real downtown'],
+    ] },
   { build: 80, date: '2026-12-28', title: 'Cleaner outfield',
     lines: [
       ['Changed', 'The bare dirt spots in the outfield are gone'],
@@ -11115,7 +11120,7 @@ function skyline(g,w,h) {
     }
   }
 }
-mesh(sky,new THREE.CylinderGeometry(230,230,181,128,1,true,PI/2,PI),
+const backdrop = mesh(sky,new THREE.CylinderGeometry(230,230,181,128,1,true,PI/2,PI),
   new THREE.MeshBasicMaterial({map:paint(4096,1024,skyline),side:THREE.BackSide}),0,90.5,0);
 
 // One draw per group of repeated solid parts. Work in a local bay facing
@@ -15094,6 +15099,10 @@ function newGame() {
 function pitchWaiting(taps=true) {
   return settings.open || stepOut.open || speedTest.running || document.hidden || taps && !!game.toCome;
 }
+// Is a pitch, or the play after it, on its way? No park changes then, and nothing is made or taken in for one. A pitch that only waits is `game.toCome`.
+function pitchUnderway() {
+  return ['windup','flight','play'].includes(game.phase);
+}
 let pitchPause = null;
 // Keep the same pitch and shift its clocks by the time without animation. The next frame picks up where it left off.
 function syncPitchPause() {
@@ -15120,14 +15129,15 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
-// Throws the next pitch. While the park he picked is still loading, the pitch waits for it in `game.toCome`: only one, and `nextAtBat` cancels it.
+// Throws the next pitch. While the park he picked is still loading, or a program is being built that would stop the page in the middle of it, the
+// pitch waits for that in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
   if(pitchWaiting()) return;
-  const park=parkScene.coming();
-  if(!park) return beginPitch();
+  const wait=parkScene.coming() ?? buildAhead.coming();
+  if(!wait) return beginPitch();
   const toCome=game.toCome={canCome:false};
   // Held by Settings or a hidden page, it is thrown when that ends.
-  park.then(()=>{
+  wait.then(()=>{
     toCome.canCome=true;
     syncPitchPause();
   });
@@ -15250,6 +15260,7 @@ function nextAtBat(newInning=false) {
   baseball.rotation.set(0,0,0);
   baseball.position.copy(delivery.inHand(0));
   parkScene.settle();
+  parkCity.settle();
   parkCrowd.quiet();
   updateUI();
   render();
@@ -17742,8 +17753,16 @@ const stepOut = (() => {
 // How fast this phone draws today's park and the three ready ones, each in four parts, all of them twice. It starts from the menu, by the
 // address alone (?speed=1, open-page.js), and runs a loop of its own: nothing here goes through what saves a pitch, a game or the pick. Its screen lies
 // over the page until he leaves it, and is a step of its own in the tab's history. The sums and the text are FrameTimes's.
+// It waits while a city is being made (park-city.js), and its text says when a park was measured without its city, or while one was still being made.
 const speedTest = (() => {
   const BEAT_S = 1, ROUNDS = ['First time', 'Second time'];
+  // A city that is being made is waited for this long at most, s: a file of code that never answers has no end of its own.
+  const MOST_CITY_S = 120;
+  // What the text says of a park's city, by what `putOn` gives: after the name in the park's heading, and in a line of its head.
+  const OF_CITY = {
+    missing: { after: 'WITHOUT ITS CITY', line: name => `No city around ${name}: it did not come.` },
+    making: { after: 'A CITY STILL BEING MADE', line: name => `A city was still being made at ${name}.` }
+  };
   // The ball that is followed, the same on every phone and at every load: what is thrown and hit comes from this seed and pitch number alone.
   const BALL = { seed: 'ball-5', number: 36, arm: PRACTICE_ARM, pitcher: 'practice' };
   const HIDDEN = 'The test stopped. Run it again.', TOUCH = 'Touch the screen now and then so it stays on.';
@@ -17752,6 +17771,8 @@ const speedTest = (() => {
   // `stopped`: he or the phone ended the run. `stepGone`: Back took this screen's step already. `leaving`: the step back is asked for and has
   // not come yet. `isHeld`: the phone ended the run, and those words wait for him. `mayGoDark`: it would not promise to keep its screen on.
   let running = false, stopped = false, stepGone = false, leaving = false, isHeld = false, mayGoDark = false, words = '', refuse = null;
+  // A making used up its time in this run: that one is not waited for again.
+  let isOverdue = false;
 
   // ---- What is drawn ----
   // `start(seconds)` gives what draws one picture, `s` seconds into the part and `dt` after the picture before. Each marks the steps that are its
@@ -17840,11 +17861,24 @@ const speedTest = (() => {
   async function putOn({ id, name }) {
     // No park changes while a ball is in play, and the part before may have left one there.
     backToThePlate();
+    // Asked before `want`, which can begin a new making: that one is waited for.
+    if (!parkCity.isMaking) isOverdue = false;
     parkScene.want(id);
     while ((parkScene.shown?.id ?? TODAY) !== id) {
       if (parkScene.failed) throw new Error(`${name} could not be loaded`);
       await frame();
     }
+    // A park in a city paints one more light map a little after it is on (park-city.js): here, so that it is in no part's numbers.
+    parkScene.on?.readyLand();
+    // At every park: a making would be in the numbers of whatever park is on.
+    const isWaitedFor = () => parkCity.isMaking && !isOverdue, until = performance.now() + 1000 * MOST_CITY_S;
+    if (isWaitedFor()) tell('Waiting for the city around the park.');
+    while (isWaitedFor()) {
+      await frame();
+      isOverdue = performance.now() >= until;
+    }
+    // What the text has to say of the city: a key of OF_CITY, or null.
+    return parkCity.isMaking ? 'making' : parkCity.isMissing ? 'missing' : null;
   }
   function backToThePlate() {
     orbit.autoRotate = false;
@@ -17869,10 +17903,13 @@ const speedTest = (() => {
     tell('Getting ready.');
     const beat = FrameTimes.beatOf((await frames(BEAT_S)).times), hit = followedHit(), rounds = [];
     let part = 0;
+    const cityLines = new Set();
+    isOverdue = false;
     for (const round of ROUNDS) {
       const done = [];
       for (const park of parks) {
-        await putOn(park);
+        const city = OF_CITY[await putOn(park)];
+        if (city) cityLines.add(city.line(park.name));
         const parts = [];
         for (const each of PARTS) {
           if (each.needsCrowd && !parkScene.on) {
@@ -17882,13 +17919,14 @@ const speedTest = (() => {
           tell(`${park.name}: ${each.name}. Part ${++part} of ${all}.`);
           parts.push(await runPart(each, seconds ?? each.seconds, hit));
         }
-        done.push({ name: park.name, parts });
+        done.push({ name: city ? `${park.name}, ${city.after}` : park.name, parts });
       }
       rounds.push({ name: round, parks: done });
     }
     return FrameTimes.text({ beat, rounds, heads: [`The Count ${versionName(VERSION)}: speed test`,
       `Screen ${innerWidth} x ${innerHeight}, pixel ratio ${devicePixelRatio.toFixed(2)}`, `Park drawn at ${canvas.width} x ${canvas.height} pixels`,
-      `Ball hit: ${Math.round(hit.carry)} m`, ` seed ${BALL.seed}, ${BALL.pitcher} pitcher, pitch ${BALL.number}`, ...(menuMotion.matches ? ['No cheer: reduced motion is on.'] : [])] });
+      `Ball hit: ${Math.round(hit.carry)} m`, ` seed ${BALL.seed}, ${BALL.pitcher} pitcher, pitch ${BALL.number}`, ...(menuMotion.matches ? ['No cheer: reduced motion is on.'] : []),
+      ...cityLines] });
   }
 
   // ---- Its screen ----
@@ -18566,16 +18604,26 @@ const parkFromAbove = (() => {
     return cut.map(level);
   }
 
-  // Runs `work` with the men, the ball, the zone and what hangs over the field out of the scene, and puts each back as it was.
+  // Runs `work` with the men, the ball, the zone, what hangs over the field and the land of a park that stands in a city out of the scene, for the
+  // city is not in this picture either, and puts each back as it was.
   function onEmptyField(work) {
     const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body, ...overhead()], seen = things.map(({ visible }) => visible);
+    const { on } = parkScene;
+    // The park takes its land out or back with the light that goes with it; the game's own grass keeps the map it was given, so it is told each time.
+    const land = (...isShown) => {
+      if (!on) return;
+      on.showLand(...isShown);
+      fieldLight.use(on.groundLight);
+    };
     try {
       for (const thing of things) thing.visible = false;
       batterShadow();
+      land(false);
       work();
     } finally {
       things.forEach((thing, i) => { thing.visible = seen[i]; });
       batterShadow();
+      land();
     }
   }
 
@@ -18772,7 +18820,6 @@ const parkScene = (() => {
   // `tries`: how often the park's file was asked for. `asked`: the try that may still end in time, 0 for none. `limit`: the timer of this pick.
   let tries = 0, asked = 0, limit = 0;
   const tell = listeners => { for (const listener of listeners) listener(); };
-  const pitchUnderway = () => ['windup', 'flight', 'play'].includes(game.phase);
   const isLoading = () => !!wanted && !makePark && !failed;
 
   // Loading has begun or may have ended: a pitch that waits is let go when it has.
@@ -18874,10 +18921,294 @@ const parkScene = (() => {
     // The park that is on, as makePark() gives it, or null for today's; `onChange` is told when that changes or fails.
     get on() { return made; },
     get shown() { return shown; },
+    // The picked one, on or not yet; null for today's.
+    get wanted() { return wanted; },
     get failed() { return failed; },
     onChange(listener) { changeListeners.push(listener); },
     // Told when loading begins or ends, and at some other times too.
     onWait(listener) { waitListeners.push(listener); }
+  };
+})();
+// ---- Ready to draw, before it is seen ----
+// The first picture with a new material makes the browser build its program and the graphics chip take it in, and the page stands still for both.
+// Here that is done ahead, for one mesh after the other and never while `mayNow` says no: the program is built in the background where the
+// browser can (three's `compileAsync`), then the mesh is drawn once, tiny, and the game over it in the same task, so nobody sees it.
+// One at a time: some drivers build in the way of the page, and one short stop is less than all of them in one piece. No pitch may meet that stop,
+// so there the next pitch waits for the program under way (`coming`, asked by startPitch). Whether this browser is one of those, the last long
+// program told; before the first, it is taken for one.
+// A mesh whose program is there is only taken in: as many as fit in a slice of time, then the game's picture, then the next slice.
+// Without KHR_parallel_shader_compile three does not wait for a program, and `build` does: a stop as long as that one program takes.
+// It holds for a material without `lights` that is not drawn as an InstancedMesh; three builds any other again for its first real picture.
+const buildAhead = (() => {
+  // A build this long, ms, tells whether the page stood still for it: for more than this share of it in one piece.
+  const TELLING_MS = 100, STOOD_STILL = .2;
+  const SLICE_MS = 8;
+  // A mesh with more numbers than this, in bytes, is handed over one of its lists at a time.
+  const LARGE = 2e6;
+  const TINY = 4, dot = new Uint8Array(4), gl = renderer.getContext(), lens = new THREE.PerspectiveCamera(50, 1, .1, 1e5), size = new THREE.Vector4(), middle = new THREE.Vector3();
+  let isInTheWay = true, underway = null;
+  async function turn(mayNow) {
+    do await new Promise(requestAnimationFrame); while (!mayNow());
+  }
+  // Goes through `steps`, each a small piece of work, as many as fit in a slice of time for each picture.
+  async function inSlices(steps, mayNow) {
+    for (let isDone = false; !isDone;) {
+      await turn(mayNow);
+      const from = performance.now();
+      while (!isDone && performance.now() - from < SLICE_MS) isDone = steps.next().done;
+    }
+  }
+  async function build(mesh, lost) {
+    const from = performance.now();
+    let last = from, longest = 0, isDone = false;
+    const look = () => {
+      const now = performance.now();
+      longest = Math.max(longest, now - last);
+      last = now;
+    };
+    const watch = () => {
+      if (isDone) return;
+      // Its answer comes from the browser's graphics side, so it is late when that stands still. Nothing here reads the errors.
+      gl.getError();
+      look();
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    try {
+      await Promise.race([renderer.compileAsync(mesh, lens), lost]);
+      // Ends when the program is really there. Where three has waited for it, that is at once.
+      gl.getProgramParameter(renderer.properties.get(mesh.material).currentProgram.program, gl.LINK_STATUS);
+    } finally {
+      isDone = true;
+    }
+    look();
+    if (last - from >= TELLING_MS) isInTheWay = longest > STOOD_STILL * (last - from);
+  }
+  // Waits until the chip has done all it was given. A picture that is read in the background meanwhile (day-portrait.js) keeps its place for the answer.
+  function untilDrawn() {
+    const place = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, place);
+  }
+  function drawTiny(mesh) {
+    const { geometry, material, frustumCulled } = mesh;
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    mesh.updateWorldMatrix(true, false);
+    middle.copy(geometry.boundingSphere.center).applyMatrix4(mesh.matrixWorld);
+    lens.position.copy(middle).z += 2.5 * geometry.boundingSphere.radius;
+    lens.lookAt(middle);
+    mesh.frustumCulled = false;
+    try {
+      renderer.render(mesh, lens);
+      // The first picture with a program can take the chip long, and a pitch could start meanwhile.
+      untilDrawn();
+      const isDrawn = renderer.info.render.calls > 0, { diagnostics } = renderer.properties.get(material).currentProgram;
+      if (!isDrawn) throw new Error(`nothing was drawn of ${mesh.name || material.name}`);
+      // Three keeps `diagnostics` for a mere warning too.
+      if (diagnostics?.runnable === false) throw new Error(`the program of ${material.name} cannot be built`);
+    } finally {
+      mesh.frustumCulled = frustumCulled;
+    }
+  }
+  // For each list of a large mesh a mesh of its own, that has only this list and draws three corners of it: three hands a list over once, whoever
+  // draws it first. The mesh itself comes after them.
+  function parted(mesh) {
+    const { geometry, material, name } = mesh, lists = Object.values(geometry.attributes);
+    if (geometry.isInstancedBufferGeometry || lists.reduce((sum, { array }) => sum + array.byteLength, 0) < LARGE) return [mesh];
+    return [...lists.map(list => {
+      const one = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', list), material);
+      one.geometry.setDrawRange(0, 3);
+      one.geometry.boundingSphere = geometry.boundingSphere;
+      return Object.assign(one, { name: `${name}, a list`, isPart: true });
+    }), mesh];
+  }
+  // Draws tiny from the front of `queue` until the slice is over or a program is missing, then the game over it.
+  function takeIn(queue) {
+    const from = performance.now();
+    renderer.getViewport(size);
+    try {
+      // On the canvas itself: a target of its own could have another kind of color, and that is another program.
+      renderer.setViewport(0, 0, TINY, TINY);
+      do {
+        const mesh = queue.shift();
+        drawTiny(mesh);
+        // With the list still in it, three would take that back from the chip too.
+        if (mesh.isPart) mesh.geometry.deleteAttribute('position').dispose();
+      } while (queue.length && isBuilt(queue[0].material) && performance.now() - from < SLICE_MS);
+    } finally {
+      renderer.setViewport(size);
+      drawNow();
+    }
+  }
+  const isBuilt = material => !!renderer.properties.get(material).currentProgram;
+  // The pictures a material needs and the chip has not, each in a turn of its own: a large one takes as long as many meshes.
+  async function takeInPictures({ uniforms = {} }, mayNow) {
+    for (const { value } of Object.values(uniforms)) {
+      if (!value?.isTexture || !value.version || renderer.properties.get(value).__version === value.version) continue;
+      await turn(mayNow);
+      renderer.initTexture(value);
+      untilDrawn();
+    }
+  }
+  async function run(meshes, mayNow) {
+    const listening = new AbortController();
+    // Three's promise never ends once the graphics memory is gone.
+    const lost = new Promise((_, fail) => canvas.addEventListener('webglcontextlost', () => fail(new Error('the graphics memory was lost')), { signal: listening.signal }));
+    lost.catch(() => {});
+    try {
+      for (const queue = meshes.flatMap(parted); queue.length;) {
+        const [mesh] = queue;
+        if (!isBuilt(mesh.material)) {
+          await takeInPictures(mesh.material, mayNow);
+          await turn(mayNow);
+          const work = build(mesh, lost), ended = () => { underway = null; };
+          underway = work.then(ended, ended);
+          await work;
+        }
+        await turn(mayNow);
+        takeIn(queue);
+      }
+    } finally {
+      listening.abort();
+    }
+  }
+  return {
+    run, turn, inSlices,
+    // Null when a pitch can be thrown now. Else a promise that ends when the program under way is built or has failed.
+    coming: () => isInTheWay ? underway : null
+  };
+})();
+
+// ---- A packed block of numbers, fetched and unpacked beside the page ----
+// Fetching and unpacking happen in a helper of its own (park/unpack.mjs), so the page stands still for neither. Gives the block, or fails with the
+// reason: no answer, a file cut short, nothing more for 20 s, a browser that cannot unpack.
+function unpackedBlock(address) {
+  return new Promise((done, fail) => {
+    const helper = new Worker(`./park/unpack.mjs?v=${VERSION}`);
+    helper.onmessage = ({ data: { buffer, error } }) => {
+      helper.terminate();
+      if (buffer) done(buffer);
+      else fail(new Error(`its shapes did not come: ${error}`));
+    };
+    helper.onerror = ({ message }) => {
+      helper.terminate();
+      fail(new Error(`its shapes did not come: ${message || 'the helper did not start'}`));
+    };
+    helper.postMessage(new URL(address, document.baseURI).href);
+  });
+}
+// ---- The city round the picked park ----
+// A park that has a place in a city (`placeOf`, park/parks.mjs) stands in it: streets, houses and a sky of its own, in the place of the painted
+// skyline. The city was made at the desk: park/city.mjs is what it is drawn with, park/city-<id>.bin its shapes. Both are asked for once such a park
+// is picked and its own file has come, also behind the splash. Meanwhile the programs of its houses are built (build-ahead.js), then all of it is
+// taken in by the graphics chip, a little for each picture and nothing while a pitch is on its way. Until that is done, and when it cannot be had,
+// the skyline and the whole ground stay. It is never stepped: its cars and its people stand still in this first look.
+const parkCity = (() => {
+  const SEES = { today: camera.far, city: 3000 };
+  // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
+  // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it. `isGame`: the last picture was taken with the game's own camera, and not from above.
+  let city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, isGame = true, last = null;
+  const mayBuild = () => !pitchUnderway() && !game.toCome;
+  const inCity = park => park && placeOf(park.id) ? park : null;
+  // The park a city is made for: the picked one, on or not yet.
+  const wanted = () => parkScene.failed ? null : inCity(parkScene.wanted);
+
+  function change() {
+    const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
+    last = key;
+    isOn = !!park && key === madeFor;
+    backdrop.visible = !isOn;
+    parkScene.on?.layGround(!isOn);
+    camera.far = isOn ? SEES.city : SEES.today;
+    camera.updateProjectionMatrix();
+    if (city) city.object.visible = isOn;
+    begin();
+    if (isOn !== wasOn || isOther) drawNow();
+    if (park && isOther) readyLand();
+  }
+  // A park in a city has a second light map, that of the park without its land, for the picture from above (park-from-above.js). It takes long to
+  // paint, so that happens here: after the park's first picture, and while no pitch is on its way. A picture from above that comes first paints it itself.
+  async function readyLand() {
+    // The first of these turns comes before the browser has shown the picture.
+    await buildAhead.turn(mayBuild);
+    await buildAhead.turn(mayBuild);
+    parkScene.on?.readyLand();
+  }
+  // Asked for at every pick and at-bat: it does something only when a city is wanted that is neither there, nor under way, nor given up.
+  function begin() {
+    const park = wanted(), key = park && JSON.stringify(park);
+    // With another park picked and then this one again, it is asked for again; the next at-bat does not ask.
+    if (key !== gaveUp) gaveUp = null;
+    if (isMaking || !park || key === madeFor || key === gaveUp) return;
+    isMaking = true;
+    make(park, key).then(() => { isMaking = false; }, error => {
+      isMaking = false;
+      tries++;
+      console.warn(`The city round the park could not be shown (${error.message})`);
+      gaveUp = key;
+    }).then(change);
+  }
+  // The same address again would share the answer of the first try (see park-scene.js, `ask`).
+  const again = () => tries ? `&try=${tries + 1}` : '';
+  const kit = () => tries ? import(`./park/city.mjs?v=${VERSION}${again()}`) : import('./park/city.mjs');
+  async function make(park, key) {
+    const isWanted = () => JSON.stringify(wanted()) === key;
+    // The park's own file goes first on the line, and the city's after it.
+    await parkScene.coming();
+    // A pitch can have waited for the park as well.
+    await buildAhead.turn(mayBuild);
+    if (!isWanted()) return;
+    // Asked for before anything is built. When it fails, the next look at `mayGoOn` ends the building too: a city without shapes needs no programs.
+    let failure = null;
+    const shapes = unpackedBlock(`./park/city-${park.id}.bin?v=${VERSION}${again()}`);
+    shapes.catch(error => { failure = error; });
+    const mayGoOn = () => {
+      if (failure) throw failure;
+      return mayBuild();
+    };
+    if (!city) {
+      const { makeCity } = await kit();
+      await buildAhead.turn(mayGoOn);
+      city = makeCity({ noise: tile });
+      city.object.visible = false;
+      scene.add(city.object);
+    }
+    // Each time, for a try that failed may have ended it halfway; what is painted already is not painted again.
+    await buildAhead.inSlices(city.painting(), mayGoOn);
+    const samples = city.samples();
+    try { await buildAhead.run(samples, mayGoOn); } finally { for (const { geometry } of samples) geometry.dispose(); }
+    const block = await shapes;
+    // The city of the park that is still on stays until that park goes.
+    await buildAhead.turn(() => mayBuild() && !(isOn && isWanted()));
+    // Another park was picked meanwhile: nothing is taken in for one that nobody looks at.
+    if (!isWanted()) return;
+    madeFor = null;
+    city.show(block, key);
+    await buildAhead.run(city.meshes(), mayBuild);
+    madeFor = key;
+  }
+  // three calls it before it sorts what it draws. The plays from above have a camera of their own, and no city.
+  scene.onBeforeRender = (_, __, lens) => {
+    if (!isOn) return;
+    const now = lens === camera;
+    if (now !== isGame) {
+      isGame = now;
+      city.object.visible = now;
+      backdrop.visible = !now;
+      parkScene.on.layGround(!now);
+    }
+    city.showRest(!menu.open && (preset === 'L' || follow.on));
+  };
+  parkScene.onChange(change);
+  parkScene.onWait(begin);
+  begin();
+  // The speed test (speed-test.js) asks `isMaking`, to wait for the city being made, and `isMissing`, to say that the park that is on was measured
+  // without its own; that is true while it is still being made, too.
+  return {
+    settle: change,
+    get isMaking() { return isMaking; },
+    get isMissing() { return !!inCity(parkScene.shown) && !isOn; }
   };
 })();
 // ---- While the picked park loads ----
