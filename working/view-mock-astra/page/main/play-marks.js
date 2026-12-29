@@ -13,6 +13,9 @@ const playMarks = (() => {
   const MINT = getComputedStyle(document.documentElement).getPropertyValue('--mint').trim();
   const CORAL = '#ff8f7d', CREAM = '#fff6dc', WHITE = '#ffffff';
   const BURST_MS = 900;
+  const OUT_HALF = 27;   // px: half the width of an OUT sign at its widest, as it pops in
+  const CONTACT_SHADOW = [[1.5, '#06140c1e'], [1.22, '#06140c3c']];   // how much wider than a bag, how dark: the wider and lighter one makes its edge soft
+  const BAG_EDGE = .6;   // px: the ink round a bag's sides and an occupied base's square, thin enough that the smallest bag stays white
 
   const font = (px) => `850 ${px}px system-ui, "Segoe UI", sans-serif`;
   const measure = (g) => (text, px) => {
@@ -28,15 +31,21 @@ const playMarks = (() => {
     g.restore();
   }
 
+  // A bag lies on the grass: its corners are field points, so it is as large as the ground there and turns with the view. Under it its soft shadow
+  // where it touches, then its low sides and its top. A base with a man on it has its amber glow and square on the ground under that.
   function bags(g, lens, bases) {
+    const { BAG, bagCorners } = PlayLabels;
     BASES.slice(1, 4).forEach((p, i) => {
-      const { x, y } = lens.place(p), { half, high: f } = PlayLabels.BAG, r = lens.size(p) * half, on = bases[i] !== EMPTY, square = (s, d = 0) => [[x, y - s * f + d], [x + s, y + d], [x, y + s * f + d], [x - s, y + d]];
-      if (on) {
-        ellipse(g, x, y, r * 3.1, r * 3.1 * f, `${AMBER}3c`);
-        shape(g, square(r * 1.75, 1), AMBER, INK, 1.2);
+      const square = (grow, h = 0) => bagCorners(p, grow).map((corner) => { const { x, y } = lens.place(corner, h); return [x, y]; });
+      if (bases[i] !== EMPTY) {
+        const { x, y } = lens.place(p), rx = lens.meter(p) * BAG.side * 2.2;
+        ellipse(g, x, y, rx, rx * lens.flat(p), `${AMBER}3c`);
+        shape(g, square(1.75), AMBER, INK, BAG_EDGE);
       }
-      shape(g, square(r, 2.2), '#a99d84', INK, 1.6);
-      shape(g, square(r), '#fffaf0');
+      for (const [grow, shade] of CONTACT_SHADOW) shape(g, square(grow), shade);
+      const [left, , right, near] = square(1), top = square(1, BAG.high), [topLeft, , topRight, topNear] = top;
+      shape(g, [topLeft, left, near, right, topRight, topNear], '#b6a98d', INK, BAG_EDGE);
+      shape(g, top, '#fffaf0');
     });
   }
 
@@ -207,7 +216,7 @@ const playMarks = (() => {
   // The OUT and +N tags of a play at `t`: an out is good when the rival makes it, a run when his team does. An OUT stands under its man and goes
   // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
   // was made. A homer has no +N: its runs are given while the men still trot, and the sign says them.
-  function tags(g, { told, lens, play, t, batting, still }, width, height) {
+  function tags(g, { told, lens, play, t, batting, still, names }, width, height) {
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
     const all = PlayMoment.tagsAt(play, t), homer = all.some(({ what }) => what === 'gone');
     for (const tag of all) {
@@ -232,7 +241,11 @@ const playMarks = (() => {
       else {
         g.save();
         g.globalAlpha = dead.alpha;
-        show({ x: dead.at.x, y: dead.at.y + dead.size * .5 + 25 });
+        // At first he runs out close by the man with the ball, whose name stands there: the tag keeps to the right of the name. Who has the ball at
+        // the out is the play's to say, so the tag stands there from its first frame, before the name does.
+        const who = gap(tag.p, BASES[1]) < 1 && Tell.ballWith(play, tag.t).holder, holder = who && told.list.find((man) => !man.runs && man.who === who);
+        const name = holder && PlayLabels.under(holder, names.fielders[who].width);
+        show({ x: max(dead.at.x, name ? name.x + name.w + OUT_HALF : 0), y: dead.at.y + dead.size * .5 + 25 });
         g.restore();
       }
     }

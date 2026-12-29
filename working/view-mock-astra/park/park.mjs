@@ -9,12 +9,11 @@ var BOWL=["wall","seats","concourse","club","upper","roof"],NONE="none";var SIDE
       gl_Position=projectionMatrix*viewMatrix*world;
     }`,fragment:`
     uniform sampler2D noiseMap,turfMap;
-    uniform float tileM,moundZ,basePath,ridge,fenceD;
-    uniform vec2 worn[4];
+    uniform float tileM,moundZ,basePath,fenceD;
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
-    // dragged dirt, for the parks' track too
+    // dragged dirt, for the parks' track alone: the field's own dirt shows no lines
     // 1 while a pattern that repeats every so many meters is wider than about four dots, 0 before it could flicker. dotM: how much of it a dot spans.
     float seen(float dotM,float every){return 1.-smoothstep(.16,.42,dotM/every);}
     // The lines a drag mat leaves: along is the distance across them, in passes as wide as the mat. drift: 0 to 1, unlike from place to place.
@@ -31,6 +30,8 @@ var BOWL=["wall","seats","concourse","club","upper","roof"],NONE="none";var SIDE
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
+    // The dirt's fine, even grain, its pebbles held down: the field's and the mound's. From the close soil, the fine and the coarse noise.
+    float grain(vec4 soilDot,vec4 tuft,vec4 grit){return clamp(soilDot.g,-.45,.45)*.23+tuft.y*.012+grit.r*.02;}
     // Mown bands, -1 or 1, and 0 where they would be too fine to see. The first one lies in the middle of the field.
     float bands(float at,float rough){
       const float WIDE=2.35;
@@ -65,7 +66,6 @@ var BOWL=["wall","seats","concourse","club","upper","roof"],NONE="none";var SIDE
       float onMound=edge(mound-2.7432+leaf.a*.02);
       // How much a dot spans is asked here, for in a branch it cannot be. Each kind of ground is then worked out only where it lies.
       float rough=.16*tuft.x+.1*clump.r, along=bands(u.x,rough), across=bands(u.y-1.1,rough);
-      vec4 spans=vec4(fwidth(arc),fwidth(foul),fwidth(home),fwidth(mound));
       vec3 grass=vec3(0.), soil=vec3(0.);
       float wear=falloff(vec2(x-.72,z-.06),vec2(.48,.75));
 
@@ -81,52 +81,34 @@ var BOWL=["wall","seats","concourse","club","upper","roof"],NONE="none";var SIDE
         grass+=vec3(.05,.03,-.025)*clamp(leaf.r*1.3+clump.r*.5,-.6,1.)+vec3(.022,.012,-.006)*(broad+mottling);
         grass*=.86+.18*smoothstep(3.6,8.,z);
         grass=mix(grass,vec3(.196,.372,.268),smoothstep(23.,fenceD,z)*.55);
-        // Trodden thin where the outfielders wait: straw first, bare soil in the middle.
-        float trod=falloff(vec2(x,z)-worn[2],vec2(.95,1.25))+falloff(u-worn[3],vec2(.95,1.25));
-        trod*=1.+tuft.x*1.1+clump.g*.8+grit.r*.8;
-        grass=mix(grass,vec3(.40,.40,.215)*(1.+tone),smoothstep(.12,.75,trod)*.5);
-        grass=mix(grass,vec3(.42,.30,.185)*(1.+soilDot.g*.3),smoothstep(.75,1.15,trod+leaf.a*.12)*.6);
         // The cut edge: the blades there stand free and catch light, and shade their own foot.
         grass*=1.+.2*exp(-abs(cutEdge-.05)*22.)-.13*exp(-abs(cutEdge-.2)*9.);
-        grass*=1.-.31*exp(-abs(mound-2.65)*3.);
+        grass*=1.-.31*exp(-abs(mound-2.7432)*14.);
       }
 
       // ---- Dirt
       if(infield>0.){
-        // The mat goes round home by hand, along the lines on the base paths, and round the outer infield in arcs.
-        vec2 onArc=dragged(arc,spans.x,.5+.5*broad), onPath=dragged(foul,spans.y,.5+.5*broad), round=dragged(home,spans.z,.5+.5*broad);
-        vec2 drag=mix(mix(onPath,onArc,smoothstep(1.3,2.1,foul)),round,smoothstep(.25,-.25,home-3.9));
-        float untouched=1.-wear*.8;
-        float dirtNoise=soilDot.g*.21+clump.g*.14+tuft.y*.02+mottling*.035+(drag.x*.046*clamp(.75+tuft.x*1.1+clump.g*1.6+grit.g*.9,0.,1.5)+drag.y*.026)*untouched*smoothstep(.7,1.9,home);
+        // No tone here follows a circle: they all change straight away from home, or lie in one soft spot.
         soil=mix(vec3(.405,.222,.158),vec3(.695,.408,.25),smoothstep(-.95,3.65,z));
         soil=mix(soil,vec3(.625,.352,.21),smoothstep(3.6,6.,z));
-        soil+=vec3(.06,.05,.028)*falloff(vec2(x,z-1.55),vec2(1.,1.25));
-        soil-=vec3(.111,.075,.046)*wear;
-        // Dry crust and damp patches from the hose, which keep longest at the edge of the grass.
-        float damp=smoothstep(-.35,1.05,broad*.6+mottling*.8+.45*exp(min(cutEdge,0.)*1.6));
-        soil*=mix(vec3(1.045,1.04,1.03),vec3(.87,.85,.84),damp);
-        soil+=soil*vec3(1.55,1.5,1.4)*dirtNoise;
-        soil=mix(soil,vec3(.67,.55,.47),smoothstep(.4,1.,soilDot.g)*.3);
-        // Prints of cleats: in the boxes, behind the plate, where a runner leaves his base and where the infielders wait.
-        vec2 side=vec2(x,z);
-        float steps=wear*1.2+falloff(u+vec2(0.,1.25),vec2(.5,.42))
-          +falloff(side-vec2(diag-1.3,diag+.75),vec2(1.3,1.3))+falloff(vec2(x-1.4,z-diag*2.+1.5),vec2(1.6,1.2))
-          +falloff(side-worn[0],vec2(1.2,1.4))+falloff(side-worn[1],vec2(1.5,1.4));
-        steps=smoothstep(.18,.7,steps+grit.g*.45+tuft.z*.2);
-        soil*=1.+soilDot.b*.75*steps;
-        soil*=1.-.34*exp(min(cutEdge,0.)*30.)-.1*exp(min(cutEdge,0.)*7.);
+        // Trodden, in the boxes and where he leaves them for first: a little darker, no more.
+        soil-=vec3(.111,.075,.046)*(wear*.9+falloff(u-vec2(.3,1.4),vec2(1.3,.6))*.12);
+        soil*=1.-.025*broad;
+        soil+=soil*vec3(1.55,1.5,1.4)*grain(soilDot,tuft,grit);
+        // A few faint prints of cleats, in the boxes and behind the plate.
+        float steps=smoothstep(.4,1.,wear*1.1+falloff(u+vec2(0.,1.25),vec2(.5,.42))*.8+grit.g*.6+tuft.z*.2);
+        soil*=1.+soilDot.b*.28*steps;
+        // The grass shades the foot of its cut edge.
+        soil*=1.-.34*exp(min(cutEdge,0.)*30.);
       }
       vec3 col=mix(grass,soil,infield);
 
-      // Pitcher's mound: raked in rings by hand, dug out before the rubber and where his foot lands.
+      // Pitcher's mound: darker toward home, a little trodden before the rubber and where his foot lands.
       if(onMound>0.){
-        vec3 clay=mix(vec3(.51,.285,.17),vec3(.77,.505,.305),smoothstep(0.,ridge,p.y));
-        vec2 rings=dragged(mound,spans.w,.5+.5*broad);
-        float landing=falloff(vec2(p.x+.12,z-moundZ+1.85),vec2(.42,.5)), dug=falloff(vec2(p.x-.05,z-moundZ+.2),vec2(.5,.26));
-        clay*=1.+1.35*(soilDot.g*.2+clump.g*.08+mottling*.035+(rings.x*.036*clamp(.8+tuft.x+clump.g*1.6,0.,1.5)+rings.y*.012)*(1.-.8*landing));
-        clay*=1.+soilDot.b*.6*smoothstep(.12,.5,landing+dug+falloff(vec2(x,z-moundZ+1.),vec2(.45,.9))*.8+grit.g*.3);
-        clay*=1.-.15*landing-.18*dug;
-        clay*=1.-.18*falloff(vec2(x,z-moundZ+.85),vec2(.38,1.2));
+        vec3 clay=mix(vec3(.585,.342,.205),vec3(.735,.465,.28),smoothstep(-2.7,1.6,z-moundZ-.43));
+        float landing=falloff(vec2(p.x+.12,z-moundZ+1.85),vec2(.6,.6)), dug=falloff(vec2(p.x-.05,z-moundZ+.2),vec2(.6,.4));
+        clay*=1.+1.35*grain(soilDot,tuft,grit);
+        clay*=1.-.09*(landing+dug);
         clay*=1.-.4*falloff(vec2(p.x-.3,z-moundZ+.18),vec2(.83,.57));
         clay*=1.-.32*falloff(vec2(x-.22,z-moundZ+.11),vec2(.19,.22));
         col=mix(col,clay,onMound);
@@ -152,7 +134,7 @@ var BOWL=["wall","seats","concourse","club","upper","roof"],NONE="none";var SIDE
       col=mix(col,rubber*(1.+soilDot.g*.05+clump.g*.05),edge(plate));
       col=groundLit(col,p);
       gl_FragColor=vec4(col,1.);
-    }`,dragged:`// dragged dirt, for the parks' track too
+    }`,dragged:`// dragged dirt, for the parks' track alone: the field's own dirt shows no lines
     // 1 while a pattern that repeats every so many meters is wider than about four dots, 0 before it could flicker. dotM: how much of it a dot spans.
     float seen(float dotM,float every){return 1.-smoothstep(.16,.42,dotM/every);}
     // The lines a drag mat leaves: along is the distance across them, in passes as wide as the mat. drift: 0 to 1, unlike from place to place.

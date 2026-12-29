@@ -68,6 +68,7 @@ function bakeTurf(size, random) {
 }
 // Where fielders wait for the pitch, [x, z] in meters with z toward center field: the corners, the middle, the outfield's sides, each of these for both
 // sides of the field (x is the way out from the middle), and the center fielder. Each is the mean for both hands of a batter. `spots`: Defense.SPOTS.
+// The game's grass shows no patches there; the parks' loader (mock/loader.mjs) calls this and hands the places to the parks' page.
 function wornSpots(spots, meters) {
   return [['1B', '3B'], ['2B', 'SS'], ['LF', 'RF'], ['CF']].map(men => {
     const stands = men.flatMap(man => Object.values(spots[man].bearing_deg).map(deg => ({ deg: men.length > 1 ? Math.abs(deg) : deg, deep: spots[man].depth_ft * meters })));

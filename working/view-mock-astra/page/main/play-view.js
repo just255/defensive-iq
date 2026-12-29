@@ -97,7 +97,7 @@ const playView = (() => {
       const at = PlayMoment.ballAt(play.ball, gone.t);
       playMarks.burst(g, lens.place(at.p, at.h), t - gone.t);
     }
-    playMarks.tags(g, { told, lens, play, t, batting, still }, width, height);
+    playMarks.tags(g, { told, lens, play, t, batting, still, names }, width, height);
     if (you) playMarks.you(g, you, width, height);
 
     if (moment.play && !still) playFigure.prepare(play, box(), t, PREPARE_MS);

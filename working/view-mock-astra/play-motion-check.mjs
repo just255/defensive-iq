@@ -4,9 +4,12 @@
 // bat, every 5 ms; the others on every scripted play of the seven days, or on every one that moves differently. Each row is also run on a wrong
 // version of the code, which it must refuse; it says what it caught. Expected times and places are by hand. The first word of a row is its
 // case's id.
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { scriptedPlays } from "./full-game-walk.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
-import { brokenBlock } from "./wrong-versions.mjs";
+import { brokenBlock, codeOf } from "./wrong-versions.mjs";
 import { atStake, ballBox, covered, cutOf, figure, gap, hadLately, hasIt, hitBalls, KNOWN, lookedFrom, meets, moving, NAMED, whoIs, WORDS } from "./play-stake.mjs";
 
 const PAGE = argPage(), { row, passed, failures } = checker();
@@ -597,7 +600,7 @@ function laidOn(world) {
 }
 const ON_HIM = { on: 55, hidden: 0 };   // what the page still does, at most
 row("C35 a runner's or the batter's label keeps off the man with the ball and his ring", () => {
-	const now = laidOn(page), { what, world } = broken(["a man with the ball who costs what any man does", "play-labels", [["if (!man.ball) return", "if (true) return"]]]), before = laidOn(world);
+	const now = laidOn(page), { what, world } = broken(["a man with the ball whom no name minds", "play-labels", [["if (!man.ball) return", "if (man.ball) return [];\n\t\tif (true) return"]]]), before = laidOn(world);
 	const said = ({ on, hidden }) => `on him or his ring in ${on}, over half of him in ${hidden}`;
 	const caught = before.on > ON_HIM.on && before.hidden > ON_HIM.hidden;
 	return [now.looks > 0 && now.on <= ON_HIM.on && now.hidden <= ON_HIM.hidden && caught,
@@ -686,6 +689,155 @@ held("C29 every pose that Acts gives has joints of its own, and a ball that lies
 		note("balls that lie", 1);
 	}
 }, ["a ball that lies, reached for", "play-acts", [[`kind === "ground" || kind === "rest" ? "scoop"`, `kind === "ground" ? "scoop"`]]], { first: "triple" });
+
+// ---- C40 to C42: at first the batter runs over the bag, and the bags lie on the ground ----
+const batterOf = (entry) => timeline(page, entry).runners.find((one) => one.slot === entry.slot && !one.from);
+// A ball on the ground that brings the batter to first: he runs over the bag, and somebody goes onto it for the ball.
+const GROUNDERS = ["ground out", "double play", "fielder's choice", "error"];
+const toFirst = MOVES.filter((entry) => GROUNDERS.includes(entry.play.kind) && batterOf(entry)?.to === 1);
+const OVER_IT = .3, PAST_IT = .3, APART = .8;   // m from the bag's middle; m past it where the play ends, on the way from home; man sizes between two men, up and down as flat as the grass
+const RUNS_ON = 3000;   // ms after the out in which he is followed, if the play lasts that long
+// The batter and the man who is at first, at every step of `play` up to `until`.
+function* atFirst(world, entry, play, until) {
+	for (let t = play.contact; t <= min(until, play.dur); t += 2 * DT) {
+		const { told, lens } = picture(world, entry, play, t, PHONE), batter = told.list.find((man) => man.id === `r${entry.slot}`);
+		const first = told.list.find((man) => !man.runs && man.covers === 1) ?? told.list.find((man) => man.who === "1B");
+		if (batter) yield { t, lens, batter, first };
+	}
+}
+held("C40 a batter put out at first comes within 0.3 m of the bag's middle on the picture and runs on past it", toFirst.filter((entry) => batterOf(entry).out), (world, entry, say, note) => {
+	const play = timeline(world, entry), [HOME_BAG, FIRST] = world.PlayTimeline.BASES;
+	let near = Infinity, past = -Infinity;   // past: where he is at the last step
+	for (const { lens, batter } of atFirst(world, entry, play, batterOf(entry).outAt + RUNS_ON)) {
+		const bag = lens.place(FIRST), home = lens.place(HOME_BAG), way = [bag.x - home.x, bag.y - home.y], off = [batter.at.x - bag.x, batter.at.y - bag.y], meter = lens.meter(FIRST);
+		near = min(near, hypot(...off) / meter);
+		past = (off[0] * way[0] + off[1] * way[1]) / hypot(...way) / meter;
+	}
+	note("m from its middle at the nearest", near);
+	note("m past it", past);
+	if (near > OVER_IT) say(`${near.toFixed(2)} m from the bag`);
+	if (past < PAST_IT) say(`only ${past.toFixed(2)} m past it`);
+}, ["put out beside the bag", "play-places", [["[[1.2, 0], [0, 0],", "[[1.2, 0], [.55, .75],"]]]);
+held("C41 a batter who ends on first, safe or out, and the man at first never cover each other", toFirst, (world, entry, say, note) => {
+	const play = timeline(world, entry), batter_ = batterOf(entry);
+	let closest = Infinity;
+	for (const { batter, first } of atFirst(world, entry, play, batter_.out ? batter_.outAt + RUNS_ON : play.dur)) {
+		closest = min(closest, hypot(batter.at.x - first.at.x, (batter.at.y - first.at.y) / first.flat) / ((batter.size + first.size) / 2));
+	}
+	note("man sizes apart at the closest", closest);
+	if (closest < APART) say(`${closest.toFixed(2)} man sizes apart`);
+}, ["the man at first where he stood before", "play-places", [["i === 1 && toFirst && comesOntoFirst(man.who) ?", "false ?"]]]);
+// The drawing is the page's own, on a canvas that only keeps the corners of what it fills.
+// The folder of the page under test.
+const FOLDER = typeof PAGE === "string" ? dirname(PAGE) : fileURLToPath(new URL(".", PAGE));
+// The page's marks with `edits` made in their files, and such a canvas: { marks, g, fills }.
+function onCanvas(edits) {
+	const fills = [];
+	let path = [];
+	const g = { save: () => {}, restore: () => {}, beginPath: () => { path = []; }, moveTo: (x, y) => path.push([x, y]), lineTo: (x, y) => path.push([x, y]), closePath: () => {}, stroke: () => {},
+		fill: () => fills.push(path), fillText: () => {}, measureText: (words) => ({ width: measure(words, 15) }) };
+	const around = vm.createContext({ ...page, GameRules: { HOME: HOME_SIDE }, playMen: {}, playFigure: {}, document: { documentElement: {} }, getComputedStyle: () => ({ getPropertyValue: () => "" }) });
+	const marks = vm.runInContext(`${codeOf(FOLDER, ["page/main/helpers.js", "page/main/drawing.js", "page/main/play-marks.js"], edits)}\nplayMarks;`, around);
+	return { marks, g, fills };
+}
+function bagsDrawn(edits, lens) {
+	const { marks, g, fills } = onCanvas(edits);
+	marks.bags(g, lens, [EMPTY, EMPTY, EMPTY]);
+	return fills;
+}
+row("C42 a drawn bag's corners are the ground points of its square, and a name pays for lying on just that", () => {
+	// By hand: the true bag is 0.46 m, drawn 2.5 times as large, turned as the diamond is, so a corner is 0.8132 m from its middle up or down the field
+	// or to a side; its top is 0.25 m up. Where a meter is 7.7 px, it is as wide as the fixed one was: 0.48 of a man of 26 px at 7.6 px a meter.
+	const HALF = .8132, UP = .25, AT_MIDDLE = 7.7;
+	const { lens } = picture(page, MOVES[0], timeline(page, MOVES[0]), 0, PHONE), bases = page.PlayTimeline.BASES.slice(1, 4);
+	const on = ([x, y], dx, dy, h) => { const at = lens.place([x + dx * HALF, y + dy * HALF], h); return [at.x, at.y]; };
+	const near = (a, b) => abs(a[0] - b[0]) < .01 && abs(a[1] - b[1]) < .01;
+	// Each bag is two wider squares of shadow, its sides and its top.
+	const wrongDrawing = (edits) => {
+		const fills = bagsDrawn(edits, lens);
+		if (fills.length !== 4 * bases.length) return [`${fills.length} shapes filled`];
+		return bases.flatMap((p, i) => {
+			const [sides, top] = fills.slice(4 * i + 2, 4 * i + 4), ground = [on(p, -1, 0, 0), on(p, 0, -1, 0), on(p, 1, 0, 0)], lid = [on(p, -1, 0, UP), on(p, 0, 1, UP), on(p, 1, 0, UP), on(p, 0, -1, UP)];
+			return ground.every((corner) => sides.some((point) => near(point, corner))) && lid.every((corner, k) => top[k] && near(top[k], corner)) ? [] : [`base ${i + 1}`];
+		});
+	};
+	const wrongBox = (world) => bases.flatMap((p, i) => {
+		const points = [0, UP].flatMap((h) => [on(p, -1, 0, h), on(p, 0, 1, h), on(p, 1, 0, h), on(p, 0, -1, h)]), box = world.PlayLabels.bagBox(lens, p);
+		const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+		return near([box.x, box.y], [min(...xs), min(...ys)]) && near([box.x + box.w, box.y + box.h], [max(...xs), max(...ys)]) ? [] : [`base ${i + 1}`];
+	});
+	const wide = 2 * HALF * AT_MIDDLE, was = .48 * 26 * (AT_MIDDLE / 7.6) ** .3, ownSide = abs(page.PlayLabels.BAG.side * Math.SQRT2 * AT_MIDDLE - wide) < .01;
+	const fixed = ["a fixed diamond", "page/main/play-marks.js", "const square = (grow, h = 0) => bagCorners(p, grow).map((corner) => { const { x, y } = lens.place(corner, h); return [x, y]; });",
+		"const square = (grow) => { const { x, y } = lens.place(p), r = lens.size(p) * .24 * grow; return [[x - r, y], [x, y - r * .64], [x + r, y], [x, y + r * .64]]; };"];
+	const oldBox = broken(["the box of the fixed diamond", "play-labels", [["return { x, y, w: max(...xs) - x, h: max(...ys) - y };", "const at = lens.place(p), r = lens.size(p) * .24;\n\t\treturn { x: at.x - r, y: at.y - r * .64, w: 2 * r, h: 1.28 * r };"]]]);
+	const drawing = wrongDrawing([]), box = wrongBox(page), drawnBefore = wrongDrawing([fixed.slice(1)]), boxBefore = wrongBox(oldBox.world);
+	return [!drawing.length && !box.length && ownSide && abs(wide - was) < .1 && drawnBefore.length > 0 && boxBefore.length > 0,
+		`3 bags, ${wide.toFixed(2)} px wide at ${AT_MIDDLE} px a meter (fixed one ${was.toFixed(2)})${drawing.length ? `, drawn wrong: ${drawing}` : ""}${box.length ? `, box wrong: ${box}` : ""} | ${drawnBefore.length ? "caught" : "MISSED"} "${fixed[0]}": ${drawnBefore} | ${boxBefore.length ? "caught" : "MISSED"} "${oldBox.what}": ${boxBefore}`];
+});
+
+// ---- C43, C44: the first baseman until he makes way, and the OUT sign at first ----
+const MAN_ON_FIRST = MOVES.filter((entry) => entry.before.bases[0] !== EMPTY);
+// Where the first baseman stands, from where the field has him, CSS px, and his size.
+function firstBaseman(world, entry, play, t) {
+	const { told, lens } = picture(world, entry, play, t, PHONE), man = told.list.find((one) => one.who === "1B" && !one.runs), foot = lens.place(man.p);
+	return { off: [man.at.x - foot.x, man.at.y - foot.y], size: man.size, p: man.p };
+}
+// By hand, in shares of his size, at the start, on the bag: he stands behind it, .42 x .3 up. A man on first who will be safe leads by 11 ft, 3.353 m,
+// which is ease(1 - 3.353 / 4) = .0701 of the way to the bag, and so moves him by that much of 1.3 x [-1.06, .1]; one who will be put out does not.
+const HOLDS = { safe: [-.0966, -.1169], out: [0, -.126] }, STANDS = 600;   // ms: nobody has moved yet
+held("C43 with a man on first, the first baseman stands until the contact as any runner leaves him, whatever becomes of the batter", MAN_ON_FIRST, (world, entry, say, note) => {
+	const play = timeline(world, entry), [, FIRST] = world.PlayTimeline.BASES, on = play.runners.find((one) => one.from === 1);
+	// The same play but for what becomes of the batter: to first, or past it.
+	const otherwise = { ...play, runners: play.runners.map((one) => one.slot === entry.slot && !one.from ? { ...one, to: one.to === 1 ? 2 : 1 } : one) };
+	for (let t = 0; t <= play.contact; t += 40) {
+		const man = firstBaseman(world, entry, play, t), moved = gap(man.off, firstBaseman(world, entry, otherwise, t).off);
+		if (moved > .01) return say(`${moved.toFixed(2)} px elsewhere at ${t} if the batter's play were another`);
+		if (t > STANDS || gap(man.p, FIRST) > .1) continue;
+		const off = gap(man.off, (on.out ? HOLDS.out : HOLDS.safe).map((share) => share * man.size));
+		if (off > .01) return say(`${off.toFixed(2)} px from where he holds the runner at ${t}`);
+		if (!t) note("px he stands from where the field has him, holding", hypot(...man.off));
+	}
+}, ["aside from the first frame", "play-places", [["ease((told.t - told.play.contact) / MAKES_WAY)", "1"]]]);
+held("C43 with a man on first, the first baseman moves aside without a jump", MAN_ON_FIRST, (world, entry, say, note) => {
+	const play = timeline(world, entry);
+	let last = null, worst = 0;
+	for (let t = play.contact - 100; t <= min(play.contact + 1000, play.dur); t += DT) {
+		const { off } = firstBaseman(world, entry, play, t);
+		if (last) worst = max(worst, gap(off, last));
+		last = off;
+	}
+	note("px in 5 ms", worst);
+	if (worst > PUSHED) say(`${worst.toFixed(2)} px in 5 ms`);
+}, ["aside at once", "play-places", [["/ MAKES_WAY)", "/ 1)"]]]);
+const FRAME = 16, SIGN_MOVES = 3;   // ms between two frames; px: the most a sign that goes with its man, in a view that glides, moves in one
+row("C44 the OUT sign at first stands in its place from its first frame: it never jumps", () => {
+	const [, FIRST] = page.PlayTimeline.BASES;
+	const outs = MOVES.map((entry) => ({ entry, out: timeline(page, entry).events.find((one) => one.what === "out" && gap(one.p, FIRST) < 1) })).filter(({ out }) => out);
+	// The largest move of the sign's foot between two frames, on every play, or up to the first play that moves it too far: { most, where, looks }.
+	const moves = (edits, stops) => {
+		const { marks, g, fills } = onCanvas(edits);
+		let most = 0, where = "", looks = 0;
+		for (const { entry, out } of outs) {
+			const play = timeline(page, entry), names = labelsOf(page, entry, play, PHONE), alone = { ...play, events: [out] };
+			let last = null;
+			for (let t = Math.ceil(out.t); t <= play.dur; t += FRAME) {
+				const { told, lens } = picture(page, entry, play, t, PHONE);
+				fills.length = 0;
+				marks.tags(g, { told, lens, play: alone, t, batting: entry.side, still: false, names }, ...PHONE);
+				const xs = fills[0]?.map(([x]) => x), foot = fills.length ? [(min(...xs) + max(...xs)) / 2, max(...fills[0].map(([, y]) => y))] : null;
+				if (foot) looks += 1;
+				if (foot && last && gap(foot, last) > most) [most, where] = [gap(foot, last), `${called(entry)} at ${(t - out.t).toFixed(0)} ms`];
+				last = foot;
+			}
+			if (stops && most > SIGN_MOVES) break;
+		}
+		return { most, where, looks };
+	};
+	const late = ["a sign placed by the name that shows", "page/main/play-marks.js", "Tell.ballWith(play, tag.t).holder", "names.holder(t)"];
+	const now = moves([], false), before = moves([late.slice(1)], true);
+	return [outs.length > 0 && now.looks > 0 && now.most <= SIGN_MOVES && before.most > SIGN_MOVES,
+		`${outs.length} outs at first, ${now.looks} frames, ${now.most.toFixed(2)} px at most between two${now.most > SIGN_MOVES ? `: ${now.where}` : ""} | ${before.most > SIGN_MOVES ? "caught" : "MISSED"} "${late[0]}": ${before.most.toFixed(1)} px, ${before.where}`];
+});
 
 console.log(failures.length ? `FAIL: ${failures.length} of ${passed() + failures.length} rows fail` : `PASS: ${passed()} rows`);
 process.exitCode = failures.length ? 1 : 0;

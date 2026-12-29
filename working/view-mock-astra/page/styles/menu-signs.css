@@ -5,7 +5,6 @@
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
   .menu .version { color: var(--muted); font: .78rem/1.2 Consolas, monospace; }
-  .menu .level { gap: 10px; color: var(--ink); }
   @media (hover: hover) { .menu .mode:hover { filter: brightness(1.09); } }
   .menu .modes { width: min(100%, 500px); gap: 9px; }
   .menu .mode {

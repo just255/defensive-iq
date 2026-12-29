@@ -10,6 +10,8 @@
 //   at `side`: left or right of his middle, "low" beside his feet, "upper" beside his head, above his head or below his feet; any other throws.
 //   `man`: of Tell's list, after PlayPlaces.put. PlayLabels.inside(box, width, height): the box moved into the picture by what is missing.
 // PlayLabels.ringOf(man): the ring round who has the ball, { x, y, rx, ry, line }.
+// PlayLabels.BAG: a drawn bag's side and height, m. PlayLabels.bagCorners(p, grow): the four corners of the bag at the field point `p`, `grow`
+//   times as wide, as field points: left, far, right, near, as seen from behind home. PlayLabels.bagBox(lens, p): the box it takes on the picture.
 globalThis.PlayLabels = (() => {
 	"use strict";
 
@@ -27,7 +29,19 @@ globalThis.PlayLabels = (() => {
 	// to change sides, and for the batter in the box to show it anywhere but left of him.
 	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 8000, change: 150, boxed: 40 };
 	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
-	const BAG = { half: .24, high: .64 };   // a bag as drawn: half its width in shares of the size of a man there, half its height in shares of that
+	// A bag as drawn: a square on the grass, turned with the infield. The true one is too small to be seen from up here, so it is drawn ENLARGED times
+	// the true side and height: where a meter is 7.7 px, the middle of the plays, it is 12.5 px from corner to corner.
+	const ENLARGED = 2.5, BAG = { side: .46 * ENLARGED, high: .1 * ENLARGED };
+	const bagCorners = ([x, y], grow = 1) => {
+		const d = BAG.side * grow * Math.SQRT1_2;   // from the middle to a corner
+		return [[x - d, y], [x, y + d], [x + d, y], [x, y - d]];
+	};
+	// The box a bag takes on the picture, which a name pays for lying on.
+	function bagBox(lens, p) {
+		const points = [0, BAG.high].flatMap((h) => bagCorners(p).map((corner) => lens.place(corner, h))), xs = points.map(({ x }) => x), ys = points.map(({ y }) => y);
+		const x = min(...xs), y = min(...ys);
+		return { x, y, w: max(...xs) - x, h: max(...ys) - y };
+	}
 	const kept = new WeakMap();
 
 	function under(man, textWidth) {
@@ -102,10 +116,7 @@ globalThis.PlayLabels = (() => {
 		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
-		for (const base of BASES.slice(0, 4)) {
-			const { x, y } = lens.place(base), r = lens.size(base) * BAG.half;
-			solid.push({ box: { x: x - r, y: y - r * BAG.high, w: 2 * r, h: 2 * BAG.high * r }, cost: COSTS.base });
-		}
+		for (const base of BASES.slice(0, 4)) solid.push({ box: bagBox(lens, base), cost: COSTS.base });
 		for (const man of told.list) {
 			if (man.alpha <= 0) continue;
 			solid.push(...body(man).map((part) => ({ id: man.id, ...part })));
@@ -182,5 +193,5 @@ globalThis.PlayLabels = (() => {
 		return made.labels;
 	}
 
-	return { of, under, beside, inside, ringOf, BAG };
+	return { of, under, beside, inside, ringOf, BAG, bagCorners, bagBox };
 })();

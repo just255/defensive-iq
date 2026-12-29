@@ -14,7 +14,9 @@ globalThis.PlayPlaces = (() => {
 	// Shares of a man's size, x right and y down: who covers a bag that a runner comes to stands on one side of it.
 	const WITH = [[0, .92], [-1.06, .1], [.58, .2], [1.06, .1]], ON = [[0, 0], [.08, .42], [-.58, .22], [-.08, .42]];
 	const BEHIND = [0, -.42], A_LITTLE = .3;   // on a bag: just behind it, so the bag shows in front of him
-	const COMING = [[1.2, 0], [.55, .75], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out
+	const COMING = [[1.2, 0], [0, 0], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out; at first he runs on over it
+	const AT_FIRST = [-1.1, .05];   // who comes onto first for the throw as the batter's play ends there stands on the bag's infield edge, out of his way over it
+	const MAKES_WAY = 600;   // ms from the contact in which he moves there, so that it is not at once; until then a runner's coming moves him as any other
 	const LABEL = { down: .42, high: 14, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
 	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
@@ -30,6 +32,11 @@ globalThis.PlayPlaces = (() => {
 	// Everybody's place: on his bag, in his box, and nobody on anybody.
 	function put(told, lens) {
 		const close = (p, q, far) => ease(1 - gap(p, q) / far), runners = told.list.filter((m) => m.runs), slow = (m) => 1 - ease(m.pace / 5);   // who runs by does not step aside
+		const onFirst = (p) => gap(p, BASES[1]) < .1;
+		const toFirst = runners.some((r) => !r.from && onFirst(r.goal));   // the batter's play ends on first, safe or out: the same all through it
+		// Whether he comes onto the first base bag, from off it, once the ball is in play. Who only started on it, or covers it with no throw to come and
+		// stands beside it, does not.
+		const comesOntoFirst = (who) => told.play.fielders[who].some((key, i, keys) => key.t > told.play.contact && onFirst(key.p) && !onFirst(keys[i - 1].p));
 		for (const man of told.list) {
 			const { x, y } = lens.place(man.who === "P" ? man.p.map((v, i) => v + (RUBBER[i] - man.start[i]) * close(man.p, man.start, 4)) : man.p), at = { x, y }, w = man.size = lens.size(man.p);
 			man.flat = lens.flat(man.p); man.at = at; man.free = man.runs || man.who === "C" ? 0 : slow(man);   // how much he gives way to others: not at all on his bag, nor at a run
@@ -43,7 +50,10 @@ globalThis.PlayPlaces = (() => {
 					const his = man.covers === i || gap(BASES[i], man.start) < .1 ? 1 : close(man.p, BASES[i], COMES_ONTO);
 					man.free *= ease((gap(BASES[i], man.p) - .5) / 1);
 					push(BEHIND, his * A_LITTLE * close(man.p, BASES[i], 3));
-					push(WITH[i], his * (i === 1 ? APART : 1) * close(man.p, BASES[i], 4.4) * max(0, ...runners.map((r) => r.safe ? close(r.p, BASES[i], 4) * slow(r) * r.alpha : 0)));
+					const near = his * close(man.p, BASES[i], 4.4);
+					const aside = i === 1 && toFirst && comesOntoFirst(man.who) ? ease((told.t - told.play.contact) / MAKES_WAY) : 0;   // how far he has gone over to AT_FIRST
+					push(AT_FIRST, near * aside);
+					push(WITH[i], near * (1 - aside) * (i === 1 ? APART : 1) * max(0, ...runners.map((r) => r.safe ? close(r.p, BASES[i], 4) * slow(r) * r.alpha : 0)));
 				}
 			} else {
 				const goal = BASES.findIndex((b, n) => n && gap(b, man.goal) < .1), coming = close(man.p, man.goal, 5);

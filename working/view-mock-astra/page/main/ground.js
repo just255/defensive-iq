@@ -20,7 +20,6 @@ turfTile.generateMipmaps=turfTile.needsUpdate=true;
 const turf = new THREE.ShaderMaterial({
   side:THREE.DoubleSide,
   uniforms: {noiseMap:{value:tile}, turfMap:{value:turfTile}, tileM:{value:TILE_M}, moundZ:{value:0}, basePath:{value:0}, fenceD:{value:0},
-             worn:{value:wornSpots(TL.Defense.SPOTS,FT).map(spot=>new THREE.Vector2(...spot))},
              leadFoot:{value:new THREE.Vector4()}, rearFoot:{value:new THREE.Vector4()}, batterScale:{value:1}, ...fieldLight.uniforms},
   vertexShader:`
     varying vec3 p;
@@ -32,7 +31,6 @@ const turf = new THREE.ShaderMaterial({
   fragmentShader:LIGHT_TEXT+`
     uniform sampler2D noiseMap,turfMap;
     uniform float tileM,moundZ,basePath,fenceD;
-    uniform vec2 worn[4];
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
@@ -104,11 +102,6 @@ const turf = new THREE.ShaderMaterial({
         grass+=vec3(.05,.03,-.025)*clamp(leaf.r*1.3+clump.r*.5,-.6,1.)+vec3(.022,.012,-.006)*(broad+mottling);
         grass*=.86+.18*smoothstep(3.6,8.,z);
         grass=mix(grass,vec3(.196,.372,.268),smoothstep(23.,fenceD,z)*.55);
-        // Trodden thin where the outfielders wait: straw first, bare soil in the middle.
-        float trod=falloff(vec2(x,z)-worn[2],vec2(.95,1.25))+falloff(u-worn[3],vec2(.95,1.25));
-        trod*=1.+tuft.x*1.1+clump.g*.8+grit.r*.8;
-        grass=mix(grass,vec3(.40,.40,.215)*(1.+tone),smoothstep(.12,.75,trod)*.5);
-        grass=mix(grass,vec3(.42,.30,.185)*(1.+soilDot.g*.3),smoothstep(.75,1.15,trod+leaf.a*.12)*.6);
         // The cut edge: the blades there stand free and catch light, and shade their own foot.
         grass*=1.+.2*exp(-abs(cutEdge-.05)*22.)-.13*exp(-abs(cutEdge-.2)*9.);
         grass*=1.-.31*exp(-abs(mound-2.7432)*14.);
