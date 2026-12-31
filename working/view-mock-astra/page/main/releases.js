@@ -3,6 +3,13 @@
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 84, date: '2026-12-31', title: 'Fixes after a finished day',
+    lines: [
+      ['Fixed', 'The final score no longer stays on the field in other modes'],
+      ['Fixed', 'The scoreboard and your player\'s picture stay right after you switch apps'],
+      ['Fixed', 'Play-by-play: a batter who strikes out stands in the box'],
+      ['Fixed', 'Play-by-play: the first baseman keeps a foot on the bag for the throw'],
+    ] },
   { build: 83, date: '2026-12-29', title: 'Left-handed players',
     lines: [
       ['New', 'Play-by-play has left-handed batters and throwers'],

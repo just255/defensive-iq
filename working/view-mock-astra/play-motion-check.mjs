@@ -699,7 +699,7 @@ held("C29 every pose that Acts gives has joints of its own, and a ball that lies
 }, ["a ball that lies, reached for", "play-acts", [[`kind === "ground" || kind === "rest" ? "scoop"`, `kind === "ground" ? "scoop"`]]], { first: "triple" });
 
 // ---- C40 to C42: at first the batter runs over the bag, and the bags lie on the ground ----
-const batterOf = (entry) => timeline(page, entry).runners.find((one) => one.slot === entry.slot && !one.from);
+const batterOf = (entry, world = page) => timeline(world, entry).runners.find((one) => one.slot === entry.slot && !one.from);
 // A ball on the ground that brings the batter to first: he runs over the bag, and somebody goes onto it for the ball.
 const GROUNDERS = ["ground out", "double play", "fielder's choice", "error"];
 const toFirst = MOVES.filter((entry) => GROUNDERS.includes(entry.play.kind) && batterOf(entry)?.to === 1);
@@ -726,15 +726,18 @@ held("C40 a batter put out at first comes within 0.3 m of the bag's middle on th
 	if (near > OVER_IT) say(`${near.toFixed(2)} m from the bag`);
 	if (past < PAST_IT) say(`only ${past.toFixed(2)} m past it`);
 }, ["put out beside the bag", "play-places", [["[[1.2, 0], [0, 0],", "[[1.2, 0], [.55, .75],"]]]);
-held("C41 a batter who ends on first, safe or out, and the man at first never cover each other", toFirst, (world, entry, say, note) => {
-	const play = timeline(world, entry), batter_ = batterOf(entry);
+// He passes close in front of the man on the bag. Only at a run and within a stride or two of first may they come that close.
+const RUNNING = 3, CROSSING = 3;   // m/s, m from first
+held(`C41 except as he runs across first, the batter stays at least ${APART} of a man from the man at first`, toFirst, (world, entry, say, note) => {
+	const play = timeline(world, entry), batter_ = batterOf(entry, world), [, FIRST] = world.PlayTimeline.BASES;
 	let closest = Infinity;
 	for (const { batter, first } of atFirst(world, entry, play, batter_.out ? batter_.outAt + RUNS_ON : play.dur)) {
+		if (batter.speed > RUNNING && gap(batter.p, FIRST) < CROSSING) continue;
 		closest = min(closest, hypot(batter.at.x - first.at.x, (batter.at.y - first.at.y) / first.flat) / ((batter.size + first.size) / 2));
 	}
 	note("man sizes apart at the closest", closest);
-	if (closest < APART) say(`${closest.toFixed(2)} man sizes apart`);
-}, ["the man at first where he stood before", "play-places", [["i === 1 && toFirst && comesOntoFirst(man.who) ?", "false ?"]]]);
+	if (!Number.isFinite(closest) || closest < APART) say(`${closest.toFixed(2)} man sizes apart`);
+}, ["the batter stops a foot past first", "play-timeline", [["THROUGH = feet(21)", "THROUGH = feet(1)"]]], { first: "error" });
 // The drawing is the page's own, on a canvas that only keeps the corners of what it fills.
 // The folder of the page under test.
 const FOLDER = typeof PAGE === "string" ? dirname(PAGE) : fileURLToPath(new URL(".", PAGE));
@@ -847,6 +850,23 @@ row("C44 the OUT sign at first stands in its place from its first frame: it neve
 		`${outs.length} outs at first, ${now.looks} frames, ${now.most.toFixed(2)} px at most between two${now.most > SIGN_MOVES ? `: ${now.where}` : ""} | ${before.most > SIGN_MOVES ? "caught" : "MISSED"} "${late[0]}": ${before.most.toFixed(1)} px, ${before.where}`];
 });
 
+// ---- C45: where he stands when he strikes out ----
+const handOf = (entry) => batsLeft(entry.side, entry.slot) ? "left" : "right", strikeouts = ALL.filter((entry) => entry.play.kind === "strikeout");
+const hands = new Set(strikeouts.map(handOf)), BY_PLATE = 2;   // px
+function fromPlate(world, entry, size) {
+	const play = timeline(world, entry), { told, lens } = picture(world, entry, play, play.contact, size);
+	const batter = told.list.find((man) => man.runs && !man.from), plate = lens.place(world.PlayTimeline.BASES[0]);
+	return [batter.at.x - plate.x, batter.at.y - plate.y];
+}
+held(`C45 at contact the batter stands within ${BY_PLATE} px of the same spot by the plate on a strikeout and a same-handed ground out`, strikeouts, (world, entry, say, note) => {
+	const hand = handOf(entry), ground = ALL.find((one) => one.play.kind === "ground out" && handOf(one) === hand);
+	if (hands.size !== 2) return say("strikeouts by only one hand");
+	if (!ground) return say(`no ${hand}-handed ground out`);
+	const off = most(SIZES.map((size) => gap(fromPlate(world, entry, size), fromPlate(world, ground, size))));
+	note(`${hand}-handed, most px off`, off);
+	if (!(off <= BY_PLATE)) say(`${hand}-handed, ${off.toFixed(2)} px off`);
+}, ["the plate taken for a run home", "play-places", [["BASES.indexOf(man.goal)", "BASES.findIndex((b, n) => n && gap(b, man.goal) < .1)"]]]);
+
 // ---- L4: which way a batter faces in the box ----
 held("L4 a batter in the box faces the plate, in a play's first picture and between plays", ALL, (world, entry, say, note) => {
 	const { bases, outs } = entry.before, toPlate = batSign(entry.side, entry.slot);   // toward first base's side is 1
@@ -860,7 +880,7 @@ held("L4 a batter in the box faces the plate, in a play's first picture and betw
 
 // ---- L5: a left-handed man's picture ----
 // The page's own small man with `edits` made in its files, his pieces handed out too, on canvases that keep what is stroked and filled.
-const SHOWS = ["page/main/play-figure.js", "return { pose, man: figure,", "return { build, pose, man: figure,"];
+const SHOWS = ["page/main/play-figure.js", "return { pose, man: figure,", "return { build, world, flat, pose, man: figure,"];
 function smallMan(edits) {
 	const pen = () => {
 		let path = [];
@@ -949,6 +969,27 @@ row("L6 a left-handed man's sideways step goes the way he moves", () => {
 	const now = sidewaysOf(page), { what, world } = broken(["x not turned for a left-hander", "play-poses", [[" * PlayHands.sign(PlayHands.left(man))", ""]]]), before = sidewaysOf(world);
 	return [!now.length && before.length > 0, `4 men${now.length ? `, wrong: ${now.join("; ")}` : ""} | ${before.length ? "caught" : "MISSED"} "${what}": ${before.join("; ")}`];
 });
+
+// ---- C46: the foot on first ----
+// The box includes empty corners. Cut them off along the two far edges of the top and the two near edges of the sides.
+function offBag({ bagBox, bagCorners, BAG }, lens, base, [x, y]) {
+	const box = bagBox(lens, base), corners = bagCorners(base), top = corners.map((p) => lens.place(p, BAG.high)), low = corners.map((p) => lens.place(p));
+	const outside = (a, b) => ((x - a.x) * (b.y - a.y) - (y - a.y) * (b.x - a.x)) / hypot(b.x - a.x, b.y - a.y);
+	return max(0, box.x - x, x - box.x - box.w, box.y - y, y - box.y - box.h, outside(top[0], top[1]), outside(top[1], top[2]),
+		outside(top[2], low[2]), outside(low[2], low[3]), outside(low[3], low[0]), outside(low[0], top[0]));
+}
+const throwsToFirst = (world, entry) => timeline(world, entry).ball.filter((leg) => leg.kind === "throw" && gap(leg.to, world.PlayTimeline.BASES[1]) < .1);
+const atTheBag = ALL.filter((entry) => batterOf(entry)?.to === 1 && throwsToFirst(page, entry).length);
+const small = smallMan([]), HEEL = .06;   // shares of a man from the foot's center to the edge of the drawn heel, including its ink
+held("C46 at the catch of a throw ending the batter's play at first, the taker's back foot touches the bag's top or sides", atTheBag, (world, entry, say, note) => {
+	const play = timeline(world, entry), [, FIRST] = world.PlayTimeline.BASES;
+	for (const { t1, taker } of throwsToFirst(world, entry)) {
+		const { told, lens } = picture(world, entry, play, t1, PHONE), man = told.list.find((one) => one.id === taker);
+		const back = world.PlayPoses.posed(man).feet[1], foot = small.flat(man, small.world(man)(back)), off = offBag(world.PlayLabels, lens, FIRST, foot);
+		note("px the foot's center lies outside", off);
+		if (!(off <= HEEL * man.size)) say(`${taker}'s back foot ${off.toFixed(2)} px from the bag`);
+	}
+}, ["the taker a step off first", "play-places", [["AT_FIRST = [-.36, 0]", "AT_FIRST = [-1.1, .05]"]]]);
 
 console.log(failures.length ? `FAIL: ${failures.length} of ${passed() + failures.length} rows fail` : `PASS: ${passed()} rows`);
 process.exitCode = failures.length ? 1 : 0;

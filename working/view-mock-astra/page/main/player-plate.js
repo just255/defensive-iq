@@ -5,7 +5,7 @@ const playerPlate = (() => {
   const plate = $('my-player').querySelector('canvas');
   dayPortrait.onReady(picture => {
     try {
-      const g = plate.getContext('2d');
+      const g = plate.getContext('2d', { willReadFrequently: true });   // kept in the page's own memory: a phone drops the graphics memory in the background
       // 'copy': the old face goes only with the new one, and a picture that cannot be drawn leaves it. The picture's rows run from the bottom up.
       g.globalCompositeOperation = 'copy';
       g.imageSmoothingQuality = 'high';

@@ -557,7 +557,7 @@ row("T20 with another level picked in the header, a full game's pitch slows for 
 	return [mlb > 0 && mlb < 9000 && seen.every(([, ms]) => ms === mlb), seen.map(([level, ms]) => `${level} ${ms} ms`).join(", ")];
 });
 
-// ---- T21: left between two at-bats ----
+// ---- T21: left between two at-bats or at the end of the day ----
 row("T21 a full game left between two at-bats, then Practice or Exhibition: the full game's panel is hidden, and Practice's own is there", () => {
 	const seen = ["slow", "live"].map((mode) => {
 		const at = open();
@@ -570,6 +570,19 @@ row("T21 a full game left between two at-bats, then Practice or Exhibition: the 
 		return { mode, "between two at-bats": before, "in the menu": inMenu, "in the mode": at.box.hidden, "Practice scouts": scouts(at) };
 	});
 	return [seen.every((one) => !one["between two at-bats"] && one["in the menu"] && one["in the mode"]) && seen[0]["Practice scouts"], `the panel hidden: ${text(seen)}`];
+});
+row("T21 the final words over the field are gone in the menu and in Exhibition or Practice", () => {
+	const seen = ["live", "slow"].map((mode) => {
+		const at = open(), field = at.find("game-over-field");
+		at.enter(DAYS[0]);
+		playOut(at, () => atBat(at, strike));
+		const final = at.find("body").dataset.gameScreen === "final" && field.innerHTML.replace(/<[^>]*>/g, " ").trim();
+		at.look("toMenu")();
+		const menu = field.innerHTML;
+		at.look("enterGame")(mode);
+		return { mode, final, menu, entered: field.innerHTML };
+	});
+	return [seen.every(({ final, menu, entered }) => final && menu === "" && entered === ""), text(seen)];
 });
 
 // ---- G5, T16: the game going by ----

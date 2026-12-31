@@ -16,7 +16,7 @@ globalThis.PlayPlaces = (() => {
 	const WITH = [[0, .92], [-1.06, .1], [.58, .2], [1.06, .1]], ON = [[0, 0], [.08, .42], [-.58, .22], [-.08, .42]];
 	const BEHIND = [0, -.42], A_LITTLE = .3;   // on a bag: just behind it, so the bag shows in front of him
 	const COMING = [[1.2, 0], [0, 0], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out; at first he runs on over it
-	const AT_FIRST = [-1.1, .05];   // who comes onto first for the throw as the batter's play ends there stands on the bag's infield edge, out of his way over it
+	const AT_FIRST = [-.36, 0];   // who comes onto first for the throw as the batter's play ends there: his back foot is on the bag and he reaches to the throw
 	const MAKES_WAY = 600;   // ms from the contact in which he moves there, so that it is not at once; until then a runner's coming moves him as any other
 	const LABEL = { down: .42, high: 14, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
@@ -58,7 +58,7 @@ globalThis.PlayPlaces = (() => {
 					push(WITH[i], near * (1 - aside) * (i === 1 ? APART : 1) * max(0, ...runners.map((r) => r.safe ? close(r.p, BASES[i], 4) * slow(r) * r.alpha : 0)));
 				}
 			} else {
-				const goal = BASES.findIndex((b, n) => n && gap(b, man.goal) < .1), coming = close(man.p, man.goal, 5);
+				const goal = BASES.indexOf(man.goal), coming = close(man.p, man.goal, 5);
 				man.ring = RING;
 				if (!man.from) {
 					const left = PlayHands.left(man), way = PlayHands.sign(left), k = close(man.p, man.start, 3), box = lens.place(boxMiddle(left)), plate = lens.place(BASES[0]), here = lens.place(man.p);

@@ -161,7 +161,7 @@ const fullGameScreen = (() => {
       playsFromAbove.stop();
       box.hidden = true;
       if (playing) onField(false);
-      else delete document.body.dataset.gameScreen;
+      else { delete document.body.dataset.gameScreen; overField.innerHTML = ''; }
     },
     // The main button, and the space bar.
     step: () => ACTIONS.step()

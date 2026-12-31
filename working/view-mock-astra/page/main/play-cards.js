@@ -39,7 +39,7 @@ const playCards = (() => {
     for (const sheet of box.querySelectorAll('canvas')) {
       const { team, pose } = sheet.dataset;
       Object.assign(sheet, { width: MAN.width, height: MAN.height });
-      playMen.draw(sheet.getContext('2d'), MAN.x, MAN.y, MAN.tall, { team: Number(team), pose, glove: pose === 'ready' });
+      playMen.draw(sheet.getContext('2d', { willReadFrequently: true }), MAN.x, MAN.y, MAN.tall, { team: Number(team), pose, glove: pose === 'ready' });
     }
   }
 

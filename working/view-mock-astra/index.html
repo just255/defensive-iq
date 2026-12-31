@@ -1655,7 +1655,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=83", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=83", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=83", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=83", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=83", "./park/light.mjs": "./park/light.mjs?v=83", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=83", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=83", "./park/parks.mjs": "./park/parks.mjs?v=83", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=83", "./park/people.mjs": "./park/people.mjs?v=83", "./player/player.mjs": "./player/player.mjs?v=83", "./park/park.mjs": "./park/park.mjs?v=83", "./park/city.mjs": "./park/city.mjs?v=83" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=84", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=84", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=84", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=84", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=84", "./park/light.mjs": "./park/light.mjs?v=84", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=84", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=84", "./park/parks.mjs": "./park/parks.mjs?v=84", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=84", "./park/people.mjs": "./park/people.mjs?v=84", "./player/player.mjs": "./player/player.mjs?v=84", "./park/park.mjs": "./park/park.mjs?v=84", "./park/city.mjs": "./park/city.mjs?v=84" } }
 </script>
 </head>
 <body>
@@ -9636,7 +9636,7 @@ globalThis.PlayPlaces = (() => {
 	const WITH = [[0, .92], [-1.06, .1], [.58, .2], [1.06, .1]], ON = [[0, 0], [.08, .42], [-.58, .22], [-.08, .42]];
 	const BEHIND = [0, -.42], A_LITTLE = .3;   // on a bag: just behind it, so the bag shows in front of him
 	const COMING = [[1.2, 0], [0, 0], [.95, .6], [1.2, .3]];   // put out: beside the bag, clear of the throw's way and of the label under who put him out; at first he runs on over it
-	const AT_FIRST = [-1.1, .05];   // who comes onto first for the throw as the batter's play ends there stands on the bag's infield edge, out of his way over it
+	const AT_FIRST = [-.36, 0];   // who comes onto first for the throw as the batter's play ends there: his back foot is on the bag and he reaches to the throw
 	const MAKES_WAY = 600;   // ms from the contact in which he moves there, so that it is not at once; until then a runner's coming moves him as any other
 	const LABEL = { down: .42, high: 14, side: 4.5 };   // how far under a fielder's feet his label starts, in shares of his size: just past a bag he stands behind; px
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
@@ -9678,7 +9678,7 @@ globalThis.PlayPlaces = (() => {
 					push(WITH[i], near * (1 - aside) * (i === 1 ? APART : 1) * max(0, ...runners.map((r) => r.safe ? close(r.p, BASES[i], 4) * slow(r) * r.alpha : 0)));
 				}
 			} else {
-				const goal = BASES.findIndex((b, n) => n && gap(b, man.goal) < .1), coming = close(man.p, man.goal, 5);
+				const goal = BASES.indexOf(man.goal), coming = close(man.p, man.goal, 5);
 				man.ring = RING;
 				if (!man.from) {
 					const left = PlayHands.left(man), way = PlayHands.sign(left), k = close(man.p, man.start, 3), box = lens.place(boxMiddle(left)), plate = lens.place(BASES[0]), here = lens.place(man.p);
@@ -10881,7 +10881,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 83;
+const VERSION = 84;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10890,6 +10890,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 84, date: '2026-12-31', title: 'Fixes after a finished day',
+    lines: [
+      ['Fixed', 'The final score no longer stays on the field in other modes'],
+      ['Fixed', 'The scoreboard and your player\'s picture stay right after you switch apps'],
+      ['Fixed', 'Play-by-play: a batter who strikes out stands in the box'],
+      ['Fixed', 'Play-by-play: the first baseman keeps a foot on the bag for the throw'],
+    ] },
   { build: 83, date: '2026-12-29', title: 'Left-handed players',
     lines: [
       ['New', 'Play-by-play has left-handed batters and throwers'],
@@ -15040,7 +15047,7 @@ const playCards = (() => {
     for (const sheet of box.querySelectorAll('canvas')) {
       const { team, pose } = sheet.dataset;
       Object.assign(sheet, { width: MAN.width, height: MAN.height });
-      playMen.draw(sheet.getContext('2d'), MAN.x, MAN.y, MAN.tall, { team: Number(team), pose, glove: pose === 'ready' });
+      playMen.draw(sheet.getContext('2d', { willReadFrequently: true }), MAN.x, MAN.y, MAN.tall, { team: Number(team), pose, glove: pose === 'ready' });
     }
   }
 
@@ -15478,7 +15485,7 @@ const fullGameScreen = (() => {
       playsFromAbove.stop();
       box.hidden = true;
       if (playing) onField(false);
-      else delete document.body.dataset.gameScreen;
+      else { delete document.body.dataset.gameScreen; overField.innerHTML = ''; }
     },
     // The main button, and the space bar.
     step: () => ACTIONS.step()
@@ -15581,7 +15588,7 @@ const playerPlate = (() => {
   const plate = $('my-player').querySelector('canvas');
   dayPortrait.onReady(picture => {
     try {
-      const g = plate.getContext('2d');
+      const g = plate.getContext('2d', { willReadFrequently: true });   // kept in the page's own memory: a phone drops the graphics memory in the background
       // 'copy': the old face goes only with the new one, and a picture that cannot be drawn leaves it. The picture's rows run from the bottom up.
       g.globalCompositeOperation = 'copy';
       g.imageSmoothingQuality = 'high';
