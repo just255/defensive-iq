@@ -6,8 +6,15 @@ const order = { up: 0, done: false, pinned: null };
 let battingHint = true;
 const savedStats = Lineup.book(deviceStore);
 // The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away and in the full game.
-const manIn = slot => order.pinned ?? (mode !== 'slow' ? Lineup.PLAYERS[slot]
-  : fullGame.on && slot !== GameDays.HIM ? GameDays.TEAMS[GameRules.HOME].men[slot] : SLUGGER);
+function manIn(slot) {
+  if (game.counted) {
+    const man = Lineup.PLAYERS[slot], original = { ...man };
+    for (const rating of [...Object.keys(Lineup.RATINGS), 'speed', 'aggressive']) original[rating] = Lineup.own(man, rating);
+    return original;
+  }
+  return order.pinned ?? (mode !== 'slow' ? Lineup.PLAYERS[slot]
+    : fullGame.on && slot !== GameDays.HIM ? GameDays.TEAMS[GameRules.HOME].men[slot] : SLUGGER);
+}
 const batterSlot = () => mode !== 'slow' ? order.up : fullGame.on ? GameDays.HIM : TL.PlayCount.RUNNER;
 function seatBatter() {
   const { contact, timing, power, speed, aggressive } = manIn(batterSlot());
@@ -15,6 +22,7 @@ function seatBatter() {
 }
 // The one writer of a rating, for both cards. It counts from the next swing, for the man up now too, and until the page is refreshed (bb-1575).
 function rateHitter(slot, rating, value) {
+  if (game.counted) return;
   Lineup.PLAYERS[slot][rating] = value;
   tested.tap = tested.slide = null;
   seatBatter();
@@ -30,7 +38,7 @@ function creditAtBat() {
   const { result, play, scored } = game;
   if (mode !== 'live' || !result.terminal) return;
   order.done = true;
-  if (order.pinned) return;
+  if (!game.counted) return;
   savedStats.add(Lineup.PLAYERS[order.up].id, Lineup.credit({ ...result, play, runs: scored.length }));
   for (const slot of scored) savedStats.add(Lineup.PLAYERS[slot].id, { r: 1 });
 }

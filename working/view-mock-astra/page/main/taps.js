@@ -38,6 +38,7 @@ function swingFrom(pitch,time,choice,{touch,heldMs}) {
   const swing=judgeSwing(pitch,point,tapMs,{tap:share,slide:swingScales.slide},
     {type:Hold.SWINGS[choice].type,launchDeg:pageAimed ? hit.launch : undefined,meetMs:hit.meetMs,exitShare:derbyMode.exitShare},aim);
   startSwing(pitch,{...swing,aim,pageAimed,choice,heldMs});
+  if(game.counted && !SwingDaily.saveAhead(hit)) return;
   drawOverlay();
 }
 // A press on the field is either the swing or the start of the load.

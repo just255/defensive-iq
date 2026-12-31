@@ -15,6 +15,17 @@
   @media (min-width: 760px) {
     .menu .modes { width: min(100%, 860px); grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   }
+  /* Only the first signs wrap. A row with one sign left centers it. */
+  #main-modes:not([hidden]) {
+    --columns: 2; --space: 10px;
+    display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 14px var(--space);
+  }
+  #main-modes .mode { width: calc((100% - (var(--columns) - 1) * var(--space)) / var(--columns)); }
+  .menu:has(#main-modes:not([hidden])) .title { min-height: 0; }
+  .menu:has(#main-modes:not([hidden])) .title svg { max-height: 100%; }
+  @media (orientation: landscape) {
+    #main-modes:not([hidden]) { --columns: 3; --space: 12px; width: min(100%, 94vw, 860px); row-gap: var(--space); }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .menu .title { animation: marquee-in .55s ease-out backwards; }
     .menu .modes { animation: tickets-in .38s .08s ease-out backwards; }

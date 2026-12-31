@@ -227,6 +227,20 @@ export async function derbyRows({ evaluate, open, pitch, row, shot, changeSize, 
 	// That page at pitch 10, the pitch played (to its contact, with `stop`) and what it gave.
 	const tenth = async (name, stop) => { await openFor(name); await evaluate('proof.game.pitchNumber=' + MISSES_FIRST); return pitch(TAPS[name], stop); };
 
+	// The logo can show the menu before the browser has finished the step back.
+	const battingPractice = async () => {
+		await click('#to-menu');
+		for (const selector of ['#main-modes [data-group=swing]', '#swing-modes [data-mode=live]']) {
+			await call(async sign => {
+				const until = performance.now() + 5000;
+				while (history.state?.mode || !document.querySelector(sign)?.getClientRects().length) {
+					if (performance.now() >= until) throw Error('No visible sign: ' + sign);
+					await new Promise(requestAnimationFrame);
+				}
+			}, selector);
+			await click(selector);
+		}
+	};
 	const chooseControls = async value => {
 		await click('#open-settings');
 		await call(chooseSetting, 'batting-controls', value);
@@ -312,11 +326,12 @@ export async function derbyRows({ evaluate, open, pitch, row, shot, changeSize, 
 				up.card && up.overlay === 0 && !up.zone && !up.ball && !up.pitchTag && !up.tapTag && !up.pill && !up.result && !up.strip && up.button === 'Play again', up);
 			if (ending === 'foul' || ending === 'caught') await shot('derby-' + w + 'x' + h + '-end-' + ending);
 			if (w < 400 || ending !== 'miss') continue;
-			// The derby's round is over and its card is up; Exhibition from the menu still draws its review (the card's reading asks the mode).
-			await click('#to-menu'); await click('[data-group=swing]'); await click('#swing-modes [data-mode=live]');
+			// The derby's round is over and its card is up; batting practice from the menu still draws its review (the card's reading asks the mode).
+			await battingPractice();
 			await pitch(null);   // a pitch let go, to its review
 			const live = await evaluate('(' + reading + ')()');
-			row('D4 Exhibition after a finished round draws its review', live.mode === 'live' && live.overlay > 0 && live.zone && live.pitchTag && !live.tapTag && live.result, live);		}
+			row('D4 Batting practice after a finished round draws its review', live.mode === 'live' && live.overlay > 0 && live.zone && live.pitchTag && !live.tapTag && live.result, live);
+		}
 	}
 	// Play again deals a new round. The field and tag return after one pitch let go.
 	await changeSize(412, 807, 2);
@@ -332,7 +347,7 @@ export async function derbyRows({ evaluate, open, pitch, row, shot, changeSize, 
 		const seen = {};
 		for (const name of ['derby', 'live']) {
 			await open();
-			if (name === 'live') { await click('#to-menu'); await click('[data-group=swing]'); await click('#swing-modes [data-mode=live]'); }
+			if (name === 'live') await battingPractice();
 			seen[name] = [];
 			for (const ms of TAPS_OFF_MS) seen[name].push(await call(tapOff, name, level, ms));
 		}

@@ -12,14 +12,14 @@ import { readText } from "./read-text.mjs";
 import { loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "derby", "leaderboard-board", "leaderboard-rounds", "leaderboard-rivals",
-	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-hands", "play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels", "game-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
+	"leaderboard-friends", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion", "play-hands", "play-timeline", "play-moment", "play-acts", "play-tell", "play-poses", "play-places", "play-follow", "play-names", "play-labels", "game-save", "swing-plan", "swing-at-bats", "swing-day", "swing-save", "result-points", "game-words", "hold", "ring-size", "frame-times"];
 // The parts that decide something here. They run in the page's own order, joined into one script as in the page. What draws or
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
-const PLAYED = new Set(["main/tuning", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
+const PLAYED = new Set(["main/tuning", "main/version", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
-	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-clock", "main/game-so-far", "main/play-told", "main/play-cards", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
-	"main/hold-ring", "derby/words", "derby/mode", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
+	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-men", "main/play-clock", "main/play-runner", "main/game-so-far", "main/play-told", "main/play-cards", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/hold-ring", "main/card-face", "main/player-cards", "derby/words", "derby/mode", "main/swing-daily", "main/swing-replay", "main/swing-screen", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 
 export class Point {
 	constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
@@ -65,6 +65,7 @@ class Element {
 	get lastElementChild() { return this.querySelector(":scope > :last-child"); }
 	querySelector(selector) { return this.#inside[selector] ??= new Element(); }
 	querySelectorAll(selector) {
+		if (selector === "path" && this.id === "#scoreboard .bases") return this.paths ??= [new Element(), new Element(), new Element()];
 		if (selector !== "button") return [];
 		return this.#buttons ??= [...this.#html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map(([, attributes, html]) => {
 			const button = new Element();
@@ -87,7 +88,9 @@ class Element {
 	matches() { return false; }
 	closest() { return this; }
 	contains() { return false; }
-	append() {}
+	append(...nodes) { this.children.push(...nodes); }
+	after() {}
+	cloneNode() { return new Element(this.id); }
 	focus() {}
 	blur() {}
 	scrollIntoView() {}
@@ -159,7 +162,7 @@ export function playDay({ find }, day) {
 	pressButton(find("day-tabs"), { day: String(day) });
 	pressButton(find("day-detail"), { do: "play" });
 }
-const wordsIn = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+export const wordsIn = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 // What the board shows now: { tabs: [day, word, label, look], picked: the pressed ones, title, pitcher, runs, stands, his, note, button }, the texts as they are read.
 export function boardOf({ find }) {
 	const html = find("day-detail").innerHTML, tabs = find("day-tabs").querySelectorAll("button"), part = (pattern) => wordsIn(html.match(pattern)?.[1] ?? "");
@@ -214,10 +217,12 @@ export function landingDeg(room, { contact }) {
 // Opens the page of `folder` at `search` with what `storage` keeps (null: the browser refuses it whole). `look(code)` reads
 // anything the page declares, `warnings` is what it said, and the rest are the player's hands. `tab` is what a refresh keeps: the
 // steps of the tab's history and which of them it is at, in place of `search`.
-export function openPage(folder, search = "", storage = phone(), tab = null) {
+export function openPage(folder, search = "", storage = phone(), tab = null, date = "2027-01-01") {
 	const index = join(folder, PAGE), page = loadPage(BLOCKS, index), { TL } = page, markup = readText(join(folder, MARKUP));
 	const warnings = [], errors = [], drawn = [], elements = {}, events = {}, documentEvents = {}, frames = new Map(), nothing = () => {};
 	const find = (id) => elements[id] ??= new Element(id, choicesOf(markup, id)?.map(([value]) => value) ?? null);
+	for (const id of ["pitcher-card", "batter-card"]) find(id).children = [new Element(), new Element(), new Element()];
+	find("swing-end").hidden = find("swing-notice").hidden = true;
 	const steps = tab?.steps ?? [{ state: null, href: `https://count.example/${search}` }];
 	let at = tab?.at ?? 0, now = 1000, touch = null, asked = 1, calm = false;
 	const fire = (handlers, name, event) => [...handlers[name] ?? []].forEach((handler) => handler(event));
@@ -228,7 +233,13 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		back() { at -= 1; fire(events, "popstate", { state: steps[at].state }); },
 		forward() { at += 1; fire(events, "popstate", { state: steps[at].state }); } };
 	const point = (x, y, z) => new Point(x, y, z), anything = new Proxy({}, { get: (target, name) => target[name] ?? nothing });
+	const noon = Date.parse(date + "T12:00:00");
 	const standIns = {
+		// Local noon on the phone. Dates constructed with arguments still use the usual calendar.
+		Date: class extends Date {
+			static now() { return noon; }
+			constructor(...args) { super(...(args.length ? args : [noon])); }
+		},
 		console: { warn: (text) => warnings.push(text), error: (text) => errors.push(text), log: nothing }, URL, URLSearchParams, history,
 		location: { get href() { return steps[at].href; }, get search() { return new URL(steps[at].href).search; } },
 		document: { getElementById: find, querySelector: (selector) => find(selector), querySelectorAll: () => [], body: find("body"), hidden: false,
@@ -258,17 +269,17 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		ctx: new Proxy({ fillText: (text) => drawn.push(text) }, { get: (target, name) => target[name] ?? nothing, set: () => true }),
 		screen: () => ({ x: 0, y: 0 }), screenRadius: () => 1, ahead: () => true, trail: () => drawn.push("ring"),
 		camera: anything, zone: {}, frame: {}, controls: [], follow: {}, ballFace: { toDataURL: () => "" },
-		playerCards: { strip: nothing, open: false }, stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
+		stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
 		whatsNew: { onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
 		// The player's screen is never open here, and the menu's plate draws nothing: my-player-check.mjs plays both.
 		playerScreen: { onHistory: () => false, cancel: nothing, loading: false, stepping: false }, playerPlate: { ask: nothing },
 		// The picture of the plays from above: the moment it was given last, and whether it is open.
 		// `ready` is the real one, with the real blocks behind it: a play that cannot be drawn throws here as it does in the game.
-		playView: { moment: null, isOpen: false, open() { this.isOpen = true; }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,
-			ready(play) { (drawing ??= drawingParts(room)).view.ready(play); } },
-		playMen: { draw: nothing }, parkFromAbove: anything,
+		playView: { moment: null, isOpen: false, open(names) { this.isOpen = true; this.names = names; drawing?.view.open(names); }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,
+			ready(play) { (drawing ??= drawingParts(room, { names: this.names })).view.ready(play); } },
+		parkFromAbove: anything,
 		// A park that stands, always; park-game-check.mjs plays the real parts.
-		parkScene: { coming: () => null, settle: nothing, shown: {} },parkCity: { settle: nothing, onArrival: nothing, reach: null }, buildAhead: { coming: () => null }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
+		parkScene: { coming: () => null, settle: nothing, shown: {} }, parkCity: { settle: nothing, onArrival: nothing, waiters: [], onWait(listener) { this.waiters.push(listener); }, reach: null }, buildAhead: { coming: () => null }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
@@ -283,7 +294,7 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 	const room = { TL, look, game, find, warnings, errors, drawn, storage, folder, page,
 		get params() { return Object.fromEntries(new URL(steps[at].href).searchParams); },
 		// The page loaded again in the same tab, as the browser's refresh does.
-		refresh() { return openPage(folder, "", storage, { steps, at }); },
+		refresh(nextDate = date) { return openPage(folder, "", storage, { steps, at }, nextDate); },
 		choose(id, value) { find(id).value = value; find(id).onchange(); },
 		press(id) { find(id).onclick(); },
 		// Presses the pill menu's button for this swing, this hit, or both.
@@ -339,8 +350,11 @@ export function openPage(folder, search = "", storage = phone(), tab = null) {
 		// A press let go `ms` after he let go of the ball, held `heldMs`.
 		hold(ms, heldMs) { const end = game.pitch.releaseAt + ms; press("pointerdown", { x: 0, y: 0 }, end - heldMs); press("pointerup", { x: 0, y: 0 }, end); return game.swing; },
 	};
-	look("newGame")();
-	look("nextAtBat")(true);
+	const state = history.state;
+	if (!state?.counted || state.mode !== "live" || look("SwingDaily").resume(state.date, state.length).saved?.status === "underway") {
+		look("newGame")();
+		look("nextAtBat")(true);
+	}
 	// As page/main/open-page.js does: a step with Settings open opens the sheet.
 	if (history.state?.settings) look("settings").onHistory(history.state);
 	return room;
@@ -374,7 +388,7 @@ export function standInCanvas(width, height) {
 // The page's own play-view, play-marks, play-figure, play-men and park-from-above in the page of `room`, drawing on a canvas of stand-ins for a box of
 // `width` by `height`, opened. The camera is the real one; with no `park`, nothing is taken from a scene and painting the park is kept in `painted`.
 // `given`: what else the parts see in place of the page's, any name of theirs. Gives { view, marks, figure, park, canvas, painted, resize(width, height) }.
-export function drawingParts(room, { width = 385, height = 395, park, given = {} } = {}) {
+export function drawingParts(room, { width = 385, height = 395, park, names, given = {} } = {}) {
 	const { page, folder } = room, parts = Object.fromEntries(pagePieces(folder).map(({ file, text }) => [file, text])), canvas = standInCanvas(width, height), painted = [];
 	const elements = { "plays-from-above": { hidden: true, querySelector: () => canvas.sheet }, "play-team": { style: {} } };
 	const part = (name) => {
@@ -399,7 +413,7 @@ export function drawingParts(room, { width = 385, height = 395, park, given = {}
 		${["drawing", "play-men", "play-figure", "play-marks", "play-view"].map(part).join("\n")}
 		return { view: playView, marks: playMarks, figure: playFigure, park: parkFromAbove, el: $ }; })(parkPart); }`;
 	const made = vm.runInContext(text, page)(things);
-	made.view.open();
+	made.view.open(names);
 	return { ...made, canvas, painted, elements, resize(w, h) { canvas.sheet.box = { width: w, height: h }; made.view.open(); } };
 }
 

@@ -85,6 +85,7 @@ const derbyMode = (() => {
     get lit() { return Derby.lit(round); },
     get exitShare() { return exitShare(); },
     get board() { return standings; },
+    feetOf,
     showBoard,
     cancel,
     start() {

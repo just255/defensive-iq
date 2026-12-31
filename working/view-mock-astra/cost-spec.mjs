@@ -35,10 +35,15 @@ function watchLoad({ addLoadMs }) {
   const watch = new MutationObserver(() => {
     if (document.body?.dataset.loaded !== 'true') return;
     watch.disconnect();
-    const loadedMs = times.loadedMs = performance.now();
+    times.loadedMs = performance.now();
     if (!document.body.hasAttribute('data-menu')) return;
-    document.querySelector('.menu [data-mode=live]').click();
-    requestAnimationFrame(() => requestAnimationFrame(() => { times.tapMs = performance.now() - loadedMs; }));
+    document.querySelector('#main-modes [data-group=swing]').click();
+    const practice = document.querySelector('#swing-modes:not([hidden]) [data-mode=live]');
+    practice.scrollIntoView({ block: 'nearest' });
+    const tapped = performance.now();
+    practice.click();
+    if (document.body.hasAttribute('data-menu') || document.body.dataset.game !== 'live') throw Error('Batting practice did not open');
+    requestAnimationFrame(() => requestAnimationFrame(() => { times.tapMs = performance.now() - tapped; }));
   });
   watch.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-loaded'] });
 }
@@ -93,8 +98,8 @@ const added = name => {
 };
 
 export async function costSpec({ testPage, pageFile, go, evaluate, call, until }) {
-  const run = openRun(pageFile), addMs = added('add-ms'), addLoadMs = added('add-load-ms');
-  const cost = { geom: run.geom, frameMs: [], bareMs: [], modeMs: [], tapMs: [] };
+  const run = process.argv.includes('--tap-only') ? null : openRun(pageFile), addMs = added('add-ms'), addLoadMs = added('add-load-ms');
+  const cost = { geom: run?.geom, frameMs: [], bareMs: [], modeMs: [], tapMs: [] };
   const modeAddress = testPage + '?mode=live&level=mlb&seed=cost';
   const { identifier } = await call('Page.addScriptToEvaluateOnNewDocument', { source: `(${watchLoad})(${JSON.stringify({ addLoadMs })})` });
   const load = async url => {
@@ -110,6 +115,7 @@ export async function costSpec({ testPage, pageFile, go, evaluate, call, until }
       cost.bareMs.push(await load(testPage));
       await until(() => evaluate('loadTimes.tapMs !== undefined'), 'No picture after the tap on a mode');
       cost.tapMs.push(await evaluate('loadTimes.tapMs'));
+      if (!run) return console.log(`COST PASS Batting practice opened, ${cost.tapMs[0].toFixed(0)} ms from tap to picture`);
       cost.modeMs.push(await load(modeAddress));
       await needNames(evaluate, COST_NAMES);
       const frames = await runInPage(evaluate, timePitch, { addMs });

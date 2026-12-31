@@ -3,12 +3,11 @@
 
 // The browser specs: `node shoot.mjs <spec>`, one Chrome at a time. The one list of them.
 export const BROWSER_SPECS = ["derby", "leaderboard", "cards", "slow", "strategy", "check", "test", "batter", "hit", "follow", "swing",
-	"look", "look-test", "forgive", "oval", "fuzz", "game", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news", "park"];
+	"look", "look-test", "forgive", "oval", "fuzz", "game", "swing-daily", "field-spot", "full-game", "plays-from-above", "drawn-batter", "news", "park"];
 
-// The files every mode runs through (the page's state, the loop, the renderer, the play) would reach every spec. They get the
-// three that between them play every mode, in under 3 minutes: `check` goes in and out of the modes by the menu and holds the
-// rules and the tap, `slow` is Work the Count at every level, `game` is Exhibition against all five pitchers and whole derbies.
-const EVERY_MODE = "check slow game";
+// The shared loop, state and renderer reach every mode. `check` covers menu entry, `slow` plays Work the Count at every level,
+// `game` exercises all five pitchers and whole derbies, and `swing-daily` starts and resumes counted games.
+const EVERY_MODE = "check slow game swing-daily";
 // The markup is every screen's, and so are the drawings it holds.
 const EVERY_SCREEN = `${EVERY_MODE} derby cards leaderboard field-spot news`;
 
@@ -69,14 +68,16 @@ const ROWS = [
 	["page/blocks/", "tl-physics.js", `${EVERY_MODE} hit follow swing forgive oval`],
 	["page/blocks/", "tl-play.js", "hit follow game"],
 	["page/blocks/", "tl-pitching.js", "strategy fuzz game"],
-	["page/blocks/", "staff.js", "strategy fuzz cards game"],
+	["page/blocks/", "staff.js", "strategy fuzz cards game swing-daily"],
+	["page/blocks/", "swing-plan.js swing-at-bats.js swing-day.js", "game swing-daily"],
+	["page/blocks/", "swing-save.js", "game swing-daily news"],
 	["page/blocks/", "lineup.js", "cards game"],
 	["page/blocks/", "shared-save.js", "cards game derby leaderboard"],   // the hitters' numbers, the derby's record and rounds
 	["page/blocks/", "hold.js", "slow game derby"],   // slow: Work the Count chooses from its swings
 	["page/blocks/", "ring-size.js", "check game"],
 	["page/blocks/", "frame-times.js", "park"],
 	["page/blocks/", "game-rules.js game-endings.js game-days.js game-script.js game-save.js game-words.js result-points.js", "slow cards game full-game"],
-	["page/blocks/", "play-timeline.js play-moment.js motion.js play-acts.js play-tell.js play-poses.js play-places.js play-follow.js play-labels.js play-names.js play-hands.js", "full-game plays-from-above"],
+	["page/blocks/", "play-timeline.js play-moment.js motion.js play-acts.js play-tell.js play-poses.js play-places.js play-follow.js play-labels.js play-names.js play-hands.js", "full-game plays-from-above swing-daily"],
 
 	// What is drawn over the field, and the panels.
 	["page/main/", "panels.js", `${EVERY_MODE} cards field-spot news`],   // news: when the update button shows
@@ -97,14 +98,18 @@ const ROWS = [
 	["page/main/", "look-around.js", "look look-test"],
 
 	// The modes and screens.
+	["page/main/", "swing-daily.js", "game swing-daily"],
+	["page/main/", "swing-replay.js", "swing-daily"],
+	["page/main/", "swing-screen.js", "check game swing-daily"],
 	["page/main/", "work-the-count.js", "slow fuzz check"],
 	["page/main/", "full-game.js full-game-screen.js", "slow cards game full-game"],
-	["page/main/", "play-clock.js game-so-far.js play-told.js play-cards.js plays-from-above.js", "full-game plays-from-above"],
+	["page/main/", "game-so-far.js play-told.js play-cards.js plays-from-above.js", "full-game plays-from-above"],
 	["page/main/", "day-board.js day-portrait.js", "full-game"],
-	["page/main/", "park-from-above.js play-men.js play-view.js play-figure.js play-marks.js", "full-game plays-from-above"],
+	["page/main/", "park-from-above.js play-view.js play-clock.js play-runner.js", "full-game plays-from-above swing-daily"],
+	["page/main/", "play-men.js play-figure.js play-marks.js", "full-game plays-from-above swing-daily"],
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
-	["page/main/", "player-cards.js card-face.js", "cards derby"],   // derby: his strip opens the hitter's sheet, whose card has the same front
-	["page/main/", "menu.js", "check derby drawn-batter news"],
+	["page/main/", "player-cards.js card-face.js", "cards derby leaderboard field-spot swing-daily"],   // derby: his strip opens the hitter's sheet, whose card has the same front
+	["page/main/", "menu.js", "check derby drawn-batter news swing-daily"],
 	["page/main/", "player-plate.js player-screen.js player-host.js look-saver.js", "check"],   // the plate is in the menu; no browser spec opens the screen yet
 	["page/main/", "settings.js", "check game derby news"],
 	["page/main/", "hitting-choice.js hitting-setting.js", "check game derby slow oval"],
@@ -135,7 +140,8 @@ const ROWS = [
 	["page/styles/", "day-board.css", "full-game"],
 	["page/styles/", "plays-from-above.css", "full-game plays-from-above"],
 	["page/styles/", "wide-screen.css", "test leaderboard news"],
-	["page/styles/", "menu.css menu-signs.css my-player.css", "check derby"],
+	["page/styles/", "menu.css menu-signs.css my-player.css", "check derby swing-daily"],
+	["page/styles/", "swing-daily.css", "check game swing-daily"],
 	["page/styles/", "settings.css", "check"],
 	["page/styles/", "news.css", "news"],
 
@@ -147,17 +153,18 @@ const ROWS = [
 	// The tests. shoot.mjs holds many specs, and the build tools can change any line of the page.
 	["", "shoot.mjs drawing-chip.mjs build-page.mjs read-text.mjs", BROWSER_SPECS.join(" ")],
 	["", "hitting-spec.mjs aim-spec.mjs", "check"],
-	["", "game-spec.mjs", "game check"],   // check: the Hitting and Aim rows use its page functions
+	["", "game-spec.mjs", "game check swing-daily"],   // check: the Hitting and Aim rows use its page functions
 	["", "derby-rows.mjs", "derby drawn-batter game check slow oval"],   // the others take its homer taps, page functions and the sweet spot's share
 	["", "derby-hitter-spec.mjs", "derby"],
-	["", "page-call.mjs", "game derby drawn-batter check forgive oval hit full-game plays-from-above"],   // the specs whose files run their page functions through it
+	["", "page-call.mjs", "game swing-daily derby drawn-batter check forgive oval hit full-game plays-from-above"],   // the specs whose files run their page functions through it
 	["", "flame-pics.mjs", "derby"],
 	["", "forgive-proof.mjs", "forgive oval hit check"],
 	["", "field-spot-spec.mjs", "field-spot check"],   // check: the Hitting and Aim rows use its pill check
 	["", "full-game-spec.mjs", "full-game plays-from-above"],   // plays-from-above starts from its saved games
 	["", "ring-finger.mjs", "check full-game"],   // the finger on the power ring's slider, for the rows that measure the ring
 	["", "plays-from-above-spec.mjs full-game-walk.mjs", "plays-from-above"],   // the walk gives it the scripted homers
-	["", "plays-from-above-drive.mjs plays-from-above-live.mjs plays-from-above-plays.mjs play-stake.mjs", "plays-from-above"],   // the spec's own files
+	["", "plays-from-above-drive.mjs", "plays-from-above swing-daily"],
+	["", "plays-from-above-live.mjs plays-from-above-plays.mjs play-stake.mjs", "plays-from-above"],   // the spec's own files
 	["", "tl-blocks.mjs", "full-game plays-from-above"],   // the specs build their games with the page's blocks, which this loads
 	["", "drawn-batter-spec.mjs", "drawn-batter"],
 	["", "news-spec.mjs", "news check"],   // check: every spec's pages take the key of the version seen from it

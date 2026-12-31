@@ -6,11 +6,11 @@ const BASE = [[0, .237], [.24, .224], [.564, .141], [.79, -.045], [.61, -.253], 
 // The throat widens under the jaw while the side planes narrow.
 const WIDTHS = [1.72, .47, .45, 1.18];
 // How far up from the root the neck has corners of its own, about as high as the collar: it turns with the head only from there on (motion/blend.mjs).
-const COLLAR = .45;
+const COLLAR = .43;
 
 // The neck's two outlines in meters, as wide as BASE says times its slenderness, from its joint, at the root in the shirt and under the jaw, grown each at its place.
 export function outlines(body) {
-  const scale = [slenderness(body)*body.headWidth / 2, body.neck, body.headDepth], base = BASE, upper = [[0, .208]];
+  const scale = [slenderness(body)*body.headWidth / 2, body.neck, body.neckToHead*body.headDepth], base = BASE, upper = [[0, .208]];
   for (let i = 0; i < base.length - 1; i++) {
     const [x, z] = upper[i];
     const width = WIDTHS[i] ?? x / base[i][0];

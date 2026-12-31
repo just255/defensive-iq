@@ -31,7 +31,7 @@ export async function derbyHitterSpec({ evaluate, go, sleep, changeSize, call, s
 	};
 	const key = async (name, code) => { for (const type of ["keyDown", "keyUp"]) await call("Input.dispatchKeyEvent", { type, key: name, code: name === " " ? "Space" : name, windowsVirtualKeyCode: code, text: type === "keyDown" && name === " " ? " " : undefined }); };
 	const at = () => evaluate(`(()=>{const {game,order,derbyMode,stepOut,BATTER}=proof,text=s=>document.querySelector(s)?.textContent.trim()??null,box=document.getElementById('hitter-sheet');
-		return {menu:document.body.hasAttribute('data-menu'),open:stepOut.open,shown:box.open,place:document.body.dataset.hitter??null,asked:stepOut.asked,phase:game.phase,pitches:game.pitchNumber,up:order.up,
+		return {menu:document.body.hasAttribute('data-menu'),main:!!document.getElementById('main-modes').getClientRects().length,open:stepOut.open,shown:box.open,place:document.body.dataset.hitter??null,asked:stepOut.asked,phase:game.phase,pitches:game.pitchNumber,up:order.up,
 			outs:derbyMode.round.outs,feet:derbyMode.round.feet,counts:derbyMode.counts,contact:BATTER.contact,name:text('#batter-card b'),record:text('#pitcher-card b'),
 			say:box.open?text('#hitter-sheet .say'):null,waits:box.open?text('#hitter-sheet .waits'):null,picked:box.open?box.querySelector('[aria-pressed=true]').dataset.n:null,
 			action:text('#action-label'),actionOff:document.getElementById('action').disabled,bar:text('#step-out b'),final:!document.getElementById('derby-end').hidden,change:!document.getElementById('change-hitter').hidden,
@@ -48,19 +48,24 @@ export async function derbyHitterSpec({ evaluate, go, sleep, changeSize, call, s
 	let a;
 
 	// ---- After the sign ----
+	const derby = async () => {
+		const sign = "#main-modes [data-mode=derby]";
+		if (!await evaluate(`document.querySelector(${JSON.stringify(sign)})?.getClientRects().length`)) throw Error("The main Derby sign is not visible");
+		await click(sign);
+	};
 	const sign = async () => {
 		await go(testPage + "?v=1");
 		await evaluate("proof.order.pinned=null;history.replaceState(null,'')");
-		await click("[data-group=swing]"); await click("#swing-modes [data-mode=derby]");
+		await derby();
 	};
 	await changeSize(412, 807, 2, true);
 	await sign(); a = await at();
 	row("the sign opens the hitter's screen, with no pitch", a.open && a.place === "before" && a.picked === String(RIVERS) && !a.menu && a.phase === "ready", a);
 	await back(); a = await at();
-	row("Back from it is the menu", a.menu && !a.open && !a.shown, a);
-	await click("#swing-modes [data-mode=derby]"); await sheet("back"); a = await at();
-	row("its own Back is the same step", a.menu && !a.open, a);
-	await click("#swing-modes [data-mode=derby]");
+	row("Back from it is the main menu", a.menu && a.main && !a.open && !a.shown, a);
+	await derby(); await sheet("back"); a = await at();
+	row("its own Back is the same step", a.menu && a.main && !a.open && !a.shown, a);
+	await derby();
 	await man(CASTELLANO); await slide("contact", 81); a = await at();
 	row("a changed rating says at once that the round won't count", /won’t count/.test(a.say), a.say);
 	await sheet("start"); a = await at(); await stop();

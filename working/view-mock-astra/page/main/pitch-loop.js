@@ -32,10 +32,14 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
+// Check again when a delayed request arrives. The previous pitch can still be on review.
+function pitchBlocked() {
+  return !$('swing-end').hidden || game.counted && (pitchUnderway() || order.done || SwingDaily.finished);
+}
 // Throws the next pitch. While no park stands yet, or a program is being built that would stop the page in the middle of it, the
 // pitch waits for that in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
-  if(pitchWaiting()) return;
+  if(pitchWaiting() || pitchBlocked()) return;
   const wait=parkScene.coming() ?? buildAhead.coming();
   if(!wait) return beginPitch();
   const toCome=game.toCome={canCome:false};
@@ -47,6 +51,7 @@ function startPitch() {
 }
 function beginPitch() {
   game.toCome=null;
+  if(pitchBlocked()) return;
   parkScene.settle();
   // Neither the new park nor the one from before could be drawn: the pitch waits for one that can.
   if(!parkScene.shown) return startPitch();
@@ -54,6 +59,7 @@ function beginPitch() {
   if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
+  if(game.counted) SwingDaily.begin();
   const pitch=game.pitch=makePitch(game.balls,game.strikes,fullGame.on ? fullGame.nextNumber() : ++game.pitchNumber,game.kinds,game.outs,game.bases,
     leverageInForce(game.outs,game.bases,game.balls,game.strikes),memoryInForce());
   game.kinds.push(pitch.type.kind);
@@ -92,6 +98,7 @@ function animatePitch(now) {
       game.phase='flight';
       ui.park.dataset.phase='flight';
       if(fullGame.on) fullGame.saveAhead();
+      else if(game.counted) SwingDaily.saveAhead();
       // Another tab has moved the game on: this pitch is gone, and so is its next frame.
       if(game.pitch!==pitch) return;
     }
@@ -145,6 +152,7 @@ function animatePitch(now) {
 // The next batter. The inning goes on, outs and runners as they are, until its third out; `newInning` starts another now.
 // Work the Count's at-bats each start one: every one of them is its own situation.
 function nextAtBat(newInning=false) {
+  if(game.counted && SwingDaily.finished) return;
   L=LEVELS[levelInForce()];
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
@@ -152,10 +160,11 @@ function nextAtBat(newInning=false) {
   // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
   endFollow();
   if(mode==='slow') slowMode.reset();
-  if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
-  seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0,toCome:null});
-  // The full game's at-bat has a situation of its own.
+  // Load the daily order before seating the batter.
+  if(game.counted) SwingDaily.load();
+  else if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
+  seatBatter();
   if(fullGame.on) fullGame.load();
   placeFielders();
   delivery.pose(0);

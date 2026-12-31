@@ -99,6 +99,21 @@ function real(day, inning, token) {
 	return found[0];
 }
 const E = EMPTY;
+row("P2 a given landing place wins", () => {
+	const cases = [["GO6", 105, -22], ["PO4", 93, 19], ["F8", 324, -7], ["1B7", 151, -31], ["2B8", 311, 14], ["3B9", 285, 39], ["HR7", 351, -36]];
+	for (const [token, feet, degrees] of cases) {
+		const entry = entryOf(token, 0, [E, E, E]), a = degrees * Math.PI / 180;
+		entry.play.landing = [feet, degrees];
+		const { to } = page.PlayTimeline.make(entry, WALL).ball[1];
+		if (!near(to, [feet * .3048 * Math.sin(a), feet * .3048 * Math.cos(a)])) return [false, `${token} went to ${to}`];
+	}
+	return [true, `${cases.length} landings`];
+});
+if (process.env.TIMELINE_BEFORE) row("P2 without a landing place", () => {
+	const prior = loadPage(BLOCKS, process.env.TIMELINE_BEFORE);
+	const changed = ALL.filter((entry) => !same(page.PlayTimeline.make(entry, WALL), prior.PlayTimeline.make(entry, WALL)));
+	return [!changed.length, `${ALL.length} compared, ${changed.length} changed`];
+});
 // [what, entry, the base each man on base ends on, first to third, the batter's, the outs in order, who fields it]. A man's base is the one he
 // runs for, `to`; he is there when the timeline says he touches it. A batter out in the air has run for first.
 const CASES = [

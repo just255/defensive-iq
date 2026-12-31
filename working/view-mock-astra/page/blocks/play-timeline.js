@@ -15,7 +15,7 @@
 //   bent: [what was made slower than a man would be, so that the script's result stands] }.
 // `standing` gives the same form for a moment with no play: everybody at his place, no ball and no events.
 // A runner's last key is where he ends, not his base: he runs through it, or round it and back. Keys are close together: speed is in them.
-// The script has only a result and a fielder. How deep a ball goes, how high, and every time are guesses, told nowhere as facts. The numbers are
+// play.landing, when given, is [feet, degrees from center]. Otherwise depth, like height and timing, is estimated. The numbers are
 // real ones: a run home to first of 4.3 s, a throw of about 80 miles an hour, a fly that hangs 4.9 s. On a walk and a homer the game's facts
 // come at set moments, before every man is there.
 globalThis.PlayTimeline = (() => {
@@ -214,10 +214,12 @@ globalThis.PlayTimeline = (() => {
 	// A ball on the ground to an infielder: a ground out, a double play, a fielder's choice or an error.
 	function grounder(play) {
 		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, where, out, man, run, safe, back, jogsOff, onBase, bent, event, finish } = play;
-		const twice = kind === "double play", force = twice || kind === "fielder's choice", taken = force ? before.bases[0] : EMPTY, holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15), hit = holds && fielder === "1B" ? off : toward(stand[fielder], HOME, CHARGES);
+		const twice = kind === "double play", force = twice || kind === "fielder's choice", taken = force ? before.bases[0] : EMPTY, holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15);
+		const given = play.entry.play.landing, hit = given ? landing(play) : holds && fielder === "1B" ? off : toward(stand[fielder], HOME, CHARGES);
 		if (holds) send("1B", PITCH - 150, [off], { top: 3.4 });   // off the bag with the pitch: the runner has to go now
-		const got = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS;
-		if (send(fielder, CONTACT + FIRST_STEP, [hit], { by: got, last: 1.2 }) > got + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		const by = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS, arrives = send(fielder, CONTACT + FIRST_STEP, [hit], { by, last: 1.2 });
+		const got = given ? Math.max(by, arrives) : by;
+		if (arrives > got + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
 		flight(CONTACT, got, HOME, hit, { kind: "ground", h0: .8, h1: .3, taker: kind === "error" ? null : fielder });
 
 		// Their jobs: a base each, or behind one in line with the throw.
@@ -230,9 +232,9 @@ globalThis.PlayTimeline = (() => {
 		if (nobody) send("C", CONTACT + STAND_UP, [OUT_FRONT, [4.5, 2.6], toward(HOME, FIRST, .62).map((v, i) => v + [1.8, -1.8][i])], { top: 7 });   // he trails the batter and is behind first
 		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
 		const last = twice ? SECOND : hit, left = hit[0] < 0;
-		send("RF", CONTACT + OTHERS_STEP, [behind(FIRST, last)]);
-		send("CF", CONTACT + OTHERS_STEP, [force ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
-		send("LF", CONTACT + OTHERS_STEP, [left ? along(hit, unit(hit), feet(60)) : along(THIRD, [-.35, .94], DEEP)]);
+		if (fielder !== "RF") send("RF", CONTACT + OTHERS_STEP, [behind(FIRST, last)]);
+		if (fielder !== "CF") send("CF", CONTACT + OTHERS_STEP, [force ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
+		if (fielder !== "LF") send("LF", CONTACT + OTHERS_STEP, [left ? along(hit, unit(hit), feet(60)) : along(THIRD, [-.35, .94], DEEP)]);
 
 		for (const { it, to } of onBase(taken)) if (to !== it.from) { run(it, to, CONTACT + READ_ON_GROUND, to === HOME_PLATE ? "through" : "stop"); safe(it); } else back(it);
 		const bats = man(batter, 0);
@@ -283,7 +285,7 @@ globalThis.PlayTimeline = (() => {
 	const spot = ([far, degrees]) => [feet(far), degrees];
 	// The ball of a homer that goes `far` m at `degrees` in `park`: over the wall, however far out that is.
 	function overWall([far, degrees], park) {
-		const [hang, peak] = HANG.homer, to = at(Math.max(far, park.radius_at(degrees) + HOMER_PAST), degrees);
+		const [hang, peak] = HANG.homer, to = at(park ? Math.max(far, park.radius_at(degrees) + HOMER_PAST) : far, degrees);
 		return { t0: CONTACT, t1: CONTACT + hang, from: HOME, to, h0: 1, h1: 7, peak, kind: "fly" };
 	}
 	// The balls of every homer a timeline can draw in `park`, for who has to keep them in view.
@@ -291,14 +293,15 @@ globalThis.PlayTimeline = (() => {
 
 	// The wish of LANDS for this play, [meters, degrees]. A ball no fielder of that table goes for cannot be drawn.
 	function wish({ entry, kind, fielder }) {
+		if (entry.play.landing) return spot(entry.play.landing);
 		const [far, degrees] = LANDS[kind][fielder] ?? [];
 		if (far === undefined) throw new Error(`${entry.words}: no picture of a ${kind} to "${fielder}"`);
 		return spot([far, degrees]);
 	}
 	// Where a ball that stays in the park comes down.
 	function landing(play) {
-		const [far, degrees] = wish(play);
-		return inside(at(far, degrees), play.park, BALL_SHORT);
+		const point = at(...wish(play));
+		return play.entry.play.landing ? point : inside(point, play.park, BALL_SHORT);
 	}
 	// The two other outfielders: the center fielder is behind any ball, the one of a corner behind him; the far corner comes in behind the bases.
 	function outfieldersBackUp({ send, stand }, fielder, spot, aside) {
@@ -310,8 +313,9 @@ globalThis.PlayTimeline = (() => {
 
 	function caughtFly(play) {
 		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, out, man, run, safe, jogsOff, onBase, finish } = play, pop = kind === "pop out";
-		const to = pop ? toward(stand[fielder], SHALLOW, .25) : landing(play), [hang, peak] = pop ? HANG.pop : HANG.fly, down = CONTACT + hang, nobody = before.bases.every((slot) => slot === EMPTY);
-		if (send(fielder, CONTACT + FIRST_STEP + 50, [to]) > down) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		const given = play.entry.play.landing, to = pop && !given ? toward(stand[fielder], SHALLOW, .25) : landing(play), [hang, peak] = pop ? HANG.pop : HANG.fly;
+		const arrives = send(fielder, CONTACT + FIRST_STEP + 50, [to]), down = given ? Math.max(CONTACT + hang, arrives) : CONTACT + hang, nobody = before.bases.every((slot) => slot === EMPTY);
+		if (arrives > down) throw new Error(`${play.entry.words}: ${fielder} is late`);
 		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 1.8, peak, taker: fielder });
 
 		const second = atSecond(fielder === "CF" ? "LF" : fielder), free = other(second), men = onBase(), scores = men.some(({ to: base }) => base === HOME_PLATE);
@@ -319,12 +323,12 @@ globalThis.PlayTimeline = (() => {
 		cover(fielder === "1B" ? free : "1B", 1, CONTACT + OTHERS_STEP, { top: 5.5, aside: MIDDLE });   // a corner man who has the ball has his base covered by the free man of the middle
 		cover(fielder === "3B" ? free : "3B", 3, CONTACT + OTHERS_STEP + 60, { top: 5, aside: MIDDLE });
 		const relay = toward(SECOND, to, .45);
-		if (!pop) { send(free, CONTACT + OTHERS_STEP, [relay], { top: 6.5 }); outfieldersBackUp(play, fielder, to, 12); }
-	else for (const who of [...OUTFIELDERS].sort((a, b) => gap(stand[a], to) - gap(stand[b], to)).slice(0, 2)) send(who, CONTACT + OTHERS_STEP, [toward(stand[who], to, COMES_IN)], { top: 5 });   // under a pop up the two nearest come in
+		if (!pop) { if (free !== fielder) send(free, CONTACT + OTHERS_STEP, [relay], { top: 6.5 }); outfieldersBackUp(play, fielder, to, 12); }
+	else for (const who of OUTFIELDERS.filter((who) => who !== fielder).sort((a, b) => gap(stand[a], to) - gap(stand[b], to)).slice(0, 2)) send(who, CONTACT + OTHERS_STEP, [toward(stand[who], to, COMES_IN)], { top: 5 });   // under a pop up the two nearest come in
 		if (nobody) send("C", CONTACT + STAND_UP + 100, [OUT_FRONT, [4.5, 2.6], [8.5, 6]], { top: 3.4 });   // nobody to guard: he goes up the line behind the batter
 		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
-		if (scores) send("P", CONTACT + FOLLOW, [BACKS_HOME]);
-	else if (pop) send("P", CONTACT + FOLLOW, [along(stand.P, unit(sub(to, stand.P)), GIVES_WAY)], { top: WALKS });   // a few steps after it, out of the way
+		if (scores && fielder !== "P") send("P", CONTACT + FOLLOW, [BACKS_HOME]);
+	else if (pop && fielder !== "P") send("P", CONTACT + FOLLOW, [along(stand.P, unit(sub(to, stand.P)), GIVES_WAY)], { top: WALKS });   // a few steps after it, out of the way
 
 		// Before it is caught a runner who will go stands on his base; the others come some way and go back.
 		for (const { it, to: base } of men) {
@@ -337,7 +341,7 @@ globalThis.PlayTimeline = (() => {
 		out(bats, down, to);
 		if (first > down) throw new Error(`${play.entry.words}: caught before the batter is at first`);
 		jogsOff(bats, down + 260);
-		if (pop) { carry(fielder, down, down + 900); return finish(down, false); }
+		if (pop || given && free === fielder && !scores) { carry(fielder, down, down + 900); return finish(down, false); }
 		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it. With a man coming home, at the catch it is
 		// only an out: the result is told as he is in.
 		const homeAt = men.find(({ to: base }) => base === HOME_PLATE)?.it.there;
@@ -440,7 +444,7 @@ globalThis.PlayTimeline = (() => {
 	// comes. Everybody trots round, and the game has the runs the moment the batter is at first.
 	function homer(play) {
 		const { fielder, batter, park, stand, flight, send, event, man, run, safe, onBase, finish } = play;
-		const ball = overWall(wish(play), park), { to } = ball;
+		const ball = overWall(wish(play), play.entry.play.landing ? null : park), { to } = ball;
 		flight(ball.t0, ball.t1, ball.from, to, ball);
 		event(ball.t1, "gone", { p: to });
 		send(fielder, CONTACT + TURNS_UP, [to], { by: CONTACT + AT_WALL, last: WALL_PACE });

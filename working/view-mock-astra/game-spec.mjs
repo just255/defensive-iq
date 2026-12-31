@@ -1,8 +1,9 @@
 // Every mode played the way the owner plays it: the real lineup, the real pitchers, real taps, for whole innings.
-// `node shoot.mjs game`. The other specs pin one hitter and a practice arm to measure things; this one pins nothing,
+// `node shoot.mjs game`. The other specs pin one hitter and a practice arm to measure things; this one sets the arm only in the staff exercise,
 // so a pitch kind, a hitter or a result that breaks the page stops it. New features get a happy path here or in their
 // own spec (the table in NOTES-tests.md).
 import { DERBY_HOMER_TAP, NEW_PICKS, autoAimCountsBeside, chooseSetting, judgedBy, swingAim } from './derby-rows.mjs';
+import { driver } from './plays-from-above-drive.mjs';
 import { pageCaller } from './page-call.mjs';
 import { IN } from './stand-in-page.mjs';
 import { autoAimAt } from './swing-by-hand.mjs';
@@ -23,8 +24,12 @@ function playExhibition({ id, pitches, random }) {
   addEventListener('error', e => bad.push('page error: ' + (e.error?.stack ?? e.message)));
   proof.renderer.render = () => proof.camera.updateMatrixWorld();
   order.pinned = null;
-  proof.newGame(); proof.nextAtBat(true);
-  if (proof.mound.arm.man?.id !== id) bad.push('?pitcher=' + id + ' put ' + proof.mound.arm.man?.id + ' on the mound');
+  proof.newGame();
+  if (proof.mound.arm !== proof.PRACTICE_ARM) bad.push('practice did not start with its own arm');
+  proof.putOnMound(proof.Staff.arm(proof.Staff.PITCHERS.find(man => man.id === id)));
+  proof.nextAtBat(true);
+  const lines = () => JSON.stringify(Lineup.PLAYERS.map(man => [savedStats.line(man.id), savedStats.today(man.id)]));
+  const before = lines();
   const at = () => `${game.balls}-${game.strikes}, ${game.outs} out, ${game.pitch?.type.kind}, ${game.result?.text ?? 'no result'}`;
   const want = (ok, what) => { if (!ok) bad.push(what + ' (' + at() + ')'); };
   for (let n = 0; n < pitches && !bad.length; n++) {
@@ -70,11 +75,8 @@ function playExhibition({ id, pitches, random }) {
       }
     } catch (e) { bad.push('threw ' + (e.stack ?? e) + ' (' + at() + ')'); }
   }
-  // The board and the nine hitters' saved lines count the same at-bats.
-  const sum = key => Lineup.PLAYERS.reduce((all, man) => all + savedStats.line(man.id)[key], 0), { tally } = game;
-  for (const [key, mine] of [['ab', 'atBats'], ['h', 'hits'], ['hr', 'homers'], ['r', 'runs'], ['bb', 'walks']]) {
-    if (sum(key) !== tally[mine]) bad.push(`the hitters' ${key} add up to ${sum(key)}, the board has ${tally[mine]}`);
-  }
+  const { tally } = game;
+  if (lines() !== before) bad.push('practice changed the saved lines');
   for (const type of proof.mound.arm.types) if (!kinds[type.kind]) bad.push('never threw his ' + type.kind);
   if (Object.keys(lineup).length !== 9) bad.push('only ' + Object.keys(lineup).length + ' hitters batted');
   return { bad, kinds, results, tally: { ...tally } };
@@ -349,6 +351,529 @@ function ballLook() {
   return { phase: game.phase, ...puffs, glow: glow.visible ? +glow.material.opacity.toFixed(3) : 0 };
 }
 
+// Page side. One solo homer, three other hits, a walk and six fielded outs. Extra innings here are scoreless.
+function playedGame(length) {
+  const date = proof.daily.today(), version = proof.dailyVersion, empty = [-1, -1, -1];
+  let game = SwingDay.start(date, length, version, 'new', 'tap');
+  function turn(scoring, degrees, feet, mph, fielder = '') {
+    const walk = scoring === 'walk', strikeout = scoring === 'strikeout', homer = scoring === 'home_run';
+    const hit = !walk && !strikeout && scoring !== 'out', ground = feet < 150, scored = homer ? [game.up] : [];
+    const outs = game.outs + Number(!hit && !walk), tally = { ...game.tally };
+    let bases = [...game.bases];
+    if (outs === 3 || homer) bases = empty;
+    else if (ground) bases = [-1, bases[0], bases[1]];
+    else if (walk || hit) bases[scoring === 'double' ? 1 : 0] = game.up;
+    if (walk) tally.walks++;
+    else tally.atBats++;
+    if (strikeout) tally.strikeouts++;
+    if (hit) tally.hits++;
+    if (homer) { tally.homers++; tally.runs++; }
+    tally.outs += outs - game.outs;
+    const ball = feet && proof.TL.Field.ground_point(degrees, feet * proof.FT);
+    const play = { scoring, fielder, hit, ball_type: ground ? 'ground_ball' : hit && !homer ? 'line_drive' : 'fly_ball',
+      out_how: hit ? '' : ground ? 'thrown out at first' : 'caught', runner_out: '', sample: () => ({ ball }) };
+    const row = { kind: 'four-seam', stage: 'first', region: 'in', swung: !!ball, worth: 0 };
+    const settled = { ...game, result: { terminal: true, walk, strikeout }, row, tally, bases, outs, feet: homer ? feet : 0 };
+    settled.atBat = SwingAtBats.record(game, settled, { play, scored, line: { h: 3, ab: 12, hr: 1, rbi: 2 }, mph: 92,
+      timing: ball ? 'on time' : null, contact: { exit_mph: mph }, withBattedFlight: () => ball,
+      fieldOfBearing: () => fielder === 'CF' ? 'center' : degrees < 0 ? 'left' : 'right' });
+    game = SwingDay.next(game, settled, version);
+  }
+  turn('strikeout');
+  turn('single', -22, 210, 94, 'LF');
+  turn('out', 14, 295, 99, 'CF');
+  turn('out', -30, 118, 84, 'SS');
+  turn('home_run', -17, 412, 106);
+  turn('strikeout');
+  turn('single', 28, 190, 88, 'RF');
+  turn('out', 18, 105, 76, '2B');
+  turn('out', -6, 330, 98, 'CF');
+  turn('strikeout');
+  turn('double', 36, 285, 102, 'RF');
+  turn('walk');
+  turn('out', -36, 125, 86, '3B');
+  turn('out', 5, 280, 90, 'CF');
+  for (let i = 3; i < length; i++) for (let j = 0; j < 3; j++) turn('strikeout');
+  localStorage.setItem(SwingSave.KEY, JSON.stringify({ schema: 1, games: { [date]: { [length]: game } } }));
+  return SwingAtBats.dots(proof.daily.games[date][length]).length;
+}
+
+// The built page with the kit's clock, without its substitute batter and arm.
+export async function swingDailySpec({ testPage, go, refresh, evaluate, call, until, untilCity, changeSize, shot, keepAtLoad, kit, parkStands, publish }) {
+  const only = process.argv.find(arg => arg.startsWith('--only='))?.slice(7).split(',');
+  const wants = name => !only || only.includes(name);
+  const check = (ok, name) => { if (!ok) throw Error('SWING FAIL ' + name); };
+  const run = pageCaller(evaluate), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const phone = [411, 741, 2], today = '2027-01-01', tomorrow = '2027-01-02';
+  const main = '#main-modes', picker = '#swing-picker', preview = '#swing-preview', end = '#swing-end';
+  const swing = '[data-group=swing]', start = '#swing-preview [data-do=start]', done = '#swing-end [data-do=done]';
+  const choice = n => `#swing-picker [data-length="${n}"] button`;
+  const visible = selector => run(s => !!document.querySelector(s)?.getClientRects().length, selector);
+  const wait = selector => until(() => visible(selector), 'Missing ' + selector);
+  async function tap(selector) {
+    await until(() => run(s => {
+      const button = document.querySelector(s);
+      if (!button?.getClientRects().length || (button.closest('.menu') && history.state?.mode)) return false;
+      button.scrollIntoView({ block: 'nearest' });
+      const r = button.getBoundingClientRect();
+      if (button.disabled || button.closest('[inert]') || !button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) return false;
+      button.click();
+      return true;
+    }, selector), 'visible control ' + selector);
+  }
+  async function back(selector) {
+    await evaluate('history.back()');
+    await wait(selector);
+  }
+  const park = () => until(() => run(parkStands), 'Daily park did not open');
+  async function reload() {
+    await refresh();
+    await evaluate(kit);
+    await park();
+  }
+  const date = day => keepAtLoad('day', `window.dayOfPlay='${day}'; window.Date=class extends Date {
+    constructor(...args){super(...(args.length ? args : [window.dayOfPlay+'T12:00:00']))}
+  }`);
+  async function fresh() {
+    await date(today);
+    await call('Page.navigate', { url: 'about:blank' });
+    await keepAtLoad('daily', `if(location.protocol==='http:'){localStorage.clear();localStorage.setItem('count-park','small');localStorage.setItem('count.aim','tap')}`);
+    await go(testPage, { daily: true });
+    await keepAtLoad('daily');
+    if (await visible('#splash')) await tap('#splash [data-do=play]');
+    await park();
+    await wait(main);
+  }
+  const book = () => evaluate('JSON.parse(localStorage.getItem(SwingSave.KEY)).games');
+  async function play(n) {
+    await tap(choice(n));
+    await tap(start);
+    await wait('#swing-score');
+  }
+  function almostOver(length, runs) {
+    const data = JSON.parse(localStorage.getItem(SwingSave.KEY)), g = data.games[proof.daily.today()][length];
+    delete g.atBats;   // A game from before the list was kept.
+    const outs = length * 3 - 1;
+    Object.assign(g, { inning: length, outs: 2, balls: 0, strikes: 2, kinds: ['four-seam', 'four-seam'], pitchNumber: outs * 3 + 2, revision: outs * 3 + 2,
+      bases: [1, 2, 3], runs, hits: runs });
+    g.runsByInning[0] = runs;
+    Object.assign(g.tally, { outs, atBats: outs + runs, runs, hits: runs });
+    localStorage.setItem(SwingSave.KEY, JSON.stringify(data));
+  }
+  function release(middle) {
+    proof.beginPitch();
+    const p = proof.game.pitch;
+    if (middle) Object.assign(p, { x: 0, y: 0, inZone: true });
+    kit.step(p.windupAt + 1000 * proof.RELEASE + .01);
+    return [p.number, p.type.kind, p.x, p.y, p.speed, p.flightMs, p.crossing];
+  }
+  async function finish(space) {
+    await run(release, true);
+    await evaluate('kit.finish()');
+    check(await evaluate('proof.game.phase==="review" && action.textContent.includes("See results") && document.getElementById("swing-end").hidden'), 'last out stays in review');
+    if (space) await evaluate('document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"Space",bubbles:true}))');
+    else await tap('#action');
+    await wait(done);
+    check(await evaluate('proof.startPitch();proof.game.phase==="review" && action.disabled'), 'no pitch behind result');
+  }
+  // A private build change must keep the version marked by Play across later reloads.
+  await keepAtLoad('seen');
+  await changeSize(...phone);
+  if (wants('T2')) {
+    await fresh();
+    check(await evaluate('[...document.querySelectorAll("#main-modes .mode")].map(b=>b.dataset.group||b.dataset.mode).join()==="swing,count,derby"'), 'T2 sign order');
+    await tap(swing);
+    await tap('#swing-practice [data-mode=live]');
+    check(await evaluate('proof.mound.arm===proof.PRACTICE_ARM && !proof.game.counted'), 'T2 practice');
+    await tap('#to-menu');
+    await until(() => evaluate('history.state?.group==="swing"'), 'Back to picker');
+    await wait(picker);
+    await tap('#swing-practice [data-back]');
+    await tap('[data-mode=derby]');
+    await wait('#hitter-sheet[open]');
+    await back(main);
+    await tap('[data-group=count]');
+    await wait('#count-modes [data-mode=slow]');
+    await go(testPage + '?mode=live', { daily: true, asOwner: true });
+    await run(release, true);
+    await evaluate('kit.finish()');
+    check(await evaluate('proof.mound.arm===proof.PRACTICE_ARM && !proof.game.counted && !localStorage.getItem(SwingSave.KEY)'), 'T2 old live link');
+    console.log('T2 PASS  Three visible signs, picker, batting practice, direct Derby, Back, Work the Count and old live link');
+  }
+  async function picture(selector, name) {
+    await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))');
+    const size = await evaluate('innerWidth+"x"+innerHeight');
+    check(await run(s => {
+      const box = document.querySelector(s);
+      return box.scrollWidth <= box.clientWidth + 1 && (box.id !== 'swing-end' || box.scrollHeight <= box.clientHeight) && !/rank|board|place today|of 12/i.test(box.innerText)
+        && [...box.querySelectorAll('button')].filter(b => b.getClientRects().length).every(b => {
+          const target = b.closest('.played') || b;
+          return target.offsetHeight >= 44 && target.offsetWidth >= 44 && b.scrollWidth <= b.clientWidth + 1;
+        });
+    }, selector), `T7 ${size} ${name} fit, targets and exclusions`);
+    await shot(`swing-${size}-${name}`);
+  }
+  if (wants('T7')) for (const [w, h] of [phone, [640, 360], [360, 640]]) {
+    await changeSize(w, h, 2, true);
+    await fresh();
+    await picture(main, 'main');
+    await tap(swing);
+    const five = await evaluate('SwingPlan.LENGTHS.find(n=>proof.Staff.PITCHERS.find(m=>m.id===SwingPlan.assignment(proof.daily.today(),n).pitcherId).pitches.length===5)');
+    await tap(choice(five));
+    check(await run(n => {
+      const arm = proof.Staff.arm(proof.Staff.PITCHERS.find(m => m.id === SwingPlan.assignment(proof.daily.today(), n).pitcherId));
+      const list = document.querySelectorAll('#swing-preview li');
+      return document.querySelector('#swing-preview .name h2').textContent === arm.man.name && list.length === 5 && arm.types.every((t, i) =>
+        list[i].textContent === t.name + Math.round(t.speedRatio * arm.fastball) + ' mph' && list[i].style.getPropertyValue('--pitch') === t.color);
+    }, five), 'T7 five pitches in order');
+    await picture(preview, 'preview');
+    await tap('#swing-preview [data-do=back]');
+    await wait(picker);
+    check(await evaluate('localStorage.getItem(SwingSave.KEY)===null'), 'T7 Back stays Ready');
+    await play(9);
+    check(await evaluate('document.getElementById("scoreboard").getAttribute("aria-label").includes("0 runs, 1st inning of 9")'), 'T7 live count');
+    await shot(`swing-${w}x${h}-game`);
+    await run(almostOver, 9, 1);
+    await reload();
+    await finish(w === 411);
+    check(await evaluate('document.querySelectorAll("#swing-end td").length===11 && document.querySelectorAll("#swing-end td.hit").length===1 && document.querySelector("#swing-won h2").textContent==="1 run" && document.querySelector("#swing-result .totals b").textContent==="1 of 28" && !document.querySelector("#swing-won .key")'), 'T7 nine innings, Total and hits without a list');
+    await picture(end, 'final');
+    await tap(done);
+    await wait(picker);
+    await play(6);
+    await back(picker);
+    check(await evaluate('["Ready","Under way","Full game ›"].every(t=>document.getElementById("swing-picker").textContent.includes(t))'), 'T7 all picker states');
+    await picture('#swing-modes', 'picker');
+    console.log('T7 PASS  ' + w + 'x' + h + ' menu, five pitches, Back, scoreboard, nine innings, Done and picker');
+  }
+  if (wants('played')) {
+    await changeSize(...phone);
+    await fresh();
+    async function withCity(selector, name) {
+      await untilCity(() => evaluate('!!proof.parkCity.reach'), 'Swing Away city did not stand');
+      if (selector === end) check(await visible('#swing-park canvas') && await visible('#swing-won .key'), 'park and key');
+      await picture(selector, name);
+    }
+    async function seed(n) {
+      check(await run(playedGame, n) === 10, 'ten balls in play');
+      await tap(swing);
+      await wait(choice(n));
+    }
+    async function openCard() {
+      check(await run(() => {
+        const card = document.querySelector('#swing-picker .played');
+        card.scrollIntoView({ block: 'nearest' });
+        const r = card.getBoundingClientRect(), middle = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        if (!middle?.closest('[data-do=result]')) return false;
+        middle.click();
+        return true;
+      }), 'center of the played card opens the full game');
+      await wait(done);
+    }
+    await seed(3);
+    // A waiting pitch holds the city builder until the dark picture is taken.
+    await evaluate('localStorage.setItem("count-park","big"); proof.game.toCome={canCome:false}; proof.parkScene.want("big")');
+    await openCard();
+    check(await evaluate('proof.parkCity.isMaking && !proof.parkCity.reach') && !await visible('#swing-park canvas') && await visible('#swing-won h2'), 'runs before city');
+    await picture(end, 'waiting');
+    await evaluate('proof.game.toCome=null');
+    await withCity(end, 'full');
+    await changeSize(741, 411);
+    await withCity(end, 'full');
+    await tap(done);
+    await wait(choice(3));
+    await withCity('#swing-modes', 'played');
+    await changeSize(...phone);
+    await withCity('#swing-modes', 'played');
+    await back(main);
+    await changeSize(360, 640);
+    await seed(9);
+    await withCity('#swing-modes', 'played');
+    await openCard();
+    await reload();
+    await wait(done);
+    await withCity(end, 'full');
+    await back(choice(9));
+    check(!await visible(end) && await visible(picker), 'Back to the picker');
+    console.log('T7 PASS  played picker and full game, dark ground, city, turn, Done, reload and Back');
+  }
+  await changeSize(...phone);
+  if (wants('replay')) {
+    const watch = '#swing-result [data-do=watch]', controls = '#swing-controls [data-do=', pause = controls + 'pause]';
+    const clock = driver({ call, evaluate });
+    await clock.clocked(true);
+    // shoot counts console errors. Keep warnings too, through the reload in the middle of a play.
+    await keepAtLoad('warnings', `if(location.protocol==='http:'){
+      const warn = console.warn;
+      // This one is said by a Chrome that draws on the processor, not by the game.
+      console.warn = (...args) => { if (!args.join(' ').includes('KHR_parallel_shader_compile')) sessionStorage.replayWarnings = (sessionStorage.replayWarnings || '') + args.join(' '); warn(...args); };
+    }`);
+    await fresh();
+    await tap(swing);
+    await tap(choice(3));
+    await back(picker);
+    await play(3);
+    // Take three strikes per batter through the real releases, reviews and inning changes.
+    for (let i = 0; i < 26; i++) {
+      await run(release, true);
+      await evaluate('kit.finish()');
+      if (i % 3 === 2) await tap('#action');
+    }
+    await finish(false);
+    const finished = (await book())[today][3];
+    check(finished.status === 'finished' && finished.atBats.length === 9, 'three complete innings');
+    await tap(watch);
+    await tap(pause);
+    check(await run(() => {
+      clock.pass(15000);
+      return document.querySelector('#swing-batters [aria-current]').dataset.bat === '0'
+        && document.querySelector('#swing-controls [data-do=pause]').textContent === 'Play';
+    }), 'pause at the first pitch');
+    await back(watch);
+    await back(choice(3));
+    await tap(choice(3));
+    await tap(watch);
+    await evaluate('clock.pass(3700)');
+    await reload();
+    await wait(watch);
+    await back(choice(3));
+    await tap(choice(3));
+    await tap(watch);
+    for (let i = 0; i < 9; i++) check(await run(n => clock.until(() =>
+      document.querySelector('#swing-batters [aria-current]')?.dataset.bat === String(n)
+      && document.querySelector('#swing-won h2').textContent === 'Strikeout'), i), 'strikeout ' + (i + 1));
+    await evaluate('clock.pass(10000)');
+    await wait(watch);
+    check(same((await book())[today][3], finished), 'replay leaves the book alone');
+    await tap(done);
+    await until(() => evaluate('history.state?.group==="swing"'), 'Done to the picker');
+    await back(main);
+
+    await run(playedGame, 3);
+    await evaluate('proof.parkScene.want("big")');
+    await tap(swing);
+    await tap(choice(3));
+    await tap(watch);
+    await untilCity(() => evaluate('!!proof.parkCity.reach'), 'Swing Away city did not stand');
+    await wait('#swing-park canvas');
+    for (let i = 0; i < 4; i++) await tap(controls + 'next]');
+    // Hold each moment while the phone turns. The resize observer repaints the same ball and men.
+    for (const moment of ['before', 'flight', 'after']) {
+      if (moment === 'flight') await evaluate('clock.pass(5400)');
+      if (moment === 'after') check(await evaluate('clock.until(()=>document.querySelector("#swing-won h2").textContent==="Home run!")'), 'home run');
+      check(await run(when => {
+        const head = document.getElementById('swing-won').innerText, card = document.getElementById('swing-batter').innerText;
+        const chip = document.querySelector('#swing-batters [aria-current] b').textContent;
+        if (when === 'after') return chip === 'HR' && head.includes('first run of the game') && card.includes('412 ft') && card.includes('106 mph');
+        return chip === '5th' && card.includes('Facing') && head.includes(when === 'flight' ? 'Deep to left' : 'leads off');
+      }, moment), 'homer ' + moment);
+      for (const size of [phone, [360, 640], [741, 411]]) {
+        await changeSize(...size);
+        await picture(end, 'replay-' + moment);
+      }
+    }
+    await tap(controls + 'leave]');
+    await wait(watch);
+    await back(choice(3));
+    await until(() => evaluate('history.state?.group==="swing"'), 'Back to the picker');
+    await back(main);
+    const warnings = await evaluate('sessionStorage.replayWarnings');
+    check(!warnings, 'unexpected warning ' + warnings);
+    await keepAtLoad('warnings');
+    await clock.stop();
+    await changeSize(...phone);
+    console.log('P1 PASS  Three innings, replay to the end, pause, Back, reload, Done and three moments at three sizes');
+  }
+  if (wants('T4')) {
+    await fresh();
+    const oldKeys = () => evaluate('[proof.savedStats.line(Lineup.PLAYERS.at(-1).id),...["count.aim","count-park","count-last-pitcher"].map(k=>localStorage.getItem(k))]');
+    await evaluate('proof.savedStats.add(Lineup.PLAYERS.at(-1).id,{ab:2,h:1});localStorage.setItem("count-last-pitcher",proof.Staff.PITCHERS[0].id)');
+    const old = await oldKeys();
+    await reload();
+    await tap(swing);
+    await tap(choice(3));
+    await run(day => { window.dayOfPlay = day; }, tomorrow);
+    await tap(start);
+    await wait(picker);
+    check(await evaluate('!history.state?.date && !localStorage.getItem(SwingSave.KEY)'), 'T4 Start rechecks date');
+    await run(day => { window.dayOfPlay = day; }, today);
+    await reload();
+    await play(3);
+    const first = await book();
+    await tap('#open-settings');
+    await reload();
+    check(await visible('#settings-sheet[open]') && same(await book(), first), 'T4 settings reload');
+    await back('#action');
+    await until(() => evaluate('!document.getElementById("settings-sheet").open'), 'Settings stayed open');
+    await run(release, true);
+    await evaluate('kit.finish();proof.nextAtBat(true);proof.showReadyCards()');
+    await tap('#batter-card');
+    await reload();
+    await until(() => evaluate('!history.state.card && proof.game.counted'), 'T4 card reload');
+    await back(picker);
+    await play(6);
+    await run(almostOver, 6, 2);
+    await reload();
+    const two = await book(), original = two[today][3];
+    check(original.pitchNumber === 1 && two[today][6].runs === 2, 'T4 two lengths');
+    await back(picker);
+    await tap('#swing-practice [data-back]');
+    await wait(main);
+    const next = await evaluate('proof.build+1');
+    publish(next);
+    await evaluate('document.dispatchEvent(new Event("visibilitychange"))');
+    await tap('#update');
+    await until(() => evaluate(`document.body?.dataset.loaded==="true" && window.proof?.build===${next}`), 'Update did not arrive');
+    if (await visible('#splash')) await tap('#splash [data-do=play]');
+    await park();
+    await evaluate(kit);
+    await tap(swing);
+    check(same(await book(), two) && await evaluate('document.querySelectorAll("#swing-picker [data-do=resume]").length===2'), 'T4 resumed records survive a build change');
+    await tap(choice(3));
+    check(same(await evaluate('proof.daily.record'), original), 'T4 resumed record, including start version');
+    // A second document of this origin resumes the very same record and gets one pitch ahead.
+    await evaluate('var other=document.createElement("iframe");other.src=location.pathname;document.body.append(other)');
+    await until(() => evaluate('!!other.contentWindow.proof?.parkScene.shown'), 'Second sitting did not load');
+    await run(day => {
+      const p = other.contentWindow.proof;
+      p.daily.resume(day, 3);
+      p.newGame();
+      p.nextAtBat(true);
+      p.beginPitch();
+      p.animatePitch(p.game.pitch.windupAt + p.RELEASE * 1000 + .01);
+      other.remove();
+    }, today);
+    const newer = await book();
+    await run(release, true);
+    await wait(picker);
+    check(newer[today][3].pitchNumber === 2 && same(newer, await book()), 'T4 stale release returns to newer picker');
+    await tap(choice(3));
+    await run(almostOver, 3, 1);
+    await reload();
+    await run(day => { window.dayOfPlay = day; }, tomorrow);
+    await tap('#open-settings');
+    await wait('#settings-sheet[open]');
+    await evaluate('history.back()');
+    await until(() => evaluate('!document.getElementById("settings-sheet").open'), 'Midnight settings stayed open');
+    await finish(false);
+    const finished = (await book())[today][3];
+    check(finished.status === 'finished' && finished.startVersion === original.startVersion && finished.endVersion === await evaluate('proof.dailyVersion'), 'T4 active game crosses midnight');
+    await reload();
+    await wait(done);
+    await tap(done);
+    await wait(picker);
+    await tap(choice(3));
+    await wait(done);
+    check(same((await book())[today][3], finished), 'T4 read-only reopen');
+    await tap(done);
+    await wait(picker);
+    await tap(choice(6));
+    await date(tomorrow);
+    await reload();
+    await wait(done);
+    const after = await book(), closed = after[today][6];
+    check(closed.status === 'closed' && closed.runs === 2 && same(closed.runsByInning, two[today][6].runsByInning)
+      && await evaluate('document.getElementById("swing-won").textContent.includes("Closed · 6 innings · 6th inning")'), 'T4 reload closes with earned runs');
+    await tap(done);
+    await wait(picker);
+    await reload();
+    check(!await visible(end) && await evaluate('document.querySelectorAll("#swing-picker [data-do=preview]").length===3')
+      && same(await book(), after) && same(old, await oldKeys()), 'T4 closed once, three fresh games and unrelated keys');
+    console.log('T4 PASS  Two games, settings, card, update, stale tab, midnight, read-only results and old saves');
+    publish();
+  }
+
+  if (wants('T6')) {
+    await fresh();
+    await tap(swing);
+    await play(3);
+    const fields = g => [g.pitchNumber, g.up, g.balls, g.strikes, g.outs, g.bases, g.kinds, g.tally, g.memory, g.inning];
+    const actual = () => run(pick => pick({ ...proof.game, up: proof.order.up, memory: proof.battingMemory, inning: proof.daily.inning }), fields);
+    await run(release, false);
+    const take = (await book())[today][3];
+    check(take.pitchNumber === 1 && !take.memory[0].swung && await evaluate('proof.game.phase==="flight"'), 'T6 take at release');
+    await reload();
+    check(same(await actual(), fields(take)), 'T6 release reload');
+    await run(almostOver, 3, 0);
+    await reload();
+    await run(release, true);
+    check((await book())[today][3].status === 'finished', 'T6 take projects the last out');
+    const swung = await run(() => {
+      const { simulatePlay, game, screen, CONTACT_POSE_MS } = proof, p = game.pitch, pos = screen(p.crossing);
+      proof.playFixture = (...args) => ({ ...simulatePlay(...args), ruling: 'home_run', scoring: 'home_run', runs: 4,
+        scored: [3, 2, 1, 0], bases_after: [-1, -1, -1], hit: true, bases: 4, outs: 0 });
+      kit.tap(pos.x, pos.y, p.releaseAt + p.stretch * (p.flightMs + p.bestMs - CONTACT_POSE_MS));
+      const s = game.swing, round = (n, by) => Math.round(n * by) / by;
+      return [p.number, round(s.tapMs, 100), ...[s.point.x, s.point.y, s.aim.x, s.aim.y].map(n => round(n, 10000)), 2 + 8 * (1 + 3)];
+    });
+    check(await evaluate('proof.game.phase==="flight"'), 'T6 reload before review');
+    const ahead = (await book())[today][3];
+    await reload();
+    const saved = (await book())[today][3];
+    check(same(saved, ahead) && saved.status === 'underway' && saved.runs === 4 && saved.homers === 1 && saved.up === 1
+      && saved.memory.at(-1).swung && same(saved.swings, [swung]) && same(await actual(), fields(saved)), 'T6 post-reload outcome and swing history');
+    const pitch = await run(release, false);
+    await run(g => localStorage.setItem(SwingSave.KEY, JSON.stringify({ schema: 1, games: { [g.date]: { [g.length]: g } } })), saved);
+    await reload();
+    check(same(await run(release, false), pitch), 'T6 same next pitch');
+    console.log('T6 PASS  Projected take and scoring replacement, full swing, tally, memory, order and next pitch');
+  }
+
+  if (wants('T8')) for (const problem of ['access', 'read', 'write', 'damage']) {
+    await fresh();
+    const original = problem === 'damage' ? '{broken' : JSON.stringify({ schema: 1, games: {} });
+    await run(value => localStorage.setItem(SwingSave.KEY, value), original);
+    function block(which) {
+      const store = localStorage, { getItem, setItem } = Storage.prototype;
+      window.savedText = key => getItem.call(store, key);
+      window.retry = () => {
+        Object.defineProperty(window, 'localStorage', { configurable: true, value: store });
+        Object.assign(Storage.prototype, { getItem, setItem });
+      };
+      const fail = () => { throw new DOMException('Blocked', 'QuotaExceededError'); };
+      if (which === 'access') Object.defineProperty(window, 'localStorage', { configurable: true, get: fail });
+      if (which === 'read') Storage.prototype.getItem = function(key) { return key === 'count-swing-daily' ? fail() : getItem.call(this, key); };
+      if (which === 'write') Storage.prototype.setItem = function(key, value) { return key === 'count-swing-daily' ? fail() : setItem.call(this, key, value); };
+    }
+    const warned = () => run(() => {
+      const notice = document.getElementById('swing-notice');
+      return !!notice.getClientRects().length && notice.getAttribute('role') === 'status'
+        && document.body.innerText.split("Your game couldn't be saved. Keep this page open and try again.").length === 2;
+    });
+    await keepAtLoad('trouble', `(${block})('${problem}')`);
+    await reload();
+    await tap(swing);
+    await tap(choice(3));
+    if (problem !== 'damage') await tap(start);
+    check(await warned(), 'T8 visible warning ' + problem);
+    check(await visible(start) && await evaluate('!proof.game.counted') && await evaluate('savedText(SwingSave.KEY)') === original, 'T8 no false start or lost text');
+    await reload();
+    if (problem !== 'damage') await tap(start);
+    else {
+      await tap('#swing-preview [data-do=back]');
+      await wait(picker);
+      await tap(choice(3));
+    }
+    check(await warned() && await evaluate('savedText(SwingSave.KEY)') === original && await evaluate('savedText("count.aim")==="tap"'), 'T8 visible warning after reload ' + problem);
+    await keepAtLoad('trouble');
+    await evaluate('retry()');
+    await tap(start);
+    check(await visible('#swing-score') && !await visible('#swing-notice') && (await book())[today][3].pitchNumber === 0, 'T8 retry clears notice ' + problem);
+    if (problem === 'damage') check(await evaluate('localStorage.getItem("count-swing-daily-old")') === original, 'T8 intact backup');
+    if (problem === 'write') {
+      await run(block, problem);
+      await run(release, true);
+      await evaluate('kit.finish()');
+      check(await warned() && (await book())[today][3].pitchNumber === 0, 'T8 running write waits in memory');
+      await evaluate('retry()');
+      await run(release, true);
+      check(!await warned() && (await book())[today][3].pitchNumber === 2, 'T8 next write recovers');
+    }
+    console.log('T8 PASS  ' + problem + ', single warning, preserved text, reload and retry');
+  }
+  await keepAtLoad('day');
+}
+
 export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep, shot, phone }) {
   const failed = [], row = (name, ok, seen) => {
     console.log('GAME ' + (ok ? 'PASS ' : 'FAIL ') + name + (seen === undefined ? '' : ' | ' + JSON.stringify(seen)));
@@ -368,7 +893,7 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
     for (const [i, [id, level]] of games.entries()) {
       // The hitters' lines are read as the page loads, so the last game's are cleared before it.
       await go(page); await evaluate('localStorage.clear()');
-      await goWith(hitting, testPage + `?mode=live&level=${level}&pitcher=${id}&seed=game-${id}-${level}`);
+      await goWith(hitting, testPage + `?mode=live&level=${level}&seed=game-${id}-${level}`);
       const r = await run(playExhibition, { id, pitches: 170, random: 101 + i });
       row(`${hitting} hitting: 170 pitches of Exhibition against ${id}, ${level}`, !r.bad.length, r.bad.length ? r.bad.slice(0, 3) : { kinds: r.kinds, results: r.results, tally: r.tally });
       for (const [what, n] of Object.entries(r.results)) all[what] = (all[what] ?? 0) + n;
@@ -501,6 +1026,7 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
 
   // ---- What a refresh keeps, and what it does not (bb-1575) ----
   const saved = () => evaluate('(()=>{const man=Lineup.PLAYERS[0];return {stats:proof.savedStats.line(man.id),contact:man.contact}})()');
+  await evaluate('proof.savedStats.add(Lineup.PLAYERS[0].id,{ab:2,h:1,r:1})');
   const before = await saved();
   await evaluate('document.getElementById("batter-card").click();document.querySelector("#cards .shot").click();document.querySelector("#cards [data-n=\\"0\\"]").click();(s=>{s.value=3;s.dispatchEvent(new Event("input",{bubbles:true}))})(document.querySelector("#cards [data-rating=contact]"))');
   const moved = await saved();
@@ -512,7 +1038,7 @@ export async function gameSpec({ page, testPage, go, evaluate, changeSize, sleep
   await changeSize(...phone);
 
   // ---- The Approach and glass player cards at the approved phone size ----
-  await go(controlsPage + '&pitcher=mercer');
+  await go(controlsPage);
   const hint = () => evaluate('!document.getElementById("feedback").hidden && !document.getElementById("guide").hidden');
   const firstHint = await hint();
   await click('#action');

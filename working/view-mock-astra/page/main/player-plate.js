@@ -1,6 +1,6 @@
 // ---- The plate in the menu's corner: his name, number and face, cut from the Pick a day picture ----
 const playerPlate = (() => {
-  const FACE = { x: 145, y: 34, size: 300 };   // the square of dayPortrait's 640 x 1280 picture that holds his head
+  const FACE = { x: 127, y: 30, size: 336 };   // the square of dayPortrait's 640 x 1280 picture that holds his head
   const button = $('my-player'), plate = button.querySelector('canvas');
   function label() {
     const player = savedPlayers.now(), made = hasPlayer(player);

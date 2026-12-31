@@ -165,11 +165,11 @@ globalThis.PlayLabels = (() => {
 	}
 
 	function work(play, how) {
-		const { width, height, measure, names: { day, own } } = how, batting = play.entry.side, fitted = fitter(measure);
+		const { width, height, measure, names: { day, own, hitter, defense } } = how, batting = play.entry.side, fitted = fitter(measure);
 		// A man's one label: where he plays and his name.
-		const tagged = (position, name) => fitted(`${position} ${name}`);
-		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, PlayNames.fielder(1 - batting, position, day, own))]));
-		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
+		const tagged = (position, name) => fitted(name ? `${position} ${name}` : position);
+		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, defense ? defense(position) : PlayNames.fielder(1 - batting, position, day, own))]));
+		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, hitter ? tagged(...hitter(slot)) : tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), long = STAYS / HOLD, count = max(1, floor(play.dur / long)), stepAt = (t) => min(count - 1, floor(t / long));
 		// The last step takes what is left over.
 		const steps = Array.from({ length: count }, (_, b) => {

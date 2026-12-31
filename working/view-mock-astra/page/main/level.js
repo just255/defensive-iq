@@ -1,6 +1,6 @@
-// The level being played: the picker's, or the full game's one level. The picker itself is never changed.
+// The level being played: the picker's, or the fixed level of a saved game. The picker itself is never changed.
 function levelInForce() {
-  return fullGame.on ? fullGame.level : $('level').value;
+  return game.counted || fullGame.on ? fullGame.level : $('level').value;
 }
 function selectLevel() {
   nextAtBat(true);

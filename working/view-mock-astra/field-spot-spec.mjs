@@ -56,8 +56,8 @@ function fieldLayout() {
     shown: entries.map(([name]) => name).filter(name => !['camera', 'approach', 'strikeZone'].includes(name)),
     inset, pillsAtEdges, overlap, strikeTop: strikeZone?.top, panelBottom: panel?.bottom, clearBall,
     scorePadding: board && [runs.left - board.left, board.right - outs.right],
-    passThrough: passesThrough(panel), cardsDisabled: document.querySelector('#batter-card').disabled && document.querySelector('#pitcher-card').disabled,
-    disabledCardsPassThrough: passesThrough(batter) && passesThrough(pitcher),
+    passThrough: passesThrough(panel), batterDisabled: document.querySelector('#batter-card').disabled, pitcherDisabled: document.querySelector('#pitcher-card').disabled,
+    batterPassThrough: passesThrough(batter), pitcherPassThrough: passesThrough(pitcher),
     title: text('result'), result: game.result?.text,
     tags: [text('pitch-tag'), text('tap-tag')], leaders: ['pitch', 'tap'].map(leader),
     tagPassThrough: passesThrough(pitchTag) && passesThrough(tapTag),
@@ -243,13 +243,43 @@ export async function fieldSpotSpec({ go, evaluate, changeSize, shot, call, unti
   };
   const takeControl = value => evaluate('localStorage.setItem("count.batting-controls",' + JSON.stringify(value) + ')');
 
+  const cardsOnly = process.argv.includes('--cards-only');
+  const openField = async (mode, asOwner) => {
+    await go(`${testPage}?mode=${mode}&level=mlb&seed=field-spot&aim=tap`, { asOwner });
+    await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
+  };
+  const openCard = async (name, player, close, assigned) => {
+    const selector = `#${player}-card`, want = await evaluate(`document.querySelector('${selector} b').textContent`);
+    await tap(selector);
+    const title = await evaluate('document.querySelector("#cards[open] .front h2, #hitter-sheet[open] .shot h2")?.textContent ?? null');
+    row(`${name} tapping ${player} opens their card`, title === want && (!assigned || want === assigned), { title, want, assigned });
+    if (title) await close();
+  };
+  const duringPitch = stage => ['windup', 'flight'].includes(stage.phase) && stage.shown.join() === 'batter,pitcher'
+    && stage.batterDisabled && stage.pitcherDisabled && stage.batterPassThrough && stage.pitcherPassThrough;
+
+  // Keep the daily assignment. The harness normally puts the practice arm on the mound.
+  await changeSize(390, 844, 2);
+  await go(testPage, { daily: true });
+  await tap('#main-modes [data-group=swing]');
+  await tap('#swing-picker [data-length="3"] [data-do=preview]');
+  await evaluate('document.querySelector("#swing-preview [data-do=start]").scrollIntoView({block:"nearest"})');
+  await tap('#swing-preview [data-do=start]');
+  await evaluate('proof.showReadyCards()');
+  const assigned = await evaluate('proof.game.counted && proof.mound.arm.man?.name'), daily = await layout();
+  row('the counted pitcher is named and available between pitches', !!assigned && daily.phase === 'ready' && !daily.pitcherDisabled && daily.inset && daily.pillsAtEdges, { assigned, daily });
+  await openCard('counted', 'pitcher', closeCard, assigned);
+  await tap('#action');
+  await evaluate('kit.stop()');
+  const dailyPitch = await layout();
+  row('both counted cards let taps through during a pitch', duringPitch(dailyPitch), dailyPitch);
+
   // A phone held sideways: the field is short, so the cards would lie over the pitch (S3). They come back after it.
   const SIDEWAYS_PITCHES = 6;
-  for (const [w, h] of [[844, 340], [568, 320]]) {
+  if (!cardsOnly) for (const [w, h] of [[844, 340], [568, 320]]) {
     await changeSize(w, h, 2);
     for (const mode of ['live', 'derby']) {
-      await go(`${testPage}?mode=${mode}&level=mlb&pitcher=mercer&seed=field-spot&aim=tap`, { asOwner: true });
-      await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
+      await openField(mode, true);
       const thrown = [];
       for (let i = 0; i < SIDEWAYS_PITCHES; i++) thrown.push(await run(ballUnderPanels));
       row(`${w}x${h}-${mode} from the release to the plate the ball is never under a panel`, thrown.every(p => p.pictures === p.all && p.covered === 0), thrown);
@@ -260,16 +290,17 @@ export async function fieldSpotSpec({ go, evaluate, changeSize, shot, call, unti
   }
 
   for (const [w, h] of [[390, 844], [360, 640], [412, 694]]) {
+    if (cardsOnly && w !== 390) continue;
     await changeSize(w, h, 2);
     for (const control of ['tap', 'hold']) {
       for (const [hitting, mode] of [['standard', 'live'], ['standard', 'derby'], ['new', 'live'], ['new', 'derby']]) {
+        if (cardsOnly && (control !== 'tap' || hitting !== 'standard')) continue;
         const name = `${w}x${h}-${mode}-${control}-${hitting}`;
-        const capture = state => shot(`field-spot-${name}-${state}`);
+        const capture = state => !cardsOnly && shot(`field-spot-${name}-${state}`);
         await go(testPage + '?mode=slow&level=mlb');
         await takeControl(control);
         // The page as the owner gets it has Standard hitting. It also aims his taps, so the address asks for taps he aims himself.
-        await go(`${testPage}?mode=${mode}&level=mlb&pitcher=mercer&seed=field-spot&aim=tap`, { asOwner: hitting === 'standard' });
-        await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
+        await openField(mode, hitting === 'standard');
         const hint = await layout();
         await capture('hint');
         await tap('#action');
@@ -283,22 +314,16 @@ export async function fieldSpotSpec({ go, evaluate, changeSize, shot, call, unti
           const faults = await run(pillPairs);
           row(`${name} every camera and approach label fits its edge in one row`, !faults.length, faults);
         }
-        const cards = mode === 'live' ? ['batter', 'pitcher'] : ['batter'];
-        for (const player of cards) {
-          const selector = `#${player}-card`;
-          const want = await evaluate(`document.querySelector('${selector} b').textContent`);
-          await tap(selector);
-          const title = await evaluate('document.querySelector("#cards[open] .front h2, #hitter-sheet[open] .shot h2")?.textContent ?? null');
-          row(`${name} tapping ${player} opens their card`, title === want, { title, want });
-          if (title) await (mode === 'live' ? closeCard : closeSheet)();
-        }
-        await tap('#camera-pill');
-        row(`${name} Camera menu takes hits over a player card`, await run(menuOverSpot, 'camera-menu', '#batter-card'));
-        await tap('#camera-pill');
-        if (mode === 'live') {
-          await tap('#approach-pill');
-          row(`${name} Approach menu takes hits over a player card`, await run(menuOverSpot, 'approach-menu', '#batter-card'));
-          await tap('#approach-pill');
+        await openCard(name, 'batter', mode === 'live' ? closeCard : closeSheet);
+        if (!cardsOnly) {
+          await tap('#camera-pill');
+          row(`${name} Camera menu takes hits over a player card`, await run(menuOverSpot, 'camera-menu', '#batter-card'));
+          await tap('#camera-pill');
+          if (mode === 'live') {
+            await tap('#approach-pill');
+            row(`${name} Approach menu takes hits over a player card`, await run(menuOverSpot, 'approach-menu', '#batter-card'));
+            await tap('#approach-pill');
+          }
         }
         await tap('#action');
         await evaluate('kit.stop()');
@@ -315,21 +340,22 @@ export async function fieldSpotSpec({ go, evaluate, changeSize, shot, call, unti
           await evaluate('proof.render()');
         }
         const review = await layout();
-        await capture('review');
-        await tap('#camera-pill');
-        row(`${name} Camera menu takes hits over the result`, await run(menuOverSpot, 'camera-menu', '#feedback'));
         const stages = { hint, firstPitch, ready, pitch, play, review };
-        row(`${name} canvas bounds and backing pixels are identical across all phases`, ready.viewport.join() === [w, h].join()
-          && Object.values(stages).every(stage => stage.canvas.join() === ready.canvas.join()),
-        Object.fromEntries(Object.entries(stages).map(([key, stage]) => [key, stage.canvas])));
         row(`${name} the hint, cards and result take turns in the same spot`,
           hint.phase === 'ready' && hint.title === (control === 'hold' ? 'Hold to load, let go to swing' : 'Tap to aim and swing')
-          && hint.shown.join() === 'panel' && hint.passThrough && ready.phase === 'ready' && ready.shown.join() === 'batter,pitcher' && !ready.cardsDisabled
-          && [firstPitch, pitch].every(stage => ['windup', 'flight'].includes(stage.phase) && stage.shown.join() === 'batter,pitcher'
-            && stage.cardsDisabled && stage.disabledCardsPassThrough)
+          && hint.shown.join() === 'panel' && hint.passThrough && ready.phase === 'ready' && ready.shown.join() === 'batter,pitcher' && !ready.batterDisabled
+          && ready.pitcherDisabled === (mode === 'live') && ready.pitcherPassThrough === ready.pitcherDisabled
+          && [firstPitch, pitch].every(duringPitch)
           && play.phase === 'play' && play.shown.length === 0 && review.phase === 'review' && review.title === review.result
           && review.shown.join() === 'panel,pitchTag,tapTag' && review.passThrough
           && Object.values(stages).every(stage => stage.inset && stage.pillsAtEdges), stages);
+        if (cardsOnly) continue;
+        await capture('review');
+        await tap('#camera-pill');
+        row(`${name} Camera menu takes hits over the result`, await run(menuOverSpot, 'camera-menu', '#feedback'));
+        row(`${name} canvas bounds and backing pixels are identical across all phases`, ready.viewport.join() === [w, h].join()
+          && Object.values(stages).every(stage => stage.canvas.join() === ready.canvas.join()),
+        Object.fromEntries(Object.entries(stages).map(([key, stage]) => [key, stage.canvas])));
         row(`${name} swing shows both tags and leaders clear of the baseball, with one spoken description`,
           review.clearBall && review.leaders.every(Boolean) && review.tagPassThrough && review.tagsSilent
           && review.tags[0].match(/\d+\.\d$/) && review.tags[1].startsWith(control === 'hold' ? 'Auto aim ' : 'Tap ')

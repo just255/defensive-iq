@@ -1,6 +1,6 @@
 // Every piece there is: the one list of them. The head and all that is on it is built as one, by wear() in wear.mjs.
 import TABLE from './moved-by.json';
-import { BODIES, SCALES } from './body.mjs';
+import { BODIES, HEAD_SIZES, SCALES } from './body.mjs';
 import { neck } from './neck.mjs';
 import { chest } from './chest.mjs';
 import { abdomen } from './abdomen.mjs';
@@ -68,7 +68,7 @@ export function pieceNamed(name) {
   return piece;
 }
 
-// The numbers of a body that a piece is built from: the sliders that move it, as moved-by.json has them, and every number that is
-// no slider. Nothing for a piece that was not measured, such as the head's; it is built again when any number it asks for has changed.
-const LENGTHS = Object.keys(BODIES.athlete).filter(name => !SCALES.includes(name));
+// The numbers of a body that a piece is built from: the sliders and the sizes of the head that move it, as moved-by.json has them, and every other
+// number. Nothing for a piece that was not measured, such as the head's; it is built again when any number it asks for has changed.
+const LENGTHS = Object.keys(BODIES.athlete).filter(name => ![...SCALES, ...HEAD_SIZES].includes(name));
 export const numbersOf = ({ name }) => TABLE.moves[sideless(name)] && [...LENGTHS, ...TABLE.moves[sideless(name)]];

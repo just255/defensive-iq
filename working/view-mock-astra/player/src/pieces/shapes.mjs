@@ -116,7 +116,7 @@ function trunkSection(body, [h, width, front, back, [f1,f2,b2,b1]]) {
 
 // How wide the neck and the collar around it are, seen from the front, so that they stay within the jaw: narrower still under a narrow one.
 const SLENDER = .82, WITH_JAW = .6;
-export const slenderness = body => SLENDER*(1+WITH_JAW*Math.min(0,body.jawGirth-1));
+export const slenderness = body => body.neckToHead*SLENDER*(1+WITH_JAW*Math.min(0,body.jawGirth-1));
 
 const SLEEVE_ROOM = .12;
 // The jersey above the shelf: two more sections, `slope` and `upper`, whose flanks stand inside the sleeve; `tip`, the end of

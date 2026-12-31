@@ -12,11 +12,12 @@ document.addEventListener('visibilitychange',()=>{
 // A long press is a load, never the phone's menu.
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 ui.slow.onclick=()=>{
+  if(game.counted) return;
   slow=!slow;
   $('slow').setAttribute('aria-pressed',slow);
   updateUI();
 };
-$('level').onchange=selectLevel;
+$('level').onchange=()=>{ if(!game.counted) selectLevel(); };
 $('camera-toggle').onclick=()=>{
   const panel=$('adjustments');
   panel.hidden=!panel.hidden;
@@ -54,7 +55,7 @@ function fieldDropdown(pill) {
 fieldDropdown($('camera-pill'));
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(pitchWaiting() || menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
+  if(pitchWaiting() || !$('swing-end').hidden || menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });

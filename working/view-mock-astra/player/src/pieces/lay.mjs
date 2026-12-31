@@ -3,7 +3,7 @@
 // closed down into the skin it now lies on. Nothing here knows which cut or which head it is given.
 import { neck } from './head-neck.mjs';
 import { drape, headScale, mirrored, openEdges, panel, surface } from './shapes.mjs';
-import { clearOf, lastHit, nearest, reach, slab, triangles, warp } from './head-shapes.mjs';
+import { aroundAxis, clearOf, lastHit, nearest, reach, slab, triangles, warp } from './head-shapes.mjs';
 
 const BURN = .0018; // meters from the skin out to the end of a sideburn, at least
 const SUNK = .007; // meters from the skin in to where the edges end
@@ -12,20 +12,22 @@ const SUNK = .007; // meters from the skin in to where the edges end
 export function pressed(surfaces, hat, head, body, joints) {
   const at = joints.at.head, skin = head.skin(body);
   const shell = hat.flatMap(({ points, faces }) => triangles(faces.map(face => face.map(i => points[i].map((v, k) => v - at[k])))));
-  const ray = p => {
-    const from = [0, Math.min(p[1], .165), -.01], d = p.map((v, k) => v - from[k]), far = Math.hypot(...d);
-    return { from, way: d.map(v => v / far), far };
+  const AXIS = -.01, TOP = .165, beside = aroundAxis(shell, AXIS, TOP);   // every ray goes out from this upright line, no higher than TOP
+  const ray = ([x, y, z]) => {
+    const low = Math.min(y, TOP), up = y - low, forward = z - AXIS, far = Math.hypot(x, up, forward);
+    return { from: [0, low, AXIS], way: [x / far, up / far, forward / far], far };
   };
   const over = p => { // how far it stands out of the hat, if it does
-    const { from, way, far } = ray(p), last = lastHit(from, way, shell);
-    return last.far && last.facing > .35 && far < last.far + .02 ? Math.max(0, far + PRESS - last.far) : 0;
+    const { from, way, far } = ray(p), last = lastHit(from, way, beside(p));
+    return last.far && far < last.far + .02 && last.facing > .35 ? Math.max(0, far + PRESS - last.far) : 0;
   };
   return surfaces.map(one => {
     const points = one.points.map(p => p.map((v, k) => v - at[k])), pull = points.map(over);
     // Between its corners too: places spread over the outer faces.
     for (const face of triangles(one.faces.slice(0, one.faces.length - (one.walls ?? 0)))) for (const shares of SPREAD) {
-      const p = [0, 1, 2].map(k => face.reduce((sum, i, n) => sum + shares[n] * points[i][k], 0));
-      const more = over(p) - face.reduce((sum, i, n) => sum + shares[n] * pull[i], 0);
+      const [i, j, m] = face, [s, t, u] = shares, [a, b, c] = [points[i], points[j], points[m]];
+      const p = [s*a[0] + t*b[0] + u*c[0], s*a[1] + t*b[1] + u*c[1], s*a[2] + t*b[2] + u*c[2]];
+      const more = over(p) - (s * pull[i] + t * pull[j] + u * pull[m]);
       if (more > 0) for (const i of face) pull[i] += more;
     }
     return { ...one, points: points.map((p, i) => {

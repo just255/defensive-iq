@@ -349,11 +349,6 @@ function studGaps(signs) {
     return [words.left - box.left - taken, box.right - taken - (words.right - spacing)].map(gap => Math.round(10 * gap) / 10);
   });
 }
-// Where the `signs` stand: from the left, how wide, and how far under the first one.
-const placesOf = signs => [...document.querySelectorAll(signs)].map((sign, _, [first]) => {
-  const { left, width, top } = sign.getBoundingClientRect();
-  return { left, width, under: top - first.getBoundingClientRect().top };
-});
 // Puts the tallest words the card of "You're up" can have on it: every inning, out and base, with one digit of runs and two. Gives how many it
 // tried, the words, and how far they push the gold button out of its panel, px.
 function tallestMoment() {
@@ -576,7 +571,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     return said;
   }
   for (const [id, address, picks] of [['G14a', seed, true], ['G14b', `${seed}&level=hs`, false]]) {
-    await row(id, `with High school ${picks ? 'picked in Exhibition' : 'in the address'}, a full game hides the picker, is MLB and gives 25 s; Exhibition has High school again`, async () => {
+    await row(id, `with High school ${picks ? 'picked in batting practice' : 'in the address'}, a full game hides the picker, is MLB and gives 25 s; batting practice has High school again`, async () => {
       await open(address);
       if (picks) await run(() => { const picker = document.getElementById('level'); picker.value = 'hs'; picker.dispatchEvent(new Event('change', { bubbles: true })); });
       const loaded = await evaluate('performance.timeOrigin'), first = { picker: await pickerShown(), level: (await run(gameNow)).level };
@@ -599,7 +594,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       const again = { picker: await pickerShown(), level: (await run(gameNow)).level }, sameLoad = await evaluate('performance.timeOrigin') === loaded;
       const hs = { picker: 'High school', level: 'hs' };
       return [same(first, hs) && same(inGame, { picker: null, level: 'mlb' }) && Math.abs(ms - MLB_MS) <= SLACK_MS && same(again, hs) && sameLoad,
-        `Exhibition ${JSON.stringify(first)}; the full game ${JSON.stringify(inGame)}, ${ms} ms for a pick; Exhibition again ${JSON.stringify(again)}${sameLoad ? '' : ', in another load'}`];
+        `batting practice ${JSON.stringify(first)}; the full game ${JSON.stringify(inGame)}, ${ms} ms for a pick; batting practice again ${JSON.stringify(again)}${sameLoad ? '' : ', in another load'}`];
     });
   }
 
@@ -1123,14 +1118,21 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
     });
     const BOX = { of: '#full-game button', signs: '#full-game .action' };
     await changeSize(width, height, 2);
-    await side('pair', 'Full game and Practice stand as Swing Away\'s pair does, and Back is whole (no key: the menu must open)', { of: '#count-modes', buttons: 3, signs: '#count-modes .action' }, async () => {
+    await side('pair', 'Full game, Practice and Back are whole, at least 44 px tall and do not overlap', { of: '#count-modes', buttons: 3 }, async () => {
       await open('');
-      await tap(SWING_AWAY, onScreen, '[data-mode=live]');
-      const pair = await run(placesOf, '#swing-modes .mode');
-      await back(onScreen, COUNT);
       await tap(COUNT, onScreen, FULL_GAME);
-      const own = await run(placesOf, '#count-modes .action');
-      return same(own, pair) ? [] : [`the pair stands at ${JSON.stringify(own)}, Swing Away's at ${JSON.stringify(pair)}`];
+      return run(press => {
+        const faults = [], seen = [];
+        for (const button of document.querySelectorAll('#count-modes button')) {
+          const box = button.getBoundingClientRect(), name = button.getAttribute('aria-label') ?? button.textContent.trim();
+          if (box.height < press) faults.push(`${name} is only ${box.height} px tall`);
+          for (const other of seen) {
+            if (box.left < other.box.right && box.right > other.box.left && box.top < other.box.bottom && box.bottom > other.box.top) faults.push(`${name} overlaps ${other.name}`);
+          }
+          seen.push({ box, name });
+        }
+        return faults;
+      }, PRESS_PX);
     });
     for (const full of [true, false]) await side(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'} is whole`, { of: '#settings-sheet *', buttons: full ? SHEET_BUTTONS.full : SHEET_BUTTONS.practice }, () => settingsOver(full));
     await side('between', `the short list, "Skip to my at-bat" and "Skip play" (${saves.changed.said})`, { ...BOX, buttons: 3 }, async () => { await openOn(saves.changed); await run(holdPlays, STOOD_MS); });

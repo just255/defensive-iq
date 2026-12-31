@@ -1,5 +1,5 @@
 {
- "of": "e10af2f3afca85dc2d8780c9580b05e5894650892fe1d8fd696efc122ae1e744",
+ "of": "970f09b9d2e47f95ec6a9f17499bc4450e14c51b15367945b857597a79cc5e11",
  "on": [
   "abdomen.mjs",
   "arm.mjs",
@@ -43,6 +43,9 @@
  ],
  "moves": {
   "neck": [
+   "headHeight",
+   "headWidth",
+   "headDepth",
    "shoulderGirth",
    "pecDepth",
    "backDepth",
@@ -51,6 +54,9 @@
    "traps"
   ],
   "protector": [
+   "headHeight",
+   "headWidth",
+   "headDepth",
    "shoulderGirth",
    "chestWidth",
    "pecDepth",
@@ -109,6 +115,9 @@
    "outerForearm"
   ],
   "chest": [
+   "headHeight",
+   "headWidth",
+   "headDepth",
    "shoulderGirth",
    "chestWidth",
    "pecDepth",

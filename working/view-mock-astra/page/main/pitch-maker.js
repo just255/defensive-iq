@@ -47,6 +47,6 @@ function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regu
   return pitch;
 }
 
-// The pressure and the memory a pitch is thrown with now: the full game's own while one is played.
+// The pressure and the memory a pitch is thrown with now: only a full game changes the pressure.
 const leverageInForce = (outs, bases, balls, strikes) => (fullGame.on ? fullGame.leverage : pitchLeverage)(outs, bases, balls, strikes);
-const memoryInForce = () => fullGame.on ? fullGame.memory : habits;
+const memoryInForce = () => game.counted ? SwingDaily.memory : fullGame.on ? fullGame.memory : habits;

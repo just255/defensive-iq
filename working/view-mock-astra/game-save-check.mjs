@@ -270,6 +270,7 @@ function interrupted(back, { hitting = "old", seed = "reload", days = DAYS, hand
 			// Back between his at-bats he sees the cards of that moment again, "You're up" after them. A Skip before the first frame puts the outs on the
 			// field in that frame.
 			if (waitsOf(plain) === "his" && !plain.find("full-game").hidden) both((room) => { toHisCard(room); room.pass(20); });
+			if (waitsOf(plain) === "scripted") both((room) => { if (!room.view.isOpen) room.pass(20); });
 			const apart = difference(standing(pages[0]), standing(plain));
 			if (apart) wrong(`after he came back ${apart}`);
 		}

@@ -30,11 +30,11 @@ const playerCards = (() => {
   }
 
   function batter(i) {
-    const man = PLAYERS[i], { photo, no, pos, name, id } = man;
+    const man = game.counted ? manIn(i) : PLAYERS[i], { photo, no, pos, name, id } = man;
     return battingCard({ face: { photo, no, role: POSITIONS[pos], name }, man, slot: i,
-      all: savedStats.line(id), label: 'Today', current: savedStats.today(id), editable: true }) +
+      all: savedStats.line(id), label: 'Today', current: savedStats.today(id), editable: !game.counted }) +
       `<div class="order">${PLAYERS.map((p, n) => `<button data-n="${n}" aria-pressed="${n === i}" aria-label="${p.name}">${n + 1}<small>${p.pos}</small></button>`).join('')}</div>
-      <div class="foot"><button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button><button data-do="close">Back to the game</button></div>`;
+      <div class="foot">${game.counted ? '' : `<button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button>`}<button data-do="close">Back to the game</button></div>`;
   }
 
   // Where a pitch that misses usually goes: "His curveball misses low 8 times in 10".
@@ -49,7 +49,7 @@ const playerCards = (() => {
     const innings = `${Math.floor(tally.outs / 3)}.${tally.outs % 3}`, strikes = thrown.filter(p => p.inZone).length / thrown.length;
     const spots = ({ type, pitches, share }) => `<div><b>${type.name}</b><svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-.82" y="-1" width="1.64" height="2" fill="#fff8" stroke="#17242e" stroke-width=".05"/>${pitches.slice(0, DOTS).map(p =>
       `<circle cx="${(.82 * clamp(p.x, -1.9, 1.9)).toFixed(2)}" cy="${clamp(p.y, -1.48, 1.48).toFixed(2)}" r=".11" fill="${type.ink}" opacity=".72"/>`).join('')}</svg><strong>${Math.round(100 * share)}%</strong><span>${Math.round(man.fastball * type.speedRatio)} mph</span></div>`;
-    const line = (what, s) => [what, s.ip, s.h, s.hr, s.r, s.bb, s.so], told = habits.tell();
+    const line = (what, s) => [what, s.ip, s.h, s.hr, s.r, s.bb, s.so], told = memoryInForce().tell();
     const notes = [`<b>His plan:</b> ${man.plan}`, `<b>Beat him:</b> ${man.beat}`, `In the strike zone ${Math.round(100 * strikes)}% of the time`,
       told && `<b>His book on you:</b> ${told}`, rows.map(missNote).find(Boolean)].filter(Boolean).slice(0, 4);
     return card({ kit: CARD_KITS.pit, photo: man.photo, no: man.no, role: `Pitcher · ${man.type}`, name: man.name, vitals: `${man.type} pitcher · Throws right · ${Math.round(man.fastball)} mph`,
@@ -69,6 +69,7 @@ const playerCards = (() => {
     } else dialog.innerHTML = shown === 'pit' ? pitcher() : batter(shown);
   }
   function open(which) {
+    if (which === 'pit' && !mound.arm.man) return;
     shown = which;
     back = !!shown.board;
     sure = false;
@@ -76,7 +77,7 @@ const playerCards = (() => {
     dialog.showModal();
     // The board's card is a control of the menu: it drops an opening of the player's screen that is under way.
     if (shown.board) menuStep({ ...history.state, card: true });
-    else history.pushState({ mode, card: true }, '');
+    else history.pushState({ ...history.state, mode, card: true }, '');
   }
   function flip() {
     back = !back;
@@ -87,6 +88,7 @@ const playerCards = (() => {
   const DO = {
     close: leave,
     reset() {
+      if (game.counted) return;
       if (sure) savedStats.reset(PLAYERS[shown].id);
       sure = !sure;
       paint();
@@ -110,6 +112,7 @@ const playerCards = (() => {
     flip();
   });
   dialog.addEventListener('input', ({ target }) => {
+    if (game.counted) return;
     rateHitter(shown, target.dataset.rating, target.valueAsNumber);
     target.nextElementSibling.textContent = target.value;
   });
@@ -136,6 +139,7 @@ const playerCards = (() => {
       put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
       const { man: foe, fastball } = mound.arm;
       put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} SO`);
+      if (!foe) strip.pit.disabled = true;
     }
   };
 })();

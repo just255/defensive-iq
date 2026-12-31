@@ -1,5 +1,6 @@
 function advance() {
-  if(pitchWaiting() || parkScene.loading) return;
+  if(pitchWaiting() || parkScene.loading || !$('swing-end').hidden) return;
+  if (game.counted && SwingDaily.finished) return swingScreen.result(SwingDaily.record, SwingDaily.games);
   if (mode === 'slow') return slowMode.step();
   if (mode === 'derby' && derbyMode.over) {
     newGame();

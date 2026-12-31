@@ -5,7 +5,7 @@ import { GROUPS } from '../pieces/muscles.mjs';
 import { words } from './labels.mjs';
 
 export const STEP = .01;
-const LOW = .7, HIGH = 1.4;
+export const LOW = .7, HIGH = 1.4;
 const PARTS = {
   Upper: { shoulderGirth: 'Shoulders', chestWidth: 'Chest width', pecDepth: 'Chest depth', backDepth: 'Back', armGirth: 'Arms', forearmGirth: 'Forearms', neckGirth: 'Neck' },
   Middle: { waistWidth: 'Waist', bellyDepth: 'Belly', hipsWidth: 'Hips', buttDepth: 'Butt' },

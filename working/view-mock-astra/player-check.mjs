@@ -18,7 +18,7 @@ const SHOWN = 12;   // finds named in a message
 const SHARED_NAMES = ['muscles.mjs'];
 const LEAST_VALUES = 4;   // a table of fewer numbers and words is no list
 const BODY = 'pieces/body.mjs', PALETTE = 'pieces/palettes.json', MOVED_BY = 'pieces/moved-by.json', PAINT_MAPS = 'gear/maps.mjs';
-const GROWTH = 'pieces/muscles.mjs';   // how far each muscle grows, under the names the body has for them
+const GROWTH = ['pieces/muscles.mjs', 'choices/follow.mjs'];   // how far each muscle and each neighbor grows, under the names the body has for them
 const METERS_IN_INCH = .0254, SAME_INCHES = .001;
 // The same color in two places on purpose: `gold` is the metal of the buckle, whatever the cloth called gold is; `white` is the plain
 // color of a muscle group with none of its own, not the painter's white.
@@ -30,11 +30,11 @@ const FAMILY = 'dad daddy mom mommy son sons daughter daughters kid kids boy boy
 const FAMILY_WORD = new RegExp(`(?<![A-Za-z])(?:${FAMILY.replaceAll(' ', '|')})(?![a-z])`, 'gi');
 // What the files, the pieces, the choices and their options are called is made of these words, so a new one is looked at too.
 const NAMES = ('abdomen abs and angle angled ankle anvil arched argyle arm arms arrow arrows ash assembly at back bands barrel base bat batting battinggloves beard behind '
-	+ 'belly belt bend best biceps bison black blackout blend block blocks blond blue body bolt bottom box boxes breaks broken bronze brow brown brows bulb buttons by '
+	+ 'belly belt bend best biceps bison black blackout blend block blocks blond blue body bolt bottom box boxes breaks broken bronze brow brown brows bulb butt buttons by '
 	+ 'calf calm calves camo canvas cap catcher cell center cheek cheekbone cherry chest chevrons chin chip choice choices classic clean cleats clip close '
 	+ 'closed cloth collar color colors comet contours corner corners country cream crest crosshatch crown cuff curl cut dark darkbrown data deep delts depth '
 	+ 'diamonds dipped down dressing drop ear edge edges el elbow elements end ends eye eyelid eyes face faces facts fade fair feet fielding figure finger fingers first '
-	+ 'fixed flare flat focused foot fore forearm frame from front frown game gear geometry girth glove glutes gold gray green grip grips grooves grows guard '
+	+ 'fixed flare flat focused follow foot fore forearm frame from front frown game gear geometry girth glove glutes gold gray green grip grips grooves grows guard '
 	+ 'hair hairline halves hammer hamstrings hand handgrip handle hands hang hat hazel head headwear heel helmet hem heron high hinge hip hips hive '
 	+ 'hold hollow home honey honeycomb hot in inch inches index inner inside iris ironwood ivory jaw jersey kinds knee knob knuckle knuckles '
 	+ 'labels laces lacing laid last lats lay lean left leg legguard lengths lies lift lifts light line lines lining lip little lobe logo logos long '
@@ -85,7 +85,7 @@ function choices() {
 function bodyNumbers() {
 	const numbers = [...new Set([...codeOf(textOf(BODY)).matchAll(/(\w+): -?[\d.]+/g)].map(([, name]) => name))];
 	const sized = new RegExp(`(?<![\\w$.])((?:${numbers.join('|')}): (?!1\\b(?!\\.))-?[\\d.]+)(?![\\w.])`, 'g');   // 1 is the plain size, for a part measured without it
-	return { looked: numbers.length, found: foundInCode(sized).filter(([, file]) => ![BODY, GROWTH].includes(file)).map(([found, file]) => `${found} in ${file}`) };
+	return { looked: numbers.length, found: foundInCode(sized).filter(([, file]) => ![BODY, ...GROWTH].includes(file)).map(([found, file]) => `${found} in ${file}`) };
 }
 // The paint maps and the pieces that lie on them both know how large a map is, in inches and in meters: they must say the same.
 function mapSizes() {
@@ -712,8 +712,9 @@ const cuffsStay = () => eachMan((man) => {
 });
 
 // The neck stands in the shirt and holds the head: over every frame of the swing and of a stride its lowest ring goes with the chest, its highest ring sits where the
-// head does and leans with it, and in between it is not wrung thin and has no sharp folds. The six men, and the thickest and the thinnest neck that the sliders give.
-const NECK_OFF = 3 * MM, NECK_LEAST = .85, NECK_FOLD = 20, NECK_ENDS = { thickest: SLIDER_ENDS.high, thinnest: SLIDER_ENDS.low };   // NECK_LEAST: a share of how wide it is there at rest; NECK_FOLD: degrees
+// head does and leans with it, and in between it is not wrung thin and has no sharp folds. The six men, the thickest and the
+// thinnest neck that the sliders give, and the two men it folds most on when every other slider that pulls it is at its high end.
+const NECK_OFF = 3 * MM, NECK_LEAST = .85, NECK_FOLD = 20, NECK_ENDS = { thickest: SLIDER_ENDS.high, thinnest: SLIDER_ENDS.low }, NECK_PULLED = ['muscular', 'short'];   // NECK_LEAST: a share of how wide it is there at rest; NECK_FOLD: degrees
 const NECK_HEIGHTS = Array.from({ length: 19 }, (_, i) => (i + 1) / 20), ONE_STRIDE = Array.from({ length: 111 }, (_, i) => i * .04);   // shares of its height; meters run, a little more than a stride of the tallest
 // How wide `loop`, a cut through the neck, is from the side where it looks narrowest, seen from beside `axis`.
 function narrowest(loop, axis) {
@@ -772,7 +773,8 @@ function neckMoved(look, { group }, times, put) {
 	return most;
 }
 let necks;
-const NECKS = () => (necks ??= [...built.PRESETS.map(({ value: preset }) => [preset, { preset }]), ...Object.entries(NECK_ENDS).map(([name, girth]) => [`the ${name} neck`, { sizes: { neckGirth: girth, traps: girth } }])].flatMap(([name, changes]) => {
+const NECKS = () => (necks ??= [...built.PRESETS.map(({ value: preset }) => [preset, { preset }]), ...Object.entries(NECK_ENDS).map(([name, girth]) => [`the ${name} neck`, { sizes: { neckGirth: girth, traps: girth } }]),
+	...NECK_PULLED.map((preset) => [`${preset}, a thin neck on a big body`, { preset, sizes: { ...Object.fromEntries('shoulderGirth chestWidth pecDepth backDepth armGirth waistWidth bellyDepth hipsWidth buttDepth thighGirth'.split(' ').map((name) => [name, SLIDER_ENDS.high])), neckGirth: SLIDER_ENDS.low } }])].flatMap(([name, changes]) => {
 	const look = lookOf(changes), { driver: { body, pose } } = batter, swings = swinger(look), runs = runner(frozen(onBases(look)));
 	body.add(swings.group);
 	const swing = neckMoved(look, swings, FRAMES(), (t) => { pose(t); swings.show(swings.liftAt(t)); });

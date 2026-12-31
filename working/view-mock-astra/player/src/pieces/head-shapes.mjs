@@ -1,5 +1,6 @@
 // Shapes that only the head and what is on it are made with. All others are in shapes.mjs.
 import { mirrored, fan, flatRing, panel, panels, sectionLid, openEdges, loopPanels } from './shapes.mjs';
+import { onceFor } from '../watched.mjs';
 
 // Close what drape() laid out with walls that go back `depth` into the skin, so no edge of it floats.
 export function slab(parts, depth) {
@@ -42,10 +43,10 @@ export function solid(faces) {
     .filter(face => face.length > 2);
 }
 
-const unit = v => { const length = Math.hypot(...v); return v.map(x => x / length); };
+const unit = ([x, y, z]) => { const length = Math.hypot(x, y, z); return [x / length, y / length, z / length]; };
 const cross = (u, v) => [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
-const dot = (u, v) => u.reduce((sum, x, i) => sum + x * v[i], 0);
-const less = (u, v) => u.map((x, i) => x - v[i]);
+const dot = (u, v) => u[0]*v[0] + u[1]*v[1] + u[2]*v[2];
+const less = (u, v) => [u[0]-v[0], u[1]-v[1], u[2]-v[2]];
 const upright = (v, along) => unit(v.map((x, i) => x - dot(v, along) * along[i])); // the part of v square to `along`
 
 // Bars, straps and pads: a convex profile carried along a path, in meters, with mitered corners and closed ends.
@@ -96,11 +97,26 @@ export function triangles(faces) {
   return faces.flatMap(face => face.slice(2).map((p, i) => [face[0], face[i + 1], p]));
 }
 
+// A ball around each of some triangles and its lowest and highest place, [x, y, z, radius, low, high, x, ...], a hair too large: by them a search
+// leaves out a triangle that cannot be what it looks for. Made once for a list, which nobody changes.
+const BALL = 6, HAIR = 1e-8;
+const ballsOf = tris => onceFor(ballsOf, tris, () => {
+  const balls = new Float64Array(BALL*tris.length);
+  tris.forEach(([a, b, c], i) => {
+    const x = (a[0] + b[0] + c[0])/3, y = (a[1] + b[1] + c[1])/3, z = (a[2] + b[2] + c[2])/3, far = p => (p[0]-x)**2 + (p[1]-y)**2 + (p[2]-z)**2;
+    balls.set([x, y, z, Math.sqrt(Math.max(far(a), far(b), far(c)))*1.000001 + HAIR, Math.min(a[1], b[1], c[1]) - HAIR, Math.max(a[1], b[1], c[1]) + HAIR], BALL*i);
+  });
+  return balls;
+});
+
 // The place nearest to p on some triangles, and the way out of the triangle it lies on.
 export function nearest(p, tris) {
   let best, least = Infinity;
-  for (const [a, b, c] of tris) {
-    const u = less(b, a), v = less(c, a), n = cross(u, v), square = dot(n, n);
+  const balls = ballsOf(tris), away = i => Math.sqrt((p[0] - balls[BALL*i])**2 + (p[1] - balls[BALL*i + 1])**2 + (p[2] - balls[BALL*i + 2])**2);
+  for (let i = 0; i < tris.length; i++) {
+    const past = away(i) - balls[BALL*i + 3];
+    if (past > 0 && past * past > least) continue;
+    const [a, b, c] = tris[i], u = less(b, a), v = less(c, a), n = cross(u, v), square = dot(n, n);
     if (square < 1e-18) continue;
     const w = less(p, a), s = dot(cross(w, v), n) / square, t = dot(cross(u, w), n) / square;
     const spots = s >= 0 && t >= 0 && s + t <= 1 ? [a.map((x, k) => x + s * u[k] + t * v[k])]
@@ -127,18 +143,47 @@ function strike(o, d, [a, b, c]) {
   return j < -1e-9 || i + j > 1 + 1e-9 ? 0 : (vx*qx + vy*qy + vz*qz) / det;
 }
 
+// The last of some triangles that such a ray meets, and how far along it that is; 0 and none if it meets none.
+function lastStrike([x, y, z], [dx, dy, dz], tris) {
+  const balls = ballsOf(tris), whole = dx*dx + dy*dy + dz*dz, length = Math.sqrt(whole), from = [x, y, z], way = [dx, dy, dz];
+  let far = 0, last;
+  for (let i = 0, k = 0; i < tris.length; i++, k += BALL) {
+    if (dy <= 0 && balls[k + 4] > y || dy >= 0 && balls[k + 5] < y) continue;   // all of it over or under the ray
+    const wx = balls[k] - x, wy = balls[k + 1] - y, wz = balls[k + 2] - z, radius = balls[k + 3], along = wx*dx + wy*dy + wz*dz;
+    if (along + radius*length <= far*whole || wx*wx + wy*wy + wz*wz - along*along/whole > radius*radius) continue;   // nearer than the last, or beside the ray
+    const d = strike(from, way, tris[i]);
+    if (d > far) { far = d; last = tris[i]; }
+  }
+  return { far, last };
+}
+
+// For rays that go out from an upright axis through [0, z], level from below the height `top` and rising from there above it: the triangles, in
+// their own order, that such a ray through a place can meet.
+const SECTORS = 48, BAND = .01;   // of the way around, and meters of height
+export function aroundAxis(tris, z, top) {
+  const balls = ballsOf(tris), share = 2*Math.PI/SECTORS, cells = new Map();
+  const around = turn => (Math.floor(turn/share) + 2*SECTORS) % SECTORS, bandOf = y => Math.floor(Math.min(y, top)/BAND);
+  tris.forEach((tri, i) => {
+    const [x, , depth, radius, low, high] = balls.subarray(BALL*i, BALL*(i + 1)), forward = depth - z, off = Math.hypot(x, forward);
+    const half = radius < off ? Math.asin(radius/off) + HAIR : Math.PI, turn = Math.atan2(x, forward), first = Math.floor((turn - half)/share);
+    const sectors = Math.min(SECTORS, Math.floor((turn + half)/share) - first + 1);
+    for (let band = bandOf(low); band <= bandOf(high); band++) for (let k = 0; k < sectors; k++) {
+      const cell = SECTORS*band + (first + k + 2*SECTORS) % SECTORS;
+      if (cells.has(cell)) cells.get(cell).push(tri); else cells.set(cell, [tri]);
+    }
+  });
+  return ([x, y, depth]) => cells.get(SECTORS*bandOf(y) + around(Math.atan2(x, depth - z))) ?? [];
+}
+
 // How far out a ray from `from` along `way` leaves some triangles for the last time; 0 if it meets none.
 export function reach(from, way, tris) {
-  let far = 0;
-  for (const tri of tris) far = Math.max(far, strike(from, way, tri));
-  return far;
+  return lastStrike(from, way, tris).far;
 }
 
 // The last triangle such a ray goes through: how far out, and the share of the way that goes along the triangle's outer side.
 export function lastHit(from, way, tris) {
-  let far = 0, last;
-  for (const tri of tris) { const d = strike(from, way, tri); if (d > far) { far = d; last = tri; } }
-  return { far, facing: last ? dot(unit(cross(less(last[1], last[0]), less(last[2], last[0]))), way) : 0 };
+  const { far, last } = lastStrike(from, way, tris);
+  return { far, get facing() { return last ? dot(unit(cross(less(last[1], last[0]), less(last[2], last[0]))), way) : 0; } };
 }
 
 // A smooth map of space that takes each place of `from` to the one of `to` with the same number, and what lies
@@ -169,7 +214,7 @@ export function warp(from, to) {
 // it is nearest. Corners named in `held` stay. Returns where each corner, named by its coordinates, goes.
 export function clearOf(cover, skin, center, room, held = new Set(), rounds = 60) {
   const at = new Map(cover.flat().map(p => [p.join(), less(p, center)])), keys = cover.map(face => face.map(p => p.join()));
-  const under = skin.map(face => face.map(p => less(p, center)));
+  const under = skin.map(face => face.map(p => less(p, center))), balls = ballsOf(under);
   let moved = new Set(at.keys()); // only the triangles with a corner that has moved are looked at again
   for (let round = 0; round < rounds && moved.size; round++) {
     const before = moved;
@@ -179,9 +224,12 @@ export function clearOf(cover, skin, center, room, held = new Set(), rounds = 60
       const [a, b, c] = names.map(name => at.get(name)), n = cross(less(b, a), less(c, a)), size = Math.hypot(...n);
       if (size < 1e-12 || dot(n, a) <= 0) continue;
       const out = n.map(v => v / size), level = dot(out, a), walls = [[a, b], [b, c], [c, a]].map(([p, q]) => cross(p, q));
+      const [ab, bc, ca] = walls, [lab, lbc, lca] = walls.map(wall => Math.hypot(...wall)), to = (v, k) => v[0]*balls[k] + v[1]*balls[k + 1] + v[2]*balls[k + 2];
       let most = 0, spot;
-      for (const face of under) {
-        let part = face;
+      for (let i = 0; i < under.length; i++) {
+        const k = BALL*i, radius = balls[k + 3];
+        if (to(out, k) + radius + room <= level || to(ab, k) + radius*lab < 0 || to(bc, k) + radius*lbc < 0 || to(ca, k) + radius*lca < 0) continue;
+        let part = under[i];
         if (part.every(p => dot(out, p) + room <= level) || walls.some(wall => part.every(p => dot(wall, p) < 0))) continue;
         for (const wall of walls) part = cutBy(part, wall);
         for (const p of part) { const over = dot(out, p) + room - level; if (over > most) { most = over; spot = p; } }

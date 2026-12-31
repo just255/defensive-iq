@@ -1,6 +1,6 @@
 // node plays-from-above-check.mjs [page]: the full game's plays from above without a browser: their words (page/blocks/game-words.js), the next play
 // looked at before it counts (page/main/full-game.js), and the screen that shows them (page/main/plays-from-above.js). What is drawn is
-// plays-from-above-spec.mjs's. Each row is also run on wrong versions, which it must refuse. The first word of a row is its case's id.
+// plays-from-above-spec.mjs's. The full game's rows are also run on wrong versions, which it must refuse. The first word of a row is its case's id.
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { boxMove, boxWait, drawingParts, openPage, phone, playDay, playStep, pressButton, strikeOut, toHisCard } from "./stand-in-page.mjs";
@@ -363,7 +363,7 @@ function cardTimes(folder) {
 	return { tried: Object.keys(TIMES).length, wrong };
 }
 // Everything that could move, as text.
-const stands = (at) => { const { play, ...moment } = at.room.view.moment; return text([moment, seenOn(at), placeOf(at)]); };
+const stands = (at) => { const { play, step, ...moment } = at.room.view.moment; return text([moment, seenOn(at), placeOf(at)]); };
 function pauses(folder) {
 	const wrong = [], lift = ({ room }) => room.release();
 	const STOPS = {
@@ -721,7 +721,7 @@ function passedOver(folder, right) {
 	}
 }
 row("C3 a play that cannot be drawn counts, with one warning, and the next step comes: a whole day with no strikeout that can be drawn ends as with every play drawn", () => {
-	const right = skipped(FOLDER), unready = (folder) => withPage(folder, "page/main/plays-from-above.js", "        playView.ready(next.play);\n", "", (one) =>
+	const right = skipped(FOLDER), unready = (folder) => withPage(folder, "page/main/play-runner.js", "    playView.ready(play);\n", "", (one) =>
 		withPage(one, "page/main/plays-from-above.js", "      next.dur = still ?", "      playView.ready(next.play);\n      next.dur = still ?", (two) => passedOver(two, right).wrong));
 	const { tried, wrong } = withPage(FOLDER, "index.html", ...NO_ACTS, (folder) => passedOver(folder, right));
 	if (right.said.length) wrong.push(`with every play drawn: ${right.said[0]}`);
@@ -781,6 +781,20 @@ row("C30 another size in a play makes the view and the labels again; an error th
 		["an error of drawing is let through", broken("  function paint(moment) {\n", "  function paint(moment) {\n    return compose(moment);\n")],
 		["the labels stay those of the first size", broken("const box = () => ({ toImage: parkFromAbove.toImage, width, height });", "const box = () => ({ toImage: parkFromAbove.toImage, width: 385, height: 395 });")],
 	]);
+});
+
+row("Swing Away shows the chart on an empty park on the final", () => {
+	const room = openPage(FOLDER), { view, figure, marks, painted } = drawingParts(room), { man } = figure, fielders = new Set();
+	const saved = { date: "2027-01-01", length: 3, status: "finished", runsByInning: [0, 0, 0], hits: 0, homers: 0 };
+	let labels = 0, charts = 0;
+	figure.man = (g, player) => {
+		if (!player.runs && player.alpha > 0) fielders.add(player.who);
+		man(g, player);
+	};
+	marks.labels = () => { labels++; };
+	room.view.draw = moment => { if (moment.chart) charts++; view.draw(moment); };
+	room.look("swingScreen").result(saved, { [saved.date]: { [saved.length]: saved } });
+	return [painted.length === 1 && charts === 1 && !fielders.size && !labels && !room.warnings.length, text({ parks: painted.length, charts, fielders: [...fielders], labels, warnings: room.warnings })];
 });
 
 // ---- The screen itself, once through ----

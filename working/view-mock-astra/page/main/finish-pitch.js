@@ -19,8 +19,26 @@ function playUndecided() {
   return game.play?.ruling === 'error';
 }
 
-// Works out what the pitch comes to, on the fields of `game`, and gives its row for the pitcher's memory without adding it. The full game's
-// look ahead calls it too and puts those fields back: a field written here is in its list (`SETTLED` in full-game.js). Never in the derby.
+const UNDECIDED = 'Play not decided. Same count, new pitch.';
+function reviewUndecided() {
+  game.kinds.pop();
+  Object.assign(game, { phase: 'review', result: { text: UNDECIDED } });
+}
+
+// Every field settlePitch writes. Only the tally changes in place, so settle on a private copy.
+const SETTLED = ['balls', 'strikes', 'outs', 'bases', 'scored', 'result', 'phase', 'tally'];
+function projectPitch(read) {
+  if (playUndecided()) return null;
+  const kept = Object.fromEntries(SETTLED.map(field => [field, game[field]]));
+  try {
+    game.tally = { ...kept.tally };
+    return read(settlePitch());
+  } finally {
+    Object.assign(game, kept);
+  }
+}
+
+// Settle on the field and give the pitcher's memory row without adding it.
 function settlePitch() {
   const { pitch, swing, play, balls, strikes } = game, before = { balls, strikes };
   game.scored = [];
@@ -50,6 +68,10 @@ function settlePitch() {
 function finishPitch() {
   if (mode === 'derby') return derbyMode.finish();
   if (fullGame.on && playUndecided()) return fullGame.throwAgain();
+  if (game.counted && playUndecided()) {
+    reviewUndecided();
+    return updateUI();
+  }
   const row = settlePitch();
   memoryInForce().add(row);
   creditAtBat();

@@ -28,6 +28,7 @@ const settings = (() => {
   const gameRows = [controlSelect.parentElement, $('power-ring-percent').parentElement, track, $('settings-reset')];
   function paintGameRows() {
     for (const row of gameRows) row.hidden = hittingChoice.locked;
+    ui.level.parentElement.hidden = ui.slow.parentElement.hidden = game.counted;
   }
   function paint() {
     slider.value = percent(ringSize.size);

@@ -3,8 +3,8 @@
   [data-full-game] .level { display: none; }
   #full-game:not([hidden]) ~ .deck { display: none; }
   :is(#full-game, #game-over-field) .micro { display: block; }
-  /* The menu's green sign, as Take. */
-  #count-modes [data-mode], #full-game .green {
+  /* The green sign, as Take. */
+  #full-game .green {
     --face: var(--green-sign);
     box-shadow: var(--green-sign-line);
     color: var(--ink);
@@ -100,8 +100,14 @@
   .changes strong { font-size: .9rem; text-align: right; white-space: nowrap; }
   #full-game .row .action { gap: 0; padding: 0 26px; font-size: .92rem; white-space: nowrap; }
 
-  /* The menu: Full game or Practice, a pair as every pair of the menu. */
-  #count-modes .action { min-height: 64px; margin: 0; }
+  /* Full game and Practice leave room for the pitcher above them on an upright phone. */
+  #count-modes .mode { aspect-ratio: 354 / 94; }
+  #count-modes { row-gap: 2px; }
+  @media (max-width: 759px) {
+    #count-modes { width: min(100%, 41.95svh); }
+  }
+  /* Keep Back's words in place and its whole 44px below the signs. */
+  #count-modes .back { margin-block: -2px; padding-bottom: 4px; }
 
   /* Beside the field the panel is narrow: its two signs stand side by side, and have no studs, as the derby's have none. */
   @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {

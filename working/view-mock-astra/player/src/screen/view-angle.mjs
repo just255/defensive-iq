@@ -2,7 +2,7 @@
 import { clamp } from '../index.mjs';
 
 const FRAME = { height: 2.07, width: 1.02 };    // meters that fit in the picture at zoom 1: room for the tallest in a helmet
-const MIDDLE = .945, MOST = 8, LEAST = .8;
+const MIDDLE = .97, MOST = 8, LEAST = .8;
 const CLOSEST = 1.04;                            // meters from his middle: any closer and the camera is inside his arm; from there on it magnifies
 const TILT = { low: -.09, high: .7 };
 export const FIELD = 26;                        // degrees, up and down

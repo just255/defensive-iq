@@ -38,7 +38,7 @@ function look(seenKey) {
 	if (document.body?.dataset.loaded !== "true") return { at: by("splash") || document.readyState !== "complete" ? "on the way" : "the page before the game" };
 	return {
 		at: "the game", v: new URLSearchParams(location.search).get("v"), same: window.sameOpening === true,
-		menu: document.body.hasAttribute("data-menu"), mode: document.body.dataset.game, phase: window.proof?.game.phase,
+		menu: document.body.hasAttribute("data-menu"), group: history.state?.group, mode: document.body.dataset.game, phase: window.proof?.game.phase,
 		splash: !by("splash").hidden, news: by("whats-new").open, settings: by("settings-sheet").open,
 		button: shown(button) ? button.textContent : null, bar: shown(by("update-bar")), says: says.hidden ? null : says.querySelector("span").textContent,
 		seen: localStorage.getItem(seenKey),
@@ -165,10 +165,12 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 	}
 	// An opening with no splash over it has its park coming: it is waited for, with its city. None stands while the splash is open.
 	const parkStood = () => untilCity(() => evaluate("!!proof.parkScene.shown && !proof.parkCity.isMissing"), "The park did not come on, with its city");
+	const count = "#main-modes [data-group=count]";
 	async function play(mode) {
 		await parkStood();   // a pitch asked for before the park stands is not the one a player would get
-		if (mode !== "slow") await click(".menu [data-group=swing]");
-		await click(mode === "slow" ? ".menu [data-mode=slow]" : `#swing-modes [data-mode=${mode}]`);
+		if (mode === "slow") await click(count);
+		if (mode === "live") await click("#main-modes [data-group=swing]");
+		await click(`.menu .modes:not([hidden]) [data-mode=${mode}]`);
 		if (mode === "derby") await click("#hitter-sheet [data-do=start]");
 		await evaluate("kit.stop();proof.derbyMode.cancel()");
 		// The derby's own first pitch is thrown at once; the round is between pitches after it.
@@ -293,8 +295,10 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			await click("#update");
 			const opened = await see();
 			await click("#to-menu");
-			now = await settled(({ menu, says }) => menu && says === null, 1500);
-			row("C9", "the message closes with the way to the menu, where the button updates again", opened.says !== null && now.says === null && now.button === "Update", [opened.says, now]);
+			const picker = await settled(({ menu, group, says }) => menu && group === "swing" && says === null, 1500);
+			await click("#swing-practice [data-back]");
+			now = await settled(({ menu, button }) => menu && button === "Update", 1500);
+			row("C9", "the logo closes the message and Back from the picker brings back the update button", opened.says !== null && picker.group === "swing" && picker.says === null && now.menu && now.button === "Update", [opened.says, picker, now]);
 		},
 		async C10() {
 			await open(SEEN, { site: NEXT });
@@ -347,16 +351,16 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			now = await settled(({ at }) => at === "the page before the game", 3000);
 			row("C13", "Back after an update from a mode does not find the old version", now.at === "the page before the game", now);
 			await open(SEEN, { site: NEXT });
-			await click(".menu [data-group=swing]");
+			await click(count);
 			await touchOn("#update");
 			const updated = await settled(({ same, v, at }) => at === "the game" && !same && v === String(NEXT));
 			await back();
 			now = await settled(({ at }) => at === "the page before the game", 3000);
 			row("C13", "nor after one from the menu's second page", updated.v === String(NEXT) && now.at === "the page before the game", [updated, now]);
-			for (const [name, way, tap] of [["two quick taps on the menu's second page", ".menu [data-group=swing]", "document.getElementById('update').click();document.getElementById('update').click()"],
-				["the logo and Update at once", ".menu [data-mode=slow]", "document.getElementById('to-menu').click();document.getElementById('update').click()"]]) {
+			for (const [name, way, tap] of [["two quick taps on the menu's second page", () => click(count), "document.getElementById('update').click();document.getElementById('update').click()"],
+				["the logo and Update at once", () => play("slow"), "document.getElementById('to-menu').click();document.getElementById('update').click()"]]) {
 				await open(SEEN, { site: NEXT });
-				await click(way);
+				await way();
 				await evaluate(tap).catch(() => {});   // the page may go before it answers
 				await sleep(700);
 				now = await settled(({ same, v, at }) => at === "the game" && !same && v === String(NEXT));
@@ -438,11 +442,11 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			row("S6", "after Play this build is the one seen, and a reload has no splash", now.seen === String(BUILD) && now.splash === false, now);
 		},
 		async T14() {
-			await open({}, { query: "?mode=live" });
+			await open({}, { query: "?mode=slow" });
 			const first = await see(), saved = await evaluate("Object.keys(localStorage).sort()");
 			await go(`${testPage}?v=${BUILD}`, { park: null });
 			const now = await see();
-			row("T14", "a new player who opened a mode first has no splash on the menu", first.mode === "live" && first.seen === String(BUILD) && saved.length > 1 && now.menu && now.splash === false, [saved, now]);
+			row("T14", "a new player who opened a mode first has no splash on the menu", first.mode === "slow" && first.seen === String(BUILD) && saved.includes("count-last-pitcher") && now.menu && now.splash === false, [saved, now]);
 		},
 		async T18() {
 			const LIT = .01;   // the numbers and the frame are 2 to 6 percent of it; a park without the scoreboard has next to none

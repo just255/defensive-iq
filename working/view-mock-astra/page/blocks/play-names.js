@@ -38,5 +38,10 @@ globalThis.PlayNames = (() => {
 		return batter(side, slot, own);
 	}
 
-	return { fielder, batter, position };
+	// A batting lineup facing a pitcher, with no names for the rest of the defense.
+	function lineup(men, arm) {
+		return { hitter: (slot) => [men[slot].pos, lastName(men[slot])], defense: (pos) => pos === "P" ? lastName(arm) : "" };
+	}
+
+	return { fielder, batter, position, lineup };
 })();

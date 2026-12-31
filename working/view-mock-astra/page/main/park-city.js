@@ -9,7 +9,7 @@ const parkCity = (() => {
   const SEES = { today: camera.far, city: 3000 };
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
   // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it.
-  const arrivalListeners = [];
+  const arrivalListeners = [], waitListeners = [];
   // After more losses of the graphics memory than this on one page, a city that failed is not made again.
   const MOST_LOSSES = 5;
   let losses = 0, city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
@@ -17,6 +17,8 @@ const parkCity = (() => {
   const inCity = park => park && placeOf(park.id) ? park : null;
   // The park a city is made for: the picked one, on or not yet.
   const wanted = () => parkScene.failed && !parkScene.shown ? null : inCity(parkScene.wanted);
+  // A still picture waits for the park and, where possible, its city. A failed or disabled city leaves the park as it stands.
+  const waiting = () => !parkScene.shown || !!last && !isOn && last !== gaveUp && cityTries.mayBegin;
 
   function change() {
     const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
@@ -30,6 +32,7 @@ const parkCity = (() => {
     begin();
     if (isOn !== wasOn || isOther) drawNow();
     if (isOn && !wasOn) for (const listener of arrivalListeners) listener();
+    for (const listener of waitListeners) listener(waiting());
   }
   // Asked for at every pick and at-bat: it does something only when a city is wanted that is neither there, nor under way, nor given up.
   function begin() {
@@ -105,6 +108,7 @@ const parkCity = (() => {
     get reach() { return isOn ? SEES.city : null; },
     // Told when a city has come to stand round the park that is on. That it goes, parkScene.onChange tells: only another park takes it away.
     onArrival(listener) { arrivalListeners.push(listener); },
+    onWait(listener) { waitListeners.push(listener); listener(waiting()); },
     get isMaking() { return isMaking; },
     get isMissing() { return !!inCity(parkScene.shown) && !isOn; }
   };

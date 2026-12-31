@@ -7,13 +7,13 @@
 // "play", "up", or "stuck" when the script ran out.
 const playsFromAbove = (() => {
   const CARD_MS = 2300, SIDES_MS = 1900, LATE_SIDES_MS = 1200, LATE = 4;   // LATE: from this inning on the sides card is shorter
-  const STILL_MS = 1600;
+  const { STILL_MS } = playRunner;
   const HOLD_MS = 400;   // a press this soon was meant for what stood there before
   const FRESH_FROM = 300, FRESH_MS = 500;   // when a new side comes on behind its card, and for how long
-  const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list'), SHEET = $('settings-sheet');
-  const { EMPTY } = TL.Regulation, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list');
+  const { EMPTY } = TL.Regulation;
   // `hands`: what start() was given, null when this is not running. `runs` and `painted`: the runs, and the whole board, painted last.
-  let hands = null, step = null, t = 0, opened = false, listOpen = false, runs = null, painted = '';
+  let hands = null, step = null, opened = false, listOpen = false, runs = null, painted = '';
 
   // ---- What there is now ----
   // The kind of the step after `after`, a card of this same state, or with none of the first one.
@@ -24,15 +24,10 @@ const playsFromAbove = (() => {
     return cards[cards.indexOf(after) + 1] ?? (GameScript.waits(fullGame.state) === 'his' ? 'up' : 'play');
   }
   // Where in the play the picture is.
-  const at = () => step.still ? step.play.dur : t;
+  const at = () => playRunner.at(step);
   function boardNow() {
     const { inning, half, runs: score, outs, bases } = step?.play ? PlayMoment.boardAt(step.play, at()) : fullGame.state.game;
     return { inning, half, runs: score, outs, bases, since: step?.since ?? score };
-  }
-  function moment() {
-    const { kind, play = null, from, still } = step, { half, outs, bases } = boardNow(), up = kind === 'up';
-    return { play, t: play ? at() : t, bases, outs, batting: half, from, fresh: kind === 'sides' && !still ? clamp((t - FRESH_FROM) / FRESH_MS) : 1,
-      batter: up ? GameDays.HIM : EMPTY, him: up, still, step };
   }
   // What of the play may be told: { told, runs, all: with every run that counts }.
   function toldNow() {
@@ -71,7 +66,8 @@ const playsFromAbove = (() => {
     write($('play-sign'), play && play.sign !== null && at() >= play.sign ? playCards.runs(entry) : '');
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
-    playView.draw(moment());
+    const up = kind === 'up', fresh = kind === 'sides' && !step.still ? clamp((step.t - FRESH_FROM) / FRESH_MS) : 1;
+    playRunner.draw(step, boardNow(), { batter: up ? GameDays.HIM : EMPTY, him: up, fresh });
   }
 
   // ---- From step to step ----
@@ -80,14 +76,13 @@ const playsFromAbove = (() => {
     return kind === 'opening' || kind === 'his' ? CARD_MS : Infinity;
   }
   function go(kind) {
-    const last = step && moment(), still = calm.matches, from = last && !still ? playView.viewOf(last) : null;
-    const next = { kind, dur: durationOf(kind), from, since: runs, still };
+    const next = playRunner.step(kind, durationOf(kind), step), { still } = next;
+    next.since = runs;
     if (kind === 'play') {
       const entry = whileItGoes(fullGame.ahead);
       if (!entry) return;
       try {
-        next.play = PlayTimeline.make(entry, COUNT_PARK);
-        playView.ready(next.play);
+        next.play = playRunner.ready(entry);
       } catch (error) {
         // The game never sticks at a play that cannot be drawn: it counts, and the next step comes.
         console.warn(`A play is not shown: day ${fullGame.day}, ${GameWords.moment(entry.before)}, ${entry.words}: ${error.message}`);
@@ -96,7 +91,6 @@ const playsFromAbove = (() => {
       next.dur = still ? STILL_MS : next.play.dur;
     }
     step = next;
-    t = 0;
     if (kind === 'up') playTold.up(GameWords.sinceHis(fullGame.state.log));
   }
   // Gives what `work` gives. A script with no result for an at-bat never goes on quietly: then this gives undefined, and the step is "stuck".
@@ -128,12 +122,11 @@ const playsFromAbove = (() => {
   // The view opens in the first frame: after a refresh start() runs before the parts that draw exist.
   function openView() {
     // The deck has its height by now: the park is taken on a canvas of the new size.
-    resize();
-    playView.open();
+    playRunner.open();
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
-  const rests = () => step.dur === Infinity && t >= Math.max(HOLD_MS, step.from ? Follow.GLIDE_MS : 0);
+  const rests = () => step.dur === Infinity && step.t >= Math.max(HOLD_MS, step.from ? Follow.GLIDE_MS : 0);
   function tick(ms) {
     if (!opened) openView();
     // The park he picked is not there yet: everything stands still under its cover. park-loading.js lets it go.
@@ -142,14 +135,7 @@ const playsFromAbove = (() => {
       return true;
     }
     if (!step) go(comes());
-    // Settings, or a hidden page: seen here, let go by the events below.
-    else if (pitchWaiting()) {
-      playClock.hold('page');
-      return true;
-    } else {
-      t += ms;
-      if (t >= step.dur) end();
-    }
+    else if (!playRunner.advance(step, ms, end)) return true;
     if (!hands) return false;
     paint();
     return !rests();
@@ -184,7 +170,7 @@ const playsFromAbove = (() => {
     // Nothing he cannot see is pressed away.
     if (!step || parkScene.loading) return;
     if (step.kind === 'stuck') return hands.leave();
-    if (t < HOLD_MS) return;
+    if (step.t < HOLD_MS) return;
     if (step.kind === 'up') {
       const { bat } = hands;
       stop();
@@ -207,12 +193,7 @@ const playsFromAbove = (() => {
     event.preventDefault();
     closeList();
   }, true);
-  // Nothing under a finger is replaced until it is up: a button replaced under it would never be pressed.
-  for (const part of [PICTURE, DECK]) part.addEventListener('pointerdown', () => { if (hands) playClock.hold('finger'); });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => playClock.release('finger'));
-  const pageBack = () => { if (!pitchWaiting()) playClock.release('page'); };
-  document.addEventListener('visibilitychange', pageBack);
-  SHEET.addEventListener('close', pageBack);
+  for (const part of [PICTURE, DECK]) playRunner.holdOn(part, () => hands);
 
   function start(given) {
     stop();

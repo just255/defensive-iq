@@ -418,8 +418,8 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       if (!await run(stepPitch, 'over')) throw Error('the pitch did not end');
     };
     const GAMES = [
-      { name: 'Exhibition', signs: ['[data-group=swing]', '[data-mode=live]'], play: throwIt },
-      { name: 'Derby', signs: ['[data-group=swing]', '[data-mode=derby]', '#hitter-sheet [data-do=start]'], play: throwIt },
+      { name: 'Batting practice', signs: ['[data-group=swing]', '[data-mode=live]'], play: throwIt },
+      { name: 'Derby', signs: ['[data-mode=derby]', '#hitter-sheet [data-do=start]'], play: throwIt },
       { name: 'Practice', signs: ['[data-group=count]', '[data-mode=slow]'], play: scouted },
       { name: 'Full game', signs: ['[data-group=count]', '[data-group=days]', '#day-tabs [data-day]', '#day-detail [data-do=play]'], play: async () => {
         // A saved game can go on straight at his at-bat, with nothing to skip.
@@ -835,25 +835,26 @@ export async function parkSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
       let part = 'T11b';
       const say = (is, what) => { if (!is) found[part].push(what); };
       const spaceBar = async () => { for (const type of ['rawKeyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 }); };
-      const openSwing = async () => { if (!await run(isShown, LIVE_SIGN)) await tap('.menu [data-group=swing]', isShown, LIVE_SIGN); };
+      const openSwing = () => tap('.menu [data-group=swing]', isShown, LIVE_SIGN);
       try {
         slow.how = 'not there';
         await changeSize(411, 741);
         await openMenu(address, { park: null });
         await until(async () => (await run(overField)).line === BIG_FAILED, `the menu does not say "${BIG_FAILED}"`);
         const { buttons, signs, over } = await run(onSigns), again = await run(buttonAt, '#park-again');
-        say(buttons === 1 && signs > 1 && !over.length, `at the menu ${buttons} buttons and ${signs} signs, ${over.join(', ') || 'none on another'}`);
+        say(buttons === 1 && signs === 3 && !over.length, `at the menu ${buttons} buttons and ${signs} signs, ${over.join(', ') || 'none on another'}`);
         say(again?.covered === null, `at the menu Try again cannot be pressed: ${again ? `it lies under ${again.covered}` : 'it is not there'}`);
         await openSettings();
         await closeSettings();
         await openSwing();
+        await tap('#swing-modes [data-back]', isShown, '#main-modes [data-mode=derby]');
 
         part = 'T3';
         // The derby's Start asks for a pitch without asking first whether a park stands.
-        await tap('.menu [data-mode=derby]', isShown, '#hitter-sheet [data-do=start]');
+        await tap('#main-modes [data-mode=derby]', isShown, '#hitter-sheet [data-do=start]');
         await tap('#hitter-sheet [data-do=start]', () => !document.getElementById('hitter-sheet').getClientRects().length);
         say((await run(offered)).phase === 'ready', 'the derby\'s Start threw a pitch with no park');
-        await tap('#to-menu', inMenu);
+        await tap('#to-menu', () => document.body.hasAttribute('data-menu') && !history.state?.mode);
         await openSwing();
         await tap(LIVE_SIGN, () => !document.body.hasAttribute('data-menu'));
         const { cover, line, shown } = await run(overField);

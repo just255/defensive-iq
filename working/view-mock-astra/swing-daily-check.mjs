@@ -1,0 +1,676 @@
+// node swing-daily-check.mjs [page]: Swing Away's calendar, settled pitches and saved attempts on one shared phone.
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { drawingParts, openPage, phone as pagePhone, wordsIn } from "./stand-in-page.mjs";
+import { argPage, checker, loadPage, mulberry32, pageDecl, sharedPhone } from "./tl-blocks.mjs";
+import { brokenBlock } from "./wrong-versions.mjs";
+
+const page = argPage(), { row, failures } = checker();
+const blocks = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script",
+	"motion", "play-hands", "play-timeline", "play-moment", "game-save", "swing-plan", "swing-at-bats", "swing-day", "swing-save"];
+const context = loadPage(blocks, page), { TL, Staff, SwingPlan, SwingDay, SwingSave, SwingAtBats, PlayTimeline, PlayMoment } = context;
+const fieldOfBearing = pageDecl(page, "fieldOfBearing", { TL });
+const same = (got, wanted) => assert.deepEqual(structuredClone(got), structuredClone(wanted));
+const first = "2027-01-01", dateOf = (d) => SwingPlan.date(new Date(2027, 0, d + 1)), lengths = [3, 6, 9];
+
+row("T1 calendar and practice pool", () => {
+	same(SwingPlan.LENGTHS, lengths);
+	assert.equal(SwingPlan.date(new Date(2026, 11, 31, 23, 59, 59, 999)), "2026-12-31");
+	assert.equal(dateOf(0), first);
+	assert.equal(SwingPlan.day("2027-11-08") - SwingPlan.day("2027-11-06"), 2);
+	assert.throws(() => SwingPlan.day("2027-02-29"));
+	assert.throws(() => SwingPlan.assignment(first, 4));
+	for (let d = -1; d <= 162; d++) {
+		const date = dateOf(d), index = (d + 162) % 162, used = new Set();
+		assert.equal(SwingPlan.day(date), d);
+		lengths.forEach((n, i) => {
+			const pitcherId = Staff.PITCHERS[(index + 2 * i) % 5].id;
+			same(SwingPlan.assignment(date, n), { pitcherId, seed: `swing-v1-${index + 1}-${n}` });
+			used.add(pitcherId);
+		});
+		assert.equal(used.size, 3);
+		same(SwingPlan.reserved(date), used);
+		const pool = SwingPlan.practice(date);
+		assert.equal(pool.length, 2);
+		for (const [i, man] of pool.entries()) {
+			assert(!used.has(man.id));
+			for (const u of [0, 1]) assert.equal(Staff.next(man.id, u, pool), pool[1 - i]);
+			for (const id of used) assert.equal(Staff.next(id, i, pool), man);
+		}
+	}
+	return [true, "162 days and both wraps"];
+});
+
+const version = "0.84.0", update = "0.85.0", start = (n = 3, date = first) => SwingDay.start(date, n, version, "new", "tap");
+const empty = [-1, -1, -1], zero = { atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0, outs: 0 };
+const pitch = { kind: "four-seam", stage: "first", region: "in", swung: false, worth: -.034 };
+const strike = (g) => ({ ...g, result: {}, row: pitch, strikes: g.strikes + 1 });
+const line = { h: 3, ab: 12, hr: 1, rbi: 2 };
+function record(g, settled, facts) {
+	settled.atBat = SwingAtBats.record(g, settled, { scored: [], line, mph: 92.5, timing: null, fieldOfBearing, ...facts });
+	return settled;
+}
+const out = (g) => record(g, { ...g, result: { terminal: true, strikeout: true }, row: pitch, outs: g.outs + 1, bases: g.outs === 2 ? empty : g.bases,
+	tally: { ...g.tally, atBats: g.tally.atBats + 1, outs: g.tally.outs + 1, strikeouts: g.tally.strikeouts + 1 } });
+function homer(g, runs, feet, swing) {
+	const { tally } = g;
+	const play = { scoring: "home_run", hit: true, fielder: "", out_how: "", runner_out: "", ball_type: "fly_ball", sample: () => ({ ball: new TL.Vec3(0, 4, -100) }) };
+	return record(g, { ...g, result: { terminal: true }, row: { ...pitch, swung: true }, bases: empty, feet, swing,
+		tally: { ...tally, atBats: tally.atBats + 1, hits: tally.hits + 1, homers: tally.homers + 1, runs: tally.runs + runs } },
+		{ play, scored: [...g.bases.filter((s) => s !== -1).reverse(), g.up], timing: "early", contact: { exit_mph: 107.2 } });
+}
+function ended({ memory, bases, balls, strikes, up, kinds, ...kept }, status) {
+	return { ...kept, status, endVersion: update };
+}
+
+row("T3 line scores, order and final outs", () => {
+	for (const n of lengths) {
+		const cells = Array(n).fill(0), fresh = start(n);
+		same(fresh, { date: first, length: n, planVersion: 1, ...SwingPlan.assignment(first, n), status: "underway", revision: 0, startVersion: version,
+			endVersion: null, hitting: "new", aim: "tap", runsByInning: cells, runs: 0, hits: 0, homers: 0, longestFt: 0, inning: 1, outs: 0, bases: empty,
+			balls: 0, strikes: 0, up: 0, pitchNumber: 0, kinds: [], tally: zero, memory: [], swings: [], atBats: [] });
+		delete fresh.atBats;   // This fixture starts with the bases loaded and no history.
+		const loaded = { ...fresh, bases: [7, 6, 5], up: 8, balls: 3, strikes: 2, pitchNumber: 5, kinds: Array(5).fill(pitch.kind), memory: Array(5).fill(pitch) };
+		const foul = { ...pitch, swung: true, stage: "two", worth: 0 }, saved = structuredClone(loaded);
+		const two = SwingDay.next(loaded, { ...loaded, row: foul, result: {} }, version);
+		same(loaded, saved);
+		same(two, { ...loaded, pitchNumber: 6, kinds: [...loaded.kinds, foul.kind], memory: [...loaded.memory, foul] });
+		same(SwingDay.next(two, null, version), { ...two, pitchNumber: 7 });
+		const tally = { ...zero, walks: 1, runs: 1 }, bases = [8, 7, 6];
+		const walk = SwingDay.next(two, { ...two, balls: 4, bases, tally, row: pitch, result: { terminal: true, walk: true } }, version);
+		cells[0] = 1;
+		same(walk, { ...fresh, pitchNumber: 7, runs: 1, bases, tally, runsByInning: cells, memory: [...two.memory, pitch] });
+		let g = SwingDay.next(walk, homer(walk, 4, 425), version);
+		g = SwingDay.next(g, homer(g, 1, 390), version);
+		cells[0] = 6;
+		const line = { ...tally, atBats: 2, runs: 6, homers: 2, hits: 2 };
+		same(g, { ...fresh, runsByInning: cells, runs: 6, hits: 2, homers: 2, longestFt: 425, up: 2, pitchNumber: 9, tally: line,
+			memory: [...walk.memory, { ...pitch, swung: true }, { ...pitch, swung: true }] });
+		const scored = structuredClone(g);
+		for (let i = 1; i <= 3 * n; i++) {
+			const last = i === 3 * n, before = { ...g, bases: [1, 0, -1] };
+			g = SwingDay.next(before, out(before), update);
+			const expected = { ...scored, inning: last ? n : 1 + Math.floor(i / 3), outs: last ? 3 : i % 3, bases: i % 3 ? before.bases : empty,
+				pitchNumber: 9 + i, tally: { ...line, atBats: i + 2, outs: i, strikeouts: i }, up: (2 + i) % 9, memory: [...scored.memory, ...Array(i).fill(pitch)] };
+			same(g, last ? ended(expected, "finished") : expected);
+		}
+		assert.throws(() => SwingDay.next(g, null, update));
+		assert.throws(() => SwingDay.close(g, update));
+		const games = { [first]: { [n]: g }, [dateOf(1)]: { [n]: start(n, dateOf(1)) } };
+		assert.equal(SwingDay.best(games, n), 6);
+		assert.equal(SwingDay.streak(games, n), 1);
+		for (const d of [3, 2]) games[dateOf(d)] = { [n]: SwingDay.close(start(n, dateOf(d)), update) };
+		assert.equal(SwingDay.streak(games, n), 2);
+		games[dateOf(1)][n] = SwingDay.close(games[dateOf(1)][n], update);
+		assert.equal(SwingDay.streak(games, n), 4);
+		assert.equal(SwingDay.best(games, n), 6);
+		assert.equal(SwingDay.best(games, n === 3 ? 6 : 3), null);
+	}
+	return [true, "3, 6, 9 including undecided"];
+});
+
+const key = "count-swing-daily", old = "count-swing-daily-old", other = { "count-full-game": "unchanged", "count-lineup": "also unchanged" };
+function phone(value = null) {
+	const main = sharedPhone(value), keys = { ...other };
+	return { main, keys,
+		getItem: (name) => name === key ? main.getItem() : keys[name] ?? null,
+		setItem(name, text) {
+			if (name === key) main.setItem(name, text);
+			else if (main.full) throw new Error("no backup space");
+			else keys[name] = text;
+		} };
+}
+const open = (device, notices = []) => SwingSave.open(device, (words) => notices.push(words));
+function kept(change) {
+	assert(change.saved && !change.conflict);
+	return change.game;
+}
+const release = (book, game, settled) => book.release(game, SwingDay.next(game, settled, update));
+const tap = { ms: 417.126, point: { x: -.18267, y: .81234 }, aim: { x: -.18267, y: .80346 },
+	hitting: "new", aimChoice: "tap", pageAimed: false, choice: "power", hit: "fly" };
+const held = { ...tap, pageAimed: true, heldMs: 612.347 };
+row("T4 reload, update, midnight and stale tabs", () => {
+	const device = phone(), a = open(device), b = open(device);
+	assert.equal(SwingSave.KEY, key);
+	const initial = kept(a.start(start())), six = kept(b.start(start(6)));
+	assert(b.start(start()).conflict);
+	const older = b.read()[first][3];
+	let g = initial;
+	for (let i = 0; i < 8; i++) g = kept(release(a, g, out(g)));
+	const take = kept(release(a, g, out(g)));
+	assert.equal(take.status, "finished");
+	const row = SwingSave.swing(9, held);
+	same(row, [9, 417.13, -.1827, .8123, -.1827, .8035, 71, 612.35]);
+	same(SwingSave.swing(9, tap), [...row.slice(0, 6), 67]);
+	assert.equal(held.ms, 417.126);
+	const hit = SwingDay.next(g, homer(g, 1, 432, row), update);
+	assert(b.replace(take, hit).conflict);
+	const scored = kept(a.replace(take, hit));
+	same(scored, { ...hit, revision: 10 });
+	assert(a.replace(take, hit).conflict);
+	assert(release(b, older, strike(older)).conflict);
+	const later = open(device);
+	same(later.read(), { [first]: { 3: scored, 6: six } });
+	const resumed = later.read()[first][3];
+	const last = kept(release(later, resumed, out(resumed)));
+	same(last, ended({ ...scored, revision: 11, pitchNumber: 10, outs: 3, tally: { ...scored.tally, atBats: 10, outs: 9, strikeouts: 9 },
+		atBats: [...scored.atBats, out(scored).atBat] }, "finished"));
+	assert(!open(device).start(start()).saved);
+	assert(release(a, scored, out(scored)).conflict);
+	const looking = kept(release(b, six, strike(six)));
+	const sixHit = kept(b.replace(looking, SwingDay.next(six, homer(six, 1, 391, SwingSave.swing(1, tap)), update)));
+	const tomorrow = open(device), yesterday = tomorrow.read()[first][6];
+	same(yesterday, sixHit);
+	const closed = kept(tomorrow.close(yesterday, update));
+	same(closed, ended({ ...sixHit, revision: 3 }, "closed"));
+	assert(tomorrow.close(yesterday, update).conflict);
+	assert(release(b, sixHit, strike(sixHit)).conflict);
+	const today = kept(tomorrow.start(start(3, dateOf(1))));
+	same(open(device).read(), { [first]: { 3: last, 6: closed }, [dateOf(1)]: { 3: today } });
+	same(device.keys, other);
+	// A later schedule cannot change a kept arm or seed. Only the cells of an older final are required.
+	const assigned = { ...start(), planVersion: 2, seed: "original", pitcherId: six.pitcherId };
+	const minimal = { date: first, length: 6, status: "closed", runsByInning: [3, 0, 0, 0, 0, 0] };
+	const compatible = { [first]: { 3: assigned, 6: minimal } };
+	same(open(phone(JSON.stringify({ schema: 1, games: compatible }))).read(), compatible);
+	assert.equal(SwingDay.best(compatible, 6), 3);
+	return [true, "take replaced, both results locked"];
+});
+
+function reloadEveryPitch(save) {
+	const device = phone(), book = () => save.open(device, assert.fail), read = () => book().read()[first][3];
+	kept(book().start(start()));
+	const expected = [];
+	for (let i = 0; i < 10; i++) {
+		for (let j = 0; j < 2; j++) {
+			const g = read();
+			kept(release(book(), g, strike(g)));
+			same(read().atBats, expected);
+		}
+		const g = read(), current = book(), looking = out(g), take = kept(release(current, g, looking));
+		same(read().atBats, [...expected, looking.atBat]);
+		if (i === 8) {
+			assert.equal(read().status, "finished");
+			const hit = homer(g, 1, 419, save.swing(g.pitchNumber + 1, tap));
+			kept(current.replace(take, SwingDay.next(g, hit, update)));
+			expected.push(hit.atBat);
+			assert.equal(JSON.parse(device.main.text).games[first][3].atBats.length, expected.length, "take counted twice");
+			same(read().atBats, expected);
+		} else expected.push(looking.atBat);
+	}
+	const game = read(), bats = SwingAtBats.list(game), hit = bats[8];
+	assert.equal(game.status, "finished");
+	assert.equal(bats.length, 10);
+	same([hit.pitch, hit.timing, hit.stats, hit.avg, hit.before.today.hr, hit.after.today.hr, bats[9].before.today.so],
+		[{ kind: pitch.kind, mph: 92.5 }, "early", line, .25, 0, 1, 1]);
+	same(SwingAtBats.dots(game), [{ kind: "homer", feet: 419, degrees: 0, exitMph: 107.2 }]);
+}
+row("P1 every pitch reopened", () => {
+	reloadEveryPitch(SwingSave);
+	const write = "const result = write(expected, { ...next, revision: expected.revision + 1 });";
+	const wrong = brokenBlock(blocks, page, "swing-save", [[write, "if (replace) next.atBats = [...expected.atBats, next.atBats.at(-1)]; " + write]]);
+	assert.throws(() => reloadEveryPitch(wrong.SwingSave), /take counted twice/);
+	return [true, "30 pitches, last out replaced, duplicate caught"];
+});
+
+const savedPhone = (g) => phone(JSON.stringify({ schema: 1, games: { [first]: { [g.length]: g } } }));
+row("P1 old, incomplete and damaged lists", () => {
+	let game = start();
+	for (let i = 0; i < 5; i++) game = SwingDay.next(game, out(game), version);
+	const { atBats, ...older } = game, damaged = structuredClone(atBats);
+	damaged[2][9] = "fast";
+	const warnings = [], original = context.console;
+	context.console = { warn: (words) => warnings.push(words) };
+	try {
+		for (const rows of [undefined, atBats.slice(2), atBats.slice(0, 3), damaged, [null], {}]) {
+			const device = savedPhone({ ...older, atBats: rows }), book = open(device);
+			let g = book.read()[first][3];
+			same(g, older);
+			while (g.status === "underway") g = kept(release(book, g, out(g)));
+			same(open(device).read()[first][3], g);
+			assert(!("atBats" in g) && !SwingAtBats.covers(g));
+			same(SwingAtBats.dots(g), []);
+			same(SwingAtBats.list(g), []);
+		}
+		assert(warnings.length >= 5);
+	} finally {
+		context.console = original;
+	}
+	return [true, "all six games resumed and finished without a replay"];
+});
+
+// Eleven pitches an inning, eight swings, half held. Keep every row through the last out.
+function fullGame(n, date) {
+	let g = start(n, date);
+	for (let i = 0; i < n; i++) {
+		for (let j = 0; j < 11; j++) {
+			const number = g.pitchNumber + 1, offer = j % 3 !== 2;
+			const play = j === 0 ? homer(g, 1, 410) : [4, 7, 10].includes(j) ? out(g) : strike(g);
+			if (offer) {
+				play.swing = SwingSave.swing(number, j % 2 ? tap : held);
+				play.row = { ...play.row, swung: true };
+			}
+			play.strikes = Math.min(2, play.strikes);
+			g = SwingDay.next(g, play, version);
+			g.revision += offer ? 2 : 1;
+		}
+	}
+	assert.equal(g.status, "finished");
+	assert.equal(g.swings.length, 8 * n);
+	return g;
+}
+row("T4 size of 162 full days", () => {
+	const games = {};
+	for (let d = 0; d < 162; d++) {
+		const date = dateOf(d);
+		games[date] = Object.fromEntries(lengths.map((n) => [n, fullGame(n, date)]));
+	}
+	const device = phone(JSON.stringify({ schema: 1, games })), book = open(device);
+	kept(book.start(start(3, dateOf(162))));
+	const text = device.main.text;
+	assert(JSON.stringify(JSON.parse(text), (key, value) => key === "atBats" && Array.isArray(value) ? undefined : value).length < 1500000);
+	assert(extraBytes(games[first][9]) <= 6144);
+	const all = open(device).read();
+	assert.equal(Object.keys(all).length, 163);
+	for (const [date, day] of Object.entries(games)) same(all[date], day);
+	return [true, `${Buffer.byteLength(text)} UTF-8 bytes including day 163 Start, +${extraBytes(games[first][9])} per 9 innings`];
+});
+function extraBytes({ atBats }) {
+	return Buffer.byteLength(JSON.stringify({ atBats })) - 1;   // Two braces off, one comma on.
+}
+
+const notice = "Your game couldn't be saved. Keep this page open and try again.";
+row("T8 blocked, read and write failures", () => {
+	const warnings = [], blocked = pageDecl(page, "deviceStore", { console: { warn: (words) => warnings.push(words) } });
+	const said = [], denied = open(blocked, said);
+	assert.equal(warnings.length, 1);
+	assert.equal(blocked.getItem(key), null);
+	assert(!denied.start(start()).saved);
+	same(denied.read(), {});
+	same(said, [notice]);
+	for (const fault of ["shut", "full"]) {
+		const device = phone(), notices = [], book = open(device, notices), six = kept(book.start(start(6)));
+		const original = device.main.text;
+		device.main[fault] = true;
+		assert(!book.start(start()).saved);
+		assert(!book.start(start()).saved);
+		same(book.read(), { [first]: { 6: six } });
+		same(notices, [notice]);
+		assert.equal(device.main.text, original);
+		device.main[fault] = false;
+		const initial = kept(book.start({ ...start(), hitting: "standard" }));
+		same(initial, start());
+		assert(book.start(start()).conflict);
+		same(notices, [notice, ""]);
+		device.main[fault] = true;
+		const take = release(book, initial, strike(initial));
+		assert(!take.saved && !take.conflict);
+		const swing = SwingDay.next(initial, homer(initial, 1, 398, SwingSave.swing(1, tap)), version);
+		const hit = book.replace(take.game, swing);
+		assert(!hit.saved && !hit.conflict);
+		same(book.read()[first][3], { ...swing, revision: 2 });
+		device.main[fault] = false;
+		same(open(device).read()[first][3], initial);
+		const next = kept(release(book, hit.game, strike(hit.game)));
+		assert.equal(next.runs, 1);
+		assert.equal(next.revision, 3);
+		same(open(device).read(), { [first]: { 3: next, 6: six } });
+		same(notices, [notice, "", notice, ""]);
+		same(device.keys, other);
+	}
+	return [true, "one notice, one Start, running game retried"];
+});
+
+row("T8 damaged saves and newer books", () => {
+	const bad = (change) => JSON.stringify({ schema: 1, games: { [first]: { 3: { ...start(), ...change } } } });
+	for (const value of ["{", '{"version":1,"days":{}}', bad({ outs: 3 }), bad({ bases: [1, 2, 9] }), bad({ memory: [{}] }),
+		bad({ tally: {} }), bad({ swings: [[1]] }), bad({ kinds: ["unknown"] }), bad({ runsByInning: [1, 0, 0] }), bad({ seed: "" })]) {
+		const device = phone(value), said = [], book = open(device, said);
+		same(book.read(), {});
+		same(device.keys, { ...other, [old]: value });
+		kept(book.start(start()));
+		same(open(device).read(), { [first]: { 3: start() } });
+		same(said, [notice, ""]);
+	}
+	for (const value of ["bad", '{"schema":2,"games":{}}']) {
+		const device = phone(value), said = [], book = open(device, said);
+		device.main.full = value === "bad";
+		assert(!book.start(start()).saved);
+		same(book.read(), {});
+		same(said, [notice]);
+		same(device.keys, other);
+		assert.equal(device.main.text, value);
+		device.main.full = false;
+		if (value === "bad") {
+			kept(book.start(start()));
+			assert.equal(device.keys[old], value);
+		}
+	}
+	return [true, "backup required, future schema untouched"];
+});
+
+row("T8 stale retry", () => {
+	const device = phone(), a = open(device), b = open(device);
+	const g = kept(a.start(start()));
+	device.main.full = true;
+	const failed = release(a, g, out(g));
+	assert(!failed.saved);
+	device.main.full = false;
+	const newer = kept(release(b, g, strike(g)));
+	assert(release(a, failed.game, out(failed.game)).conflict);
+	const nine = kept(a.start(start(9)));
+	same(open(device).read(), { [first]: { 3: newer, 9: nine } });
+	return [true, "other tab wins"];
+});
+function screens(today, earlier = {}) {
+	const games = { ...earlier, [first]: today };
+	const room = openPage(dirname(page instanceof URL ? fileURLToPath(page) : page), "", phone(JSON.stringify({ schema: 1, games })));
+	const screen = room.look("swingScreen"), words = (id) => wordsIn(room.find(id).innerHTML);
+	room.find("swing-title").firstChild = true;   // The stand-in has no cast sign to copy.
+	screen.show();
+	return { picker: words("swing-picker"), final(n) {
+		const book = room.look("SwingDaily").read().games;
+		screen.result(book[first][n], book);
+		return words("swing-won") + " " + words("swing-result");
+	} };
+}
+row("P2 three lengths on the picker", () => {
+	const { picker, final } = screens({ 6: start(6), 9: fullGame(9, first) });
+	assert(picker.includes("3 innings Ready Play today's game 6 innings Under way 0 runs 1st inning Resume"));
+	const score = "Inning 1 2 3 4 5 6 7 8 9 Total Runs 1 1 1 1 1 1 1 1 1 9";
+	assert(picker.endsWith(`9 innings 9 runs ${score} 36 At-bats 9 Hits 9 Homers 0 Walks 27 Strikeouts Next game tomorrow Full game ›`));
+	assert(!picker.includes("Best"));
+	assert(final(9).includes(score));
+	return [true, "Ready, Resume and nine innings"];
+});
+function strikeouts(g) {
+	while (g.status === "underway") g = SwingDay.next(g, out(g), version);
+	return g;
+}
+row("P2 the fastest ball is caught", () => {
+	const g = start(), one = SwingDay.next(g, homer(g, 1, 412), version), caught = out(one);
+	caught.result.strikeout = false;
+	caught.tally.strikeouts--;
+	const play = { scoring: "out", hit: false, fielder: "CF", out_how: "caught", runner_out: "", ball_type: "line_drive", sample: () => ({ ball: new TL.Vec3(0, 2, -70) }) };
+	const game = strikeouts(SwingDay.next(one, record(one, caught, { play, timing: "on time", contact: { exit_mph: 111.7 } }), version));
+	const yesterday = dateOf(-1), { picker, final } = screens({ 3: game }, { [yesterday]: { 3: fullGame(3, yesterday) } });
+	assert(picker.includes("3 innings 1 run Inning 1 2 3 Total Runs 1 0 0 1 10 At-bats 1 Hit 1 Homer 0 Walks 8 Strikeouts"));
+	assert.equal(final(3), "● homer ● hit ○ out 1 run Final · 3 innings Inning 1 2 3 Total Runs 1 0 0 1 1 of 10 Hits 1 Homer 0 Walks 8 Strikeouts 412 ft Longest homer 112 mph Hardest hit Best so far 3 runs Days played in a row 2 Done Watch it back");
+	return [true, "412 ft, 112 mph, two days"];
+});
+row("P2 no balls in play", () => {
+	const { final } = screens({ 3: strikeouts(start()) });
+	assert.equal(final(3), "0 runs Final · 3 innings Inning 1 2 3 Total Runs 0 0 0 0 0 of 9 Hits 0 Homers 0 Walks 9 Strikeouts None Longest homer None Hardest hit Best so far 0 runs Days played in a row 1 Done Watch it back");
+	return [true, "no key, both None"];
+});
+row("P2 only the numbers kept", () => {
+	const { atBats, ...oldGame } = fullGame(3, first);
+	for (const game of [oldGame, { ...oldGame, atBats: atBats.slice(0, 6) }]) {
+		const words = screens({ 3: game }).final(3);
+		assert(words.startsWith("3 runs Final") && words.includes("3 of 12 Hits 3 Homers 0 Walks 9 Strikeouts 410 ft Longest homer Best so far"));
+	}
+	const closed = { date: first, length: 3, status: "closed", inning: 2, runsByInning: [0, 1, 0] };
+	assert.equal(screens({ 3: closed }).final(3), "1 run Closed · 3 innings · 2nd inning Inning 1 2 3 Total Runs 0 1 0 1 Best so far 1 run Days played in a row 1 Done");
+	return [true, "old, partial and line score alone"];
+});
+
+// Feed live plays through the same scorer as the page. Keep the simulation's answer separately from the save.
+function simulate(n, seed) {
+	const game = {}, rng = mulberry32(seed), expected = [];
+	const count = pageDecl(page, "count", { game, mode: "live" }), inningOver = pageDecl(page, "inningOver", { game, TL });
+	const addOuts = pageDecl(page, "addOuts", { game, TL, count, inningOver });
+	const score = pageDecl(page, "ballInPlay", { game, count, addOuts, playText: () => "" });
+	let g = start(n);
+	while (g.status === "underway") {
+		const exit_mph = 55 + 55 * rng(), state = TL.Launch.launch_state(exit_mph, 75 * rng() - 15, 88 * rng() - 44,
+			{ pitch_ms: 38, attack_deg: 9, descent_deg: -6, spin_in: 0 }, new TL.Vec2(0, 0));
+		state.contact_at = new TL.Vec3(0, .9, TL.Field.FRONT_Z);
+		const play = TL.PlayCount.simulate({ launch: state, t_contact: .45, bases: g.bases, outs: g.outs, batter: g.up, rng });
+		if (!play.scoring) continue;
+		const feet = play.scoring === "home_run" ? Math.round(TL.Flight.predict(state.contact_at, state.velocity, 12, state.spin).distance * TL.Units.M_TO_FT) : 0;
+		game.tally = { ...g.tally };
+		game.outs = g.outs;
+		const result = score(play), settled = record(g, { ...g, ...game, row: { ...pitch, swung: true }, feet, result },
+			{ play, scored: game.scored, contact: { state, exit_mph }, timing: "on time", withBattedFlight: (_, fly) => fly() });
+		expected.push({ inning: g.inning, half: 1, outs: g.outs + play.outs, bases: play.bases_after, runs: [0, g.runs + play.runs] });
+		g = SwingDay.next(g, settled, version);
+	}
+	const saved = open(savedPhone(g)).read()[first][n], bats = SwingAtBats.list(saved);
+	assert.equal(bats.length, expected.length, `missing rows, seed ${seed}`);
+	assert.equal(SwingAtBats.dots(saved).length, expected.length);
+	return { saved, bats, expected, bytes: extraBytes(saved) };
+}
+
+row("P2 choices, catches, hits and the standing field", () => {
+	const before = { ...start(), up: 1, bases: [0, -1, -1] }, force = { scoring: "fielders_choice", fielder: "SS", made: 1, force: 1,
+		slot: 1, left: [1, -1, -1], after: { outs: 1 }, before, feet: 115, degrees: -17, scored: [], runs: 0 };
+	const ground = { ...force, scoring: "out", out_how: "thrown out at first", made: 2, left: empty };
+	const caught = { ...ground, out_how: "caught", fielder: "LF", ball_type: "line_drive", feet: 242 };
+	const hit = { ...force, hit: true, made: 0, scoring: "single", field: "left", left: [1, -1, 0] };
+	for (const bat of [{ ...force, force: 0 }, { ...ground, made: 3 }, caught, { ...ground, out_how: "out unassisted at second" },
+		{ ...hit, made: 1 }, { ...ground, fielder: "C" }]) assert.equal(SwingAtBats.entry(bat), null);
+	for (const [bat, kind] of [[force, "fielder's choice"], [ground, "double play"], [{ ...caught, made: 1, left: before.bases }, "fly out"],
+		[hit, "single"], [{ ...hit, fielder: "", scoring: "ground_rule_double", left: [-1, 1, 0] }, "double"]]) {
+		const entry = SwingAtBats.entry(bat);
+		assert.equal(entry.play.kind, kind);
+		if (bat.hit) assert.equal(entry.play.fielder, "LF");
+		PlayTimeline.make(entry, TL.PlayCount.COUNT_PARK);
+	}
+	const g = start(), walk = record(g, { ...g, bases: [0, -1, -1], result: { terminal: true, walk: true }, row: pitch, tally: { ...zero, walks: 1 } });
+	const walked = SwingDay.next(g, walk, version), struck = SwingDay.next(walked, out(walked), version);
+	same(SwingAtBats.dots(struck), []);
+	same(SwingAtBats.list(struck).map((bat) => SwingAtBats.entry(bat).play.kind), ["walk", "strikeout"]);
+	return [true, "six standing, seven drawn"];
+});
+
+const samples = [];
+row("P2 live results and the final board", () => {
+	const park = TL.PlayCount.COUNT_PARK, wrong = [], sizes = [];
+	let total = 0, drawn = 0;
+	for (let i = 0; total < 655; i++) {
+		const n = lengths[i] ?? 9, sample = simulate(n, i + 1), { bats, expected, bytes } = sample;
+		if (i < lengths.length) samples.push(sample);
+		if (n === 9) sizes.push(bytes);
+		for (const [j, bat] of bats.entries()) {
+			total++;
+			const { today, ...after } = bat.after;
+			same(after, expected[j]);
+			const entry = SwingAtBats.entry(bat);
+			if (!entry) continue;
+			try {
+				const play = PlayTimeline.make(entry, park);
+				same(PlayMoment.boardAt(play, play.dur), expected[j]);
+				drawn++;
+			} catch (error) {
+				wrong.push(`game ${i + 1} play ${j + 1} ${entry.play.kind} ${bat.fielder}: ${error.message}`);
+			}
+		}
+	}
+	assert(!wrong.length, wrong.slice(0, 8).join("\n"));
+	assert(drawn >= .95 * total, `${drawn} of ${total}`);
+	assert(Math.max(...sizes) <= 6144, sizes.join(", "));
+	return [true, `${drawn}/${total} drawn, all boards match, 9 innings +${Math.min(...sizes)} to ${Math.max(...sizes)} bytes`];
+});
+// Press the buttons the screen wrote. A stand-in has no ancestors to pass its click up to.
+function replay(saved, calm = false) {
+	const room = openPage(dirname(page instanceof URL ? fileURLToPath(page) : page), "", pagePhone({ [key]: savedPhone(saved).getItem(key) }));
+	const { find, look } = room, screen = look("swingScreen"), history = look("history");
+	room.calm = calm;
+	find("swing-title").firstChild = true;
+	look("menuStep")({ group: "swing" });
+	look("menuStep")(screen.step(saved));
+	screen.result(saved, { [first]: { [saved.length]: saved } });
+	function click(id, data) {
+		const panel = find(id), target = panel.querySelectorAll("button").find(button => Object.entries(data).every(([k, v]) => button.dataset[k] === v));
+		assert(target, JSON.stringify(data));
+		panel.onclick({ target });
+	}
+	const watch = () => click("swing-result", { do: "watch" }), press = what => click("swing-controls", { do: what });
+	const chips = () => find("swing-batters").querySelectorAll("button"), current = () => chips().find(b => b.getAttribute("aria-current"))?.dataset.bat;
+	const words = id => wordsIn(find(id).innerHTML);
+	const pass = ms => room.pass(ms, 60);
+	function until(test) {
+		for (let elapsed = 0; elapsed < 60000 && !test(); elapsed += 60) pass(60);
+		assert(test(), `stuck at ${current()}: ${words("swing-won")} ${room.warnings}`);
+	}
+	watch();
+	return { room, watch, press, history, chips, current, words, pass, until, pick: i => click("swing-batters", { bat: String(i) }) };
+}
+
+row("P2 replay after every at-bat", () => {
+	let total = 0;
+	assert.equal(samples.length, 3);
+	for (const { saved, expected, bats } of samples) {
+		const { room, until, current, words } = replay(saved), { find, view } = room, kept = room.storage.getItem(key);
+		const paths = find("swing-bags").children[0].querySelectorAll("path");
+		for (const [i, { inning, runs, outs, bases }] of expected.entries()) {
+			until(() => current() === String(i) && words("swing-batter").includes("The pitch"));
+			assert.equal(find("swing-frame").textContent, `Inning ${inning}`);
+			assert.equal(find("swing-runs").textContent, `Runs ${runs[1]}`);
+			assert.equal(find("swing-outs").textContent, `${outs} out${outs === 1 ? "" : "s"}`);
+			same(paths.map(p => p.classList.contains("on")), bases.map(slot => slot !== -1));
+			same(view.moment.bases, bases);
+			assert.equal(!!view.moment.play, !!SwingAtBats.entry(bats[i]));
+			total++;
+		}
+		until(() => !find("swing-result").hidden);
+		assert.equal(room.framesAsked, 0);
+		assert.equal(room.storage.getItem(key), kept);
+		assert.equal(room.warnings.length, bats.filter(b => !SwingAtBats.entry(b)).length, room.warnings.join(", "));
+	}
+	return [true, `${total} at-bats, 3 games, every strip and base matches`];
+});
+
+row("P2 replay words for every at-bat", () => {
+	const pairs = new Set(), fields = { LF: "left", CF: "center", RF: "right" };
+	let total = 0;
+	assert.equal(samples.length, 3);
+	for (const { saved, bats } of samples) {
+		const { room, current, words, until } = replay(saved);
+		for (const [i, bat] of bats.entries()) {
+			let last;
+			until(() => {
+				if (current() !== String(i)) return false;
+				const html = room.find("swing-won").innerHTML, card = words("swing-batter"), told = card.includes("The pitch");
+				if (html === last) return told;
+				last = html;
+				const [, head, detail] = html.match(/<h2>([^<]+)<\/h2>(?:<p>([^<]+)<\/p>)?<\/div>$/);
+				const pair = wordsIn([head, detail].filter(Boolean).join(" / "));
+				pairs.add(pair);
+				assert.doesNotMatch(detail ?? "", /^·|·$|·\s*·/);
+				assert.doesNotMatch(card, /\d+\.\d+ mph|\b1 (?:homers|walks)\b/i);
+				const field = bat.hit ? bat.field : fields[bat.fielder];
+				for (const direction of pair.toLowerCase().match(/\b(left|center|right)\b/g) ?? []) assert.equal(direction, field, pair);
+				if (!field) assert.doesNotMatch(pair, /\b[CLR]F\b/);
+				const gold = told && (bat.hit || bat.scoring === "walk" || bat.runs > 0);
+				assert.equal(html.includes("won-gold"), gold, pair);
+				assert.equal(room.find("swing-batter").innerHTML.includes('class="good">Today'), gold || told && ["sacrifice_fly", "hit_by_pitch"].includes(bat.scoring), pair);
+				if (told) {
+					assert(card.includes(Math.round(bat.pitch.mph) + " mph"), card);
+					if (bat.hit) assert(detail.toLowerCase().startsWith(field + " field"), pair);
+					if (head.includes(" to ")) {
+						assert(head.endsWith(" to " + bat.fielder), pair);
+						assert.doesNotMatch(detail ?? "", /field|\b[CLR]F\b/i);
+					}
+				}
+				return told;
+			});
+			total++;
+		}
+	}
+	if (process.env.SWING_WORDS) writeFileSync(process.env.SWING_WORDS, [...pairs].sort().join("\n") + "\n");
+	return [true, `${total} at-bats, ${pairs.size} distinct calls in 3 games`];
+});
+
+row("P2 no result before its picture", () => {
+	const { room, words, pass, current, chips, pick } = replay(fullGame(3, first));
+	const head = () => words("swing-won"), card = () => words("swing-batter");
+	let air = 0, results = 0;
+	for (let frame = 0; frame < 2000 && current() !== "5"; frame++) {
+		const { play, t } = room.view.moment, i = Number(current()), told = play && PlayMoment.toldAt(play, t).told;
+		if (!told) {
+			assert(!/Home run|first run|Strikeout/.test(head()), head());
+			assert(card().includes(".250") && card().includes("Facing") && !/Your swing|The pitch|Distance/.test(card()), card());
+			if (play && t > play.contact && play.entry.play.homer) air++;
+		} else if (head().includes("Home run!")) {
+			assert.equal(head().includes("first run of the game"), i === 0);
+			assert(card().includes("410 ft") && card().includes("107 mph") && card().includes("Early"));
+			results++;
+		} else if (head().includes("Strikeout")) assert(card().includes("Took it") && !card().includes("Distance"));
+		for (const button of chips()) if (Number(button.dataset.bat) > i || !told && Number(button.dataset.bat) === i)
+			assert.match(button.textContent, /^\d(st|nd|rd|th)\b/);
+		pass(60);
+	}
+	assert(air && results && current() === "5", room.warnings.join(", "));
+	pick(4);
+	assert(head().includes("leads off") && !head().includes("Home run") && chips()[0].textContent.startsWith("5th"));
+	return [true, "pitch, flight, call and rewind"];
+});
+
+row("P2 replay controls and still pictures", () => {
+	let g = start();
+	for (let i = 0; i < 3; i++) g = SwingDay.next(g, homer(g, 1, 410), version);
+	const caught = out(g);
+	caught.result.strikeout = false;
+	caught.tally.strikeouts--;
+	const play = { scoring: "out", hit: false, fielder: "C", out_how: "caught", runner_out: "", ball_type: "popup", sample: () => ({ ball: new TL.Vec3(0, 1, -3) }) };
+	g = strikeouts(SwingDay.next(g, record(g, caught, { play, timing: "late", contact: { exit_mph: 50 } }), version));
+	const { room, watch, press, history, chips, current, words, pass, until, pick } = replay(g, true);
+	const city = hold => room.look("parkCity").waiters.forEach(fn => fn(hold));
+	const disabled = action => room.find("swing-controls").querySelector(`[data-do=${action}]`).disabled;
+	const final = () => assert(!room.find("swing-result").hidden && room.find("swing-replay").hidden && !room.framesAsked);
+	assert(disabled("previous") && !disabled("next"));
+	press("previous");
+	assert.equal(current(), "0");
+	assert.equal(chips().length, 6);
+	city(true);
+	pass(10000);
+	assert.equal(room.view.moment.step.t, 0);
+	history.back();
+	final();
+	watch();
+	city(false);
+	room.hide(true);
+	pass(8000);
+	assert.equal(room.view.moment.step.t, 0);
+	room.hide(false);
+	until(() => words("swing-won").includes("Home run!"));
+	assert(room.view.moment.still && room.view.moment.t === room.view.moment.play.dur);
+	press("pause");
+	press("next");
+	assert(!disabled("previous") && !disabled("next"));
+	pick(5);
+	pass(9000);
+	assert(current() === "5" && !room.framesAsked && words("swing-controls").includes("Play"));
+	press("previous");
+	press("previous");
+	press("pause");
+	until(() => words("swing-won").includes("Pop out"));
+	assert.equal(words("swing-won"), "Pop out to C");
+	assert(!room.view.moment.play && words("swing-batter").includes("50 mph"));
+	const { view, marks } = drawingParts(room, { names: room.view.names });
+	let fielders, labels;
+	marks.labels = (g, men, names) => {
+		fielders = men.filter(player => !player.runs);
+		labels = names.fielders;
+	};
+	view.draw(room.view.moment);
+	assert.equal(fielders.length, 9);
+	assert(fielders.some(({ who, alpha }) => who === "P" && alpha > 0));
+	for (const { who } of fielders) assert.equal(labels[who].text, who === "P" ? "P " + room.view.names.defense(who) : who);
+	assert.equal(room.warnings.length, 1, room.warnings.join(", "));
+	until(() => words("swing-won").includes("2nd inning"));
+	press("leave");
+	final();
+	watch();
+	for (let i = 0; i < g.atBats.length; i++) press("next");
+	assert.equal(current(), String(g.atBats.length - 1));
+	assert(!disabled("previous") && disabled("next"));
+	until(() => !room.find("swing-result").hidden);
+	final();
+	return [true, "city, Back, background, stills, pause, six batters, standing field, inning, Done and end"];
+});
+
+process.exitCode = failures.length ? 1 : 0;

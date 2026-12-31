@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { PAGE, pageModules, pagePieces } from "./build-page.mjs";
 import { filesIn } from "./player/sources-hash.mjs";
 import { readText } from "./read-text.mjs";
-import { anything, checker, pageDecl, runWith } from "./tl-blocks.mjs";
+import { anything, checker, loadPage, pageDecl, runWith } from "./tl-blocks.mjs";
 
 const FOLDER = process.argv[2] ?? import.meta.dirname, builtPage = join(FOLDER, PAGE);
 const { check, row, failures } = checker();
@@ -39,15 +39,17 @@ function device(texts, blocked) {
 	const store = { getItem: (key) => texts[key] ?? null, setItem(key, value) { if (blocked === "write") throw new Error("no room"); texts[key] = String(value); } };
 	return { get localStorage() { if (blocked === "access") throw new Error("blocked"); return store; } };
 }
-// Opens the page once on a device that keeps `texts`, by its own opening code. A game starts by the page's own newGame(), which saves the last
-// pitcher. Gives whether the splash is up, the warnings, and `play()`, his press on Play.
+const { Staff, SwingPlan } = loadPage(["tl-physics", "tl-play", "tl-pitching", "staff", "swing-plan"], builtPage);
+const SwingDaily = { today: () => "2027-01-01" };
+// Opens the page once on a device that keeps `texts`. Work the Count's Practice saves the last pitcher through newGame().
+// Gives whether the splash is up, the warnings, and `play()`, his press on Play.
 function openPage({ texts, address = "", state = null, blocked, build = BUILD, edits }) {
 	const elements = {}, warnings = [], query = new URLSearchParams(address), history = { state, go() {} };
 	const element = () => { const inside = {}; return { hidden: true, dataset: {}, addEventListener() {}, focus() {}, getBoundingClientRect: () => anything, querySelector: (selector) => inside[selector] ??= element() }; };
 	const kept = device(texts, blocked), given = {
 		...builtIns, query, history, VERSION: build, mode: query.get("mode") ?? "live", menu: pageDecl(builtPage, "menu", { history, query }), $: (id) => elements[id] ??= element(),
 		console: { warn: (words) => { warnings.push(words); } },
-		fullGame: { on: false },   // newGame() asks it whose pitcher it is; no address opens a full game
+		fullGame: { on: false }, game: { counted: false, tally: {} }, order: {}, Staff, SwingPlan, SwingDaily,
 	};
 	Object.defineProperty(given, "localStorage", { enumerable: true, get: () => kept.localStorage });
 	runWith(code([VERSION_FILE, RELEASE_LIST, `${MAIN}device-store.js`, `${MAIN}new-game.js`, SPLASH, SEEN, OPENING], edits).replace(/^const VERSION = \d+;$/m, ""), given);
@@ -121,11 +123,12 @@ holds("T15 storage that reads but cannot write: no splash, one warning", cannotS
 	"no write is tried": [[SEEN, TRY, "return true;"]],
 	"the failure is silent": [[SEEN, "    console.warn(`The version seen was not saved, so What’s New does not open by itself (${error.message})`);\n", ""]],
 });
-const ASKED = "const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});\n";
+const ASKED = "const played=playedHere(), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});\n";
 holds("T14 a new player who opens a mode's address, saves there and then opens the menu gets no splash", (edits) => {
-	const texts = {}, link = openPage({ texts, address: "?mode=live", edits }).splash, saved = LAST_PITCHER_KEY in texts;
+	const texts = {}, link = openPage({ texts, address: "?mode=slow", edits }).splash;
+	const saved = SwingPlan.practice(SwingDaily.today()).some(man => man.id === texts[LAST_PITCHER_KEY]);
 	return differences({ link: false, "the game saved": true, menu: false }, { link, "the game saved": saved, menu: openPage({ texts, edits }).splash });
-}, { "asked after the game started": [[OPENING, ASKED, ""], [OPENING, "if(splashDue) {", `${ASKED}if(splashDue) {`]] });
+}, { "asked after the game started": [[OPENING, ASKED, ""], [OPENING, "selectCamera(preset);", `${ASKED}selectCamera(preset);`]] });
 
 // ---- Every key the page keeps ----
 const ASIDE = "count-parks-aside-<number>";

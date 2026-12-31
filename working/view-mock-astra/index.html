@@ -544,8 +544,8 @@
   [data-full-game] .level { display: none; }
   #full-game:not([hidden]) ~ .deck { display: none; }
   :is(#full-game, #game-over-field) .micro { display: block; }
-  /* The menu's green sign, as Take. */
-  #count-modes [data-mode], #full-game .green {
+  /* The green sign, as Take. */
+  #full-game .green {
     --face: var(--green-sign);
     box-shadow: var(--green-sign-line);
     color: var(--ink);
@@ -641,8 +641,14 @@
   .changes strong { font-size: .9rem; text-align: right; white-space: nowrap; }
   #full-game .row .action { gap: 0; padding: 0 26px; font-size: .92rem; white-space: nowrap; }
 
-  /* The menu: Full game or Practice, a pair as every pair of the menu. */
-  #count-modes .action { min-height: 64px; margin: 0; }
+  /* Full game and Practice leave room for the pitcher above them on an upright phone. */
+  #count-modes .mode { aspect-ratio: 354 / 94; }
+  #count-modes { row-gap: 2px; }
+  @media (max-width: 759px) {
+    #count-modes { width: min(100%, 41.95svh); }
+  }
+  /* Keep Back's words in place and its whole 44px below the signs. */
+  #count-modes .back { margin-block: -2px; padding-bottom: 4px; }
 
   /* Beside the field the panel is narrow: its two signs stand side by side, and have no studs, as the derby's have none. */
   @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
@@ -1220,6 +1226,17 @@
   @media (min-width: 760px) {
     .menu .modes { width: min(100%, 860px); grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   }
+  /* Only the first signs wrap. A row with one sign left centers it. */
+  #main-modes:not([hidden]) {
+    --columns: 2; --space: 10px;
+    display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 14px var(--space);
+  }
+  #main-modes .mode { width: calc((100% - (var(--columns) - 1) * var(--space)) / var(--columns)); }
+  .menu:has(#main-modes:not([hidden])) .title { min-height: 0; }
+  .menu:has(#main-modes:not([hidden])) .title svg { max-height: 100%; }
+  @media (orientation: landscape) {
+    #main-modes:not([hidden]) { --columns: 3; --space: 12px; width: min(100%, 94vw, 860px); row-gap: var(--space); }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .menu .title { animation: marquee-in .55s ease-out backwards; }
     .menu .modes { animation: tickets-in .38s .08s ease-out backwards; }
@@ -1451,6 +1468,184 @@
       .settings-controls.leave { grid-area: 4 / 2; margin-top: 10px; }
     }
   }
+  .menu:has(#swing-modes:not([hidden])) { justify-content: safe center; overflow-y: auto; padding-top: var(--top); }
+  .menu:has(#swing-modes:not([hidden])) :is(.title, .menu-top) { display: none; }
+  [data-waiting-city] .menu:has(#swing-modes:not([hidden])) { background: var(--night); }
+  /* The view's resize observer takes the picture as soon as its canvas has a size. */
+  [data-waiting-city] #swing-park :is(#plays-from-above, .key) { display: none; }
+  .menu #swing-modes { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 460px); gap: 10px; }
+  #swing-title { width: min(100%, 252px); margin: auto; }
+  #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(100%, 300px); }
+  #swing-picker > p { margin: 0 auto 12px; text-align: center; text-wrap: balance; font-size: 1rem; font-weight: 650; text-shadow: 0 2px 4px #061018; }
+  #swing-modes .brass { padding: 3px; background: linear-gradient(#ffe2a8, #c99a58 30%, #7a5630); }
+  #swing-modes :is(.brass, .brass > div) { clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px); }
+  #swing-modes .brass > div { display: grid; gap: 8px; padding: 12px; background: linear-gradient(#1f4039, #132a2a 45%, #0f2024); }
+  #swing-modes .brass > div > h2 {
+    grid-column: 1 / -1; margin: 0; text-align: center; text-transform: uppercase; letter-spacing: .06em; font-size: 1.1rem;
+    background: var(--bolt) left center / 12px 12px no-repeat, var(--bolt) right center / 12px 12px no-repeat;
+  }
+  #swing-modes .attempt { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid #95b7a445; border-radius: 7px; background: #091c21c9; }
+  #swing-modes h3 { margin: 0; font-size: 1.28rem; font-weight: 850; text-transform: uppercase; }
+  #swing-modes h3 span { float: right; line-height: 1.75rem; color: var(--mint); font-size: .84rem; letter-spacing: .05em; }
+  #swing-modes .attempt:has(.progress) h3 span { color: var(--amber); }
+  #swing-modes .action { margin: 0; min-height: 44px; padding-inline: 24px; gap: 0; font-size: 1rem; letter-spacing: .035em; }
+  #swing-modes .attempt .action { margin-top: auto; }
+  :is(#swing-modes, #swing-end) .green { --face: var(--green-sign); box-shadow: var(--green-sign-line); color: var(--ink); }
+  #swing-modes :is(.progress, .finish, .tomorrow) { display: flex; align-items: center; justify-content: space-between; }
+  #swing-modes .progress { padding: 5px 12px; font-weight: 650; border: 1px solid var(--trim); border-radius: 5px; background: #07141a; }
+  #swing-modes .progress strong { color: #ffd694; font-size: 1.2rem; }
+  #swing-modes .played { position: relative; min-width: 0; }
+  #swing-picker .finish h3 { line-height: 1.2; }
+  #swing-picker .finish strong { color: var(--mint); font-size: 1.5rem; font-weight: 850; line-height: 1; }
+  #swing-picker .line { border: 0; border-radius: 5px; background: #07141a; box-shadow: none; font-size: 1.1rem; }
+  #swing-picker .line :is(th, td) { padding-block: 4px; }
+  #swing-picker .line th { font-size: .75rem; }
+  #swing-picker .line tr > :first-child { width: 54px; padding-left: 10px; }
+  #swing-picker .line .r { width: 20%; max-width: 64px; }
+  #swing-picker .tomorrow { margin-top: auto; padding-top: 6px; border-top: 1px solid #95b7a433; color: #c9d8cf; font-size: .875rem; }
+  #swing-picker .tomorrow button { padding: 0; border: 0; background: none; color: var(--amber); font-weight: 750; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #swing-picker .tomorrow button::after { content: ""; position: absolute; inset: 0; }
+  #swing-picker .played:focus-within { outline: 2px solid var(--mint); }
+  :is(#swing-picker, #swing-result) .totals { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; padding: 0; text-align: center; color: #a9bfb4; font-size: .75rem; font-weight: 650; }
+  :is(#swing-picker, #swing-result) .totals div + div { border-left: 1px solid #95b7a433; }
+  :is(#swing-picker, #swing-result) .totals b { display: block; font-size: 1.2rem; line-height: 1.25; font-weight: 850; color: var(--ink); }
+  #swing-practice { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; text-align: center; }
+  #practice-note { grid-column: 2; color: var(--muted); font-size: .875rem; line-height: 19px; }
+
+  #swing-preview .scout { display: grid; grid-template-columns: 46% 1fr; gap: 12px; }
+  #swing-preview .scout h3 { margin: 5px 0 8px; color: #c9d8cf; font-size: .82rem; letter-spacing: .04em; }
+  #swing-preview .shot { position: relative; aspect-ratio: 5 / 7; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  #swing-preview .no { position: absolute; top: 2%; right: 5%; font-size: 1.5rem; font-weight: 850; text-shadow: 0 2px 4px #000b; }
+  #swing-preview .name { position: absolute; inset: auto 0 0; }
+  #swing-preview .role { display: inline-block; margin-left: 5%; padding: 3px 7px; border-radius: 4px 4px 0 0; background: var(--amber); color: var(--night); font-size: .68rem; font-weight: 800; text-transform: uppercase; }
+  #swing-preview .name h2 { margin: 0; padding: 6px 5%; border-top: 3px solid var(--amber); background: #175443; color: white; font-size: 1.1rem; font-weight: 850; line-height: 1.1; }
+  #swing-preview ul { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  #swing-preview li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: 8px; min-height: 34px; padding-left: 6px; border-left: 4px solid var(--pitch); color: var(--pitch); font-size: .88rem; font-weight: 750; }
+  #swing-preview li b { color: var(--ink); font-size: .8rem; white-space: nowrap; }
+  #swing-preview .terms { display: grid; align-content: center; gap: 10px; margin-top: 6px; font-weight: 550; }
+  #swing-preview .terms strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: 1.12rem; font-weight: 850; }
+  #swing-preview .terms p + p { color: #c9d8cf; }
+  #swing-modes .plain { width: 96px; padding: 0; }
+  #swing-preview .plain { margin-top: 10px; }
+
+  /* The top row belongs to the score; the lamps and bags keep their own row. */
+  #scoreboard:has(#swing-score:not([hidden])) { grid-template: 40px 38px / 1.45fr 1fr; }
+  #scoreboard:has(#swing-score:not([hidden])) .count { display: grid; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; height: 100%; padding: 0; border-bottom: 1px solid #c99a5866; }
+  #scoreboard:has(#swing-score:not([hidden])) .score { justify-content: center; flex-direction: row-reverse; border-right: 1px solid #c99a5866; }
+  #scoreboard:has(#swing-score:not([hidden])) .lights { border: 0; padding: 0; }
+  #scoreboard:has(#swing-score:not([hidden])) .situation { justify-content: center; padding: 0; }
+  #swing-score { text-align: center; color: var(--ink); font-size: 1rem; font-weight: 750; }
+
+  #swing-end { position: fixed; inset: 0; z-index: 8; display: grid; grid-template: minmax(138px, 1fr) auto / minmax(0, 706px); justify-content: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); overflow: auto; background: var(--night); }
+  #swing-park { position: relative; overflow: hidden; border-radius: 8px; }
+  #swing-park #plays-from-above { pointer-events: none; }
+  #swing-park #plays-from-above > :not(canvas) { display: none; }
+  #swing-won { z-index: 5; background: linear-gradient(transparent calc(100% - 106px), #07121de6); }
+  #swing-won .key { position: absolute; top: 8px; left: 10px; display: flex; gap: 12px; color: #e9f1ea; font-size: .84rem; font-weight: 700; text-shadow: 0 1px 3px #000; }
+  #swing-won h2 { font-size: 2.1rem; }
+  #swing-result { display: grid; gap: 8px; align-content: center; }
+  #swing-result .line tr > :first-child { width: 52px; padding-left: 7px; }
+  #swing-result .card { margin: 0; }
+  #swing-result .totals { grid-template-columns: repeat(3, 1fr); grid-auto-flow: row; font-size: .8rem; }
+  #swing-result .totals div { padding: 7px 2px; }
+  #swing-result .totals div:nth-child(3n+1) { border-left: 0; }
+  #swing-result .totals div:nth-child(n+4) { border-top: 1px solid #95b7a433; }
+  #swing-result .totals b { font-size: 1.15rem; }
+  #swing-result p { color: #c9d8cf; }
+  #swing-result p + p { margin-top: 7px; }
+  #swing-result strong { float: right; color: var(--ink); }
+  #swing-result .actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
+  #swing-result .action { margin: 0; padding-inline: 24px; gap: 0; }
+  #swing-result .action:only-child { grid-column: 1 / -1; }
+  #swing-notice { position: fixed; z-index: 10; top: max(5px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(94%, 510px); padding: 7px 10px; border: 1px solid var(--amber); border-radius: 6px; background: #192733; color: #ffe1a2; font-weight: 700; text-align: center; pointer-events: none; }
+
+  /* Watch it back. The strip and the batter's card keep their height when the play is told. */
+  #swing-replay { display: grid; gap: 8px; min-width: 0; align-content: center; grid-template-columns: minmax(0, 1fr); }
+  #swing-end:has(#swing-replay:not([hidden])) h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
+  #swing-won .won-gold h2 { color: #ffd07a; }
+  #swing-replay .strip, #swing-batter { border: 1px solid #bd965d; border-radius: 6px; overflow: hidden; }
+  #swing-replay .strip { display: flex; align-items: center; height: 38px; background: #08141a; }
+  #swing-replay .strip b { padding-inline: 12px; font-weight: 800; }
+  #swing-outs { border-inline: 1px solid #51645f; }
+  #swing-bags { display: flex; margin-left: 12px; }
+  #swing-runs { display: grid; place-items: center; margin-left: auto; height: 100%; color: #16252a; background: #ffda91; }
+  #swing-batter { display: grid; grid-template-columns: 29% 1fr; background: linear-gradient(#1a303a, #111f29); }
+  #swing-batter .jersey { display: grid; place-items: center; font-size: min(14vw, 4.5rem); letter-spacing: -.05em; font-weight: 900; text-shadow: 0 3px 1px #0005; }
+  #swing-batter .facts { padding: 10px 12px; color: #b9ccc8; font-size: .87rem; font-weight: 600; }
+  #swing-batter h3 { margin: 0; font-size: 1.25rem; line-height: 1.2; color: var(--ink); }
+  #swing-batter .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-block: 7px; margin-block: 8px; border-block: 1px solid #95b7a44d; font-size: .77rem; text-align: center; }
+  #swing-batter .stats div + div { border-left: 1px solid #95b7a44d; }
+  #swing-batter b { color: var(--ink); font-weight: 800; }
+  #swing-batter .stats b { display: block; font-size: 1.05rem; line-height: 1.45; white-space: nowrap; }
+  #swing-batter p { display: flex; justify-content: space-between; gap: 3px; }
+  #swing-batter p + p { margin-top: 5px; }
+  #swing-batter .good b { color: var(--mint); }
+  #swing-batters { overflow-x: auto; scrollbar-width: none; display: flex; gap: 6px; }
+  #swing-batters button { flex: 0 0 calc((100% - 24px) / 5); min-width: 0; padding: 0; height: 44px; border: 1px solid #38505a; border-radius: 6px; background: #1a2e36; color: #baccce; font-size: .7rem; font-weight: 650; cursor: pointer; }
+  #swing-batters b { display: block; font-size: .94rem; font-weight: 850; }
+  #swing-batters .hit b { color: var(--mint); }
+  #swing-batters .homer b { color: #ffd07a; }
+  #swing-batters :is(.out, [aria-current]) { color: var(--ink); }
+  #swing-batters [aria-current] { border: 2px solid #ffe7b7; background: #2b434a; }
+  #swing-controls { display: grid; grid-template-columns: 1fr 14% 1fr 14%; gap: 7px; }
+  #swing-controls .action { margin: 0; padding: 0; min-height: 48px; font-size: 1rem; gap: 0; background-position: 8px center, calc(100% - 8px) center, center; }
+  #swing-controls .plain { font-size: 2rem; line-height: 1; background-position: center; }
+  #swing-controls .plain:disabled { opacity: .5; }
+  @media (max-width: 390px), (min-aspect-ratio: 5/4) {
+    #swing-batter .facts { padding: 8px; font-size: .81rem; }
+    #swing-batter h3 { font-size: 1.15rem; }
+    #swing-batter .stats { font-size: .71rem; }
+    #swing-batter .stats b { font-size: .92rem; }
+    #swing-batter .jersey { font-size: 3rem; }
+    #swing-batters button { font-size: .63rem; }
+    #swing-controls .action:not(.plain) { font-size: .88rem; letter-spacing: .025em; }
+    #swing-replay .strip b { padding-inline: 9px; }
+    #swing-result .action { padding-inline: 18px; background-position: 5px center, calc(100% - 5px) center, center; letter-spacing: .02em; }
+    #swing-picker .line tr > :first-child { width: 42px; padding-left: 4px; }
+    #swing-picker .line .r { width: 38px; }
+    #swing-picker .line, #swing-picker .line td.r { font-size: .94rem; }
+    #swing-picker .totals, #swing-picker .line th { font-size: .68rem; }
+    #swing-result .totals { font-size: .74rem; }
+    #swing-modes [data-mode], #swing-result .action { font-size: .92rem; }
+  }
+  @media (max-height: 680px) {
+    #swing-modes .brass > div { gap: 6px; padding: 8px; }
+    #swing-modes .attempt { padding: 6px 9px; gap: 4px; }
+    #swing-modes h3 { font-size: 1.12rem; }
+    #swing-picker > p { margin-bottom: 6px; }
+    #scoreboard:has(#swing-score:not([hidden])) { grid-template-rows: 32px 32px; }
+  }
+  @media (min-aspect-ratio: 5/4) {
+    #swing-end { grid-template: 1fr / minmax(0, 1fr) clamp(300px, 36vw, 420px); }
+    #swing-end:has(#swing-replay:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(316px, 46vw, 420px); }
+    .menu #swing-modes { width: min(100%, 900px); gap: 5px; }
+    #swing-modes #swing-title, #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(40svh, 240px); }
+    #swing-picker .brass > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #swing-picker .attempt { padding: 5px; gap: 2px; }
+    #swing-picker .attempt h3 { font-size: .98rem; }
+    #swing-picker h3 span { font-size: .68rem; line-height: 1.34rem; letter-spacing: 0; }
+    #swing-picker .finish strong, #swing-picker .totals b { font-size: 1rem; }
+    #swing-picker .totals { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); row-gap: 3px; }
+    #swing-picker .totals div { grid-column: span 2; }
+    #swing-picker .totals div:nth-child(n+4) { grid-column: span 3; }
+    #swing-picker .totals div:nth-child(4) { border-left: 0; }
+    #swing-picker .tomorrow { padding-top: 3px; font-size: .72rem; }
+    #swing-picker .line, #swing-picker .line td.r { font-size: .8rem; }
+    #swing-picker .progress { padding: 2px 6px; font-size: .82rem; }
+    #swing-picker .progress strong { font-size: 1rem; }
+    #swing-picker .action { padding: 0 17px; gap: 0; font-size: .8rem; background-position: 6px center, calc(100% - 6px) center, center; }
+    #swing-practice { grid-template-columns: 96px 1fr 1fr; align-items: center; }
+    #practice-note { grid-column: 3; }
+    #swing-preview .brass > div { grid-template-columns: 56% 1fr; column-gap: 20px; }
+    #swing-preview .shot { height: min(46svh, 242px); width: 100%; background-position: center top; }
+    #swing-preview .scout h3 { margin: 0 0 4px; }
+    #swing-preview li { min-height: 27px; }
+    #swing-preview .terms { margin: 0; gap: 6px; font-size: .87rem; }
+    #swing-preview .plain { margin-top: 4px; }
+  }
+  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+    #swing-result .action { min-height: 44px; }
+  }
   /* The splash, What's New, the ways into it, and what a waiting update says. */
   .splash, #whats-new {
     --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right); --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left);
@@ -1661,7 +1856,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=85", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=85", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=85", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=85", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=85", "./park/light.mjs": "./park/light.mjs?v=85", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=85", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=85", "./park/parks.mjs": "./park/parks.mjs?v=85", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=85", "./park/people.mjs": "./park/people.mjs?v=85", "./player/player.mjs": "./player/player.mjs?v=85", "./park/park.mjs": "./park/park.mjs?v=85", "./park/city.mjs": "./park/city.mjs?v=85" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=86", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=86", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=86", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=86", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=86", "./park/light.mjs": "./park/light.mjs?v=86", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=86", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=86", "./park/parks.mjs": "./park/parks.mjs?v=86", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=86", "./park/people.mjs": "./park/people.mjs?v=86", "./player/player.mjs": "./player/player.mjs?v=86", "./park/park.mjs": "./park/park.mjs?v=86", "./park/city.mjs": "./park/city.mjs?v=86" } }
 </script>
 </head>
 <body>
@@ -1745,10 +1940,25 @@
 <path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(301 0)"/></g></defs>
 <path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#142c2d" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#193b38" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#count-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#193b38" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#count-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#c4d2b2" stroke-width="0.85" /><path d="M14 39L194 30 251 24 270 17 270 3 305 3 306 15Q315 16 318 24L339 34 348 43 316 45 272 44 237 40Z" fill="#193b38" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L194 30 251 24 270 17 270 3 305 3 306 15Q315 16 318 24L339 34 348 43 316 45 272 44 237 40Z" fill="url(#count-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(273 5) scale(1.02)"><path d="M-3 36H30L27 39.5 13.5 44 -.2 39.5Z" fill="url(#count-leather)" stroke="#263e39" stroke-width="1.35"/><path d="M0 0H27V33H0Z" fill="#274a44" stroke="#152f31" stroke-width="4"/><path d="M1.2 1.2H9v10H1.2Z" fill="#40685b" /><path d="M9 1V32M18 1V32M1 11H26M1 22H26" fill="none" stroke="#abc4a6" stroke-width="1.28" /><path d="M0 0H27V33H0Z" fill="none" stroke="#fff1c8" stroke-width="2.2" /></g><g transform="translate(304 26) rotate(-18) scale(1.0000)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#count-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#c4d2b2" stroke-width="1" /><use xlink:href="#count-letters-0" fill="#082c2c" transform="translate(26.8 53.2) scale(0.93)"/><use xlink:href="#count-letters-0" fill="#fff1cd" transform="translate(26.8 52) scale(0.93)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#c4d2b2"/><circle r="3.1500000000000004" fill="#142c2d"/><circle cy="-.15" r="2.3000000000000003" fill="url(#count-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
     </button>
+    <button class="mode" data-mode="derby" aria-label="Home Run Derby">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="derby-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#4a1a21"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
+<linearGradient id="derby-face" x2="0.35" y2="1"><stop offset="0" stop-color="#8f3a3c"/><stop offset="0.52" stop-color="#7a2b32"/><stop offset="1" stop-color="#571c26"/></linearGradient>
+<linearGradient id="derby-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
+<linearGradient id="derby-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
+<linearGradient id="derby-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
+<linearGradient id="derby-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
+<linearGradient id="derby-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
+<g id="derby-letters-0" fill-rule="evenodd"><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(25 0)"/><path d="M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z" fill="inherit" transform="translate(50 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(81 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(112 0)"/><path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" fill="inherit" transform="translate(138 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(163 0)"/><path d="M0 0H15L22 7V25L15 32H0ZM7 7V25H12.5L15 22.5V9.5L12.5 7Z" fill="inherit" transform="translate(197 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(222 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(244 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(270 0)"/><path d="M0 0H7.5L11.5 11.5L15.5 0H23L15 20V32H8V20Z" fill="inherit" transform="translate(294 0)"/></g></defs>
+<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#2b1216" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#4a1a21" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#derby-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#4a1a21" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#derby-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#4a1a21" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#derby-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#derby-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(24)"><path d="M-9 7Q-17 -3 -9 -13Q-9 -7 -5 -8Q-8 -19 3 -24Q0 -17 6 -13Q8 -16 7 -19Q16 -10 11 3Q8 12 0 12Q-6 12 -9 7Z" fill="#e2572b" stroke="#6d1f1c" stroke-width="1.2"/><path d="M-7 5Q-12 -2 -6 -8Q-5 -4 -2 -5Q-4 -12 3 -16Q2 -10 6 -7Q11 0 7 6Q0 12 -7 5Z" fill="#ffc04d"/></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#derby-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#derby-letters-0" fill="#2b0d12" transform="translate(29.0 53.5) scale(0.9338)"/><use xlink:href="#derby-letters-0" fill="#fff1cd" transform="translate(29.0 52.3) scale(0.9338)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
+    </button>
   </div>
   <div class="modes" id="count-modes" hidden>
-    <button class="action" data-group="days" aria-controls="days-modes"><span>Full game</span></button>
-    <button class="action" data-mode="slow"><span>Practice</span></button>
+    <button class="mode" data-group="days" aria-label="Full game" aria-controls="days-modes">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" viewBox="0 0 354 94"><defs><linearGradient id="full-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".17" stop-color="#ffdfa2"/><stop offset=".48" stop-color="#ab783e"/><stop offset=".8" stop-color="#75512f"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient><linearGradient id="full-face" x2="0.35" y2="1"><stop offset="0" stop-color="#ffdfa1"/><stop offset=".52" stop-color="#f5cf88"/><stop offset="1" stop-color="#dfa95f"/></linearGradient><linearGradient id="full-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset=".24" stop-color="#f8d996"/><stop offset=".59" stop-color="#ce9c56"/><stop offset=".82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient><linearGradient id="full-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset=".48" stop-color="#fff0cc"/><stop offset=".85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient><linearGradient id="full-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset=".48" stop-color="#d4c095"/><stop offset=".6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient></defs><path d="M14 37h326l13 13v29.5l-13 13h-326l-13 -13v-29.5Z" fill="#362a23"/><path d="M14 35.5h326l13 13v29.6l-13 13h-326l-13 -13v-29.6Z" fill="#75512f"/><path d="M14 34h326l13 13v28l-13 13h-326l-13 -13v-28Z" fill="url(#full-rim)"/><path d="M15.1 36.2h323.8l11.6 11.6v25.8l-11.6 11.6h-323.8l-11.6 -11.6v-25.8Z" fill="#75512f"/><path d="M15.8 37.5h322.4l11 11v24.5l-11 11h-322.4l-11 -11v-24.5Z" fill="url(#full-face)"/><path d="M6 72.5l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width=".85"/><path d="M14 39L176 31 202 27 216 20 216 1.4 310 1.4 311 15Q333 10 336 27L340 34 348 43 316 45 272 44 237 40Z" fill="#75512f" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L176 31 202 27 216 20 216 1.4 310 1.4 311 15Q333 10 336 27L340 34 348 43 316 45 272 44 237 40Z" fill="url(#full-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L172 32.6Q199 30 214 23L212 28 198 34Z" fill="#203f41"/><path d="M103 38L186 34.6 211 31 203 35.4Z" fill="#fff1c0"/><g transform="translate(221 5)"><path d="M0 0H84V31.5H0Z" fill="#1d4246" stroke="#152f31" stroke-width="4"/><path d="M0 0H84V6.6H0Z" fill="#0f2b2f"/><path d="M69.6 6.6H84V31.5H69.6Z" fill="#12353a"/><circle cx="16.1" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="22.3" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="28.5" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="34.7" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="40.9" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="47.1" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="53.3" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="59.5" cy="3.7" r=".95" fill="#ffdfa2"/><circle cx="65.7" cy="3.7" r=".95" fill="#ffdfa2"/><path d="M13.0 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M19.2 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M25.4 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M31.6 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M37.8 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M44.0 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M50.2 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M56.4 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M62.6 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M68.8 6.6V31.5" stroke="#6f9a90" stroke-width=".55"/><path d="M0 6.6H84M0 19H84" stroke="#abc4a6" stroke-width=".9"/><path d="M3.4 10.4H9.6V15.4H3.4Z" fill="#e2572b"/><path d="M3.4 22.4H9.6V27.4H3.4Z" fill="#fff1c8"/><path d="M0 0H2.6V4.6H0Z" transform="translate(14.7 10.4) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(20.9 10.4) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M1.3 0V4.6" transform="translate(27.1 10.4) scale(1.1)" fill="none" stroke="#fff6d8" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(33.3 10.4) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V2.3H0V4.6H2.6" transform="translate(39.5 10.4) scale(1.1)" fill="none" stroke="#fff6d8" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(45.7 10.4) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(51.9 10.4) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(58.1 10.4) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M1.3 0V4.6" transform="translate(64.3 10.4) scale(1.1)" fill="none" stroke="#fff6d8" stroke-width="1.05"/><path d="M0 0V2.5H2.6M2.6 0V4.6" transform="translate(74.2 9.1) scale(1.75)" fill="none" stroke="#ffc04d" stroke-width="0.66"/><path d="M0 0H2.6V4.6H0Z" transform="translate(14.7 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(20.9 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(27.1 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0M.6 2.3H2.6" transform="translate(33.3 21.6) scale(1.1)" fill="none" stroke="#fff6d8" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(39.5 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(45.7 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(51.9 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V4.6H0Z" transform="translate(58.1 21.6) scale(1.1)" fill="none" stroke="#a9c2b4" stroke-width="1.05"/><path d="M0 0H2.6V2.3H0V4.6H2.6" transform="translate(64.3 21.6) scale(1.1)" fill="none" stroke="#fff6d8" stroke-width="1.05"/><path d="M2.6 0H0V2.2H2.6V4.6H0" transform="translate(74.2 20.3) scale(1.75)" fill="none" stroke="#ffc04d" stroke-width="0.66"/><path d="M0 0H84V31.5H0Z" fill="none" stroke="#fff1c8" stroke-width="2"/></g><g transform="translate(323 28.5) rotate(-18) scale(1)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#full-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1"/><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width=".92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1"/><g fill="#fff1c8" fill-rule="evenodd" transform="translate(86.5 49.8) scale(0.9)"><path d="M0 0H19V7H7V13H17V19H7V32H0Z" transform="translate(0 0)"/><path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" transform="translate(22 0)"/><path d="M0 0H7V25H18V32H0Z" transform="translate(47 0)"/><path d="M0 0H7V25H18V32H0Z" transform="translate(68 0)"/><path d="M5 0H17L22 5V10H15V7H7V25H15V20H11V14H22V27L17 32H5L0 27V5Z" transform="translate(99 0)"/><path d="M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z" transform="translate(124 0)"/><path d="M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z" transform="translate(151 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" transform="translate(182 0)"/></g><g fill="#1c2a2e" fill-rule="evenodd" transform="translate(86.5 48.6) scale(0.9)"><path d="M0 0H19V7H7V13H17V19H7V32H0Z" transform="translate(0 0)"/><path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" transform="translate(22 0)"/><path d="M0 0H7V25H18V32H0Z" transform="translate(47 0)"/><path d="M0 0H7V25H18V32H0Z" transform="translate(68 0)"/><path d="M5 0H17L22 5V10H15V7H7V25H15V20H11V14H22V27L17 32H5L0 27V5Z" transform="translate(99 0)"/><path d="M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z" transform="translate(124 0)"/><path d="M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z" transform="translate(151 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" transform="translate(182 0)"/></g><g transform="translate(14 61)"><circle cy=".8" r="3.5" fill="#ffdfa2"/><circle r="3.15" fill="#362a23"/><circle cy="-.15" r="2.3" fill="url(#full-stud)"/><path d="M-1.25 .8L1.25 -.8" stroke="#71604b" stroke-width=".8"/></g><g transform="translate(340 61)"><circle cy=".8" r="3.5" fill="#ffdfa2"/><circle r="3.15" fill="#362a23"/><circle cy="-.15" r="2.3" fill="url(#full-stud)"/><path d="M-1.25 .8L1.25 -.8" stroke="#71604b" stroke-width=".8"/></g></svg>
+    </button>
+    <button class="mode" data-mode="slow" aria-label="Practice">
+      <svg class="cast-sign" aria-hidden="true" focusable="false" viewBox="0 0 354 94"><defs><linearGradient id="practice-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".17" stop-color="#c4d2b2"/><stop offset=".48" stop-color="#719380"/><stop offset=".8" stop-color="#193b38"/><stop offset="1" stop-color="#c4d2b2"/></linearGradient><linearGradient id="practice-face" x2="0.35" y2="1"><stop offset="0" stop-color="#386359"/><stop offset=".6" stop-color="#254c44"/><stop offset="1" stop-color="#193c36"/></linearGradient><linearGradient id="practice-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset=".24" stop-color="#f8d996"/><stop offset=".59" stop-color="#ce9c56"/><stop offset=".82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient><linearGradient id="practice-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset=".48" stop-color="#fff0cc"/><stop offset=".85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient><linearGradient id="practice-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset=".26" stop-color="#f5c57f"/><stop offset=".63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient><linearGradient id="practice-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset=".48" stop-color="#d4c095"/><stop offset=".6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient></defs><path d="M14 37h326l13 13v29.5l-13 13h-326l-13 -13v-29.5Z" fill="#142c2d"/><path d="M14 35.5h326l13 13v29.6l-13 13h-326l-13 -13v-29.6Z" fill="#193b38"/><path d="M14 34h326l13 13v28l-13 13h-326l-13 -13v-28Z" fill="url(#practice-rim)"/><path d="M15.1 36.2h323.8l11.6 11.6v25.8l-11.6 11.6h-323.8l-11.6 -11.6v-25.8Z" fill="#193b38"/><path d="M15.8 37.5h322.4l11 11v24.5l-11 11h-322.4l-11 -11v-24.5Z" fill="url(#practice-face)"/><path d="M6 72.5l10 10.2h322l10-10.2" fill="none" stroke="#c4d2b2" stroke-width=".85"/><path d="M14 39L186 31 218 25 254 20 278 9Q289 3 294 6L298 10Q304 -.6 317 .4Q331 1 331 14Q331 21 326 25L328 30 339 34 348 43 312 45 268 42 238 40Z" fill="#193b38" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 254 20 278 9Q289 3 294 6L298 10Q304 -.6 317 .4Q331 1 331 14Q331 21 326 25L328 30 339 34 348 43 312 45 268 42 238 40Z" fill="url(#practice-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q242 28 268 18L262 25 234 34Z" fill="#203f41"/><path d="M103 38L212 34 244 30 230 35Z" fill="#fff1c0"/><path d="M296 37.4L302 33H332L338 37.4 317 43.6Z" fill="#a9845a" stroke="#263e39" stroke-width="1.3" stroke-linejoin="round" transform="translate(0 1.6)"/><path d="M296 37.4L302 33H332L338 37.4 317 43.6Z" fill="url(#practice-leather)" stroke="#263e39" stroke-width="1.3" stroke-linejoin="round"/><path d="M314.2 24H319.8L320.6 38Q317 39.6 313.4 38Z" fill="#26383b" stroke="#142426" stroke-width="1.2"/><path d="M315.4 25L315 37.6" stroke="#7d9a92" stroke-width="1.1"/><path d="M311.2 19.6H322.8L320.6 26H313.4Z" fill="#34494b" stroke="#142426" stroke-width="1.2" stroke-linejoin="round"/><g transform="translate(233 35.6) rotate(-20.5) scale(1.09)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#practice-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4"/><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width=".72"/><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30"/><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1"/></g><g transform="translate(317 12) rotate(14) scale(0.88)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#practice-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1"/><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width=".92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#c4d2b2" stroke-width="1"/><g fill="#082c2c" fill-rule="evenodd" transform="translate(94.2 49.8) scale(0.9)"><path d="M0 0H16L21 5V16L16 21H7V32H0ZM7 7V14H14V7Z" transform="translate(0 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" transform="translate(24 0)"/><path d="M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z" transform="translate(50 0)"/><path d="M5 0H16L21 5V11H14V7H7V25H14V21H21V27L16 32H5L0 27V5Z" transform="translate(77 0)"/><path d="M0 0H22V7H14.5V32H7.5V7H0Z" transform="translate(101 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" transform="translate(126 0)"/><path d="M5 0H16L21 5V11H14V7H7V25H14V21H21V27L16 32H5L0 27V5Z" transform="translate(141 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" transform="translate(165 0)"/></g><g fill="#fff1cd" fill-rule="evenodd" transform="translate(94.2 48.6) scale(0.9)"><path d="M0 0H16L21 5V16L16 21H7V32H0ZM7 7V14H14V7Z" transform="translate(0 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" transform="translate(24 0)"/><path d="M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z" transform="translate(50 0)"/><path d="M5 0H16L21 5V11H14V7H7V25H14V21H21V27L16 32H5L0 27V5Z" transform="translate(77 0)"/><path d="M0 0H22V7H14.5V32H7.5V7H0Z" transform="translate(101 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" transform="translate(126 0)"/><path d="M5 0H16L21 5V11H14V7H7V25H14V21H21V27L16 32H5L0 27V5Z" transform="translate(141 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" transform="translate(165 0)"/></g><g transform="translate(14 61)"><circle cy=".8" r="3.5" fill="#c4d2b2"/><circle r="3.15" fill="#142c2d"/><circle cy="-.15" r="2.3" fill="url(#practice-stud)"/><path d="M-1.25 .8L1.25 -.8" stroke="#71604b" stroke-width=".8"/></g><g transform="translate(340 61)"><circle cy=".8" r="3.5" fill="#c4d2b2"/><circle r="3.15" fill="#142c2d"/><circle cy="-.15" r="2.3" fill="url(#practice-stud)"/><path d="M-1.25 .8L1.25 -.8" stroke="#71604b" stroke-width=".8"/></g></svg>
+    </button>
     <button class="back" data-back>‹ Back</button>
   </div>
   <div class="modes" id="days-modes" hidden>
@@ -1761,29 +1971,14 @@
     <button class="back" data-back>‹ Back</button>
   </div>
   <div class="modes" id="swing-modes" hidden>
-    <button class="mode" data-mode="live" aria-label="Exhibition">
-      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="exhibition-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#75512f"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
-<linearGradient id="exhibition-face" x2="0.35" y2="1"><stop offset="0" stop-color="#ffdfa1"/><stop offset="0.52" stop-color="#f5cf88"/><stop offset="1" stop-color="#dfa95f"/></linearGradient>
-<linearGradient id="exhibition-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
-<linearGradient id="exhibition-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
-<linearGradient id="exhibition-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
-<linearGradient id="exhibition-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
-<linearGradient id="exhibition-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
-<g id="exhibition-letters-0" fill-rule="evenodd"><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M0 0H8L12 9.5L16 0H24L16 16L24 32H16L12 22.5L8 32H0L8 16Z" fill="inherit" transform="translate(22 0)"/><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(49 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(74 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(89 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(113 0)"/><path d="M0 0H22V7H14.5V32H7.5V7H0Z" fill="inherit" transform="translate(128 0)"/><path d="M0 0H12V5H9V27H12V32H0V27H3V5H0Z" fill="inherit" transform="translate(153 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(168 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(193 0)"/></g></defs>
-<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#362a23" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#75512f" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#exhibition-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#75512f" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#exhibition-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#75512f" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#exhibition-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#exhibition-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#exhibition-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#exhibition-letters-0" fill="#fff1c8" transform="translate(63.0 51.5) scale(1.0600)"/><use xlink:href="#exhibition-letters-0" fill="#1c2a2e" transform="translate(63.0 50.3) scale(1.0600)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#exhibition-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#362a23"/><circle cy="-.15" r="2.3000000000000003" fill="url(#exhibition-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
-    </button>
-    <button class="mode" data-mode="derby" aria-label="Home Run Derby">
-      <svg class="cast-sign" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 354 103"><defs><linearGradient id="derby-rim" x2="0.35" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset="0.17" stop-color="#ffdfa2"/><stop offset="0.48" stop-color="#ab783e"/><stop offset="0.8" stop-color="#4a1a21"/><stop offset="1" stop-color="#ffdfa2"/></linearGradient>
-<linearGradient id="derby-face" x2="0.35" y2="1"><stop offset="0" stop-color="#8f3a3c"/><stop offset="0.52" stop-color="#7a2b32"/><stop offset="1" stop-color="#571c26"/></linearGradient>
-<linearGradient id="derby-brass" x2="0.35" y2="1"><stop offset="0" stop-color="#fff4c7"/><stop offset="0.24" stop-color="#f8d996"/><stop offset="0.59" stop-color="#ce9c56"/><stop offset="0.82" stop-color="#8a5d34"/><stop offset="1" stop-color="#e4b975"/></linearGradient>
-<linearGradient id="derby-leather" x2="0.35" y2="1"><stop offset="0" stop-color="#fff9df"/><stop offset="0.48" stop-color="#fff0cc"/><stop offset="0.85" stop-color="#e9cc9c"/><stop offset="1" stop-color="#b28c62"/></linearGradient>
-<linearGradient id="derby-ash" x2="0" y2="1"><stop offset="0" stop-color="#fff0bc"/><stop offset="0.26" stop-color="#f5c57f"/><stop offset="0.63" stop-color="#c48749"/><stop offset="1" stop-color="#855732"/></linearGradient>
-<linearGradient id="derby-night" x2="0" y2="1"><stop offset="0" stop-color="#263e4c"/><stop offset="1" stop-color="#966f50"/></linearGradient>
-<linearGradient id="derby-stud" x2="0.35" y2="1"><stop offset="0" stop-color="#fff3c7"/><stop offset="0.48" stop-color="#d4c095"/><stop offset="0.6" stop-color="#a89169"/><stop offset="1" stop-color="#79654e"/></linearGradient>
-<g id="derby-letters-0" fill-rule="evenodd"><path d="M0 0H7V12H15V0H22V32H15V19H7V32H0Z" fill="inherit" transform="translate(0 0)"/><path d="M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z" fill="inherit" transform="translate(25 0)"/><path d="M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z" fill="inherit" transform="translate(50 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(81 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(112 0)"/><path d="M0 0H7V25H15V0H22V27L17 32H5L0 27Z" fill="inherit" transform="translate(138 0)"/><path d="M0 0H7L15 18V0H22V32H15L7 14V32H0Z" fill="inherit" transform="translate(163 0)"/><path d="M0 0H15L22 7V25L15 32H0ZM7 7V25H12.5L15 22.5V9.5L12.5 7Z" fill="inherit" transform="translate(197 0)"/><path d="M0 0H19V7H7V13H17V19H7V25H19V32H0Z" fill="inherit" transform="translate(222 0)"/><path d="M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z" fill="inherit" transform="translate(244 0)"/><path d="M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z" fill="inherit" transform="translate(270 0)"/><path d="M0 0H7.5L11.5 11.5L15.5 0H23L15 20V32H8V20Z" fill="inherit" transform="translate(294 0)"/></g></defs>
-<path d="M14 37h326l13 13v38l-13 13h-326l-13 -13v-38Z" fill="#2b1216" /><path d="M14 35.5h326l13 13v38.099999999999994l-13 13h-326l-13 -13v-38.099999999999994Z" fill="#4a1a21" /><path d="M14 34h326l13 13v36.5l-13 13h-326l-13 -13v-36.5Z" fill="url(#derby-rim)" /><path d="M15.1 36.2h323.8l11.6 11.6v34.3l-11.6 11.6h-323.8l-11.6 -11.6v-34.3Z" fill="#4a1a21" /><path d="M15.8 37.5h322.4l11 11v33l-11 11h-322.4l-11 -11v-33Z" fill="url(#derby-face)" /><path d="M6 81l10 10.2h322l10-10.2" fill="none" stroke="#ffdfa2" stroke-width="0.85" /><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="#4a1a21" stroke="#273430" stroke-width="2" stroke-linejoin="round" transform="translate(0 2)"/><path d="M14 39L186 31 218 25 258 20 284 7Q296 1 300 4L305 9Q308 13 302 18L286 27 301 26Q308 7 323 11Q336 13 336 29L339 34 348 43 312 45 268 42 238 40Z" fill="url(#derby-brass)" stroke="#5f5139" stroke-width="1.1" stroke-linejoin="round"/><path d="M30 38L203 31Q245 28 274 18L268 25 236 34Z" fill="#203f41" /><path d="M103 38L212 34 246 30 231 35Z" fill="#fff1c0" /><g transform="translate(234 36) rotate(-23) scale(1.2031)"><path d="M0 -2.8Q-1.4 -3.4 -2 -1.8L-1.9 2.5Q-1.5 3.9 .3 3.4L2 2.1Q19 1.6 32 3.6Q41 5.7 55.7 6.2Q61 6.5 61.7 3.2Q62.5 -.2 61.6 -4.1Q60.8 -6.7 56 -6.2Q42 -5.6 32 -3.4Q19 -1.3 2 -1.8Z" fill="url(#derby-ash)" stroke="#493327" stroke-width="1.7" stroke-linejoin="round"/><path d="M22 -1Q35 -3.1 50 -4.4L56 -4.3Q42 -3.3 30 -.8Z" fill="#ffe3a4" /><path d="M31 1.2Q42 -2.1 51 -1.9Q55 -1.6 49 -.3Q43 .9 40 2.4M46 3Q51 1.5 55 1.4" fill="none" stroke="#a57244" stroke-width="0.72" /><ellipse cx="58.75" cy="-.1" rx="2.15" ry="4.65" fill="#8f633f"/><path d="M2 -1.9L15 -2 14 2.3 2 1.9Z" fill="#4c3d30" /><path d="M4 -1.9l2 3.7m1.4-3.7 2.2 3.8m1.4-3.9 2.2 4" fill="none" stroke="#ba9667" stroke-width="1" /></g><g transform="translate(321 24) rotate(24)"><path d="M-9 7Q-17 -3 -9 -13Q-9 -7 -5 -8Q-8 -19 3 -24Q0 -17 6 -13Q8 -16 7 -19Q16 -10 11 3Q8 12 0 12Q-6 12 -9 7Z" fill="#e2572b" stroke="#6d1f1c" stroke-width="1.2"/><path d="M-7 5Q-12 -2 -6 -8Q-5 -4 -2 -5Q-4 -12 3 -16Q2 -10 6 -7Q11 0 7 6Q0 12 -7 5Z" fill="#ffc04d"/></g><g transform="translate(321 24) rotate(17) scale(1.0776)"><circle cy=".6" r="11.6" fill="#3b342d"/><circle r="10.7" fill="url(#derby-leather)"/><path d="M-8.5 -6.3Q-2.6 -1.8 -6.1 8.4M4.6 -9.5Q1.1 -2.3 9.7 3.5" fill="none" stroke="#92503a" stroke-width="1.1" /><path d="M-8 -4.1l1.7-1.1m.1 3.2 1.9-.8m-.8 3.1 1.8-.2m-2 2.8 1.9.2m-2.7 2.5 1.8.6M3.1 -7.6l2.1.3m-2.3 2.5 2-.2m-1.4 3.1 2-.8m-.3 2.9 1.7-1.1m.8 2.7 1.2-1.4" fill="none" stroke="#aa5137" stroke-width="0.92" stroke-linecap="round"/></g><path d="M19 47L97 44H218L244 46M327 47l10 1" fill="none" stroke="#ffdfa2" stroke-width="1" /><use xlink:href="#derby-letters-0" fill="#2b0d12" transform="translate(29.0 53.5) scale(0.9338)"/><use xlink:href="#derby-letters-0" fill="#fff1cd" transform="translate(29.0 52.3) scale(0.9338)"/><g transform="translate(14 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g><g transform="translate(340 65)"><circle cy="0.8" r="3.5" fill="#ffdfa2"/><circle r="3.1500000000000004" fill="#2b1216"/><circle cy="-.15" r="2.3000000000000003" fill="url(#derby-stud)"/><path d="M-1.25 0.8L1.25 -0.8" fill="none" stroke="#71604b" stroke-width="0.8" /></g></svg>
-    </button>
-    <button class="back" data-back>‹ Back</button>
+    <h1 id="swing-title" aria-label="Swing Away"></h1>
+    <div id="swing-picker" class="digits"></div>
+    <div id="swing-preview" class="digits" hidden></div>
+    <div id="swing-practice">
+      <button class="action plain" data-back><span>Back</span></button>
+      <button class="action green" data-mode="live" aria-describedby="practice-note"><span>Batting practice</span></button>
+      <p id="practice-note">As much as you like. Nothing counts.</p>
+    </div>
   </div>
   <p id="my-player-words" role="status"></p>
 </section>
@@ -1806,7 +2001,7 @@
 
   <section class="teams digits" id="game-score"></section>
   <section class="scoreboard digits" id="scoreboard" aria-label="0 balls, 0 strikes, 0 outs, bases empty">
-    <div class="count"><strong class="slow-only" id="count">0–0</strong><span class="score live-only"><strong id="runs">0</strong><span class="micro">Runs</span></span></div>
+    <div class="count"><strong class="slow-only" id="count">0–0</strong><span class="score live-only"><strong id="runs">0</strong><span class="micro">Runs</span></span><span id="swing-score" hidden></span></div>
     <div class="lights" aria-hidden="true">
       <div class="light-group balls"><span class="micro">B</span><i></i><i></i><i></i></div>
       <div class="light-group strikes"><span class="micro">S</span><i></i><i></i></div>
@@ -1941,6 +2136,17 @@
   <div id="update-says" role="status" hidden><b></b><span></span></div>
 
 </main>
+<section class="digits" id="swing-end" hidden>
+  <div id="swing-park"><div id="swing-won" class="fade"></div></div>
+  <div id="swing-result"></div>
+  <div id="swing-replay" hidden>
+    <div class="strip"><b id="swing-frame"></b><b id="swing-outs"></b><span id="swing-bags"></span><b id="swing-runs"></b></div>
+    <div id="swing-batter"></div>
+    <div id="swing-batters"></div>
+    <div id="swing-controls"></div>
+  </div>
+</section>
+<p id="swing-notice" role="status" hidden></p>
 <section class="splash" id="splash" role="dialog" aria-modal="true" aria-label="What’s new in this version" hidden>
   <svg class="logo" viewBox="0 0 500 222" role="img" aria-label="The Count"><use href="#logo"/></svg>
   <div class="spot"></div>
@@ -7712,9 +7918,9 @@ globalThis.Staff = (() => {
 			}),
 		};
 	}
-	// The next game's pitcher: anyone but `last`, by `u` in 0 to 1.
-	const next = (last, u) => {
-		const rest = PITCHERS.filter((man) => man.id !== last);
+	// The next game's pitcher: anyone in the pool but `last`, by `u` in 0 to 1.
+	const next = (last, u, pool = PITCHERS) => {
+		const rest = pool.filter((man) => man.id !== last);
 		return rest[Math.min(rest.length - 1, Math.floor(u * rest.length))];
 	};
 
@@ -8804,7 +9010,7 @@ globalThis.PlayHands = (() => {
 //   bent: [what was made slower than a man would be, so that the script's result stands] }.
 // `standing` gives the same form for a moment with no play: everybody at his place, no ball and no events.
 // A runner's last key is where he ends, not his base: he runs through it, or round it and back. Keys are close together: speed is in them.
-// The script has only a result and a fielder. How deep a ball goes, how high, and every time are guesses, told nowhere as facts. The numbers are
+// play.landing, when given, is [feet, degrees from center]. Otherwise depth, like height and timing, is estimated. The numbers are
 // real ones: a run home to first of 4.3 s, a throw of about 80 miles an hour, a fly that hangs 4.9 s. On a walk and a homer the game's facts
 // come at set moments, before every man is there.
 globalThis.PlayTimeline = (() => {
@@ -9003,10 +9209,12 @@ globalThis.PlayTimeline = (() => {
 	// A ball on the ground to an infielder: a ground out, a double play, a fielder's choice or an error.
 	function grounder(play) {
 		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, where, out, man, run, safe, back, jogsOff, onBase, bent, event, finish } = play;
-		const twice = kind === "double play", force = twice || kind === "fielder's choice", taken = force ? before.bases[0] : EMPTY, holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15), hit = holds && fielder === "1B" ? off : toward(stand[fielder], HOME, CHARGES);
+		const twice = kind === "double play", force = twice || kind === "fielder's choice", taken = force ? before.bases[0] : EMPTY, holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15);
+		const given = play.entry.play.landing, hit = given ? landing(play) : holds && fielder === "1B" ? off : toward(stand[fielder], HOME, CHARGES);
 		if (holds) send("1B", PITCH - 150, [off], { top: 3.4 });   // off the bag with the pitch: the runner has to go now
-		const got = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS;
-		if (send(fielder, CONTACT + FIRST_STEP, [hit], { by: got, last: 1.2 }) > got + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		const by = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS, arrives = send(fielder, CONTACT + FIRST_STEP, [hit], { by, last: 1.2 });
+		const got = given ? Math.max(by, arrives) : by;
+		if (arrives > got + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
 		flight(CONTACT, got, HOME, hit, { kind: "ground", h0: .8, h1: .3, taker: kind === "error" ? null : fielder });
 
 		// Their jobs: a base each, or behind one in line with the throw.
@@ -9019,9 +9227,9 @@ globalThis.PlayTimeline = (() => {
 		if (nobody) send("C", CONTACT + STAND_UP, [OUT_FRONT, [4.5, 2.6], toward(HOME, FIRST, .62).map((v, i) => v + [1.8, -1.8][i])], { top: 7 });   // he trails the batter and is behind first
 		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
 		const last = twice ? SECOND : hit, left = hit[0] < 0;
-		send("RF", CONTACT + OTHERS_STEP, [behind(FIRST, last)]);
-		send("CF", CONTACT + OTHERS_STEP, [force ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
-		send("LF", CONTACT + OTHERS_STEP, [left ? along(hit, unit(hit), feet(60)) : along(THIRD, [-.35, .94], DEEP)]);
+		if (fielder !== "RF") send("RF", CONTACT + OTHERS_STEP, [behind(FIRST, last)]);
+		if (fielder !== "CF") send("CF", CONTACT + OTHERS_STEP, [force ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
+		if (fielder !== "LF") send("LF", CONTACT + OTHERS_STEP, [left ? along(hit, unit(hit), feet(60)) : along(THIRD, [-.35, .94], DEEP)]);
 
 		for (const { it, to } of onBase(taken)) if (to !== it.from) { run(it, to, CONTACT + READ_ON_GROUND, to === HOME_PLATE ? "through" : "stop"); safe(it); } else back(it);
 		const bats = man(batter, 0);
@@ -9072,7 +9280,7 @@ globalThis.PlayTimeline = (() => {
 	const spot = ([far, degrees]) => [feet(far), degrees];
 	// The ball of a homer that goes `far` m at `degrees` in `park`: over the wall, however far out that is.
 	function overWall([far, degrees], park) {
-		const [hang, peak] = HANG.homer, to = at(Math.max(far, park.radius_at(degrees) + HOMER_PAST), degrees);
+		const [hang, peak] = HANG.homer, to = at(park ? Math.max(far, park.radius_at(degrees) + HOMER_PAST) : far, degrees);
 		return { t0: CONTACT, t1: CONTACT + hang, from: HOME, to, h0: 1, h1: 7, peak, kind: "fly" };
 	}
 	// The balls of every homer a timeline can draw in `park`, for who has to keep them in view.
@@ -9080,14 +9288,15 @@ globalThis.PlayTimeline = (() => {
 
 	// The wish of LANDS for this play, [meters, degrees]. A ball no fielder of that table goes for cannot be drawn.
 	function wish({ entry, kind, fielder }) {
+		if (entry.play.landing) return spot(entry.play.landing);
 		const [far, degrees] = LANDS[kind][fielder] ?? [];
 		if (far === undefined) throw new Error(`${entry.words}: no picture of a ${kind} to "${fielder}"`);
 		return spot([far, degrees]);
 	}
 	// Where a ball that stays in the park comes down.
 	function landing(play) {
-		const [far, degrees] = wish(play);
-		return inside(at(far, degrees), play.park, BALL_SHORT);
+		const point = at(...wish(play));
+		return play.entry.play.landing ? point : inside(point, play.park, BALL_SHORT);
 	}
 	// The two other outfielders: the center fielder is behind any ball, the one of a corner behind him; the far corner comes in behind the bases.
 	function outfieldersBackUp({ send, stand }, fielder, spot, aside) {
@@ -9099,8 +9308,9 @@ globalThis.PlayTimeline = (() => {
 
 	function caughtFly(play) {
 		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, out, man, run, safe, jogsOff, onBase, finish } = play, pop = kind === "pop out";
-		const to = pop ? toward(stand[fielder], SHALLOW, .25) : landing(play), [hang, peak] = pop ? HANG.pop : HANG.fly, down = CONTACT + hang, nobody = before.bases.every((slot) => slot === EMPTY);
-		if (send(fielder, CONTACT + FIRST_STEP + 50, [to]) > down) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		const given = play.entry.play.landing, to = pop && !given ? toward(stand[fielder], SHALLOW, .25) : landing(play), [hang, peak] = pop ? HANG.pop : HANG.fly;
+		const arrives = send(fielder, CONTACT + FIRST_STEP + 50, [to]), down = given ? Math.max(CONTACT + hang, arrives) : CONTACT + hang, nobody = before.bases.every((slot) => slot === EMPTY);
+		if (arrives > down) throw new Error(`${play.entry.words}: ${fielder} is late`);
 		flight(CONTACT, down, HOME, to, { kind: "fly", h1: 1.8, peak, taker: fielder });
 
 		const second = atSecond(fielder === "CF" ? "LF" : fielder), free = other(second), men = onBase(), scores = men.some(({ to: base }) => base === HOME_PLATE);
@@ -9108,12 +9318,12 @@ globalThis.PlayTimeline = (() => {
 		cover(fielder === "1B" ? free : "1B", 1, CONTACT + OTHERS_STEP, { top: 5.5, aside: MIDDLE });   // a corner man who has the ball has his base covered by the free man of the middle
 		cover(fielder === "3B" ? free : "3B", 3, CONTACT + OTHERS_STEP + 60, { top: 5, aside: MIDDLE });
 		const relay = toward(SECOND, to, .45);
-		if (!pop) { send(free, CONTACT + OTHERS_STEP, [relay], { top: 6.5 }); outfieldersBackUp(play, fielder, to, 12); }
-	else for (const who of [...OUTFIELDERS].sort((a, b) => gap(stand[a], to) - gap(stand[b], to)).slice(0, 2)) send(who, CONTACT + OTHERS_STEP, [toward(stand[who], to, COMES_IN)], { top: 5 });   // under a pop up the two nearest come in
+		if (!pop) { if (free !== fielder) send(free, CONTACT + OTHERS_STEP, [relay], { top: 6.5 }); outfieldersBackUp(play, fielder, to, 12); }
+	else for (const who of OUTFIELDERS.filter((who) => who !== fielder).sort((a, b) => gap(stand[a], to) - gap(stand[b], to)).slice(0, 2)) send(who, CONTACT + OTHERS_STEP, [toward(stand[who], to, COMES_IN)], { top: 5 });   // under a pop up the two nearest come in
 		if (nobody) send("C", CONTACT + STAND_UP + 100, [OUT_FRONT, [4.5, 2.6], [8.5, 6]], { top: 3.4 });   // nobody to guard: he goes up the line behind the batter
 		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
-		if (scores) send("P", CONTACT + FOLLOW, [BACKS_HOME]);
-	else if (pop) send("P", CONTACT + FOLLOW, [along(stand.P, unit(sub(to, stand.P)), GIVES_WAY)], { top: WALKS });   // a few steps after it, out of the way
+		if (scores && fielder !== "P") send("P", CONTACT + FOLLOW, [BACKS_HOME]);
+	else if (pop && fielder !== "P") send("P", CONTACT + FOLLOW, [along(stand.P, unit(sub(to, stand.P)), GIVES_WAY)], { top: WALKS });   // a few steps after it, out of the way
 
 		// Before it is caught a runner who will go stands on his base; the others come some way and go back.
 		for (const { it, to: base } of men) {
@@ -9126,7 +9336,7 @@ globalThis.PlayTimeline = (() => {
 		out(bats, down, to);
 		if (first > down) throw new Error(`${play.entry.words}: caught before the batter is at first`);
 		jogsOff(bats, down + 260);
-		if (pop) { carry(fielder, down, down + 900); return finish(down, false); }
+		if (pop || given && free === fielder && !scores) { carry(fielder, down, down + 900); return finish(down, false); }
 		// He throws it in: home when a man goes there, too late for him; else to the man who came out for it. With a man coming home, at the catch it is
 		// only an out: the result is told as he is in.
 		const homeAt = men.find(({ to: base }) => base === HOME_PLATE)?.it.there;
@@ -9229,7 +9439,7 @@ globalThis.PlayTimeline = (() => {
 	// comes. Everybody trots round, and the game has the runs the moment the batter is at first.
 	function homer(play) {
 		const { fielder, batter, park, stand, flight, send, event, man, run, safe, onBase, finish } = play;
-		const ball = overWall(wish(play), park), { to } = ball;
+		const ball = overWall(wish(play), play.entry.play.landing ? null : park), { to } = ball;
 		flight(ball.t0, ball.t1, ball.from, to, ball);
 		event(ball.t1, "gone", { p: to });
 		send(fielder, CONTACT + TURNS_UP, [to], { by: CONTACT + AT_WALL, last: WALL_PACE });
@@ -9924,7 +10134,12 @@ globalThis.PlayNames = (() => {
 		return batter(side, slot, own);
 	}
 
-	return { fielder, batter, position };
+	// A batting lineup facing a pitcher, with no names for the rest of the defense.
+	function lineup(men, arm) {
+		return { hitter: (slot) => [men[slot].pos, lastName(men[slot])], defense: (pos) => pos === "P" ? lastName(arm) : "" };
+	}
+
+	return { fielder, batter, position, lineup };
 })();
 </script>
 <script id="play-labels">
@@ -10095,11 +10310,11 @@ globalThis.PlayLabels = (() => {
 	}
 
 	function work(play, how) {
-		const { width, height, measure, names: { day, own } } = how, batting = play.entry.side, fitted = fitter(measure);
+		const { width, height, measure, names: { day, own, hitter, defense } } = how, batting = play.entry.side, fitted = fitter(measure);
 		// A man's one label: where he plays and his name.
-		const tagged = (position, name) => fitted(`${position} ${name}`);
-		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, PlayNames.fielder(1 - batting, position, day, own))]));
-		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
+		const tagged = (position, name) => fitted(name ? `${position} ${name}` : position);
+		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, defense ? defense(position) : PlayNames.fielder(1 - batting, position, day, own))]));
+		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, hitter ? tagged(...hitter(slot)) : tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), long = STAYS / HOLD, count = max(1, floor(play.dur / long)), stepAt = (t) => min(count - 1, floor(t / long));
 		// The last step takes what is left over.
 		const steps = Array.from({ length: count }, (_, b) => {
@@ -10423,6 +10638,617 @@ globalThis.GameSave = (() => {
 	}
 
 	return { KEY, VERSION, memoryOf, replay, open };
+})();
+</script>
+<script id="swing-plan">
+// Swing Away's calendar. The assignments stay put even if the staff changes order.
+globalThis.SwingPlan = (() => {
+	"use strict";
+
+	const VERSION = 1, LENGTHS = Object.freeze([3, 6, 9]);
+	const entry = (pitcherId, seed) => Object.freeze({ pitcherId, seed });
+	const days = [
+		[entry("holloway", "swing-v1-1-3"), entry("mercer", "swing-v1-1-6"), entry("dufresne", "swing-v1-1-9")],
+		[entry("brannigan", "swing-v1-2-3"), entry("serrano", "swing-v1-2-6"), entry("holloway", "swing-v1-2-9")],
+		[entry("mercer", "swing-v1-3-3"), entry("dufresne", "swing-v1-3-6"), entry("brannigan", "swing-v1-3-9")],
+		[entry("serrano", "swing-v1-4-3"), entry("holloway", "swing-v1-4-6"), entry("mercer", "swing-v1-4-9")],
+		[entry("dufresne", "swing-v1-5-3"), entry("brannigan", "swing-v1-5-6"), entry("serrano", "swing-v1-5-9")],
+		[entry("holloway", "swing-v1-6-3"), entry("mercer", "swing-v1-6-6"), entry("dufresne", "swing-v1-6-9")],
+		[entry("brannigan", "swing-v1-7-3"), entry("serrano", "swing-v1-7-6"), entry("holloway", "swing-v1-7-9")],
+		[entry("mercer", "swing-v1-8-3"), entry("dufresne", "swing-v1-8-6"), entry("brannigan", "swing-v1-8-9")],
+		[entry("serrano", "swing-v1-9-3"), entry("holloway", "swing-v1-9-6"), entry("mercer", "swing-v1-9-9")],
+		[entry("dufresne", "swing-v1-10-3"), entry("brannigan", "swing-v1-10-6"), entry("serrano", "swing-v1-10-9")],
+		[entry("holloway", "swing-v1-11-3"), entry("mercer", "swing-v1-11-6"), entry("dufresne", "swing-v1-11-9")],
+		[entry("brannigan", "swing-v1-12-3"), entry("serrano", "swing-v1-12-6"), entry("holloway", "swing-v1-12-9")],
+		[entry("mercer", "swing-v1-13-3"), entry("dufresne", "swing-v1-13-6"), entry("brannigan", "swing-v1-13-9")],
+		[entry("serrano", "swing-v1-14-3"), entry("holloway", "swing-v1-14-6"), entry("mercer", "swing-v1-14-9")],
+		[entry("dufresne", "swing-v1-15-3"), entry("brannigan", "swing-v1-15-6"), entry("serrano", "swing-v1-15-9")],
+		[entry("holloway", "swing-v1-16-3"), entry("mercer", "swing-v1-16-6"), entry("dufresne", "swing-v1-16-9")],
+		[entry("brannigan", "swing-v1-17-3"), entry("serrano", "swing-v1-17-6"), entry("holloway", "swing-v1-17-9")],
+		[entry("mercer", "swing-v1-18-3"), entry("dufresne", "swing-v1-18-6"), entry("brannigan", "swing-v1-18-9")],
+		[entry("serrano", "swing-v1-19-3"), entry("holloway", "swing-v1-19-6"), entry("mercer", "swing-v1-19-9")],
+		[entry("dufresne", "swing-v1-20-3"), entry("brannigan", "swing-v1-20-6"), entry("serrano", "swing-v1-20-9")],
+		[entry("holloway", "swing-v1-21-3"), entry("mercer", "swing-v1-21-6"), entry("dufresne", "swing-v1-21-9")],
+		[entry("brannigan", "swing-v1-22-3"), entry("serrano", "swing-v1-22-6"), entry("holloway", "swing-v1-22-9")],
+		[entry("mercer", "swing-v1-23-3"), entry("dufresne", "swing-v1-23-6"), entry("brannigan", "swing-v1-23-9")],
+		[entry("serrano", "swing-v1-24-3"), entry("holloway", "swing-v1-24-6"), entry("mercer", "swing-v1-24-9")],
+		[entry("dufresne", "swing-v1-25-3"), entry("brannigan", "swing-v1-25-6"), entry("serrano", "swing-v1-25-9")],
+		[entry("holloway", "swing-v1-26-3"), entry("mercer", "swing-v1-26-6"), entry("dufresne", "swing-v1-26-9")],
+		[entry("brannigan", "swing-v1-27-3"), entry("serrano", "swing-v1-27-6"), entry("holloway", "swing-v1-27-9")],
+		[entry("mercer", "swing-v1-28-3"), entry("dufresne", "swing-v1-28-6"), entry("brannigan", "swing-v1-28-9")],
+		[entry("serrano", "swing-v1-29-3"), entry("holloway", "swing-v1-29-6"), entry("mercer", "swing-v1-29-9")],
+		[entry("dufresne", "swing-v1-30-3"), entry("brannigan", "swing-v1-30-6"), entry("serrano", "swing-v1-30-9")],
+		[entry("holloway", "swing-v1-31-3"), entry("mercer", "swing-v1-31-6"), entry("dufresne", "swing-v1-31-9")],
+		[entry("brannigan", "swing-v1-32-3"), entry("serrano", "swing-v1-32-6"), entry("holloway", "swing-v1-32-9")],
+		[entry("mercer", "swing-v1-33-3"), entry("dufresne", "swing-v1-33-6"), entry("brannigan", "swing-v1-33-9")],
+		[entry("serrano", "swing-v1-34-3"), entry("holloway", "swing-v1-34-6"), entry("mercer", "swing-v1-34-9")],
+		[entry("dufresne", "swing-v1-35-3"), entry("brannigan", "swing-v1-35-6"), entry("serrano", "swing-v1-35-9")],
+		[entry("holloway", "swing-v1-36-3"), entry("mercer", "swing-v1-36-6"), entry("dufresne", "swing-v1-36-9")],
+		[entry("brannigan", "swing-v1-37-3"), entry("serrano", "swing-v1-37-6"), entry("holloway", "swing-v1-37-9")],
+		[entry("mercer", "swing-v1-38-3"), entry("dufresne", "swing-v1-38-6"), entry("brannigan", "swing-v1-38-9")],
+		[entry("serrano", "swing-v1-39-3"), entry("holloway", "swing-v1-39-6"), entry("mercer", "swing-v1-39-9")],
+		[entry("dufresne", "swing-v1-40-3"), entry("brannigan", "swing-v1-40-6"), entry("serrano", "swing-v1-40-9")],
+		[entry("holloway", "swing-v1-41-3"), entry("mercer", "swing-v1-41-6"), entry("dufresne", "swing-v1-41-9")],
+		[entry("brannigan", "swing-v1-42-3"), entry("serrano", "swing-v1-42-6"), entry("holloway", "swing-v1-42-9")],
+		[entry("mercer", "swing-v1-43-3"), entry("dufresne", "swing-v1-43-6"), entry("brannigan", "swing-v1-43-9")],
+		[entry("serrano", "swing-v1-44-3"), entry("holloway", "swing-v1-44-6"), entry("mercer", "swing-v1-44-9")],
+		[entry("dufresne", "swing-v1-45-3"), entry("brannigan", "swing-v1-45-6"), entry("serrano", "swing-v1-45-9")],
+		[entry("holloway", "swing-v1-46-3"), entry("mercer", "swing-v1-46-6"), entry("dufresne", "swing-v1-46-9")],
+		[entry("brannigan", "swing-v1-47-3"), entry("serrano", "swing-v1-47-6"), entry("holloway", "swing-v1-47-9")],
+		[entry("mercer", "swing-v1-48-3"), entry("dufresne", "swing-v1-48-6"), entry("brannigan", "swing-v1-48-9")],
+		[entry("serrano", "swing-v1-49-3"), entry("holloway", "swing-v1-49-6"), entry("mercer", "swing-v1-49-9")],
+		[entry("dufresne", "swing-v1-50-3"), entry("brannigan", "swing-v1-50-6"), entry("serrano", "swing-v1-50-9")],
+		[entry("holloway", "swing-v1-51-3"), entry("mercer", "swing-v1-51-6"), entry("dufresne", "swing-v1-51-9")],
+		[entry("brannigan", "swing-v1-52-3"), entry("serrano", "swing-v1-52-6"), entry("holloway", "swing-v1-52-9")],
+		[entry("mercer", "swing-v1-53-3"), entry("dufresne", "swing-v1-53-6"), entry("brannigan", "swing-v1-53-9")],
+		[entry("serrano", "swing-v1-54-3"), entry("holloway", "swing-v1-54-6"), entry("mercer", "swing-v1-54-9")],
+		[entry("dufresne", "swing-v1-55-3"), entry("brannigan", "swing-v1-55-6"), entry("serrano", "swing-v1-55-9")],
+		[entry("holloway", "swing-v1-56-3"), entry("mercer", "swing-v1-56-6"), entry("dufresne", "swing-v1-56-9")],
+		[entry("brannigan", "swing-v1-57-3"), entry("serrano", "swing-v1-57-6"), entry("holloway", "swing-v1-57-9")],
+		[entry("mercer", "swing-v1-58-3"), entry("dufresne", "swing-v1-58-6"), entry("brannigan", "swing-v1-58-9")],
+		[entry("serrano", "swing-v1-59-3"), entry("holloway", "swing-v1-59-6"), entry("mercer", "swing-v1-59-9")],
+		[entry("dufresne", "swing-v1-60-3"), entry("brannigan", "swing-v1-60-6"), entry("serrano", "swing-v1-60-9")],
+		[entry("holloway", "swing-v1-61-3"), entry("mercer", "swing-v1-61-6"), entry("dufresne", "swing-v1-61-9")],
+		[entry("brannigan", "swing-v1-62-3"), entry("serrano", "swing-v1-62-6"), entry("holloway", "swing-v1-62-9")],
+		[entry("mercer", "swing-v1-63-3"), entry("dufresne", "swing-v1-63-6"), entry("brannigan", "swing-v1-63-9")],
+		[entry("serrano", "swing-v1-64-3"), entry("holloway", "swing-v1-64-6"), entry("mercer", "swing-v1-64-9")],
+		[entry("dufresne", "swing-v1-65-3"), entry("brannigan", "swing-v1-65-6"), entry("serrano", "swing-v1-65-9")],
+		[entry("holloway", "swing-v1-66-3"), entry("mercer", "swing-v1-66-6"), entry("dufresne", "swing-v1-66-9")],
+		[entry("brannigan", "swing-v1-67-3"), entry("serrano", "swing-v1-67-6"), entry("holloway", "swing-v1-67-9")],
+		[entry("mercer", "swing-v1-68-3"), entry("dufresne", "swing-v1-68-6"), entry("brannigan", "swing-v1-68-9")],
+		[entry("serrano", "swing-v1-69-3"), entry("holloway", "swing-v1-69-6"), entry("mercer", "swing-v1-69-9")],
+		[entry("dufresne", "swing-v1-70-3"), entry("brannigan", "swing-v1-70-6"), entry("serrano", "swing-v1-70-9")],
+		[entry("holloway", "swing-v1-71-3"), entry("mercer", "swing-v1-71-6"), entry("dufresne", "swing-v1-71-9")],
+		[entry("brannigan", "swing-v1-72-3"), entry("serrano", "swing-v1-72-6"), entry("holloway", "swing-v1-72-9")],
+		[entry("mercer", "swing-v1-73-3"), entry("dufresne", "swing-v1-73-6"), entry("brannigan", "swing-v1-73-9")],
+		[entry("serrano", "swing-v1-74-3"), entry("holloway", "swing-v1-74-6"), entry("mercer", "swing-v1-74-9")],
+		[entry("dufresne", "swing-v1-75-3"), entry("brannigan", "swing-v1-75-6"), entry("serrano", "swing-v1-75-9")],
+		[entry("holloway", "swing-v1-76-3"), entry("mercer", "swing-v1-76-6"), entry("dufresne", "swing-v1-76-9")],
+		[entry("brannigan", "swing-v1-77-3"), entry("serrano", "swing-v1-77-6"), entry("holloway", "swing-v1-77-9")],
+		[entry("mercer", "swing-v1-78-3"), entry("dufresne", "swing-v1-78-6"), entry("brannigan", "swing-v1-78-9")],
+		[entry("serrano", "swing-v1-79-3"), entry("holloway", "swing-v1-79-6"), entry("mercer", "swing-v1-79-9")],
+		[entry("dufresne", "swing-v1-80-3"), entry("brannigan", "swing-v1-80-6"), entry("serrano", "swing-v1-80-9")],
+		[entry("holloway", "swing-v1-81-3"), entry("mercer", "swing-v1-81-6"), entry("dufresne", "swing-v1-81-9")],
+		[entry("brannigan", "swing-v1-82-3"), entry("serrano", "swing-v1-82-6"), entry("holloway", "swing-v1-82-9")],
+		[entry("mercer", "swing-v1-83-3"), entry("dufresne", "swing-v1-83-6"), entry("brannigan", "swing-v1-83-9")],
+		[entry("serrano", "swing-v1-84-3"), entry("holloway", "swing-v1-84-6"), entry("mercer", "swing-v1-84-9")],
+		[entry("dufresne", "swing-v1-85-3"), entry("brannigan", "swing-v1-85-6"), entry("serrano", "swing-v1-85-9")],
+		[entry("holloway", "swing-v1-86-3"), entry("mercer", "swing-v1-86-6"), entry("dufresne", "swing-v1-86-9")],
+		[entry("brannigan", "swing-v1-87-3"), entry("serrano", "swing-v1-87-6"), entry("holloway", "swing-v1-87-9")],
+		[entry("mercer", "swing-v1-88-3"), entry("dufresne", "swing-v1-88-6"), entry("brannigan", "swing-v1-88-9")],
+		[entry("serrano", "swing-v1-89-3"), entry("holloway", "swing-v1-89-6"), entry("mercer", "swing-v1-89-9")],
+		[entry("dufresne", "swing-v1-90-3"), entry("brannigan", "swing-v1-90-6"), entry("serrano", "swing-v1-90-9")],
+		[entry("holloway", "swing-v1-91-3"), entry("mercer", "swing-v1-91-6"), entry("dufresne", "swing-v1-91-9")],
+		[entry("brannigan", "swing-v1-92-3"), entry("serrano", "swing-v1-92-6"), entry("holloway", "swing-v1-92-9")],
+		[entry("mercer", "swing-v1-93-3"), entry("dufresne", "swing-v1-93-6"), entry("brannigan", "swing-v1-93-9")],
+		[entry("serrano", "swing-v1-94-3"), entry("holloway", "swing-v1-94-6"), entry("mercer", "swing-v1-94-9")],
+		[entry("dufresne", "swing-v1-95-3"), entry("brannigan", "swing-v1-95-6"), entry("serrano", "swing-v1-95-9")],
+		[entry("holloway", "swing-v1-96-3"), entry("mercer", "swing-v1-96-6"), entry("dufresne", "swing-v1-96-9")],
+		[entry("brannigan", "swing-v1-97-3"), entry("serrano", "swing-v1-97-6"), entry("holloway", "swing-v1-97-9")],
+		[entry("mercer", "swing-v1-98-3"), entry("dufresne", "swing-v1-98-6"), entry("brannigan", "swing-v1-98-9")],
+		[entry("serrano", "swing-v1-99-3"), entry("holloway", "swing-v1-99-6"), entry("mercer", "swing-v1-99-9")],
+		[entry("dufresne", "swing-v1-100-3"), entry("brannigan", "swing-v1-100-6"), entry("serrano", "swing-v1-100-9")],
+		[entry("holloway", "swing-v1-101-3"), entry("mercer", "swing-v1-101-6"), entry("dufresne", "swing-v1-101-9")],
+		[entry("brannigan", "swing-v1-102-3"), entry("serrano", "swing-v1-102-6"), entry("holloway", "swing-v1-102-9")],
+		[entry("mercer", "swing-v1-103-3"), entry("dufresne", "swing-v1-103-6"), entry("brannigan", "swing-v1-103-9")],
+		[entry("serrano", "swing-v1-104-3"), entry("holloway", "swing-v1-104-6"), entry("mercer", "swing-v1-104-9")],
+		[entry("dufresne", "swing-v1-105-3"), entry("brannigan", "swing-v1-105-6"), entry("serrano", "swing-v1-105-9")],
+		[entry("holloway", "swing-v1-106-3"), entry("mercer", "swing-v1-106-6"), entry("dufresne", "swing-v1-106-9")],
+		[entry("brannigan", "swing-v1-107-3"), entry("serrano", "swing-v1-107-6"), entry("holloway", "swing-v1-107-9")],
+		[entry("mercer", "swing-v1-108-3"), entry("dufresne", "swing-v1-108-6"), entry("brannigan", "swing-v1-108-9")],
+		[entry("serrano", "swing-v1-109-3"), entry("holloway", "swing-v1-109-6"), entry("mercer", "swing-v1-109-9")],
+		[entry("dufresne", "swing-v1-110-3"), entry("brannigan", "swing-v1-110-6"), entry("serrano", "swing-v1-110-9")],
+		[entry("holloway", "swing-v1-111-3"), entry("mercer", "swing-v1-111-6"), entry("dufresne", "swing-v1-111-9")],
+		[entry("brannigan", "swing-v1-112-3"), entry("serrano", "swing-v1-112-6"), entry("holloway", "swing-v1-112-9")],
+		[entry("mercer", "swing-v1-113-3"), entry("dufresne", "swing-v1-113-6"), entry("brannigan", "swing-v1-113-9")],
+		[entry("serrano", "swing-v1-114-3"), entry("holloway", "swing-v1-114-6"), entry("mercer", "swing-v1-114-9")],
+		[entry("dufresne", "swing-v1-115-3"), entry("brannigan", "swing-v1-115-6"), entry("serrano", "swing-v1-115-9")],
+		[entry("holloway", "swing-v1-116-3"), entry("mercer", "swing-v1-116-6"), entry("dufresne", "swing-v1-116-9")],
+		[entry("brannigan", "swing-v1-117-3"), entry("serrano", "swing-v1-117-6"), entry("holloway", "swing-v1-117-9")],
+		[entry("mercer", "swing-v1-118-3"), entry("dufresne", "swing-v1-118-6"), entry("brannigan", "swing-v1-118-9")],
+		[entry("serrano", "swing-v1-119-3"), entry("holloway", "swing-v1-119-6"), entry("mercer", "swing-v1-119-9")],
+		[entry("dufresne", "swing-v1-120-3"), entry("brannigan", "swing-v1-120-6"), entry("serrano", "swing-v1-120-9")],
+		[entry("holloway", "swing-v1-121-3"), entry("mercer", "swing-v1-121-6"), entry("dufresne", "swing-v1-121-9")],
+		[entry("brannigan", "swing-v1-122-3"), entry("serrano", "swing-v1-122-6"), entry("holloway", "swing-v1-122-9")],
+		[entry("mercer", "swing-v1-123-3"), entry("dufresne", "swing-v1-123-6"), entry("brannigan", "swing-v1-123-9")],
+		[entry("serrano", "swing-v1-124-3"), entry("holloway", "swing-v1-124-6"), entry("mercer", "swing-v1-124-9")],
+		[entry("dufresne", "swing-v1-125-3"), entry("brannigan", "swing-v1-125-6"), entry("serrano", "swing-v1-125-9")],
+		[entry("holloway", "swing-v1-126-3"), entry("mercer", "swing-v1-126-6"), entry("dufresne", "swing-v1-126-9")],
+		[entry("brannigan", "swing-v1-127-3"), entry("serrano", "swing-v1-127-6"), entry("holloway", "swing-v1-127-9")],
+		[entry("mercer", "swing-v1-128-3"), entry("dufresne", "swing-v1-128-6"), entry("brannigan", "swing-v1-128-9")],
+		[entry("serrano", "swing-v1-129-3"), entry("holloway", "swing-v1-129-6"), entry("mercer", "swing-v1-129-9")],
+		[entry("dufresne", "swing-v1-130-3"), entry("brannigan", "swing-v1-130-6"), entry("serrano", "swing-v1-130-9")],
+		[entry("holloway", "swing-v1-131-3"), entry("mercer", "swing-v1-131-6"), entry("dufresne", "swing-v1-131-9")],
+		[entry("brannigan", "swing-v1-132-3"), entry("serrano", "swing-v1-132-6"), entry("holloway", "swing-v1-132-9")],
+		[entry("mercer", "swing-v1-133-3"), entry("dufresne", "swing-v1-133-6"), entry("brannigan", "swing-v1-133-9")],
+		[entry("serrano", "swing-v1-134-3"), entry("holloway", "swing-v1-134-6"), entry("mercer", "swing-v1-134-9")],
+		[entry("dufresne", "swing-v1-135-3"), entry("brannigan", "swing-v1-135-6"), entry("serrano", "swing-v1-135-9")],
+		[entry("holloway", "swing-v1-136-3"), entry("mercer", "swing-v1-136-6"), entry("dufresne", "swing-v1-136-9")],
+		[entry("brannigan", "swing-v1-137-3"), entry("serrano", "swing-v1-137-6"), entry("holloway", "swing-v1-137-9")],
+		[entry("mercer", "swing-v1-138-3"), entry("dufresne", "swing-v1-138-6"), entry("brannigan", "swing-v1-138-9")],
+		[entry("serrano", "swing-v1-139-3"), entry("holloway", "swing-v1-139-6"), entry("mercer", "swing-v1-139-9")],
+		[entry("dufresne", "swing-v1-140-3"), entry("brannigan", "swing-v1-140-6"), entry("serrano", "swing-v1-140-9")],
+		[entry("holloway", "swing-v1-141-3"), entry("mercer", "swing-v1-141-6"), entry("dufresne", "swing-v1-141-9")],
+		[entry("brannigan", "swing-v1-142-3"), entry("serrano", "swing-v1-142-6"), entry("holloway", "swing-v1-142-9")],
+		[entry("mercer", "swing-v1-143-3"), entry("dufresne", "swing-v1-143-6"), entry("brannigan", "swing-v1-143-9")],
+		[entry("serrano", "swing-v1-144-3"), entry("holloway", "swing-v1-144-6"), entry("mercer", "swing-v1-144-9")],
+		[entry("dufresne", "swing-v1-145-3"), entry("brannigan", "swing-v1-145-6"), entry("serrano", "swing-v1-145-9")],
+		[entry("holloway", "swing-v1-146-3"), entry("mercer", "swing-v1-146-6"), entry("dufresne", "swing-v1-146-9")],
+		[entry("brannigan", "swing-v1-147-3"), entry("serrano", "swing-v1-147-6"), entry("holloway", "swing-v1-147-9")],
+		[entry("mercer", "swing-v1-148-3"), entry("dufresne", "swing-v1-148-6"), entry("brannigan", "swing-v1-148-9")],
+		[entry("serrano", "swing-v1-149-3"), entry("holloway", "swing-v1-149-6"), entry("mercer", "swing-v1-149-9")],
+		[entry("dufresne", "swing-v1-150-3"), entry("brannigan", "swing-v1-150-6"), entry("serrano", "swing-v1-150-9")],
+		[entry("holloway", "swing-v1-151-3"), entry("mercer", "swing-v1-151-6"), entry("dufresne", "swing-v1-151-9")],
+		[entry("brannigan", "swing-v1-152-3"), entry("serrano", "swing-v1-152-6"), entry("holloway", "swing-v1-152-9")],
+		[entry("mercer", "swing-v1-153-3"), entry("dufresne", "swing-v1-153-6"), entry("brannigan", "swing-v1-153-9")],
+		[entry("serrano", "swing-v1-154-3"), entry("holloway", "swing-v1-154-6"), entry("mercer", "swing-v1-154-9")],
+		[entry("dufresne", "swing-v1-155-3"), entry("brannigan", "swing-v1-155-6"), entry("serrano", "swing-v1-155-9")],
+		[entry("holloway", "swing-v1-156-3"), entry("mercer", "swing-v1-156-6"), entry("dufresne", "swing-v1-156-9")],
+		[entry("brannigan", "swing-v1-157-3"), entry("serrano", "swing-v1-157-6"), entry("holloway", "swing-v1-157-9")],
+		[entry("mercer", "swing-v1-158-3"), entry("dufresne", "swing-v1-158-6"), entry("brannigan", "swing-v1-158-9")],
+		[entry("serrano", "swing-v1-159-3"), entry("holloway", "swing-v1-159-6"), entry("mercer", "swing-v1-159-9")],
+		[entry("dufresne", "swing-v1-160-3"), entry("brannigan", "swing-v1-160-6"), entry("serrano", "swing-v1-160-9")],
+		[entry("holloway", "swing-v1-161-3"), entry("mercer", "swing-v1-161-6"), entry("dufresne", "swing-v1-161-9")],
+		[entry("brannigan", "swing-v1-162-3"), entry("serrano", "swing-v1-162-6"), entry("holloway", "swing-v1-162-9")],
+	];
+	const ids = new Set(Staff.PITCHERS.map(({ id }) => id));
+	for (const row of days) {
+		if (row.length !== LENGTHS.length || row.some(({ pitcherId, seed }) => !ids.has(pitcherId) || !seed)
+			|| new Set(row.map(({ pitcherId }) => pitcherId)).size !== row.length) throw new Error("Invalid Swing Away assignment");
+	}
+
+	// Read the phone's calendar first. UTC midnights of those dates stay a day apart across clock changes.
+	const two = (n) => String(n).padStart(2, "0");
+	const date = (now) => `${String(now.getFullYear()).padStart(4, "0")}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+	function day(text) {
+		const midnight = new Date(`${text}T00:00:00Z`);
+		if (!Number.isFinite(+midnight) || midnight.toISOString().slice(0, 10) !== text) throw new Error(`Invalid Swing Away date ${text}`);
+		return (+midnight - Date.UTC(2027, 0, 1)) / 86400000;
+	}
+	const rowOf = (text) => days[(day(text) % days.length + days.length) % days.length];
+	function assignment(text, length) {
+		const index = LENGTHS.indexOf(length);
+		if (index === -1) throw new Error(`Unknown Swing Away length ${length}`);
+		return rowOf(text)[index];
+	}
+	const reserved = (text) => new Set(rowOf(text).map(({ pitcherId }) => pitcherId));
+	function practice(text) {
+		const taken = reserved(text);
+		return Staff.PITCHERS.filter(({ id }) => !taken.has(id));
+	}
+
+	return { VERSION, LENGTHS, date, day, assignment, reserved, practice };
+})();
+</script>
+<script id="swing-at-bats">
+// Swing Away's finished plate appearances, including walks and sacrifices. Only the row travels to the phone.
+globalThis.SwingAtBats = (() => {
+	"use strict";
+
+	const { Ball, BallType, Defense, Field, Regulation, Units } = TL;
+	const { EMPTY_BASES, HIT_BASES, OUTS_PER_HALF } = Regulation;
+	const TIMING = [null, "way early", "early", "on time", "late", "way late"];
+	const BASE = ["first", "second", "third", "home"];
+	const HOW = ["", "caught", ...BASE.map((base) => "thrown out at " + base), ...BASE.map((base) => "out unassisted at " + base)];
+	const FIELD = { left: "LF", center: "CF", right: "RF" };
+
+	// Follow the same flight through a possible wall bounce to the first ground contact.
+	function firstGround({ contact_at, velocity, spin }) {
+		return Ball.fly(Ball.start(contact_at, velocity, spin), TL.Air.still(), (s) => s.grounded_once, TL.PlayCount.COUNT_PARK).at(-1).pos;
+	}
+	function record(before, settled, { play, scored, line, mph, timing, contact, fieldOfBearing, withBattedFlight }) {
+		const { result, row, bases, outs, feet } = settled;
+		const scoring = result.walk ? "walk" : result.strikeout ? "strikeout" : play.scoring;
+		const saved = [before.inning, before.up, before.outs, [...before.bases], outs - before.outs, [...bases], [...scored],
+			scoring, row.kind, mph, TIMING.indexOf(timing), line.h, line.ab, line.hr, line.rbi];
+		if (result.walk || result.strikeout) return saved;
+		const { fielder, out_how, runner_out, ball_type } = play;
+		const fielded = !play.hit || ball_type === BallType.GROUND_BALL && fielder;
+		const ball = fielded || scoring === "home_run" ? play.sample(play.t_ball).ball : withBattedFlight(contact, () => firstGround(contact.state));
+		const bearing = Field.bearing_of(ball), distance = scoring === "home_run" ? feet : Field.ground_distance(ball) * Units.M_TO_FT;
+		const force = runner_out === "second" && play.events.some((e) => e.kind === "out" && e.who === "r1" && e.force);
+		return [...saved, fielder, HOW.indexOf(out_how), runner_out, +force, ball_type, fieldOfBearing(bearing),
+			+distance.toFixed(2), +bearing.toFixed(2), +contact.exit_mph.toFixed(1)];
+	}
+
+	function unpack(row) {
+		if (!Array.isArray(row)) return null;
+		const [inning, slot, outs, bases, made, left, scored, scoring, kind, mph, when, h, ab, hr, rbi,
+			fielder, how, runner_out, force, ball_type, field, feet, degrees, exitMph] = row;
+		const pitched = scoring === "walk" || scoring === "strikeout";
+		if (row.length !== (pitched ? 15 : 24) || !Number.isInteger(when) || !(when in TIMING)) return null;
+		if (!pitched && (!Number.isInteger(how) || !(how in HOW) || runner_out !== "" && !BASE.includes(runner_out)
+			|| typeof field !== "string" || !Object.hasOwn(FIELD, field))) return null;
+		const hit = typeof scoring === "string" && Object.hasOwn(HIT_BASES, scoring), homer = scoring === "home_run";
+		return { inning, slot, outs, bases, made, left, scored, scoring, pitch: { kind, mph }, timing: TIMING[when], stats: { h, ab, hr, rbi },
+			fielder, out_how: HOW[how], runner_out, force, ball_type, field, feet, degrees, exitMph, hit, homer };
+	}
+
+	// A list must begin at the start and reach the checkpoint, including a possible third out just before an inning change.
+	const same = (a, b) => a.every((v, i) => v === b[i]);
+	function covers(game) {
+		const { atBats, tally, runsByInning } = game;
+		if (!Array.isArray(atBats) || !tally) return false;
+		let outs = 0, bases = EMPTY_BASES, runs = 0, at = 0, walks = 0, hits = 0, homers = 0, strikeouts = 0;
+		const cells = runsByInning.map(() => 0), slotAt = (i) => i % Lineup.PLAYERS.length;
+		for (const [i, row] of atBats.entries()) {
+			const bat = unpack(row), inning = Math.floor(outs / OUTS_PER_HALF) + 1;
+			if (!bat || bat.inning !== inning || inning > game.length || bat.slot !== slotAt(i) || bat.outs !== outs % OUTS_PER_HALF || !same(bases, bat.bases)) return false;
+			outs += bat.made;
+			bases = bat.left;
+			cells[inning - 1] += bat.scored.length;
+			runs += bat.scored.length;
+			if (bat.scoring === "walk") walks++;
+			else if (bat.scoring !== "sacrifice_fly") at++;
+			if (bat.hit) hits++;
+			if (bat.homer) homers++;
+			if (bat.scoring === "strikeout") strikeouts++;
+		}
+		return outs === tally.outs && outs === (game.inning - 1) * OUTS_PER_HALF + game.outs && runs === tally.runs && runs === game.runs && same(cells, runsByInning)
+			&& at === tally.atBats && walks === tally.walks && hits === tally.hits && homers === tally.homers && strikeouts === tally.strikeouts
+			&& (game.status !== "finished" || outs === game.length * OUTS_PER_HALF)
+			&& (game.status !== "underway" || slotAt(atBats.length) === game.up && same(bases, game.bases));
+	}
+
+	const side = GameRules.HOME;
+	function list(game) {
+		if (!covers(game)) return [];
+		const lines = Lineup.PLAYERS.map(Lineup.blank);
+		let runs = 0;
+		return game.atBats.map((row) => {
+			const bat = unpack(row), { inning, slot, outs, bases, made, left, scored, scoring, hit, out_how } = bat;
+			const board = (outs, bases) => ({ inning, half: side, outs, bases: [...bases], runs: [0, runs], today: { ...lines[slot] } });
+			const before = board(outs, bases), walk = scoring === "walk", strikeout = scoring === "strikeout";
+			const play = walk || strikeout ? null : { scoring, hit, bases: HIT_BASES[scoring], outs: made, out_how };
+			const credit = Lineup.credit({ walk, strikeout, play, runs: scored.length });
+			for (const stat of Lineup.STATS) lines[slot][stat] += credit[stat];
+			for (const runner of scored) lines[runner].r++;
+			runs += scored.length;
+			return { ...bat, avg: Lineup.rates(bat.stats).avg, before, after: board(outs + made, left), runs: scored.length };
+		});
+	}
+
+	function dots(game) {
+		return list(game).filter((bat) => bat.feet !== undefined).map(({ feet, degrees, exitMph, homer, hit }) =>
+			({ feet, degrees, exitMph, kind: homer ? "homer" : hit ? "hit" : "out" }));
+	}
+
+	// The ground-ball picture can retire only the man forced at second and/or the batter at first.
+	function picture({ scoring, hit, homer, made, out_how, force, fielder, left, slot, ball_type, after }) {
+		if (fielder === "C" || made > 2) return null;
+		if (hit) return made ? null : homer ? "homer" : Regulation.hit_for_bases(HIT_BASES[scoring]);
+		if (scoring === "walk" || scoring === "strikeout") return scoring;
+		if (out_how === "caught") {
+			if (made > 1) return null;
+			if (scoring === "sacrifice_fly") return "sacrifice fly";
+			return ball_type === BallType.POPUP ? "pop out" : "fly out";
+		}
+		if (scoring === "fielders_choice") return force && made === 1 && (after.outs === OUTS_PER_HALF || left[0] === slot) ? "fielder's choice" : null;
+		if (!["thrown out at first", "out unassisted at first"].includes(out_how)) return null;
+		return made === 1 ? "ground out" : force ? "double play" : null;
+	}
+	// null asks the replay for its standing field. The original fielder stays on the card.
+	function entry(bat) {
+		const kind = picture(bat);
+		if (!kind) return null;
+		const { slot, before, runs, made, scored, left, feet, degrees, field, hit, homer, scoring } = bat;
+		const fielder = hit && (homer || !Defense.is_outfielder(bat.fielder)) ? FIELD[field] : bat.fielder ?? "";
+		const play = { kind, fielder, outs: made, scored, bases: left, homer };
+		if (feet !== undefined) play.landing = [feet, degrees];
+		return { side, slot, before, runs, play, words: scoring };
+	}
+
+	return { record, unpack, covers, list, dots, entry };
+})();
+</script>
+<script id="swing-day">
+// One side bats. A settled pitch already includes every run, out and hit it earned.
+globalThis.SwingDay = (() => {
+	"use strict";
+
+	const { EMPTY_BASES, OUTS_PER_HALF } = TL.Regulation;
+	const blank = () => ({ atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0, outs: 0 });
+	function start(date, length, version, hitting, aim) {
+		return { date, length, planVersion: SwingPlan.VERSION, ...SwingPlan.assignment(date, length), status: "underway", revision: 0,
+			startVersion: version, endVersion: null, hitting, aim, runsByInning: Array(length).fill(0), runs: 0, hits: 0, homers: 0, longestFt: 0,
+			inning: 1, outs: 0, bases: [...EMPTY_BASES], balls: 0, strikes: 0, up: 0, pitchNumber: 0, kinds: [], tally: blank(), memory: [], swings: [], atBats: [] };
+	}
+	function copy(game) {
+		return { ...game, runsByInning: [...game.runsByInning], tally: { ...game.tally }, swings: game.swings.map((swing) => [...swing]),
+			bases: [...game.bases], kinds: [...game.kinds], memory: game.memory.map((row) => ({ ...row })),
+			...game.atBats && { atBats: [...game.atBats] } };   // Rows are never edited. Older games stay without a list.
+	}
+	function checkOpen(game) {
+		if (game.status !== "underway") throw new Error("This game is over");
+	}
+	function end({ memory, bases, balls, strikes, up, kinds, ...game }, status, version) {
+		return { ...game, status, endVersion: version };
+	}
+	function close(game, version) {
+		checkOpen(game);
+		return end(copy(game), "closed", version);
+	}
+
+	// Both the take and its replacement start at the same pre-pitch state. null is an undecided play.
+	// row is settlePitch's memory row, swing is the optional saved row. SwingSave owns revisions.
+	function next(before, settled, version) {
+		checkOpen(before);
+		const game = copy(before);
+		game.pitchNumber++;
+		if (!settled) return game;
+		const { result, tally, row, bases, outs, balls, strikes, feet = 0, swing } = settled;
+		const { runs, hits, homers } = tally;
+		game.runsByInning[game.inning - 1] += runs - before.runs;
+		Object.assign(game, { tally: { ...tally }, runs, hits, homers, bases: [...bases], outs, balls, strikes });
+		if (homers > before.homers) game.longestFt = Math.max(before.longestFt, feet);
+		if (swing) game.swings.push([...swing]);
+		if (result.terminal) {
+			if (game.atBats) game.atBats.push(settled.atBat);
+			game.up = (game.up + 1) % Lineup.PLAYERS.length;
+			game.balls = game.strikes = 0;
+			game.kinds = [];
+			if (outs >= OUTS_PER_HALF) {
+				if (game.inning === game.length) return end(game, "finished", version);
+				game.inning++;
+				game.outs = 0;
+				game.bases = [...EMPTY_BASES];
+			}
+		} else {
+			game.kinds.push(row.kind);
+		}
+		game.memory = GameSave.memoryOf([...game.memory, { ...row }]).seen;
+		return game;
+	}
+
+	// Only the line score is required of an older result.
+	function result({ date, length, inning, status, runsByInning, hits, homers, longestFt }) {
+		return { date, length, inning, status, runsByInning: [...runsByInning], runs: runsByInning.reduce((sum, runs) => sum + runs, 0), hits, homers, longestFt };
+	}
+	const played = (games, length) => Object.values(games).map((day) => day[length]).filter((game) => game && game.status !== "underway");
+	function best(games, length) {
+		const scores = played(games, length).map((game) => result(game).runs);
+		return scores.length ? Math.max(...scores) : null;
+	}
+	function streak(games, length) {
+		const days = played(games, length).map(({ date }) => SwingPlan.day(date)).sort((a, b) => b - a);
+		let count = 0;
+		while (count < days.length && days[count] === days[0] - count) count++;
+		return count;
+	}
+
+	return { blank, start, next, close, result, best, streak };
+})();
+</script>
+<script id="swing-save">
+// Swing Away's book. A build or a new schedule never changes an attempt already on the phone.
+globalThis.SwingSave = (() => {
+	"use strict";
+
+	const KEY = "count-swing-daily", OLD_KEY = "count-swing-daily-old", SCHEMA = 1;
+	const NOTICE = "Your game couldn't be saved. Keep this page open and try again.";
+	const HITTING = ["standard", "new"], AIM = ["auto", "tap"], SWING = ["contact", "normal", "power"], HIT = ["ground", "line", "fly"];
+	const choice = (list, value) => {
+		const index = list.indexOf(value);
+		if (index < 0) throw new Error(`Unknown swing option ${value}`);
+		return index;
+	};
+	// Schema 1 choices, from zero in the orders above: hitting + 2*aim + 4*pageAimed + 8*(swing + 3*hit).
+	// Time since release and optional hold duration in ms to two decimals, plate coordinates in meters.
+	const rounded = (n, scale) => Math.round(n * scale) / scale;
+	function swing(pitch, { ms, point, aim, hitting, aimChoice, pageAimed, choice: type, hit, heldMs }) {
+		const choices = choice(HITTING, hitting) + 2 * choice(AIM, aimChoice) + 4 * Number(pageAimed) + 8 * (choice(SWING, type) + SWING.length * choice(HIT, hit));
+		const row = [pitch, rounded(ms, 100), ...[point.x, point.y, aim.x, aim.y].map((n) => rounded(n, 10000)), choices];
+		if (heldMs !== undefined) row.push(rounded(heldMs, 100));
+		return row;
+	}
+
+	const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+	const whole = (n, max = Infinity) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+	const text = (value) => typeof value === "string" && value.length > 0;
+	const slot = (n) => whole(n, Lineup.PLAYERS.length - 1);
+	const kind = (name) => text(name) && Object.hasOwn(Staff.KINDS, name);
+	const tallyFields = Object.keys(SwingDay.blank());
+	const { EMPTY_BASES, EMPTY, OUTS_PER_HALF } = TL.Regulation;
+	const { STRIKES_FOR_OUT, BALLS_FOR_WALK } = TL.Count;
+	const list = (items, fits) => Array.isArray(items) && items.every(fits);
+	function memoryRow(row) {
+		return object(row) && kind(row.kind) && text(row.stage) && Object.hasOwn(Staff.SWING_PCT, row.stage)
+			&& text(row.region) && Object.hasOwn(Staff.SWING_PCT[row.stage], row.region) && typeof row.swung === "boolean" && Number.isFinite(row.worth);
+	}
+	function swingRow(row, index, rows) {
+		return Array.isArray(row) && (row.length === 7 || row.length === 8 && row[7] >= 0) && row.every(Number.isFinite)
+			&& whole(row[0]) && row[0] > (index ? rows[index - 1][0] : 0) && row[1] >= 0 && whole(row[6], 8 * SWING.length * HIT.length - 1);
+	}
+	const diamond = (bases) => list(bases, (runner) => runner === EMPTY || slot(runner)) && bases.length === EMPTY_BASES.length
+		&& bases.every((runner, i) => runner === EMPTY || bases.indexOf(runner) === i);
+	const speed = (mph) => Number.isFinite(mph) && mph > 0;
+	const { GROUND_BALL, LINE_DRIVE, FLY_BALL, POPUP } = TL.BallType;
+	function atBatRow(row) {
+		const bat = SwingAtBats.unpack(row);
+		if (!bat) return false;
+		const { bases, left, scored, made, outs, pitch, timing, stats, scoring, hit, homer, fielder, out_how, force, ball_type, feet, degrees, exitMph } = bat;
+		if (!diamond(bases) || !diamond(left) || !list(scored, slot) || !whole(outs, OUTS_PER_HALF - 1) || !whole(made, OUTS_PER_HALF - outs)
+			|| !kind(pitch.kind) || !speed(pitch.mph) || !Object.values(stats).every((n) => whole(n)) || stats.hr > stats.h || stats.h > stats.ab) return false;
+		const men = [...bases, bat.slot].filter((s) => s !== EMPTY), safe = [...left, ...scored].filter((s) => s !== EMPTY);
+		if (safe.some((s, i) => !men.includes(s) || safe.indexOf(s) !== i)) return false;
+		if (outs + made === OUTS_PER_HALF ? left.some((s) => s !== EMPTY) : safe.length + made !== men.length) return false;
+		if (scoring === "walk") return timing === null && !made && left[0] === bat.slot;
+		if (scoring === "strikeout") return made === 1 && !scored.length;
+		return timing !== null && (hit || made && ["out", "fielders_choice", "sacrifice_fly"].includes(scoring))
+			&& (fielder === "" ? homer || scoring === "ground_rule_double" : TL.Defense.POSITIONS.includes(fielder))
+			&& (!out_how || made > 0) && whole(force, 1) && [GROUND_BALL, LINE_DRIVE, FLY_BALL, POPUP].includes(ball_type)
+			&& Number.isFinite(feet) && feet >= 0 && Number.isFinite(degrees) && Math.abs(degrees) <= 180 && speed(exitMph);
+	}
+	function playable(g) {
+		const { tally, pitchNumber, memory, kinds, swings, bases } = g;
+		return whole(g.planVersion) && g.planVersion > 0 && Staff.PITCHERS.some((man) => man.id === g.pitcherId) && text(g.seed)
+			&& whole(g.revision) && text(g.startVersion) && g.endVersion === null && HITTING.includes(g.hitting) && AIM.includes(g.aim)
+			&& whole(g.inning, g.length) && g.inning > 0 && whole(g.outs, OUTS_PER_HALF - 1) && slot(g.up) && whole(pitchNumber)
+			&& whole(g.balls, BALLS_FOR_WALK - 1) && whole(g.strikes, STRIKES_FOR_OUT - 1)
+			&& diamond(bases)
+			&& list(kinds, kind) && kinds.length >= g.balls + g.strikes && kinds.length <= pitchNumber
+			&& object(tally) && tallyFields.every((field) => whole(tally[field])) && tally.outs === (g.inning - 1) * OUTS_PER_HALF + g.outs
+			&& g.runs === tally.runs && g.hits === tally.hits && g.homers === tally.homers && g.homers <= g.hits && whole(g.longestFt)
+			&& tally.hits <= tally.atBats && tally.strikeouts <= tally.outs && tally.atBats + tally.walks <= pitchNumber
+			&& SwingDay.result(g).runs === g.runs && g.runsByInning.slice(g.inning).every((runs) => runs === 0)
+			&& list(memory, memoryRow) && memory.length <= pitchNumber && GameSave.memoryOf(memory).seen.length === memory.length
+			&& list(swings, swingRow) && (!swings.length || swings.at(-1)[0] <= pitchNumber);
+	}
+	function valid(g, date, length) {
+		return object(g) && g.date === date && g.length === length && SwingPlan.LENGTHS.includes(length)
+			&& list(g.runsByInning, (runs) => whole(runs)) && g.runsByInning.length === length
+			&& (g.status === "finished" || g.status === "closed" || g.status === "underway" && playable(g));
+	}
+	function gamesOf(book) {
+		if (book?.schema !== SCHEMA || !object(book.games)) throw new Error("Invalid Swing Away book");
+		for (const [date, day] of Object.entries(book.games)) {
+			SwingPlan.day(date);
+			if (!object(day) || !Object.entries(day).every(([n, g]) => String(+n) === n && valid(g, date, +n))) throw new Error(`Invalid game on ${date}`);
+			// A bad or partial replay costs only the replay, never the attempt or the rest of the book.
+			for (const game of Object.values(day)) {
+				if (game.atBats !== undefined && (!list(game.atBats, atBatRow) || !SwingAtBats.covers(game))) {
+					console.warn(`Incomplete Swing Away at-bats on ${date} (${game.length} innings)`);
+					delete game.atBats;
+				}
+			}
+		}
+		return book.games;
+	}
+
+	const idOf = ({ date, length }) => `${date}/${length}`;
+	const format = (games) => JSON.stringify({ schema: SCHEMA, games });
+	const at = (games, { date, length }) => games[date]?.[length];
+	const put = (games, game) => ({ ...games, [game.date]: { ...games[game.date], [game.length]: game } });
+	// Two tabs can reach the same revision independently while one phone write is waiting.
+	const matches = (now, expected) => now === expected || !!now && !!expected && now.revision === expected.revision
+		&& now.pitchNumber === expected.pitchNumber && JSON.stringify(now) === JSON.stringify(expected);
+
+	// One outstanding write per attempt, always conditional on the phone's last durable revision.
+	// A failed Start waits separately: no other write can spend that attempt.
+	function open(device, notice) {
+		let games = {}, released, problem = "", cached, savedGames;
+		const waiting = new Map(), starts = new Map();
+		function tell(words, error) {
+			if (problem === words) return;
+			problem = words;
+			notice(words, error);
+		}
+		const failed = (error) => tell(NOTICE, typeof device.retryStorage === "function" ? device.accessError : error);
+		function readText(storage, value) {
+			if (cached === value) return savedGames;
+			let book;
+			try {
+				book = JSON.parse(value);
+				savedGames = gamesOf(book);
+			} catch (error) {
+				if (book?.schema > SCHEMA) throw error;
+				storage.setItem(OLD_KEY, value);
+				failed(error);
+				savedGames = {};
+			}
+			cached = value;
+			return savedGames;
+		}
+		function withWaiting(latest) {
+			for (const { expected, game } of waiting.values()) {
+				if (matches(at(latest, game), expected)) latest = put(latest, game);
+				else waiting.delete(idOf(game));
+			}
+			return latest;
+		}
+
+		// Open each time so a read alone (picker or Resume) sees other tabs without writing.
+		function connect() {
+			let storage, saved = false, latest;
+			const book = SharedSave.open({
+				load() {
+					storage = typeof device.retryStorage === "function" ? device.retryStorage() : device;
+					return storage.getItem(KEY) ?? format({});
+				},
+				parse(value) {
+					latest = readText(storage, value);
+					return withWaiting(latest);
+				},
+				start: games, format, leaves: () => true, unreadable: failed, unsaved: failed,
+				store(value) {
+					if (book.value === latest) return;
+					storage.setItem(KEY, value);
+					saved = true;
+					cached = value;
+					savedGames = book.value;
+					waiting.clear();
+					tell("");
+				},
+			});
+			return { book, saved: () => saved };
+		}
+		function read() {
+			released = null;
+			games = connect().book.value;
+			return games;
+		}
+		function write(expected, game) {
+			const { date, length } = game, id = idOf(game);
+			if (!valid(game, date, length)) throw new Error("Invalid Swing Away checkpoint");
+			const { book, saved } = connect();
+			const before = book.change((latest) => matches(at(latest, game), expected) ? put(latest, game) : latest);
+			const conflict = before === book.value;
+			games = !expected && !saved() ? before : book.value;
+			if (!expected) {
+				if (conflict || saved()) starts.delete(id);
+				else starts.set(id, game);
+			} else if (!conflict && !saved()) {
+				waiting.set(id, { expected: waiting.get(id)?.expected ?? expected, game });
+			}
+			return { saved: !conflict && saved(), conflict, game: at(games, game) };
+		}
+
+		// Only this page's still-live take may be replaced, even when it projected the last out.
+		function checkpoint(expected, next, replace) {
+			if (replace ? expected !== released : expected.status !== "underway") return { saved: false, conflict: true, game: at(read(), expected) };
+			if (next.date !== expected.date || next.length !== expected.length || next.pitchNumber !== expected.pitchNumber + (replace ? 0 : 1))
+				throw new Error("Wrong pitch for this checkpoint");
+			const result = write(expected, { ...next, revision: expected.revision + 1 });
+			released = replace || result.conflict ? null : result.game;
+			return result;
+		}
+		return {
+			read,
+			start(game) {
+				released = null;
+				if (game.pitchNumber || game.revision || game.status !== "underway") throw new Error("Expected a new game");
+				return write(undefined, starts.get(idOf(game)) ?? game);
+			},
+			release: (expected, take) => checkpoint(expected, take, false),
+			replace: (take, next) => checkpoint(take, next, true),
+			close(expected, version) {
+				released = null;
+				return write(expected, { ...SwingDay.close(expected, version), revision: expected.revision + 1 });
+			},
+		};
+	}
+
+	return { KEY, open, swing };
 })();
 </script>
 <script id="result-points">
@@ -10898,7 +11724,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 85;
+const VERSION = 86;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10907,6 +11733,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 86, date: '2026-12-31', title: 'Swing Away, every day',
+    lines: [
+      ['New', 'Swing Away has three new games a day: 3, 6 and 9 innings. You get one try at each'],
+      ['New', 'After a Swing Away game, see its full story and watch every at-bat again'],
+      ['Changed', 'Players have bigger heads, and body parts grow together. Your saved players change too'],
+      ['Changed', 'The Full game and Practice buttons have a new look'],
+    ] },
   { build: 85, date: '2026-12-31', title: 'A cleaner menu bar',
     lines: [
       ['New', 'The menu bar shows your player with his name and number'],
@@ -11069,13 +11902,14 @@ const query = new URLSearchParams(location.search);
 $('level').value = Object.hasOwn(LEVELS, query.get('level')) ? query.get('level') : START_LEVEL;
 // How far off a swing aimed at the ball is a complete miss, ms, for trying a looser or tighter arc from the address
 // (?miss=40, bb-1612); without it, TL.HitOval.ARC_MISS stands.
+const DEFAULT_ARC_MISS = TL.HitOval.ARC_MISS;
 const MISS_MS = { min: 25, max: 80 };
 if (query.has('miss')) {
   const ms = Number(query.get('miss'));
   if (ms >= MISS_MS.min && ms <= MISS_MS.max) TL.HitOval.ARC_MISS = ms / 1000;
   else console.warn(`?miss=${query.get('miss')} is not a number from ${MISS_MS.min} to ${MISS_MS.max}; using the page's own`);
 }
-// The mode being played: "live" is Swing Away's Exhibition, "derby" its Home Run Derby, "slow" Work the Count. The menu
+// The mode being played: "live" is Swing Away, "derby" Home Run Derby, "slow" Work the Count. The menu
 // picks it, or the address (?mode=).
 const MODES = ['live', 'derby', 'slow'];
 let mode;
@@ -12315,14 +13149,14 @@ const ui = {
   runs: $("runs")
 };
 // ?seed= replays the same pitches and plays (the proof runs use it).
-const seed = query.get('seed') ?? String(Math.random());
+let seed = query.get('seed') ?? String(Math.random());
 const game = {
   // `outs` and `bases` are the inning's: they last from one at-bat to the next.
-  phase: "ready", balls: 0, strikes: 0, outs: 0, bases: TL.Regulation.EMPTY_BASES, pitchNumber: 0, kinds: [],
+  counted: false, phase: "ready", balls: 0, strikes: 0, outs: 0, bases: TL.Regulation.EMPTY_BASES, pitchNumber: 0, kinds: [],
   pitch: null, swing: null, result: null, frame: 0,
   // The slots that scored on the pitch just finished.
   scored: [],
-  tally: { atBats: 0, hits: 0, homers: 0, runs: 0, walks: 0, strikeouts: 0, outs: 0 }
+  tally: SwingDay.blank()
 };
 
 function clamp(value, min = 0, max = 1) {
@@ -12397,15 +13231,16 @@ function makePitch(balls, strikes, number, kinds = [], outs = 0, bases = TL.Regu
   return pitch;
 }
 
-// The pressure and the memory a pitch is thrown with now: the full game's own while one is played.
+// The pressure and the memory a pitch is thrown with now: only a full game changes the pressure.
 const leverageInForce = (outs, bases, balls, strikes) => (fullGame.on ? fullGame.leverage : pitchLeverage)(outs, bases, balls, strikes);
-const memoryInForce = () => fullGame.on ? fullGame.memory : habits;
+const memoryInForce = () => game.counted ? SwingDaily.memory : fullGame.on ? fullGame.memory : habits;
 
 // What the phone keeps. Reading localStorage itself throws where a browser blocks it; then nothing outlives the page.
 const deviceStore = (() => {
   try { return localStorage; } catch (error) {
     console.warn(`Nothing is saved on this device (${error.message})`);
-    return { getItem: () => null, setItem() {}, removeItem() {} };
+    // A counted game needs a real write. Let it ask again if access comes back.
+    return { accessError: error, retryStorage: () => localStorage, getItem: () => null, setItem() {}, removeItem() {} };
   }
 })();
 // ---- A choice from a fixed list, kept on the phone ----
@@ -12736,7 +13571,8 @@ function contactLabel(c) {
 }
 
 function advance() {
-  if(pitchWaiting() || parkScene.loading) return;
+  if(pitchWaiting() || parkScene.loading || !$('swing-end').hidden) return;
+  if (game.counted && SwingDaily.finished) return swingScreen.result(SwingDaily.record, SwingDaily.games);
   if (mode === 'slow') return slowMode.step();
   if (mode === 'derby' && derbyMode.over) {
     newGame();
@@ -13241,8 +14077,26 @@ function playUndecided() {
   return game.play?.ruling === 'error';
 }
 
-// Works out what the pitch comes to, on the fields of `game`, and gives its row for the pitcher's memory without adding it. The full game's
-// look ahead calls it too and puts those fields back: a field written here is in its list (`SETTLED` in full-game.js). Never in the derby.
+const UNDECIDED = 'Play not decided. Same count, new pitch.';
+function reviewUndecided() {
+  game.kinds.pop();
+  Object.assign(game, { phase: 'review', result: { text: UNDECIDED } });
+}
+
+// Every field settlePitch writes. Only the tally changes in place, so settle on a private copy.
+const SETTLED = ['balls', 'strikes', 'outs', 'bases', 'scored', 'result', 'phase', 'tally'];
+function projectPitch(read) {
+  if (playUndecided()) return null;
+  const kept = Object.fromEntries(SETTLED.map(field => [field, game[field]]));
+  try {
+    game.tally = { ...kept.tally };
+    return read(settlePitch());
+  } finally {
+    Object.assign(game, kept);
+  }
+}
+
+// Settle on the field and give the pitcher's memory row without adding it.
 function settlePitch() {
   const { pitch, swing, play, balls, strikes } = game, before = { balls, strikes };
   game.scored = [];
@@ -13272,6 +14126,10 @@ function settlePitch() {
 function finishPitch() {
   if (mode === 'derby') return derbyMode.finish();
   if (fullGame.on && playUndecided()) return fullGame.throwAgain();
+  if (game.counted && playUndecided()) {
+    reviewUndecided();
+    return updateUI();
+  }
   const row = settlePitch();
   memoryInForce().add(row);
   creditAtBat();
@@ -13360,6 +14218,8 @@ const updates = (() => {
 })();
 for (const place of document.querySelectorAll('[data-version]')) place.textContent = versionName(VERSION);
 
+const swingInning = inning => GameWords.inning({ inning, half: GameRules.HOME }).split(' ').at(-1) + ' inning';
+const swingTotal = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function updateUI() {
   const { phase, pitch, swing, result, balls, strikes, outs, bases, tally } = game;
   const review = phase === "review", { finished } = derbyMode;
@@ -13370,7 +14230,11 @@ function updateUI() {
   ui.outs.textContent = `${outs} ${outs === 1 ? "out" : "outs"}`;
   const held = TL.Bases.occupied(bases), on = held.map(base => ["first", "second", "third"][base - 1]).join(" and ");
   ui.bases.forEach((base, index) => base.classList.toggle("on", held.includes(index + 1)));
-  ui.scoreboard.setAttribute("aria-label", `${mode === "live" ? `${tally.runs} runs, ` : ""}${balls} balls, ${strikes} strikes, ${ui.outs.textContent}, ${on ? `${held.length > 1 ? "runners" : "runner"} on ${on}` : "bases empty"}`);
+  const inning = game.counted ? `${swingInning(SwingDaily.inning)} of ${SwingDaily.record.length}` : '';
+  $('swing-score').hidden = !game.counted;
+  $('swing-score').textContent = inning;
+  const score = game.counted ? `${swingTotal(tally.runs, 'run')}, ${inning}, ` : mode === "live" ? `${tally.runs} runs, ` : "";
+  ui.scoreboard.setAttribute("aria-label", `${score}${swingTotal(balls, 'ball')}, ${swingTotal(strikes, 'strike')}, ${ui.outs.textContent}, ${on ? `${held.length > 1 ? "runners" : "runner"} on ${on}` : "bases empty"}`);
   ui.ballLights.forEach((light, index) => light.classList.toggle("on", index < balls));
   ui.strikeLights.forEach((light, index) => light.classList.toggle("on", index < strikes));
   ui.runs.textContent = tally.runs;
@@ -13381,8 +14245,9 @@ function updateUI() {
   const leaving = review && stepOut.asked;
   // No park stands: no pitch can be thrown, and nothing of one is offered.
   const waits = !!parkScene.loading;
-  ui.action.disabled = underway || look || leaving || waits;
-  ui.actionLabel.textContent = leaving ? "Stepping out" : review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
+  const final = game.counted && SwingDaily.finished;
+  ui.action.disabled = underway || (look && !final) || leaving || waits || !$('swing-end').hidden;
+  ui.actionLabel.textContent = final ? "See results" : leaving ? "Stepping out" : review ? (mode === "derby" ? (finished ? "Play again" : "Next pitch") : inningOver() ? "Next inning" : result.terminal ? "Next at-bat" : "Next pitch") : pitching ? "Pitch in progress" : phase === "play" ? "Ball in play" : "Ready";
   ui.fieldLabel.textContent = document.querySelector('[data-cam][aria-pressed="true"]').textContent;
   const [swingGuide, battingGuide] = holdControls() ? ["Hold to load, let go to swing", "Release as the ball arrives. Aim is automatic."]
     : aimChoice.isAutomatic ? ["Tap to swing", "Tap as the ball arrives. Aim is automatic."]
@@ -14439,6 +15304,7 @@ function swingFrom(pitch,time,choice,{touch,heldMs}) {
   const swing=judgeSwing(pitch,point,tapMs,{tap:share,slide:swingScales.slide},
     {type:Hold.SWINGS[choice].type,launchDeg:pageAimed ? hit.launch : undefined,meetMs:hit.meetMs,exitShare:derbyMode.exitShare},aim);
   startSwing(pitch,{...swing,aim,pageAimed,choice,heldMs});
+  if(game.counted && !SwingDaily.saveAhead(hit)) return;
   drawOverlay();
 }
 // A press on the field is either the swing or the start of the load.
@@ -14510,21 +15376,23 @@ function middleFastball(arm) {
 function putOnMound(arm) {
   Object.assign(mound,{arm,fastballMs:middleFastball(arm).flightMs});
 }
-// A new game: a pitcher other than the last one (or the address's, ?pitcher=), nothing on the board, the top of the order.
+// Only Work the Count's Practice draws a pitcher and remembers him for next time.
 const LAST_PITCHER_KEY='count-last-pitcher';
 function newGame() {
   if(mode==='derby') {
     putOnMound(DERBY_ARM);
     return derbyMode.start();
   }
-  // The full game's pitcher is the day's, and not the one Exhibition and Practice remember.
   if(fullGame.on) return putOnMound(Staff.arm(fullGame.pitcher()));
-  const asked=Staff.PITCHERS.find(man=>man.id===query.get('pitcher'));
-  const man=asked ?? Staff.next(deviceStore.getItem(LAST_PITCHER_KEY),query.has('seed') ? seededRandom(seed+'|pitcher')() : Math.random());
-  try { deviceStore.setItem(LAST_PITCHER_KEY,man.id); } catch (error) { console.warn(`The last pitcher was not saved (${error.message})`); }
-  putOnMound(Staff.arm(man));
+  if(game.counted) return putOnMound(Staff.arm(SwingDaily.pitcher()));
   for(const stat of Object.keys(game.tally)) game.tally[stat]=0;
   Object.assign(order,{up:0,done:false});
+  if(mode==='live') return putOnMound(PRACTICE_ARM);
+  const pool=SwingPlan.practice(SwingDaily.today());
+  const asked=pool.find(man=>man.id===query.get('pitcher'));
+  const man=asked ?? Staff.next(deviceStore.getItem(LAST_PITCHER_KEY),query.has('seed') ? seededRandom(seed+'|pitcher')() : Math.random(),pool);
+  try { deviceStore.setItem(LAST_PITCHER_KEY,man.id); } catch (error) { console.warn(`The last pitcher was not saved (${error.message})`); }
+  putOnMound(Staff.arm(man));
 }
 // Is everything held where it is? With `taps`, a pitch that waits for its park counts too: his taps do nothing until it is thrown.
 function pitchWaiting(taps=true) {
@@ -14560,10 +15428,14 @@ function syncPitchPause() {
   if(mode==='slow') slowMode.shiftClock(waited);
   game.frame=requestAnimationFrame(animatePitch);
 }
+// Check again when a delayed request arrives. The previous pitch can still be on review.
+function pitchBlocked() {
+  return !$('swing-end').hidden || game.counted && (pitchUnderway() || order.done || SwingDaily.finished);
+}
 // Throws the next pitch. While no park stands yet, or a program is being built that would stop the page in the middle of it, the
 // pitch waits for that in `game.toCome`: only one, and `nextAtBat` cancels it.
 function startPitch() {
-  if(pitchWaiting()) return;
+  if(pitchWaiting() || pitchBlocked()) return;
   const wait=parkScene.coming() ?? buildAhead.coming();
   if(!wait) return beginPitch();
   const toCome=game.toCome={canCome:false};
@@ -14575,6 +15447,7 @@ function startPitch() {
 }
 function beginPitch() {
   game.toCome=null;
+  if(pitchBlocked()) return;
   parkScene.settle();
   // Neither the new park nor the one from before could be drawn: the pitch waits for one that can.
   if(!parkScene.shown) return startPitch();
@@ -14582,6 +15455,7 @@ function beginPitch() {
   if(mode!=='slow') battingHint=false;
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
+  if(game.counted) SwingDaily.begin();
   const pitch=game.pitch=makePitch(game.balls,game.strikes,fullGame.on ? fullGame.nextNumber() : ++game.pitchNumber,game.kinds,game.outs,game.bases,
     leverageInForce(game.outs,game.bases,game.balls,game.strikes),memoryInForce());
   game.kinds.push(pitch.type.kind);
@@ -14620,6 +15494,7 @@ function animatePitch(now) {
       game.phase='flight';
       ui.park.dataset.phase='flight';
       if(fullGame.on) fullGame.saveAhead();
+      else if(game.counted) SwingDaily.saveAhead();
       // Another tab has moved the game on: this pitch is gone, and so is its next frame.
       if(game.pitch!==pitch) return;
     }
@@ -14673,6 +15548,7 @@ function animatePitch(now) {
 // The next batter. The inning goes on, outs and runners as they are, until its third out; `newInning` starts another now.
 // Work the Count's at-bats each start one: every one of them is its own situation.
 function nextAtBat(newInning=false) {
+  if(game.counted && SwingDaily.finished) return;
   L=LEVELS[levelInForce()];
   cancelAnimationFrame(game.frame);
   derbyMode.cancel();
@@ -14680,10 +15556,11 @@ function nextAtBat(newInning=false) {
   // A level change can end the at-bat mid-play: give the camera back with the rest of the teardown.
   endFollow();
   if(mode==='slow') slowMode.reset();
-  if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
-  seatBatter();
   Object.assign(game,{phase:'ready',balls:0,strikes:0,kinds:[],pitch:null,swing:null,result:null,play:null,frame:0,toCome:null});
-  // The full game's at-bat has a situation of its own.
+  // Load the daily order before seating the batter.
+  if(game.counted) SwingDaily.load();
+  else if(order.done) Object.assign(order,{done:false,up:(order.up+1)%Lineup.PLAYERS.length});
+  seatBatter();
   if(fullGame.on) fullGame.load();
   placeFielders();
   delivery.pose(0);
@@ -14733,6 +15610,7 @@ let reachAt50In = scaleFrom(query, 'reach', REACH_RANGE.start, REACH_RANGE);
     reach.setAttribute('aria-valuetext', label);
   };
   reach.oninput = () => {
+    if (game.counted) return;
     reachAt50In = reach.valueAsNumber;
     show();
     drawOverlay();
@@ -14741,7 +15619,7 @@ let reachAt50In = scaleFrom(query, 'reach', REACH_RANGE.start, REACH_RANGE);
 }
 // Only the New hitting has a reach.
 function showReachSlider() {
-  $('reach').parentElement.hidden = !hittingChoice.isNew;
+  $('reach').parentElement.hidden = game.counted || !hittingChoice.isNew;
 }
 // ---- The full game being played (season stage 1a, bb-1967) ----
 // Work the Count's mode with a script around it: `mode` stays "slow", and `fullGame.on` says a full game is being played. What it must not
@@ -14754,7 +15632,6 @@ const fullGame = (() => {
   // The pitch number runs on from game to game, so a day played again gets new pitches.
   let state = null, on = false, number = book.game?.number ?? 0, memory = null;
   // The page gave up on the last play and the next pitch has not been thrown: the scouting card says so.
-  const UNDECIDED = 'Play not decided. Same count, new pitch.';
   let undecided = false;
   // His at-bat as GameScript takes it. At the end of a pitch the field's outs, runs and runners are final.
   const played = () => ({ outs: game.outs - state.game.outs, scored: [...game.scored], bases: [...game.bases], homer: game.play?.scoring === 'home_run' });
@@ -14767,9 +15644,6 @@ const fullGame = (() => {
     const play = played();
     return { runs: GameRules.fold(state.game, play).runs, gap, outs: play.outs };
   }
-  // The fields of `game` that `settlePitch` writes in a full game; the tally is Exhibition's alone. It gives each a new value and changes no
-  // list in place, so keeping the old value is enough.
-  const SETTLED = ['balls', 'strikes', 'outs', 'bases', 'scored', 'result', 'phase'];
   // The state after the pitch as it stands settled on the field, with `points`, this at-bat's so far. The last pitch of an at-bat goes into
   // the game, whatever it came to.
   function afterPitch(points) {
@@ -14902,14 +15776,7 @@ const fullGame = (() => {
     // What the pitch in the air comes to if nothing more is done to it: { state, row for the pitcher's memory }, or null when its play is
     // undecided. Nothing changes: every field it settles is put back, and the script does not move.
     foresee() {
-      if (playUndecided()) return null;
-      const kept = Object.fromEntries(SETTLED.map(field => [field, game[field]]));
-      try {
-        const row = settlePitch();
-        return { state: afterPitch(slowMode.foresee()), row };
-      } finally {
-        Object.assign(game, kept);
-      }
+      return projectPitch(row => ({ state: afterPitch(slowMode.foresee()), row }));
     },
     // Saves what the pitch in the air comes to, as he lets go of it (a take) and again at the swing: closing the page undoes neither. A swing
     // whose play is undecided puts back the save from before the pitch.
@@ -14920,8 +15787,7 @@ const fullGame = (() => {
     },
     // The page gave up on the play (R14): the pitch does not count, and he gets another at the same count.
     throwAgain() {
-      game.kinds.pop();
-      Object.assign(game, { phase: 'review', result: { text: UNDECIDED } });
+      reviewUndecided();
       undecided = true;
       slowMode.again();
       save(state, memory.seen);
@@ -14990,6 +15856,48 @@ const playClock = (() => {
       reasons.clear();
     }
   };
+})();
+// One view and clock for the plays from above. Each screen chooses its own steps and what follows them.
+const playRunner = (() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const STILL_MS = 1600;
+  function open(names) {
+    resize();
+    playView.open(names);
+  }
+  function step(kind, dur, glide) {
+    const still = calm.matches, from = glide && !still ? playView.viewOf() : null;
+    return { kind, dur, still, from, t: 0 };
+  }
+  function ready(entry) {
+    const play = PlayTimeline.make(entry, COUNT_PARK);
+    playView.ready(play);
+    return play;
+  }
+  const at = step => step.still && step.play ? step.play.dur : step.t;
+  function draw(step, { bases, outs, half }, more) {
+    const { play = null, from, still } = step;
+    playView.draw({ play, t: at(step), bases, outs, batting: half, from, still, step, ...more });
+  }
+  function advance(step, ms, end) {
+    if (pitchWaiting()) {
+      playClock.hold('page');
+      return false;
+    }
+    step.t += ms;
+    if (step.t >= step.dur) end();
+    return true;
+  }
+  // Let a press finish on the button it started on, even across a step change.
+  function holdOn(part, active) {
+    part.addEventListener('pointerdown', () => { if (active()) playClock.hold('finger'); });
+  }
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => playClock.release('finger'));
+  const pageBack = () => { if (!pitchWaiting()) playClock.release('page'); };
+  document.addEventListener('visibilitychange', pageBack);
+  $('settings-sheet').addEventListener('close', pageBack);
+
+  return { open, step, ready, at, draw, advance, holdOn, STILL_MS };
 })();
 // ---- The game so far ----
 // The finished at-bats of a game as rows, the newest first: the few under the picture, and all of them over it. `rows` are entries of
@@ -15115,13 +16023,13 @@ const playCards = (() => {
 // "play", "up", or "stuck" when the script ran out.
 const playsFromAbove = (() => {
   const CARD_MS = 2300, SIDES_MS = 1900, LATE_SIDES_MS = 1200, LATE = 4;   // LATE: from this inning on the sides card is shorter
-  const STILL_MS = 1600;
+  const { STILL_MS } = playRunner;
   const HOLD_MS = 400;   // a press this soon was meant for what stood there before
   const FRESH_FROM = 300, FRESH_MS = 500;   // when a new side comes on behind its card, and for how long
-  const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list'), SHEET = $('settings-sheet');
-  const { EMPTY } = TL.Regulation, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list');
+  const { EMPTY } = TL.Regulation;
   // `hands`: what start() was given, null when this is not running. `runs` and `painted`: the runs, and the whole board, painted last.
-  let hands = null, step = null, t = 0, opened = false, listOpen = false, runs = null, painted = '';
+  let hands = null, step = null, opened = false, listOpen = false, runs = null, painted = '';
 
   // ---- What there is now ----
   // The kind of the step after `after`, a card of this same state, or with none of the first one.
@@ -15132,15 +16040,10 @@ const playsFromAbove = (() => {
     return cards[cards.indexOf(after) + 1] ?? (GameScript.waits(fullGame.state) === 'his' ? 'up' : 'play');
   }
   // Where in the play the picture is.
-  const at = () => step.still ? step.play.dur : t;
+  const at = () => playRunner.at(step);
   function boardNow() {
     const { inning, half, runs: score, outs, bases } = step?.play ? PlayMoment.boardAt(step.play, at()) : fullGame.state.game;
     return { inning, half, runs: score, outs, bases, since: step?.since ?? score };
-  }
-  function moment() {
-    const { kind, play = null, from, still } = step, { half, outs, bases } = boardNow(), up = kind === 'up';
-    return { play, t: play ? at() : t, bases, outs, batting: half, from, fresh: kind === 'sides' && !still ? clamp((t - FRESH_FROM) / FRESH_MS) : 1,
-      batter: up ? GameDays.HIM : EMPTY, him: up, still, step };
   }
   // What of the play may be told: { told, runs, all: with every run that counts }.
   function toldNow() {
@@ -15179,7 +16082,8 @@ const playsFromAbove = (() => {
     write($('play-sign'), play && play.sign !== null && at() >= play.sign ? playCards.runs(entry) : '');
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
-    playView.draw(moment());
+    const up = kind === 'up', fresh = kind === 'sides' && !step.still ? clamp((step.t - FRESH_FROM) / FRESH_MS) : 1;
+    playRunner.draw(step, boardNow(), { batter: up ? GameDays.HIM : EMPTY, him: up, fresh });
   }
 
   // ---- From step to step ----
@@ -15188,14 +16092,13 @@ const playsFromAbove = (() => {
     return kind === 'opening' || kind === 'his' ? CARD_MS : Infinity;
   }
   function go(kind) {
-    const last = step && moment(), still = calm.matches, from = last && !still ? playView.viewOf(last) : null;
-    const next = { kind, dur: durationOf(kind), from, since: runs, still };
+    const next = playRunner.step(kind, durationOf(kind), step), { still } = next;
+    next.since = runs;
     if (kind === 'play') {
       const entry = whileItGoes(fullGame.ahead);
       if (!entry) return;
       try {
-        next.play = PlayTimeline.make(entry, COUNT_PARK);
-        playView.ready(next.play);
+        next.play = playRunner.ready(entry);
       } catch (error) {
         // The game never sticks at a play that cannot be drawn: it counts, and the next step comes.
         console.warn(`A play is not shown: day ${fullGame.day}, ${GameWords.moment(entry.before)}, ${entry.words}: ${error.message}`);
@@ -15204,7 +16107,6 @@ const playsFromAbove = (() => {
       next.dur = still ? STILL_MS : next.play.dur;
     }
     step = next;
-    t = 0;
     if (kind === 'up') playTold.up(GameWords.sinceHis(fullGame.state.log));
   }
   // Gives what `work` gives. A script with no result for an at-bat never goes on quietly: then this gives undefined, and the step is "stuck".
@@ -15236,12 +16138,11 @@ const playsFromAbove = (() => {
   // The view opens in the first frame: after a refresh start() runs before the parts that draw exist.
   function openView() {
     // The deck has its height by now: the park is taken on a canvas of the new size.
-    resize();
-    playView.open();
+    playRunner.open();
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
-  const rests = () => step.dur === Infinity && t >= Math.max(HOLD_MS, step.from ? Follow.GLIDE_MS : 0);
+  const rests = () => step.dur === Infinity && step.t >= Math.max(HOLD_MS, step.from ? Follow.GLIDE_MS : 0);
   function tick(ms) {
     if (!opened) openView();
     // The park he picked is not there yet: everything stands still under its cover. park-loading.js lets it go.
@@ -15250,14 +16151,7 @@ const playsFromAbove = (() => {
       return true;
     }
     if (!step) go(comes());
-    // Settings, or a hidden page: seen here, let go by the events below.
-    else if (pitchWaiting()) {
-      playClock.hold('page');
-      return true;
-    } else {
-      t += ms;
-      if (t >= step.dur) end();
-    }
+    else if (!playRunner.advance(step, ms, end)) return true;
     if (!hands) return false;
     paint();
     return !rests();
@@ -15292,7 +16186,7 @@ const playsFromAbove = (() => {
     // Nothing he cannot see is pressed away.
     if (!step || parkScene.loading) return;
     if (step.kind === 'stuck') return hands.leave();
-    if (t < HOLD_MS) return;
+    if (step.t < HOLD_MS) return;
     if (step.kind === 'up') {
       const { bat } = hands;
       stop();
@@ -15315,12 +16209,7 @@ const playsFromAbove = (() => {
     event.preventDefault();
     closeList();
   }, true);
-  // Nothing under a finger is replaced until it is up: a button replaced under it would never be pressed.
-  for (const part of [PICTURE, DECK]) part.addEventListener('pointerdown', () => { if (hands) playClock.hold('finger'); });
-  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => playClock.release('finger'));
-  const pageBack = () => { if (!pitchWaiting()) playClock.release('page'); };
-  document.addEventListener('visibilitychange', pageBack);
-  SHEET.addEventListener('close', pageBack);
+  for (const part of [PICTURE, DECK]) playRunner.holdOn(part, () => hands);
 
   function start(given) {
     stop();
@@ -15527,7 +16416,7 @@ const dayPortrait = (() => {
 
   function portraitLens() {
     const focus = hitter.drawn.group.getObjectByName('head').getWorldPosition(v());
-    focus.y -= .21;
+    focus.y -= .178;
     // Keep the helmet and hands in the same place. Taller frames show more below the belt.
     const half = .34, top = .51;
     const lens = new THREE.OrthographicCamera(-half, half, top, top - 2 * half * height / width, .1, 5);
@@ -15611,7 +16500,7 @@ const dayPortrait = (() => {
 })();
 // ---- The plate in the menu's corner: his name, number and face, cut from the Pick a day picture ----
 const playerPlate = (() => {
-  const FACE = { x: 145, y: 34, size: 300 };   // the square of dayPortrait's 640 x 1280 picture that holds his head
+  const FACE = { x: 127, y: 30, size: 336 };   // the square of dayPortrait's 640 x 1280 picture that holds his head
   const button = $('my-player'), plate = button.querySelector('canvas');
   function label() {
     const player = savedPlayers.now(), made = hasPlayer(player);
@@ -16172,8 +17061,15 @@ const order = { up: 0, done: false, pinned: null };
 let battingHint = true;
 const savedStats = Lineup.book(deviceStore);
 // The man in slot `slot` of the bases: a hitter's place in the order, in Swing Away and in the full game.
-const manIn = slot => order.pinned ?? (mode !== 'slow' ? Lineup.PLAYERS[slot]
-  : fullGame.on && slot !== GameDays.HIM ? GameDays.TEAMS[GameRules.HOME].men[slot] : SLUGGER);
+function manIn(slot) {
+  if (game.counted) {
+    const man = Lineup.PLAYERS[slot], original = { ...man };
+    for (const rating of [...Object.keys(Lineup.RATINGS), 'speed', 'aggressive']) original[rating] = Lineup.own(man, rating);
+    return original;
+  }
+  return order.pinned ?? (mode !== 'slow' ? Lineup.PLAYERS[slot]
+    : fullGame.on && slot !== GameDays.HIM ? GameDays.TEAMS[GameRules.HOME].men[slot] : SLUGGER);
+}
 const batterSlot = () => mode !== 'slow' ? order.up : fullGame.on ? GameDays.HIM : TL.PlayCount.RUNNER;
 function seatBatter() {
   const { contact, timing, power, speed, aggressive } = manIn(batterSlot());
@@ -16181,6 +17077,7 @@ function seatBatter() {
 }
 // The one writer of a rating, for both cards. It counts from the next swing, for the man up now too, and until the page is refreshed (bb-1575).
 function rateHitter(slot, rating, value) {
+  if (game.counted) return;
   Lineup.PLAYERS[slot][rating] = value;
   tested.tap = tested.slide = null;
   seatBatter();
@@ -16196,7 +17093,7 @@ function creditAtBat() {
   const { result, play, scored } = game;
   if (mode !== 'live' || !result.terminal) return;
   order.done = true;
-  if (order.pinned) return;
+  if (!game.counted) return;
   savedStats.add(Lineup.PLAYERS[order.up].id, Lineup.credit({ ...result, play, runs: scored.length }));
   for (const slot of scored) savedStats.add(Lineup.PLAYERS[slot].id, { r: 1 });
 }
@@ -16399,11 +17296,11 @@ const playerCards = (() => {
   }
 
   function batter(i) {
-    const man = PLAYERS[i], { photo, no, pos, name, id } = man;
+    const man = game.counted ? manIn(i) : PLAYERS[i], { photo, no, pos, name, id } = man;
     return battingCard({ face: { photo, no, role: POSITIONS[pos], name }, man, slot: i,
-      all: savedStats.line(id), label: 'Today', current: savedStats.today(id), editable: true }) +
+      all: savedStats.line(id), label: 'Today', current: savedStats.today(id), editable: !game.counted }) +
       `<div class="order">${PLAYERS.map((p, n) => `<button data-n="${n}" aria-pressed="${n === i}" aria-label="${p.name}">${n + 1}<small>${p.pos}</small></button>`).join('')}</div>
-      <div class="foot"><button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button><button data-do="close">Back to the game</button></div>`;
+      <div class="foot">${game.counted ? '' : `<button data-do="reset">${sure ? 'Tap again to reset' : 'Reset his stats'}</button>`}<button data-do="close">Back to the game</button></div>`;
   }
 
   // Where a pitch that misses usually goes: "His curveball misses low 8 times in 10".
@@ -16418,7 +17315,7 @@ const playerCards = (() => {
     const innings = `${Math.floor(tally.outs / 3)}.${tally.outs % 3}`, strikes = thrown.filter(p => p.inZone).length / thrown.length;
     const spots = ({ type, pitches, share }) => `<div><b>${type.name}</b><svg viewBox="-1.7 -1.6 3.4 3.2" aria-hidden="true"><rect x="-.82" y="-1" width="1.64" height="2" fill="#fff8" stroke="#17242e" stroke-width=".05"/>${pitches.slice(0, DOTS).map(p =>
       `<circle cx="${(.82 * clamp(p.x, -1.9, 1.9)).toFixed(2)}" cy="${clamp(p.y, -1.48, 1.48).toFixed(2)}" r=".11" fill="${type.ink}" opacity=".72"/>`).join('')}</svg><strong>${Math.round(100 * share)}%</strong><span>${Math.round(man.fastball * type.speedRatio)} mph</span></div>`;
-    const line = (what, s) => [what, s.ip, s.h, s.hr, s.r, s.bb, s.so], told = habits.tell();
+    const line = (what, s) => [what, s.ip, s.h, s.hr, s.r, s.bb, s.so], told = memoryInForce().tell();
     const notes = [`<b>His plan:</b> ${man.plan}`, `<b>Beat him:</b> ${man.beat}`, `In the strike zone ${Math.round(100 * strikes)}% of the time`,
       told && `<b>His book on you:</b> ${told}`, rows.map(missNote).find(Boolean)].filter(Boolean).slice(0, 4);
     return card({ kit: CARD_KITS.pit, photo: man.photo, no: man.no, role: `Pitcher · ${man.type}`, name: man.name, vitals: `${man.type} pitcher · Throws right · ${Math.round(man.fastball)} mph`,
@@ -16438,6 +17335,7 @@ const playerCards = (() => {
     } else dialog.innerHTML = shown === 'pit' ? pitcher() : batter(shown);
   }
   function open(which) {
+    if (which === 'pit' && !mound.arm.man) return;
     shown = which;
     back = !!shown.board;
     sure = false;
@@ -16445,7 +17343,7 @@ const playerCards = (() => {
     dialog.showModal();
     // The board's card is a control of the menu: it drops an opening of the player's screen that is under way.
     if (shown.board) menuStep({ ...history.state, card: true });
-    else history.pushState({ mode, card: true }, '');
+    else history.pushState({ ...history.state, mode, card: true }, '');
   }
   function flip() {
     back = !back;
@@ -16456,6 +17354,7 @@ const playerCards = (() => {
   const DO = {
     close: leave,
     reset() {
+      if (game.counted) return;
       if (sure) savedStats.reset(PLAYERS[shown].id);
       sure = !sure;
       paint();
@@ -16479,6 +17378,7 @@ const playerCards = (() => {
     flip();
   });
   dialog.addEventListener('input', ({ target }) => {
+    if (game.counted) return;
     rateHitter(shown, target.dataset.rating, target.valueAsNumber);
     target.nextElementSibling.textContent = target.value;
   });
@@ -16505,6 +17405,7 @@ const playerCards = (() => {
       put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
       const { man: foe, fastball } = mound.arm;
       put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} SO`);
+      if (!foe) strip.pit.disabled = true;
     }
   };
 })();
@@ -16884,6 +17785,7 @@ const derbyMode = (() => {
     get lit() { return Derby.lit(round); },
     get exitShare() { return exitShare(); },
     get board() { return standings; },
+    feetOf,
     showBoard,
     cancel,
     start() {
@@ -17477,6 +18379,127 @@ const speedTest = (() => {
   }
   return { run, followedHit, get running() { return running; } };
 })();
+// The phone holds the next playable state. The field keeps the pitch and its batter through review.
+const SwingDaily = (() => {
+  const today = () => SwingPlan.date(new Date());
+  const version = versionName(VERSION);
+  const book = SwingSave.open(deviceStore, words => {
+    const notice = $('swing-notice');
+    notice.textContent = words;
+    notice.hidden = !words;
+  });
+  let record = null, before = null, memory = null, ordinary = null;
+
+  // Call between sittings. Reading the book also gives up the right to replace a released take.
+  function read() {
+    const date = today(), games = book.read(), closed = [];
+    let changed = false;
+    for (const [day, lengths] of Object.entries(games)) {
+      if (day >= date) continue;
+      for (const game of Object.values(lengths)) {
+        if (game.status !== 'underway') continue;
+        changed = true;
+        const result = book.close(game, version);
+        if (!result.conflict) closed.push(result.game);
+      }
+    }
+    return { date, games: changed ? book.read() : games, closed };
+  }
+
+  function enter(saved) {
+    ordinary = { seed, miss: TL.HitOval.ARC_MISS, tested: { ...tested }, reachAt50In, slow, level: ui.level.value,
+      pitchNumber: game.pitchNumber, tally: game.tally };
+    record = saved;
+    game.counted = true;
+    seed = saved.seed;
+    TL.HitOval.ARC_MISS = DEFAULT_ARC_MISS;
+    tested.tap = tested.slide = null;
+    reachAt50In = REACH_RANGE.start;
+    slow = false;
+    ui.slow.setAttribute('aria-pressed', slow);
+    showReachSlider();
+  }
+  function leave() {
+    if (!game.counted) return;
+    game.counted = false;
+    seed = ordinary.seed;
+    TL.HitOval.ARC_MISS = ordinary.miss;
+    Object.assign(tested, ordinary.tested);
+    reachAt50In = ordinary.reachAt50In;
+    $('reach').value = reachAt50In;
+    ui.level.value = ordinary.level;
+    slow = ordinary.slow;
+    ui.slow.setAttribute('aria-pressed', slow);
+    game.pitchNumber = ordinary.pitchNumber;
+    game.tally = ordinary.tally;
+    order.done = false;
+    record = before = memory = ordinary = null;
+    showReachSlider();
+  }
+
+  // A take may end even the last inning. Only this pitch's swing can still replace it.
+  function saveAhead(hit) {
+    const { swing, play, pitch } = game;
+    const projection = projectPitch(row => {
+      const { balls, strikes, outs, bases, result, tally } = game;
+      const settled = { row, balls, strikes, outs, bases: [...bases], result: { ...result }, tally: { ...tally } };
+      if (swing) {
+        settled.feet = derbyMode.feetOf(play, swing.contact);
+        settled.swing = SwingSave.swing(pitch.number, { ...swing, ms: swing.tapMs, hitting: hittingChoice.value, aimChoice: aimChoice.value,
+          hit: Object.keys(HIT_TYPES).find(key => HIT_TYPES[key] === hit) });
+      }
+      if (result.terminal && before.atBats) {
+        settled.atBat = SwingAtBats.record(before, settled, { play, scored: game.scored, line: savedStats.line(Lineup.PLAYERS[before.up].id),
+          mph: seenMph(pitch.speed, pitch.haste), timing: swing ? timingPhrase(swing.timingMs) : null, contact: swing?.contact, fieldOfBearing, withBattedFlight });
+      }
+      return settled;
+    });
+    const next = SwingDay.next(before, projection, version);
+    const write = swing ? book.replace(record, next) : book.release(before, next);
+    if (write.conflict) {
+      leave();
+      toMenu();
+      return false;
+    }
+    record = write.game;
+    return true;
+  }
+
+  return {
+    today, read, leave,
+    // true starts play, false leaves Start available to retry, null calls for a fresh picker.
+    start(date, length) {
+      if (game.counted || date !== today()) return null;
+      const write = book.start(SwingDay.start(date, length, version, hittingChoice.value, aimChoice.value));
+      if (write.conflict) return null;
+      if (write.saved) enter(write.game);
+      return write.saved;
+    },
+    // Only an existing, open attempt can put a player back on the field.
+    resume(date, length) {
+      const { games, closed } = read();
+      const saved = games[date]?.[length];
+      if (saved?.status === 'underway') enter(saved);
+      return { saved, games, closed };
+    },
+    get record() { return record; },
+    // Only after final review. Reading the other scores must not close another length mid-sitting.
+    get games() { return book.read(); },
+    get inning() { return (before ?? record)?.inning; },
+    get memory() { return memory; },
+    get finished() { return record?.status === 'finished' && game.phase === 'review'; },
+    pitcher: () => Staff.PITCHERS.find(man => man.id === record.pitcherId),
+    load() {
+      const { up, outs, bases, balls, strikes, kinds, pitchNumber, tally } = record;
+      Object.assign(order, { up, done: false });
+      Object.assign(game, { outs, bases: [...bases], balls, strikes, kinds: [...kinds], pitchNumber, tally: { ...tally } });
+      memory = GameSave.memoryOf(record.memory);
+      before = null;
+    },
+    begin() { before = record; },
+    saveAhead
+  };
+})();
 // ---- The main menu (bb-1583, bb-1586) ----
 // A plain link opens it, and so does one with the speed test's switch; an address that asks for a mode, a level or a set-up pitch goes straight to the game. The
 // park fills the window behind it and the camera drifts slowly from side to side.
@@ -17517,6 +18540,8 @@ menuMotion.addEventListener('change', () => {
   if (!menuMotion.matches) menu.frame = requestAnimationFrame(driftMenu);
 });
 function showMenu(open) {
+  if (open && game.counted) SwingDaily.leave();
+  if (!$('swing-end').hidden) swingScreen.close();
   menu.open = open;
   paintHitting();
   if (open) fullGame.set();
@@ -17543,8 +18568,10 @@ function showMenu(open) {
 function showGroup(name = 'main') {
   for (const group of document.querySelectorAll('.menu .modes')) group.hidden = group.id !== `${name}-modes`;
   dayBoard.follow(name === 'days');
+  if (name === 'swing') swingScreen.show(history.state);
 }
-showGroup(history.state?.group);
+// Swing Away can open on a closed result. Wait for the park before drawing it.
+if (history.state?.group !== 'swing') showGroup(history.state?.group);
 // A refresh in a full game opens on its screen.
 fullGameScreen.follow();
 // The logo takes the same step back as the Back button; the browser finishes it a moment later.
@@ -17552,6 +18579,11 @@ let returning = false;
 function toMenu() {
   if (history.state?.mode && !returning) {
     returning = true;
+    if (history.state.counted) {
+      // End this sitting before the picker reads the book again.
+      showMenu(true);
+      return history.state.card || history.state.settings ? history.go(-2) : history.back();
+    }
     history.back();
   }
   showMenu(true);
@@ -17567,8 +18599,11 @@ function menuStep(state, replace = false) {
   if (!playerScreen.stepping) history[replace ? 'replaceState' : 'pushState'](kept, '');
 }
 // A game that started while a step back was under way takes its step now.
+function gameStep(day) {
+  return game.counted ? swingScreen.step(SwingDaily.record) : { mode, day };
+}
 function keepGame() {
-  history.pushState({ mode, day: fullGame.day }, '');
+  history.pushState(gameStep(fullGame.day), '');
 }
 // A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it, and
 // an opening of the player's screen one more.
@@ -17595,17 +18630,30 @@ addEventListener('popstate', ({ state }) => {
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
   if (!returning && stepOut.onHistory(state)) return;
+  if (swingScreen.onHistory(state)) return;
   // A step between a game and its own card or board changes nothing in the game.
-  if (state?.mode === mode && !menu.open && !returning) return;
+  const same = game.counted ? state?.counted && state.date === SwingDaily.record.date && state.length === SwingDaily.record.length : !state?.counted;
+  if (state?.mode === mode && same && !menu.open && !returning) return;
   if (returning) {
     returning = false;
     if (menu.open) showGroup(state?.group);
     else keepGame();
     return;
   }
+  if (game.counted) SwingDaily.leave();
+  if (state?.mode === 'live' && state.counted) {
+    const { saved, games } = SwingDaily.resume(state.date, state.length);
+    if (!game.counted) {
+      showMenu(true);
+      if (saved) return swingScreen.result(saved, games);
+      menuStep({ group: 'swing' }, true);
+      return showGroup('swing');
+    }
+  }
   if (state?.mode && !startMode(state.mode, state.day)) return toDays();
-  showGroup(state?.group);
+  if (state?.group !== 'swing') showGroup(state?.group);
   showMenu(!state?.mode);
+  if (state?.group === 'swing') showGroup('swing');
 });
 for (const sign of document.querySelectorAll('.menu [data-group]')) sign.onclick = () => {
   const { group } = sign.dataset;
@@ -17624,7 +18672,7 @@ for (const button of document.querySelectorAll('.menu [data-back]')) button.oncl
 function enterGame(name, day) {
   if (!startMode(name, day)) return toDays();
   // The question about an unfinished day is answered: the game takes its step.
-  if (!returning) menuStep({ mode, day }, !!history.state?.asking);
+  if (!returning) menuStep(gameStep(day), !!(history.state?.asking || history.state?.preview));
   // An address that names a mode names this one now, so a refresh or an update comes back to it.
   const address = new URL(location.href);
   if (address.searchParams.has('mode')) {
@@ -18213,9 +19261,9 @@ const crewPlaces = (() => {
   }
   return { places, chalk };
 })();
-// The level being played: the picker's, or the full game's one level. The picker itself is never changed.
+// The level being played: the picker's, or the fixed level of a saved game. The picker itself is never changed.
 function levelInForce() {
-  return fullGame.on ? fullGame.level : $('level').value;
+  return game.counted || fullGame.on ? fullGame.level : $('level').value;
 }
 function selectLevel() {
   nextAtBat(true);
@@ -18621,7 +19669,7 @@ const parkCity = (() => {
   const SEES = { today: camera.far, city: 3000 };
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
   // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it.
-  const arrivalListeners = [];
+  const arrivalListeners = [], waitListeners = [];
   // After more losses of the graphics memory than this on one page, a city that failed is not made again.
   const MOST_LOSSES = 5;
   let losses = 0, city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
@@ -18629,6 +19677,8 @@ const parkCity = (() => {
   const inCity = park => park && placeOf(park.id) ? park : null;
   // The park a city is made for: the picked one, on or not yet.
   const wanted = () => parkScene.failed && !parkScene.shown ? null : inCity(parkScene.wanted);
+  // A still picture waits for the park and, where possible, its city. A failed or disabled city leaves the park as it stands.
+  const waiting = () => !parkScene.shown || !!last && !isOn && last !== gaveUp && cityTries.mayBegin;
 
   function change() {
     const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
@@ -18642,6 +19692,7 @@ const parkCity = (() => {
     begin();
     if (isOn !== wasOn || isOther) drawNow();
     if (isOn && !wasOn) for (const listener of arrivalListeners) listener();
+    for (const listener of waitListeners) listener(waiting());
   }
   // Asked for at every pick and at-bat: it does something only when a city is wanted that is neither there, nor under way, nor given up.
   function begin() {
@@ -18717,6 +19768,7 @@ const parkCity = (() => {
     get reach() { return isOn ? SEES.city : null; },
     // Told when a city has come to stand round the park that is on. That it goes, parkScene.onChange tells: only another park takes it away.
     onArrival(listener) { arrivalListeners.push(listener); },
+    onWait(listener) { waitListeners.push(listener); listener(waiting()); },
     get isMaking() { return isMaking; },
     get isMissing() { return !!inCity(parkScene.shown) && !isOn; }
   };
@@ -19545,19 +20597,21 @@ const playMarks = (() => {
 // A moment: { play: a timeline, or null between two plays; t: ms from its start, or from the step's; bases, outs: the board's now; batting: the
 //   side at bat; batter: whose turn it is, his slot or EMPTY, with no play on; him: the player himself bats; from: the view (viewOf) the step
 //   before ended on, or null; fresh: 0 to 1, how far a new side has come on, 1 when left out; still: one picture that stands for the whole play,
-//   the men as at its last out, run or call, the ball's ways in full; step: the step it belongs to, which is warned of once when it cannot be
-//   drawn }.
+//   the men as at its last out, run or call, the ball's ways in full;
+//   step: the step it belongs to, which is warned of once when it cannot be drawn }.
+// For a chart instead of a play, { chart(g, lens), step } draws on the empty park with the very same projection.
 const playView = (() => {
   const screen = $('plays-from-above'), sheet = screen.querySelector('canvas'), g = sheet.getContext('2d');
   const DENSEST = 3;   // device px to a CSS px, at most
   const PREPARE_MS = 2.5;   // how long a frame of a play goes on with the drawings of the moments after it
   let width = 0, height = 0, dense = 1, last = null;
+  let roster = null;   // the names supplied by a mode with its own lineup
   let idle = null;   // the scene with no play that was made last, { key, play }
   let warned = null;   // the step whose picture was last warned of
   let isBehind = false;   // the city came during the play that is on: the park is taken again before the next moment that is not of it
 
   const box = () => ({ toImage: parkFromAbove.toImage, width, height });
-  const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: { day: fullGame.day, own: dayBoard.ownName } });
+  const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: roster ?? { day: fullGame.day, own: dayBoard.ownName } });
 
   // Makes what a play is drawn from, for the box as it is now. Throws on a play that cannot be drawn.
   function ready(play) {
@@ -19591,8 +20645,8 @@ const playView = (() => {
   }
 
   // The view of `moment` and the size of box it is for, which a later step glides from; null when there is none.
-  function viewOf(moment) {
-    if (!width) return null;
+  function viewOf(moment = last) {
+    if (!moment || !width) return null;
     try {
       return cropOf(moment);
     } catch (error) {
@@ -19608,8 +20662,12 @@ const playView = (() => {
   }
 
   function compose(moment) {
-    const { bases, batting, fresh = 1, him = false, still = false } = moment, play = playOf(moment), t = timeOf(moment), lens = PlayPlaces.lensOf(cropOf(moment), parkFromAbove.toImage);
-    const told = Tell.men({ play, t, batting }), names = labelsOf(play);
+    const { bases, batting, fresh = 1, him = false, still = false, chart } = moment;
+    const crop = chart ? Follow.limits(parkFromAbove.toImage, width, height) : cropOf(moment), lens = PlayPlaces.lensOf(crop, parkFromAbove.toImage);
+    parkFromAbove.paintOn(g, crop, width, height);
+    if (chart) return chart(g, lens);
+    const play = playOf(moment), t = timeOf(moment);
+    const told = Tell.men({ play, t, batting });
     PlayPlaces.put(told, lens);
     if (!still) playFigure.pose(play, told, box());   // the one picture of a still is exact
     const batter = playFigure.letGo(play, t, told.list);   // the batter whose bat lies on the grass
@@ -19618,7 +20676,6 @@ const playView = (() => {
     const you = him && !moment.play ? men.find((man) => man.runs && !man.from) : null;
     const gone = PlayMoment.tagsAt(play, t).find(({ what }) => what === 'gone');
 
-    parkFromAbove.paintOn(g, cropOf(moment), width, height);
     playMarks.bags(g, lens, bases);
     if (!still) for (const man of men) if (man.runs) playMarks.tail(g, man, lens);
     playMarks.ways(g, all, t, play.dur, still);
@@ -19634,6 +20691,7 @@ const playView = (() => {
     }
     for (const man of men) if (man.ball) playMarks.held(g, man);
     // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
+    const names = labelsOf(play);
     playMarks.labels(g, men, names, t, you, width, height);
     if (!gone && air) playMarks.ball(g, air, t);
     if (gone && !still) {
@@ -19721,7 +20779,8 @@ const playView = (() => {
     if (now.width !== width || now.height !== height) fit();
   }
 
-  function open() {
+  function open(names = null) {
+    roster = names;
     screen.hidden = false;
     fit();
     watch ??= new ResizeObserver(onBox);
@@ -19731,7 +20790,7 @@ const playView = (() => {
   function close() {
     watch?.disconnect();
     screen.hidden = true;
-    last = idle = warned = null;
+    last = idle = warned = roster = null;
     isBehind = false;
     playFigure.fit(dense);
     parkFromAbove.drop();
@@ -19743,6 +20802,385 @@ const playView = (() => {
   parkCity.onArrival(onCity);
 
   return { open, close, retake, draw, ready, viewOf };
+})();
+// Swing Away, from the first batter to the last. The book stays closed while the picture runs.
+const swingReplay = (() => {
+  const deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
+  const { write, sign, capital, joined } = fullGameScreen, { PLAYERS, POSITIONS, lastName, three } = Lineup;
+  const { HOME } = GameRules, { EMPTY, HIT_BASES } = TL.Regulation;
+  const BEFORE_MS = 2400, AFTER_MS = 2600;
+  const order = slot => swingInning(slot + 1).split(' ')[0];
+  const bases = document.querySelector('#scoreboard .bases').cloneNode(true);
+  $('swing-bags').append(bases);
+  let bats, pitcher, index, step, paused, waiting, leaving;
+
+  function today({ h, ab, hr, bb, sf }) {
+    if (!ab && !bb && !sf) return 'First time up';
+    const extra = hr ? swingTotal(hr, 'homer') : bb ? swingTotal(bb, 'walk') : '';
+    return `${h} for ${ab}${extra ? ' · ' + extra : ''}`;
+  }
+  function card({ slot, stats, avg, before, after, feet, exitMph, timing, scoring, pitch }, told, good) {
+    const { name, pos, no } = PLAYERS[slot], { shirt, ink } = playMen.KITS[HOME];
+    const stat = (value, label) => `<div><b>${value}</b>${label}</div>`;
+    const row = (label, value, mint) => `<p${mint ? ' class="good"' : ''}>${label}<b>${value}</b></p>`;
+    const swing = timing ? capital(timing) : 'Took it';
+    const numbers = !told ? stat(three(avg), 'Average') + stat(...swingTotal(stats.hr, 'Homer').split(' ')) + stat(stats.rbi, 'RBI')
+      : feet === undefined ? stat(capital(scoring), 'Result') + stat(swing, 'Your swing')
+      : stat(`${Math.round(feet)} ft`, 'Distance') + stat(`${Math.round(exitMph)} mph`, 'Off the bat') + stat(swing, 'Your swing');
+    const lines = told ? row('The pitch', `${Staff.KINDS[pitch.kind].name} · ${Math.round(pitch.mph)} mph`) + row('Today', today(after.today), good)
+      : row('Today', today(before.today)) + row('Facing', `${pitcher.name} · ${Math.round(pitcher.fastball)} mph`);
+    return `<div class="jersey" style="background:${shirt};color:${ink}">${no}</div>
+      <div class="facts"><h3>${name}</h3>${POSITIONS[pos]} · bats ${order(slot)}<div class="stats">${numbers}</div>${lines}</div>`;
+  }
+
+  function result(bat) {
+    if (!bat.field) return capital(bat.scoring);
+    if (bat.homer) return HOMER_NAMES[bat.runs] + '!';
+    if (bat.hit && bat.scoring !== 'ground_rule_double') return HIT_NAMES[HIT_BASES[bat.scoring]];
+    return playText({ ...bat, outs: bat.made });
+  }
+  function words(bat, told, flying) {
+    const { before, slot, fielder, runs } = bat, score = before.runs[HOME];
+    const name = lastName(PLAYERS[slot]), on = capital(GameWords.moment(before).split(', ').at(-1));
+    if (step.kind === 'inning') return [swingInning(bat.inning), swingTotal(score, 'run')];
+    const caught = bat.out_how === 'caught' && TL.Defense.is_outfielder(fielder);
+    if (told) {
+      // A single out already names the fielder in the call.
+      let detail = bat.field ? '' : name;
+      if (bat.hit) detail = capital(bat.field) + ' field';
+      else if (caught && bat.made > 1) detail = POSITIONS[fielder];
+      const brought = !score && runs === 1 ? 'first run of the game' : swingTotal(runs, 'run');
+      return [result(bat), joined(detail, runs && (detail ? brought : capital(brought)))];
+    }
+    if (flying) {
+      const field = bat.hit ? bat.field : caught ? POSITIONS[fielder].split(' ')[0].toLowerCase() : '';
+      const { fielders, entry } = step.play, who = entry.play.fielder, keys = fielders[who];
+      if (field && who === field[0].toUpperCase() + 'F' && Math.hypot(...keys.at(-1).p) > Math.hypot(...keys[0].p))
+        return [`Deep to ${field}`, `Back goes the ${field} fielder`];
+      return [`To ${field || fielder}`, `${name} puts it in play`];
+    }
+    const leads = bats[index - 1]?.inning !== bat.inning;
+    return [`${name} ${leads ? 'leads off' : 'at bat'}`, `${on}, ${score ? swingTotal(score, 'run') : 'no score'}`];
+  }
+  function mark(bat) {
+    if (bat.hit) return bat.homer ? 'HR' : HIT_BASES[bat.scoring] + 'B';
+    return { walk: 'BB', strikeout: 'K', fielders_choice: 'FC', sacrifice_fly: 'SF' }[bat.scoring] ?? 'Out';
+  }
+  function row(inning, told) {
+    const buttons = [];
+    for (let i = bats.findIndex(b => b.inning === inning); bats[i]?.inning === inning; i++) {
+      const bat = bats[i], seen = i < index || i === index && told;
+      const tone = !seen ? '' : bat.homer ? 'homer' : bat.hit ? 'hit' : 'out';
+      buttons.push(`<button class="${tone}" data-bat="${i}"${i === index ? ' aria-current="true"' : ''}>
+        <b>${seen ? mark(bat) : order(bat.slot)}</b>${lastName(PLAYERS[bat.slot])}</button>`);
+    }
+    write(chips, buttons.join(''));
+    if (buttons.length > 5) chips.querySelector('[aria-current]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function strip({ inning, outs, bases: held, runs }) {
+    $('swing-frame').textContent = `Inning ${inning}`;
+    $('swing-outs').textContent = swingTotal(outs, 'out');
+    $('swing-runs').textContent = `Runs ${runs[HOME]}`;
+    bases.querySelectorAll('path').forEach((base, i) => base.classList.toggle('on', held[i] !== EMPTY));
+  }
+  function paint() {
+    const bat = bats[index], { play } = step, t = playRunner.at(step);
+    if (step.phase && (!play || step.still || step.finished)) return;
+    // The call and every scoring change must already be in the picture.
+    const told = step.kind === 'play' && (!play || t >= play.events.at(-1).t);
+    const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
+    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot });
+    if (play && t >= play.dur) step.finished = true;
+    const changes = play?.events.filter(event => event.t <= t).length;
+    if (!step.phase || changes !== step.changes) strip(board);
+    step.changes = changes;
+    const flying = play && bat.field && t >= play.contact && !told;
+    const phase = told ? 'after' : flying ? 'flight' : 'before';
+    if (step.phase === phase) return;
+    const [headline, detail] = words(bat, told, flying);
+    const gold = told && (bat.hit || bat.scoring === 'walk' || bat.runs > 0);
+    const good = gold || told && (bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
+    write($('swing-won'), `<div class="won${gold ? ' won-gold' : ''}"><h2>${headline}</h2>${detail ? `<p>${detail}</p>` : ''}</div>`);
+    write($('swing-batter'), card(bat, told, good));
+    row(bat.inning, told);
+    buttons();
+    step.phase = phase;
+  }
+
+  function show(kind) {
+    step = playRunner.step(kind, kind === 'inning' ? playRunner.STILL_MS : BEFORE_MS);
+    if (kind !== 'play') return;
+    step.dur = AFTER_MS;
+    try {
+      const entry = SwingAtBats.entry(bats[index]);
+      if (!entry) throw new Error('standing field');
+      const play = step.play = playRunner.ready(entry);
+      if (!step.still) step.dur = Math.max(play.dur, play.events.at(-1).t + AFTER_MS);
+    } catch (error) {
+      console.warn(`Swing Away, at-bat ${index + 1}: ${error.message}`);
+    }
+  }
+  function done() {
+    leaving = true;
+    playClock.stop();
+    history.back();
+  }
+  function next() {
+    if (step.kind === 'inning') return show('before');
+    if (step.kind === 'before') return show('play');
+    if (index + 1 === bats.length) return done();
+    index++;
+    show(bats[index].inning === bats[index - 1].inning ? 'before' : 'inning');
+  }
+  function tick(ms) {
+    if (playRunner.advance(step, ms, next) && !leaving && bats) paint();
+    return !!bats && !leaving;
+  }
+  function buttons() {
+    write(controls, sign('leave', 'Done', 'green') + sign('previous', '‹', 'plain', 'aria-label="One back"')
+      + sign('pause', paused ? 'Play' : 'Pause') + sign('next', '›', 'plain', 'aria-label="One on"'));
+    controls.querySelector('[data-do=previous]').disabled = index === 0;
+    controls.querySelector('[data-do=next]').disabled = index === bats.length - 1;
+  }
+  function jump(i) {
+    if (i < 0 || i >= bats.length) return;
+    index = i;
+    show('before');
+    paint();
+  }
+  controls.onclick = event => {
+    if (!bats || leaving) return;
+    switch (event.target.closest('button')?.dataset.do) {
+      case 'leave': return done();
+      case 'previous': return jump(index - 1);
+      case 'next': return jump(index + 1);
+      case 'pause':
+        paused = !paused;
+        if (paused) playClock.hold('pause');
+        else playClock.release('pause');
+        buttons();
+    }
+  };
+  chips.onclick = event => {
+    const button = event.target.closest('[data-bat]');
+    if (bats && !leaving && button) jump(Number(button.dataset.bat));
+  };
+  playRunner.holdOn(deck, () => !!bats);
+  parkCity.onWait(hold => {
+    waiting = hold;
+    if (!bats) return;
+    if (waiting) playClock.hold('city');
+    else playClock.release('city');
+  });
+  function start(saved) {
+    bats = SwingAtBats.list(saved);
+    pitcher = Staff.PITCHERS.find(man => man.id === saved.pitcherId);
+    paused = leaving = deck.hidden = false;
+    $('swing-result').hidden = true;
+    playView.close();
+    playRunner.open(PlayNames.lineup(PLAYERS, pitcher));
+    jump(0);
+    controls.querySelector('button').focus();
+    if (waiting) playClock.hold('city');
+    playClock.start(tick);
+  }
+  function stop() {
+    if (!bats) return;
+    playClock.stop();
+    playView.close();
+    bats = step = null;
+    deck.hidden = true;
+    $('swing-result').hidden = false;
+  }
+  return { start, stop };
+})();
+// Swing Away's menu and the last look at a counted game. A preview names a date too: Start checks it again.
+const swingScreen = (() => {
+  const picker = $('swing-picker'), preview = $('swing-preview'), end = $('swing-end');
+  const { sign, write } = fullGameScreen;
+  const step = ({ date, length }) => ({ mode: 'live', counted: true, date, length });
+  const colors = { homer: '#ffd07a', hit: '#9af0c2', out: '#e6ece8' };
+  let shown, current;
+
+  parkCity.onWait(waiting => document.body.toggleAttribute('data-waiting-city', waiting));
+
+  function line({ runsByInning, runs }) {
+    const numbers = runsByInning.map((_, i) => `<th>${i + 1}</th>`).join('');
+    const cells = runsByInning.map(n => `<td${n ? ' class="hit"' : ''}>${n}</td>`).join('');
+    return `<table class="line" aria-label="Runs by inning">
+      <thead><tr><th>Inning</th>${numbers}<th class="r">Total</th></tr></thead>
+      <tbody><tr><td>Runs</td>${cells}<td class="r">${runs}</td></tr></tbody></table>`;
+  }
+
+  // An older game may have just the line score, or totals without any of the balls.
+  function totals(saved, dots) {
+    const { atBats, walks, strikeouts } = saved.tally ?? {}, { hits, homers, longestFt } = saved;
+    const have = Number.isSafeInteger, full = dots !== undefined;
+    const cell = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
+    const count = (n, word) => have(n) ? cell(...swingTotal(n, word).split(' ')) : '';
+    const cells = [
+      full && have(hits) && have(atBats) ? cell(`${hits} of ${atBats}`, 'Hits') : count(atBats, 'At-bat') + count(hits, 'Hit'),
+      count(homers, 'Homer'), count(walks, 'Walk'), count(strikeouts, 'Strikeout')
+    ];
+    if (full && (homers === 0 || homers > 0 && have(longestFt))) cells.push(cell(homers ? `${longestFt} ft` : 'None', 'Longest homer'));
+    if (full && (dots.length || SwingAtBats.covers(saved))) {
+      const hardest = dots.reduce((mph, ball) => Math.max(mph, ball.exitMph), 0);
+      cells.push(cell(dots.length ? `${Math.round(hardest)} mph` : 'None', 'Hardest hit'));
+    }
+    return cells.some(Boolean) ? `<div class="totals${full ? ' card' : ''}">${cells.join('')}</div>` : '';
+  }
+
+  function choice(length, { games, date }) {
+    const saved = games[date]?.[length], day = saved && SwingDay.result(saved);
+    const score = day && swingTotal(day.runs, 'run');
+    if (day && day.status !== 'underway') return `<div class="attempt played" data-length="${length}">
+      <div class="finish"><h3>${length} innings</h3><strong>${score}</strong></div>
+      ${line(day)}${totals(saved)}
+      <div class="tomorrow">Next game tomorrow<button data-do="result" aria-label="Full game, ${length} innings">Full game ›</button></div>
+    </div>`;
+    return `<div class="attempt" data-length="${length}">
+      <h3>${length} innings<span>${day ? 'Under way' : 'Ready'}</span></h3>
+      ${day ? `<div class="progress"><strong>${score}</strong>${swingInning(day.inning)}</div>${sign('resume', 'Resume')}` : sign('preview', "Play today's game")}
+    </div>`;
+  }
+
+  function look(date, length) {
+    const { pitcherId } = SwingPlan.assignment(date, length);
+    const arm = Staff.arm(Staff.PITCHERS.find(man => man.id === pitcherId));
+    const pitches = arm.types.map(type => `<li style="--pitch:${type.color}">${type.name}<b>${Math.round(arm.fastball * type.speedRatio)} mph</b></li>`);
+    write(preview, `<div class="brass"><div>
+      <h2>${length} innings</h2>
+      <div class="scout"><div><h3>Today's pitcher</h3>${cardFace({ ...arm.man, role: 'Throws right' })}</div>
+        <div><h3>His pitches</h3><ul>${pitches.join('')}</ul></div></div>
+      <div class="terms"><p><strong>One try today.</strong> Closing the game keeps your place. You can finish after midnight if you keep playing.</p>
+        <p>Open it on another day and your runs so far count.</p>${sign('start', 'Start')}</div>
+    </div></div>${sign('back', 'Back', 'plain')}`);
+  }
+
+  function show(state) {
+    const title = $('swing-title');
+    if (!title.firstChild) write(title, document.querySelector('.menu [data-group=swing] .cast-sign').outerHTML.replaceAll('swing-', 'daily-swing-'));
+    const length = state?.preview;
+    preview.hidden = !length;
+    picker.hidden = $('swing-practice').hidden = !!length;
+    $('menu').scrollTop = 0;
+    if (length) return look(state.date, length);
+    const book = SwingDaily.read();
+    shown = book.date;
+    write(picker, `<p>Score as many runs as you can. Only your team bats.</p>
+      <div class="brass"><div><h2>Today's games</h2>${SwingPlan.LENGTHS.map(n => choice(n, book)).join('')}</div></div>`);
+    if (book.closed.length) {
+      const saved = book.closed.at(-1);
+      menuStep(step(saved));
+      result(saved, book.games);
+    }
+  }
+  function refresh() {
+    if (history.state?.preview) return history.back();
+    show();
+  }
+  picker.onclick = event => {
+    const button = event.target.closest('[data-do]');
+    if (!button || !menu.open || picker.hidden) return;
+    const length = Number(button.closest('[data-length]').dataset.length);
+    if (button.dataset.do === 'preview') {
+      const state = { group: 'swing', date: shown, preview: length };
+      menuStep(state);
+      return show(state);
+    }
+    const { saved, games } = SwingDaily.resume(shown, length);
+    if (!saved) return refresh();
+    if (game.counted) return enterGame('live');
+    menuStep(step(saved));
+    result(saved, games);
+  };
+  preview.onclick = event => {
+    const button = event.target.closest('[data-do]');
+    if (!button || !menu.open || preview.hidden) return;
+    if (button.dataset.do === 'back') return history.back();
+    const { date, preview: length } = history.state;
+    const started = SwingDaily.start(date, length);
+    if (started) enterGame('live');
+    else if (started === null) refresh();
+  };
+
+  function chart(g, lens, dots) {
+    const home = lens.place(PlayTimeline.BASES[0]);
+    const balls = dots.map(({ feet, degrees, kind }) => {
+      const { x, z } = TL.Field.ground_point(degrees, feet * FT);
+      return { ...lens.place([x, -z]), feet, kind };
+    });
+    g.save();
+    // Draw every path first so even a short out near the plate stays visible.
+    g.lineWidth = 2;
+    g.globalAlpha = .85;
+    for (const { x, y, feet, kind } of balls) {
+      if (kind === 'out') continue;
+      const rise = Math.min(90, feet * (kind === 'homer' ? .26 : .1));
+      g.strokeStyle = colors[kind];
+      g.beginPath();
+      g.moveTo(home.x, home.y);
+      g.quadraticCurveTo((x + home.x) / 2, (y + home.y) / 2 - rise, x, y);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    for (const { x, y, kind } of balls) {
+      const out = kind === 'out';
+      g.beginPath();
+      g.arc(x, y, out ? 4.6 : 6.5, 0, 2 * Math.PI);
+      g.fillStyle = out ? '#0008' : colors[kind];
+      g.fill();
+      g.lineWidth = out ? 2 : 1.6;
+      g.strokeStyle = out ? colors.out : '#08120e';
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  function result(saved, games) {
+    current = { saved, games };
+    const day = SwingDay.result(saved), { length, inning, status, runs } = day, dots = SwingAtBats.dots(saved);
+    const closed = status === 'closed', reached = closed && Number.isSafeInteger(inning) ? ` · ${swingInning(inning)}` : '';
+    const key = dots.length ? `<div class="key"><span><b style="color:${colors.homer}">●</b> homer</span><span><b style="color:${colors.hit}">●</b> hit</span><span>○ out</span></div>` : '';
+    write($('swing-won'), `${key}<div class="won"><h2>${swingTotal(runs, 'run')}</h2><p>${closed ? 'Closed' : 'Final'} · ${length} innings${reached}</p></div>`);
+    const watch = SwingAtBats.covers(saved) && saved.atBats.length ? sign('watch', 'Watch it back') : '';
+    write($('swing-result'), `${line(day)}${totals(saved, dots)}
+      <div class="card"><p>Best so far <strong>${swingTotal(SwingDay.best(games, length), 'run')}</strong></p>
+      <p>Days played in a row <strong>${SwingDay.streak(games, length)}</strong></p></div>
+      <div class="actions">${sign('done', 'Done', 'green')}${watch}</div>`);
+    end.hidden = false;
+    document.querySelector('main').inert = $('menu').inert = ui.action.disabled = true;
+    // Borrow the same still park and resize handling as the full game's final.
+    $('swing-park').append($('plays-from-above'));
+    if (watch && history.state?.replay) return swingReplay.start(saved);
+    playView.open();
+    playView.draw({ chart: (g, lens) => chart(g, lens, dots), step: saved });
+    end.querySelector('button').focus();
+  }
+  $('swing-result').onclick = event => {
+    const action = event.target.closest('[data-do]')?.dataset.do;
+    if (action === 'done') return toMenu();
+    if (action === 'watch') {
+      menuStep({ ...step(current.saved), replay: true });
+      swingReplay.start(current.saved);
+    }
+  };
+  // A step between the final and its replay belongs to this screen, even with the last pitch still behind it.
+  function onHistory(state) {
+    if (!current || !state?.counted || state.date !== current.saved.date || state.length !== current.saved.length) return false;
+    swingReplay.stop();
+    result(current.saved, current.games);
+    return true;
+  }
+  function close() {
+    current = null;
+    swingReplay.stop();
+    playView.close();
+    $('overlay').after($('plays-from-above'));
+    end.hidden = true;
+    document.querySelector('main').inert = $('menu').inert = false;
+  }
+  return { show, step, result, onHistory, close };
 })();
 const controlSelect = $('batting-controls');
 const keptControls = keptChoice({ key: 'count.batting-controls', name: 'Controls', was: 'were', values: ['tap', 'hold'] });
@@ -19774,6 +21212,7 @@ const settings = (() => {
   const gameRows = [controlSelect.parentElement, $('power-ring-percent').parentElement, track, $('settings-reset')];
   function paintGameRows() {
     for (const row of gameRows) row.hidden = hittingChoice.locked;
+    ui.level.parentElement.hidden = ui.slow.parentElement.hidden = game.counted;
   }
   function paint() {
     slider.value = percent(ringSize.size);
@@ -19974,11 +21413,12 @@ document.addEventListener('visibilitychange',()=>{
 // A long press is a load, never the phone's menu.
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 ui.slow.onclick=()=>{
+  if(game.counted) return;
   slow=!slow;
   $('slow').setAttribute('aria-pressed',slow);
   updateUI();
 };
-$('level').onchange=selectLevel;
+$('level').onchange=()=>{ if(!game.counted) selectLevel(); };
 $('camera-toggle').onclick=()=>{
   const panel=$('adjustments');
   panel.hidden=!panel.hidden;
@@ -20016,7 +21456,7 @@ function fieldDropdown(pill) {
 fieldDropdown($('camera-pill'));
 controls.forEach(el=>el.oninput=cameraSettings);
 document.addEventListener('keydown',e=>{
-  if(pitchWaiting() || menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
+  if(pitchWaiting() || !$('swing-end').hidden || menu.open || playerCards.open || derbyMode.board.open || e.code!=='Space' || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button:not(#action,.chip)')) return;
   e.preventDefault();
   if(!e.repeat) advance();
 });
@@ -20270,7 +21710,7 @@ const whatsNew = (() => {
 const SEEN_KEY = 'count-seen-version', NONE_SEEN = 0;
 // Every key whose value means that somebody has played here. news-check.mjs finds every key the page reads or writes, and fails on one that is
 // neither here nor among its stated exceptions.
-const SAVED_KEYS = ['count-lineup', 'count-full-game', 'count-derby', 'count-derby-rounds', 'count-ring-size', LAST_PITCHER_KEY, 'count-players', 'count-players-old', 'count.aim', 'count.hitting', 'count.batting-controls', 'count-parks', 'count-park'];
+const SAVED_KEYS = ['count-lineup', 'count-full-game', 'count-swing-daily', 'count-swing-daily-old', 'count-derby', 'count-derby-rounds', 'count-ring-size', LAST_PITCHER_KEY, 'count-players', 'count-players-old', 'count.aim', 'count.hitting', 'count.batting-controls', 'count-parks', 'count-park'];
 
 const hasPlayed = (store, keys) => keys.some(key => store.getItem(key) !== null);
 
@@ -20314,9 +21754,19 @@ function showsSplash({ store, build, played, onMenu }) {
 // ?speed=1 is the only way to the speed test, and from the menu alone: with a mode in the address too it does nothing.
 const speedDue=menu.open && query.get('speed')==='1';
 // Asked before a game can start: starting one saves by itself. The speed test takes the screen, so then the splash waits for the next plain visit.
-const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
+function playedHere() {
+  try { return hasPlayed(deviceStore,SAVED_KEYS); }
+  catch { return false; }   // A blocked daily read is reported by its book when the picker opens.
+}
+const played=playedHere(), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
 const fastballMs=placeField();
 dressPlayer();
+const openingSwing=history.state?.mode==='live' && history.state.counted;
+const attempt=openingSwing && SwingDaily.resume(history.state.date,history.state.length);
+if(openingSwing && !game.counted) {
+  menu.open=true;
+  if(!attempt.saved) menuStep({group:'swing'},true);
+}
 // Behind the menu nobody has the ball yet: picking a mode starts the game. Nobody sees him there either, so his paint comes after the page has loaded.
 if(menu.open) putOnMound(PRACTICE_ARM);
 else {
@@ -20325,7 +21775,7 @@ else {
 }
 selectCamera(preset);
 selectLevel();
-if(query.has('ball')) {
+if(!openingSwing && query.has('ball')) {
   // Keep the static flight preview for camera comparisons.
   const f=clamp(Number(query.get('ball'))||0);
   delivery.pose(RELEASE);
@@ -20336,12 +21786,18 @@ if(query.has('ball')) {
 }
 if(menu.open) showMenu(true);
 else resize();
-if(splashDue) {
+if(history.state?.group==='swing') showGroup('swing');
+if(openingSwing && attempt.saved && !game.counted) {
+  if(history.state.replay) history.back();
+  else swingScreen.result(attempt.saved,attempt.games);
+}
+else if(splashDue) {
   // The splash comes first: a sheet that was open before a reload stays closed, as do the player's screen and its box, and the tab goes back from their steps.
   const sheets=['settings','news','player','box'].filter(sheet=>history.state?.[sheet]).length;
   if(sheets) history.go(-sheets);
   splash.show();
 } else {
+  if(openingSwing && history.state.card) history.back();
   if(history.state?.settings) settings.onHistory(history.state);
   whatsNew.onHistory(history.state);
   if(history.state?.player) playerScreen.onHistory(history.state);

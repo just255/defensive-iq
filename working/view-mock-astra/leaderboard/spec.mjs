@@ -114,6 +114,19 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 	};
 	await changeSize(...phone);
 
+	await open('mode=live');
+	const game = await read();
+	await pressOn('#pitcher-card');
+	const arm = await read();
+	row('the practice arm opens neither a card nor the board', game.strip === 'Practice arm' && await evaluate('document.getElementById("pitcher-card").disabled')
+		&& !arm.cards && !arm.open && arm.phase === game.phase && arm.pitch === game.pitch, arm);
+	await pressOn('#batter-card');
+	const batter = await settle(a => a.cards);
+	row("in batting practice the batter's card opens without the board", batter.cards && !batter.open, batter);
+	const cardShut = await run(behind), covered = await read();
+	row('with a card open the main button and the field are covered, and Space starts nothing', cardShut.every(Boolean) && covered.cards && covered.phase === game.phase && covered.pitch === game.pitch, [cardShut, covered]);
+	if (process.argv.includes('--practice-only')) return;
+
 	// ---- The record from before rounds were saved ----
 	await open('mode=derby', { [OLD_KEY]: V51 });
 	await pressOn('#pitcher-card');
@@ -207,13 +220,6 @@ export async function leaderboardSpec({ go, evaluate, testPage, derbyPitch, chan
 		a = await round(0);
 		row('a typed row: ' + whose + ', on the board and in the count on the card', onBoard.join() === [gold, rounds.length].join() && a.place?.endsWith(' of ' + (computers + gold + 1)), [onBoard, a.place]);
 	}
-
-	await open('mode=live');
-	const game = await read();
-	await pressOn('#pitcher-card'); a = await settle(a => a.cards);
-	row('in Exhibition the same button opens the pitcher\'s card', a.cards && !a.open, a);
-	const cardShut = await run(behind); a = await read();
-	row('with a card open the main button and the field are covered, and Space starts nothing', cardShut.every(Boolean) && a.cards && a.phase === game.phase && a.pitch === game.pitch, [cardShut, a]);
 
 	// ---- Every size ----
 	let scrolled = 0;

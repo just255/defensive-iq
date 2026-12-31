@@ -72,6 +72,17 @@ row("the markup file holds no script or style code", () => {
 	const found = codeIn(readText(join(FOLDER, MARKUP)));
 	return [!found.length, found.join("; ")];
 });
+row("each cast sign defines every id it uses inside its own SVG", () => {
+	const markup = readText(join(FOLDER, MARKUP)), missing = [];
+	const signs = [...markup.matchAll(/<svg\b[^>]*\sclass=["']cast-sign["'][^>]*>[\s\S]*?<\/svg>/g)];
+	for (const { index, 0: sign } of signs) {
+		const ids = new Set([...sign.matchAll(/\sid=["']([^"']+)["']/g)].map(([, id]) => id));
+		for (const [, id] of sign.matchAll(/(?:url\(#|\bhref=["']#)([^)"']+)/g)) {
+			if (!ids.has(id)) missing.push(`${MARKUP} line ${lineOf(markup, index)}: missing #${id}`);
+		}
+	}
+	return [signs.length > 0 && !missing.length, missing.length ? missing.join("; ") : `${signs.length} signs`];
+});
 row(`every file in ${SOURCES}/ is a part of the page`, () => {
 	const parts = new Set([...NOT_PARTS, ...pagePieces(FOLDER).map(({ file }) => file)]);
 	const files = readdirSync(join(FOLDER, SOURCES), { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
@@ -219,7 +230,7 @@ const mainPart = (name) => readText(join(FOLDER, SOURCES, "main", name));
 // The calls of `names` that `text` makes, in their order, with the menu open or not.
 function callsOf(text, open, names) {
 	const calls = [], note = (name) => [name, () => { calls.push(name); return anything; }];
-	runWith(text, { ...Object.fromEntries(names.map(note)), menu: { open }, query: new URLSearchParams() });
+	runWith(text, { ...Object.fromEntries(names.map(note)), menu: { open }, game: { counted: false }, history: { state: null }, query: new URLSearchParams() });
 	return calls.join(", ");
 }
 row("he is painted before the page shows him, and behind the menu the page does not wait for it", () => {

@@ -285,6 +285,22 @@ export async function drawnBatterSpec({ go, evaluate, changeSize, shot, testPage
   const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const equal = (one, other) => one.plate === other.plate && one.bases === other.bases;
 
+  async function fromMenu(index, size, firstPitch) {
+    // An address opened before in this tab may come back with a mode in its history, so each menu has an address of its own.
+    // The menu's address names no hitting and no aim, and the pitches after it are swung with New by taps he aims, which hit the ball where
+    // the page's own aim could miss it: the phone has both saved.
+    await evaluate('localStorage.setItem("count.hitting","new");localStorage.setItem("count.aim","tap")');
+    await open(`?v=${index + 1}`);
+    const hidden = async when => { const saw = await run('menuPictures', 10); row(`C30 ${size} behind the menu he is hidden, ${when}`, saw.game === 'menu' && saw.pictures >= 10 && saw.nowhere === saw.pictures, saw); };
+    await hidden('as the page opens');
+    await click('#main-modes [data-group=swing]');
+    await click('#swing-modes:not([hidden]) [data-mode=live]');
+    await firstPitch('from the menu');
+    await click('#to-menu');
+    await hidden('back from a game');
+    await evaluate('localStorage.removeItem("count.hitting");localStorage.removeItem("count.aim")');
+  }
+
   for (const [index, [width, height]] of SIZES.entries()) {
     const size = `${width}x${height}`, address = mode => `?mode=${mode}&level=mlb&seed=drawn-batter`;
     const firstPitch = async how => {
@@ -302,6 +318,10 @@ export async function drawnBatterSpec({ go, evaluate, changeSize, shot, testPage
     if (new Set([save, other, plain].flatMap(({ looks }) => [looks.plate, looks.bases])).size !== 6) throw Error('The looks to tell apart are alike');
     await evaluate(`localStorage.setItem(${JSON.stringify(save.key)}, ${JSON.stringify(save.text)})`);
 
+    if (process.argv.includes('--menu-only')) {
+      await fromMenu(index, size, firstPitch);
+      continue;
+    }
     await open(address('live'));
     // Before the first pitch, as that ends with dressing him again.
     const opened = await run('drawnNow'), typed = JSON.stringify(SAVED_DRAWN);
@@ -339,18 +359,7 @@ export async function drawnBatterSpec({ go, evaluate, changeSize, shot, testPage
       row(`C30 ${size} he stays in the box in the derby, ${name}`, right(saw) && saw.plate === saw.pictures, { ...told, ...saw });
     }
 
-    // An address opened before in this tab may come back with a mode in its history, so each menu has an address of its own.
-    // The menu's address names no hitting and no aim, and the pitches after it are swung with New by taps he aims, which hit the ball where
-    // the page's own aim could miss it: the phone has both saved.
-    await evaluate('localStorage.setItem("count.hitting","new");localStorage.setItem("count.aim","tap")');
-    await open(`?v=${index + 1}`);
-    const hidden = async when => { const saw = await run('menuPictures', 10); row(`C30 ${size} behind the menu he is hidden, ${when}`, saw.game === 'menu' && saw.pictures >= 10 && saw.nowhere === saw.pictures, saw); };
-    await hidden('as the page opens');
-    await click('.menu [data-mode=live]');
-    await firstPitch('from the menu');
-    await click('#to-menu');
-    await hidden('back from a game');
-    await evaluate('localStorage.removeItem("count.hitting");localStorage.removeItem("count.aim")');
+    await fromMenu(index, size, firstPitch);
   }
   if (failed.length) throw Error(`drawn-batter failed: ${failed.join('; ')}`);
 }

@@ -28,6 +28,7 @@ let reachAt50In = scaleFrom(query, 'reach', REACH_RANGE.start, REACH_RANGE);
     reach.setAttribute('aria-valuetext', label);
   };
   reach.oninput = () => {
+    if (game.counted) return;
     reachAt50In = reach.valueAsNumber;
     show();
     drawOverlay();
@@ -36,5 +37,5 @@ let reachAt50In = scaleFrom(query, 'reach', REACH_RANGE.start, REACH_RANGE);
 }
 // Only the New hitting has a reach.
 function showReachSlider() {
-  $('reach').parentElement.hidden = !hittingChoice.isNew;
+  $('reach').parentElement.hidden = game.counted || !hittingChoice.isNew;
 }

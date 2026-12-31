@@ -9,7 +9,6 @@ const fullGame = (() => {
   // The pitch number runs on from game to game, so a day played again gets new pitches.
   let state = null, on = false, number = book.game?.number ?? 0, memory = null;
   // The page gave up on the last play and the next pitch has not been thrown: the scouting card says so.
-  const UNDECIDED = 'Play not decided. Same count, new pitch.';
   let undecided = false;
   // His at-bat as GameScript takes it. At the end of a pitch the field's outs, runs and runners are final.
   const played = () => ({ outs: game.outs - state.game.outs, scored: [...game.scored], bases: [...game.bases], homer: game.play?.scoring === 'home_run' });
@@ -22,9 +21,6 @@ const fullGame = (() => {
     const play = played();
     return { runs: GameRules.fold(state.game, play).runs, gap, outs: play.outs };
   }
-  // The fields of `game` that `settlePitch` writes in a full game; the tally is Exhibition's alone. It gives each a new value and changes no
-  // list in place, so keeping the old value is enough.
-  const SETTLED = ['balls', 'strikes', 'outs', 'bases', 'scored', 'result', 'phase'];
   // The state after the pitch as it stands settled on the field, with `points`, this at-bat's so far. The last pitch of an at-bat goes into
   // the game, whatever it came to.
   function afterPitch(points) {
@@ -157,14 +153,7 @@ const fullGame = (() => {
     // What the pitch in the air comes to if nothing more is done to it: { state, row for the pitcher's memory }, or null when its play is
     // undecided. Nothing changes: every field it settles is put back, and the script does not move.
     foresee() {
-      if (playUndecided()) return null;
-      const kept = Object.fromEntries(SETTLED.map(field => [field, game[field]]));
-      try {
-        const row = settlePitch();
-        return { state: afterPitch(slowMode.foresee()), row };
-      } finally {
-        Object.assign(game, kept);
-      }
+      return projectPitch(row => ({ state: afterPitch(slowMode.foresee()), row }));
     },
     // Saves what the pitch in the air comes to, as he lets go of it (a take) and again at the swing: closing the page undoes neither. A swing
     // whose play is undecided puts back the save from before the pitch.
@@ -175,8 +164,7 @@ const fullGame = (() => {
     },
     // The page gave up on the play (R14): the pitch does not count, and he gets another at the same count.
     throwAgain() {
-      game.kinds.pop();
-      Object.assign(game, { phase: 'review', result: { text: UNDECIDED } });
+      reviewUndecided();
       undecided = true;
       slowMode.again();
       save(state, memory.seen);

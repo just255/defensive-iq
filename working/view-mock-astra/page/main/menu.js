@@ -38,6 +38,8 @@ menuMotion.addEventListener('change', () => {
   if (!menuMotion.matches) menu.frame = requestAnimationFrame(driftMenu);
 });
 function showMenu(open) {
+  if (open && game.counted) SwingDaily.leave();
+  if (!$('swing-end').hidden) swingScreen.close();
   menu.open = open;
   paintHitting();
   if (open) fullGame.set();
@@ -64,8 +66,10 @@ function showMenu(open) {
 function showGroup(name = 'main') {
   for (const group of document.querySelectorAll('.menu .modes')) group.hidden = group.id !== `${name}-modes`;
   dayBoard.follow(name === 'days');
+  if (name === 'swing') swingScreen.show(history.state);
 }
-showGroup(history.state?.group);
+// Swing Away can open on a closed result. Wait for the park before drawing it.
+if (history.state?.group !== 'swing') showGroup(history.state?.group);
 // A refresh in a full game opens on its screen.
 fullGameScreen.follow();
 // The logo takes the same step back as the Back button; the browser finishes it a moment later.
@@ -73,6 +77,11 @@ let returning = false;
 function toMenu() {
   if (history.state?.mode && !returning) {
     returning = true;
+    if (history.state.counted) {
+      // End this sitting before the picker reads the book again.
+      showMenu(true);
+      return history.state.card || history.state.settings ? history.go(-2) : history.back();
+    }
     history.back();
   }
   showMenu(true);
@@ -88,8 +97,11 @@ function menuStep(state, replace = false) {
   if (!playerScreen.stepping) history[replace ? 'replaceState' : 'pushState'](kept, '');
 }
 // A game that started while a step back was under way takes its step now.
+function gameStep(day) {
+  return game.counted ? swingScreen.step(SwingDaily.record) : { mode, day };
+}
 function keepGame() {
-  history.pushState({ mode, day: fullGame.day }, '');
+  history.pushState(gameStep(fullGame.day), '');
 }
 // A day that did not start: he sees the day board as the phone has it now. The question about an unfinished day is a step of its own over it, and
 // an opening of the player's screen one more.
@@ -116,17 +128,30 @@ addEventListener('popstate', ({ state }) => {
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
   if (!returning && stepOut.onHistory(state)) return;
+  if (swingScreen.onHistory(state)) return;
   // A step between a game and its own card or board changes nothing in the game.
-  if (state?.mode === mode && !menu.open && !returning) return;
+  const same = game.counted ? state?.counted && state.date === SwingDaily.record.date && state.length === SwingDaily.record.length : !state?.counted;
+  if (state?.mode === mode && same && !menu.open && !returning) return;
   if (returning) {
     returning = false;
     if (menu.open) showGroup(state?.group);
     else keepGame();
     return;
   }
+  if (game.counted) SwingDaily.leave();
+  if (state?.mode === 'live' && state.counted) {
+    const { saved, games } = SwingDaily.resume(state.date, state.length);
+    if (!game.counted) {
+      showMenu(true);
+      if (saved) return swingScreen.result(saved, games);
+      menuStep({ group: 'swing' }, true);
+      return showGroup('swing');
+    }
+  }
   if (state?.mode && !startMode(state.mode, state.day)) return toDays();
-  showGroup(state?.group);
+  if (state?.group !== 'swing') showGroup(state?.group);
   showMenu(!state?.mode);
+  if (state?.group === 'swing') showGroup('swing');
 });
 for (const sign of document.querySelectorAll('.menu [data-group]')) sign.onclick = () => {
   const { group } = sign.dataset;
@@ -145,7 +170,7 @@ for (const button of document.querySelectorAll('.menu [data-back]')) button.oncl
 function enterGame(name, day) {
   if (!startMode(name, day)) return toDays();
   // The question about an unfinished day is answered: the game takes its step.
-  if (!returning) menuStep({ mode, day }, !!history.state?.asking);
+  if (!returning) menuStep(gameStep(day), !!(history.state?.asking || history.state?.preview));
   // An address that names a mode names this one now, so a refresh or an update comes back to it.
   const address = new URL(location.href);
   if (address.searchParams.has('mode')) {

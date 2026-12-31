@@ -253,9 +253,9 @@ globalThis.Staff = (() => {
 			}),
 		};
 	}
-	// The next game's pitcher: anyone but `last`, by `u` in 0 to 1.
-	const next = (last, u) => {
-		const rest = PITCHERS.filter((man) => man.id !== last);
+	// The next game's pitcher: anyone in the pool but `last`, by `u` in 0 to 1.
+	const next = (last, u, pool = PITCHERS) => {
+		const rest = pool.filter((man) => man.id !== last);
 		return rest[Math.min(rest.length - 1, Math.floor(u * rest.length))];
 	};
 

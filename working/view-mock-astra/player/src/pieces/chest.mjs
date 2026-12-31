@@ -20,6 +20,9 @@ export const FALLS = [[0,1,1,0,1,0],[0,0,1,1,0,1],[0,0,1,1,1,0],[0,1,0,1,1,1],[0
 // Between the top row and the collar: three corners, from the neckline out to the shoulder.
 export const YOKE = [[-.0136,-.0071,.0082],[-.0205,.0141,.0083],[-.0183,.0314,-.0070]];
 
+// How far forward the foot of the collar's V stands, in meters: on the breastbone, whatever the head's size: the shirt under it folds when it stands further out.
+const V_FOOT = .1005;
+
 export const chest = {
   name: 'chest', joint: 'chest', group: 'both', slot: 'shirt',
   build(body, joints) {
@@ -29,11 +32,11 @@ export const chest = {
     const inside = swell(trunk(body,.350),.93);
     const { slope, upper, tip: [tipFront,tipBack], end, yoke: [scapula,shoulderBlade] } = shoulders(body);
 
-    // The collar: a V down to the breastbone, standing upright against the nape. It follows the head and neck of each build: every
-    // corner stands as far off the skin as it does at 1.
+    // The collar: a V down to the breastbone, standing upright against the nape. It follows the head and neck of each build, but
+    // for the V's foot, which follows the neck alone: with any slider every corner stands as far off the skin as it does at 1.
     const nw = body.headWidth, nd = body.headDepth, slender = resting(body,['neck','traps','chest']);
     const worn = ([x,y,z]) => { const p = [x,y-t,z], k = 1+(reach(body,p)-reach(slender,p))/Math.hypot(x,z); return [k*x,y,k*z]; };
-    const foot = [[0,-.092,.490],[.300,-.006,.315],[.480,.066,.060],[.500,.090,-.150],[.290,.094,-.375]]
+    const foot = [[0,-.092,V_FOOT/nd],[.300,-.006,.315],[.480,.066,.060],[.500,.090,-.150],[.290,.094,-.375]]
       .map(([x,y,z]) => [x*slenderness(body)*nw,(1+y)*t,z*nd]);
     const lip = foot.map(([x,y,z],i) => worn(i === 0 ? [0,y+.044*t,z-.010] : [.87*x,y+.020*t,.91*z]));
     foot.forEach((p,i) => foot[i] = worn(p));

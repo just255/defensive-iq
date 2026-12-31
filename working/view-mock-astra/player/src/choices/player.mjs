@@ -2,10 +2,11 @@
 // A player is never changed in place; every function gives a new one.
 import { BODIES } from '../pieces/body.mjs';
 import { CHOICES, PRESETS } from './choices.mjs';
+import { followed } from './follow.mjs';
 import { SLIDERS, STEP, presetValue } from './sliders.mjs';
 
 export const startPlayer = () => ({ preset: PRESETS[0].value, sizes: {}, ...Object.fromEntries(CHOICES.map(({ key, start }) => [key, start])) });
-export const bodyOf = player => ({ ...BODIES[player.preset], ...player.sizes });
+export const bodyOf = player => followed(BODIES[player.preset], player.sizes);   // what is built; what he set is sizeOf()
 export const sizeOf = (player, name) => player.sizes[name] ?? presetValue(player.preset, name);
 export const withPreset = (player, preset) => ({ ...player, preset, sizes: {} });
 

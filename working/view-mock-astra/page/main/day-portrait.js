@@ -6,7 +6,7 @@ const dayPortrait = (() => {
 
   function portraitLens() {
     const focus = hitter.drawn.group.getObjectByName('head').getWorldPosition(v());
-    focus.y -= .21;
+    focus.y -= .178;
     // Keep the helmet and hands in the same place. Taller frames show more below the belt.
     const half = .34, top = .51;
     const lens = new THREE.OrthographicCamera(-half, half, top, top - 2 * half * height / width, .1, 5);

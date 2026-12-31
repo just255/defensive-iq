@@ -13,7 +13,7 @@ import * as CASES from './strategy-cases.mjs';
 import { tally } from './input-tally.mjs';
 import { testTapTiming } from './tap-timing-proof.mjs';
 import { COLLISION, MIDDLE_LEAN, curvePoints, forgiveSpec, overlayPaint } from './forgive-proof.mjs';
-import { gameSpec } from './game-spec.mjs';
+import { swingDailySpec, gameSpec } from './game-spec.mjs';
 import { hittingSpec } from './hitting-spec.mjs';
 import { aimSpec } from './aim-spec.mjs';
 import { pageCaller } from './page-call.mjs';
@@ -44,7 +44,7 @@ const PAGE_FILE=process.env.PAGE||'index.html';
 // The page /proof/ answers with: that one, but while a spec compares it with another copy.
 let provedPage=PAGE_FILE;
 // The version /site/version.json answers with, when a spec sets one.
-let siteVersion;
+let siteVersion, dailyBuild;
 // The address of a page that judges every swing at the player's real miss and Tin's own timing, half the slider
 // (SHEET-17, bb-q1289): the specs whose fixed taps are chosen for what they do there.
 const REAL_SCALES='&tap=1&slide=0.5';
@@ -113,7 +113,7 @@ function parkStands() {
 }
 // `asOwner` leaves the address alone: the page as the owner gets it, with Standard hitting and Automatic aim unless his phone has saved others.
 // `park`: see keepPark. `null` is for a new player's phone, which keeps nothing, and then no park is waited for.
-async function go(address,{asOwner=false,park=SPEC_PARK}={}) {
+async function go(address,{asOwner=false,park=SPEC_PARK,daily=false}={}) {
   const url=asOwner ? address : withSpecChoices(address);
   await keepPark(park);
   await call('Page.navigate',{url});
@@ -121,11 +121,12 @@ async function go(address,{asOwner=false,park=SPEC_PARK}={}) {
   await until(()=>evaluate('performance.getEntriesByType("navigation")[0]?.name==='+JSON.stringify(url)+' && document.body?.dataset.loaded==="true"'), 'Scene did not load at '+url);
   if(park) await until(()=>evaluate('('+parkStands.toString()+')()'), 'The park did not come on at '+url);
   // The proofs were written for one slugger, so he bats every time; the `cards` spec lets the nine bat.
-  if(url.includes('/proof/')) await evaluate(KIT_INSTALL+';proof.order.pinned=proof.SLUGGER;proof.seatBatter();proof.putOnMound(proof.PRACTICE_ARM)');
+  if(url.includes('/proof/')) await evaluate(daily ? KIT_INSTALL : KIT_INSTALL+';proof.order.pinned=proof.SLUGGER;proof.seatBatter();proof.putOnMound(proof.PRACTICE_ARM)');
 }
 // Page side: presses the first sign on the screen that fits, and says whether there was one.
 function clickShown(selector) {
-  const sign=[...document.querySelectorAll('.menu '+selector)].find(each=>each.getClientRects().length>0);
+  const sign=[...document.querySelectorAll('.menu '+selector)].find(each=>each.getClientRects().length>0 && !each.closest('[inert]'));
+  sign?.scrollIntoView({block:'nearest'});
   sign?.click();
   return !!sign;
 }
@@ -655,7 +656,7 @@ async function cardsSpec(testPage) {
       // Supply the trail and contact pose that the review draws.
       const frames=[{t:t_contact,ball:point},{t:t_ball,ball:end}];
       game.play={...play,t_contact,t_ball,frames,sample:t=>({ball:toTL(point.clone().lerp(end,t-t_contact))})};
-      game.swing={timingMs:0,bestMs:0,aimIn:0,point,contact:{kind:'in_play',contact:true,exit_mph:100,launch_deg:25,
+      game.swing={timingMs:0,bestMs:0,aimIn:0,point,contact:{kind:'in_play',contact:true,t_contact,exit_mph:100,launch_deg:25,spray_deg:0,
         oval:{shape:{tilt:0}},u:{x:0},off_y:0}};
     } else {
       game.balls=3;
@@ -667,14 +668,16 @@ async function cardsSpec(testPage) {
   }
   const finish=play=>evaluate(`(${finishCardPitch})(${JSON.stringify(play)})`);
   await changeSize(...PHONE);
+  await go(testPage);
+  await evaluate('localStorage.removeItem("count-lineup")');
   await go(testPage+'?level=mlb&mode=live');
-  await evaluate('localStorage.removeItem("count-lineup");proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)');
+  await evaluate('proof.order.pinned=null;proof.newGame();proof.nextAtBat(true);proof.showReadyCards()');
   let now=await state();
   row('the leadoff man is up with his own ratings',now.name==='Marcus Bell'&&now.contact===68&&now.line==='.000 · 0 HR · 0 RBI',now);
   await finish(null);
   await evaluate('document.getElementById("action").click()');
   now=await state();
-  row('a walk goes in his line and the next man bats',now.up===1&&now.name==='Theo Lindgren'&&now.contact===84&&now.stats.bb===1&&now.stats.ab===0,now);
+  row('a practice walk leaves his line alone and the next man bats',now.up===1&&now.name===await evaluate('Lineup.PLAYERS[1].name')&&now.contact===84&&now.stats.bb===0&&now.stats.ab===0,now);
   row('he is on first as himself',await evaluate('proof.game.bases.join()')==='0,-1,-1',await evaluate('proof.game.bases.join()'));
   await tap('#batter-card');
   now=await state();
@@ -688,7 +691,8 @@ async function cardsSpec(testPage) {
   await until(()=>evaluate('!proof.playerCards.open'),'The batter card stayed open');
   const homer=await finish({ruling:'home_run',scoring:'home_run',hit:true,bases:4,runs:2,scored:[0,1],outs:0,out_how:'',bases_after:[-1,-1,-1]});
   now=await state();
-  row('a two-run homer: the score, his line, and a run for the man on base',now.runs==='2'&&now.line==='1.000 · 1 HR · 2 RBI'&&now.stats.r===1,[homer,now]);
+  row('a practice homer scores both runners without changing their lines',now.runs==='2'&&now.line==='.000 · 0 HR · 0 RBI'&&now.stats.r===0&&await evaluate('localStorage.getItem("count-lineup")===null'),[homer,now]);
+  await evaluate('proof.savedStats.add(Lineup.PLAYERS[0].id,{bb:1});proof.savedStats.add(Lineup.PLAYERS[1].id,{ab:1,h:1,hr:1})');
   await evaluate('document.getElementById("action").click()');
   await tap('#batter-card'); await tap('#cards .shot');
   await tap('#cards [data-n="0"]'); await tap('#cards [data-do=reset]'); now=await state();
@@ -697,6 +701,8 @@ async function cardsSpec(testPage) {
   row('the second clears him and nobody else',now.stats.bb===0&&await evaluate('proof.savedStats.line("lindgren").hr')===1,now.stats);
   await evaluate('history.back()'); await sleep(250); now=await state();
   row('Back closes the card and the game goes on',!now.open&&!now.menu&&now.phase==='ready'&&now.runs==='2',now);
+  row('the practice arm has no card',await evaluate('document.getElementById("pitcher-card").disabled'),now);
+  await evaluate('proof.putOnMound(proof.Staff.arm(proof.Staff.PITCHERS[0]));proof.updateUI()');
   await tap('#pitcher-card'); await tap('#cards .shot');
   await tap('#cards [data-tab="Full count"]'); now=await state();
   row('the pitcher\'s tabs change the report and keep the side',now.open&&now.back&&await evaluate('document.querySelector("#cards [data-tab=\\"Full count\\"]").getAttribute("aria-pressed")')==='true',now);
@@ -705,13 +711,13 @@ async function cardsSpec(testPage) {
   await evaluate('proof.startPitch()');
   row('the cards stay shut during a pitch',await evaluate('document.getElementById("batter-card").disabled'),'');
   await evaluate('proof.nextAtBat(true)');
-  // A new game from the menu: somebody else on the mound, nothing on the board, the leadoff man up. What he saw stays known.
+  // A new game from the menu: the practice arm back on the mound, nothing on the board, the leadoff man up. What he saw stays known.
   const before=await evaluate('({man:proof.mound.arm.man.id,seen:proof.habits.seen.length})');
   row('each finished pitch is something he has seen',before.seen===2,before);
-  await tap('#to-menu'); await sleep(300); await tap('.menu .mode[data-mode=live]'); await sleep(100);
+  await tap('#to-menu'); await pressSign('[data-mode=live]'); await sleep(100);
   await evaluate('proof.showHint()');
-  const after=await evaluate('({man:proof.mound.arm.man.id,seen:proof.habits.seen.length,runs:runs.textContent,up:proof.order.up,name:document.querySelector("#pitcher-card b").textContent,want:proof.mound.arm.man.name,guide:guide.getClientRects().length?guide.textContent:"",mph:proof.mound.arm.fastball})');
-  row('a new game brings another pitcher and a clean board',after.man!==before.man&&after.seen===before.seen&&after.runs==='0'&&after.up===0&&after.name===after.want&&after.guide.includes(after.mph+' mph'),{before,after});
+  const after=await evaluate('({practice:proof.mound.arm===proof.PRACTICE_ARM,seen:proof.habits.seen.length,runs:runs.textContent,up:proof.order.up,name:document.querySelector("#pitcher-card b").textContent,guide:guide.getClientRects().length?guide.textContent:"",mph:proof.mound.arm.fastball})');
+  row('a new game brings the practice arm and a clean board',after.practice&&after.seen===before.seen&&after.runs==='0'&&after.up===0&&after.name==='Practice arm'&&after.guide.includes(after.mph+' mph'),{before,after});
   for(const [w,h] of [[412,807],[412,694],[360,640]]) {
     await changeSize(w,h,2,true);
     await go(testPage+'?level=mlb&mode=live');
@@ -773,25 +779,24 @@ async function derbySpec(page,testPage) {
   const at=()=>evaluate('({menu:document.body.hasAttribute("data-menu"),main:!document.getElementById("main-modes").hidden,swing:!document.getElementById("swing-modes").hidden,game:document.body.dataset.game})');
   const click=async selector=>{ await evaluate('document.querySelector('+JSON.stringify(selector)+').click()'); await sleep(120); };
   const pitch=(tap,stop)=>evaluate('('+derbyPitch+')('+JSON.stringify(tap)+','+JSON.stringify(stop??null)+')');
-  // The menu's two levels, and the way back through both.
   await changeSize(...PHONE);
   await go(page);
   let a=await at();
-  row('the menu opens on its two groups',a.menu&&a.main&&!a.swing,a);
-  await click('[data-group=swing]'); a=await at(); await shot('derby-menu');
-  row('Swing Away opens its own pair',a.menu&&!a.main&&a.swing,a);
+  row('three signs on the main menu',a.menu&&a.main&&!a.swing&&await evaluate('document.querySelectorAll("#main-modes .mode").length')===3,a);
+  await pressSign('[data-group=swing]'); a=await at(); await shot('derby-menu');
+  row('Swing Away opens the picker',a.menu&&!a.main&&a.swing,a);
   await evaluate('history.back()'); await sleep(200); a=await at();
-  row('Back closes the pair',a.menu&&a.main&&!a.swing,a);
-  await click('[data-group=swing]'); await click('#swing-modes [data-mode=derby]'); a=await at();
-  row('its sign starts the derby',!a.menu&&a.game==='derby',a);
+  row('Back closes the picker',a.menu&&a.main&&!a.swing,a);
+  await pressSign('[data-mode=derby]'); a=await at();
+  row('its sign starts the derby',!a.menu&&a.game==='derby'&&await evaluate('document.getElementById("hitter-sheet").open'),a);
   await evaluate('history.back()'); await sleep(200); a=await at();
-  row('Back from the derby is the pair again',a.menu&&a.swing,a);
-  await click('#swing-modes [data-mode=live]'); a=await at();
-  row('Exhibition starts the game',!a.menu&&a.game==='live',a);
+  row('Back from the derby is the main menu',a.menu&&a.main&&!a.swing,a);
+  await pressSign('[data-mode=live]'); a=await at();
+  row('batting practice starts the game',!a.menu&&a.game==='live',a);
   await click('#to-menu'); await sleep(200); a=await at();
-  row('so does the logo',a.menu&&a.swing,a);
-  await click('[data-back]'); await sleep(200); a=await at();
-  row('the menu\'s own Back closes the pair',a.menu&&a.main,a);
+  row('the logo returns to the picker',a.menu&&a.swing,a);
+  await pressSign('[data-back]'); await sleep(200); a=await at();
+  row('Back on the picker returns to main',a.menu&&a.main,a);
   // The round's rules on real pitches.
   const open=async(q='',how)=>{ await go(testPage+'?level=mlb&mode=derby&seed=shots'+q,how); await evaluate('localStorage.removeItem("count-derby");proof.order.pinned=null;proof.newGame();proof.nextAtBat(true)'); };
   await open();
@@ -916,6 +921,8 @@ async function runTests(spec,page,baseUrl) {
   const testPage=baseUrl+'/proof/';
   if(spec==='slow') { await slowSpec(testPage); return; }
   if(spec==='fuzz') { await fuzzSpec(testPage); return; }
+  if(spec==='modes') return menuModes(baseUrl);
+  if(spec==='swing-daily') return swingDailySpec({testPage,go,refresh,evaluate,call,until,untilCity,changeSize,shot,keepAtLoad,kit:KIT_INSTALL,parkStands,publish:build=>{siteVersion=dailyBuild=build;}});
   if(spec==='game') { await gameSpec({page,testPage,go,evaluate,changeSize,sleep,shot,phone:PHONE}); return; }
   if(spec==='field-spot') {
     const { fieldSpotSpec } = await import('./field-spot-spec.mjs');
@@ -3022,11 +3029,12 @@ try {
       return;
     }
     res.setHeader('Content-Type','text/html; charset=utf-8');
-    const source=readFileSync(flamePage==='flame-v56' ? 'v56.html' : provedPage,'utf8');
+    let source=readFileSync(flamePage==='flame-v56' ? 'v56.html' : provedPage,'utf8');
+    if(dailyBuild) source=source.replace(/^const VERSION = \d+;/m,'const VERSION = '+dailyBuild+';');
     if(flamePage) return res.end(source.replace("document.body.dataset.loaded=",
       "window.proof={game,order,SLUGGER,seatBatter,putOnMound,PRACTICE_ARM,newGame,nextAtBat,startPitch,animatePitch,screen,RELEASE,CONTACT_POSE_MS};document.body.dataset.loaded="));
     res.end(path==='/proof/' ? source.replace("document.body.dataset.loaded=",
-      "window.proof={updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,parkScene:typeof parkScene==='undefined'?null:parkScene,parkCity:typeof parkCity==='undefined'?null:parkCity,speedTest:typeof speedTest==='undefined'?null:speedTest,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,playView:typeof playView==='undefined'?null:playView,playMen:typeof playMen==='undefined'?null:playMen,playFigure:typeof playFigure==='undefined'?null:playFigure,parkFromAbove:typeof parkFromAbove==='undefined'?null:parkFromAbove,playCards:typeof playCards==='undefined'?null:playCards,playClock:typeof playClock==='undefined'?null:playClock,fullGameScreen,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
+      "window.proof={get daily(){return SwingDaily},get build(){return VERSION},get battingMemory(){return memoryInForce().seen},get dailyVersion(){return versionName(VERSION)},set playFixture(fn){simulatePlay=fn},beginPitch,updateUI,playText,derbyText,HIT_NAMES,HOMER_NAMES,MULTI_OUTS,CATCH_NAMES,BALL_TYPE_NAMES,showReadyCards(){battingHint=false;updateUI()},showHint(){battingHint=true;updateUI()},autoAim,seededRandom,battingOptions,derbyMode,stepOut,Staff,mound,habits,putOnMound,newGame,PRACTICE_ARM,order,SLUGGER,seatBatter,savedStats,playerCards,SLOW,START_SCALES,timingShare,THREE,TL,BATTER,selectLevel,FT,ZONE,zone,FASTBALL_MPH,fastballMs,PLATE_DEPTH,renderer,scene,camera,delivery,baseball,RELEASE,game,pitchAt,throwPitch,judgeSwing,swingScales,simulatePlay,withBattedFlight,toTL,fromTL,makePitch,screen,LEVELS,animatePitch,finishPitch,CATCH_DEPTH,LATE_TAP_MS,PITCH_TYPES,fielders,runners,dressPlayer:typeof dressPlayer==='undefined'?null:dressPlayer,fullGame:typeof fullGame==='undefined'?null:fullGame,levelInForce:typeof levelInForce==='undefined'?null:levelInForce,parkScene:typeof parkScene==='undefined'?null:parkScene,parkCity:typeof parkCity==='undefined'?null:parkCity,speedTest:typeof speedTest==='undefined'?null:speedTest,orbit,hitter,selectCamera,landingRing,followWant,follow,frame,swingClipTime,poseBatter,turf,SWING_LOAD,SWING_CONTACT,LOAD_START,LOAD_LEAD_S,WHIP_S,CONTACT_POSE_MS,DISPLAY_HZ,TOP_HAND_MAX_REACH,inCallZone,plateTarget,pitchXY,inTouchArea,startPitch,nextAtBat,SWING_HZ,elbowTarget,aimBone,render,playView:typeof playView==='undefined'?null:playView,playMen:typeof playMen==='undefined'?null:playMen,playFigure:typeof playFigure==='undefined'?null:playFigure,parkFromAbove:typeof parkFromAbove==='undefined'?null:parkFromAbove,playCards:typeof playCards==='undefined'?null:playCards,playClock:typeof playClock==='undefined'?null:playClock,fullGameScreen,clamp,get L(){return L},get rubber(){return rubber}};document.body.dataset.loaded=") : source);
   }).listen(0,'127.0.0.1');
   await once(server,'listening');
   const baseUrl='http://127.0.0.1:'+server.address().port, page=baseUrl+'/site/'+PAGE_FILE;
@@ -3072,7 +3080,7 @@ try {
       continue;
     }
     if (['test','swing','swing-rig','strategy','check','owner','look','look-test','batter','sweep','hit',
-      'physics','follow','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','plays-from-above','drawn-batter','news','park','results','cost'].includes(spec)) {
+      'physics','follow','oval','forgive','slow','cards','derby','leaderboard','rivals','fuzz','game','field-spot','full-game','plays-from-above','drawn-batter','news','park','results','cost','modes','swing-daily'].includes(spec)) {
       await runTests(spec,page,baseUrl);
       continue;
     }

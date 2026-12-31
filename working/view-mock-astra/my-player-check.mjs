@@ -18,8 +18,10 @@ const MENU = "page/main/menu.js", FIGURES = "page/main/player-figures.js", SCREE
 	OPEN_PAGE = "page/main/open-page.js", PORTRAIT = "page/main/day-portrait.js", PLATE = "page/main/player-plate.js";
 // Each list is in the page's own order.
 const SAVE_FILES = ["page/main/save-change.js", SAVED, FIGURES];
-const FILES = [...SAVE_FILES, MENU, SAVER, HOST, SCREEN];
-const CONTROLS = [...SAVE_FILES, UPDATE, BOARD, CARDS, MENU, SAVER, HOST, SCREEN, SETTINGS];   // every control that takes a step
+// Swing Away also gets a chance to handle popstate. Its result is closed in these rooms.
+const MENU_FILES = [MENU, SAVER, HOST, SCREEN, "page/main/swing-screen.js"];
+const FILES = [...SAVE_FILES, ...MENU_FILES];
+const CONTROLS = [...SAVE_FILES, UPDATE, BOARD, CARDS, ...MENU_FILES, SETTINGS];   // every control that takes a step
 const RELOADS = [...FILES, OPEN_PAGE];
 // The players' module needs three.js: run npm ci in player/ once.
 const { BATS, CHOICES, DEFAULT_LOOK, PRESETS, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, fromText, nameOf, numberOf, readSave, toText, withSize } = await import(pathToFileURL(join(FOLDER, "player/player.mjs")).href);
@@ -72,6 +74,7 @@ function openRoom(edits, { kept = {}, blocked, steps = [null], at = steps.length
 			showModal() { this.open = true; }, close() { this.open = false; } };
 	};
 	const $ = (id) => elements[id] ??= element(id), figure = () => ({ group: { traverse() {} }, remove() {}, finishPaint() {} });
+	$("swing-end").hidden = true;
 	const signs = { group: Object.assign(element("days-sign"), { dataset: { group: "days" } }), back: element("back-sign"), mode: Object.assign(element("season-sign"), { dataset: { mode: "season" } }) };
 	const lists = { ".menu [data-group]": [signs.group], ".menu [data-back]": [signs.back], ".menu [data-mode]": [signs.mode], ".menu .modes": [$("main-modes"), $("days-modes")] };
 	// A full game with day 1 not finished; `fails` makes a day not start.
@@ -558,7 +561,7 @@ async function plateRun(edits, from = "save") {
 		async fail() { pictures.at(-1).fail(new Error("the card is busy")); await settle(); },
 		lose() { lost = true; } };
 }
-const FACE = "1 145,946,300,300,0,0,176,176";
+const FACE = "1 127,914,336,336,0,0,176,176";
 await holds("P1 the plate keeps the blank until a picture is done, then the face; the old face stays until the new one is drawn, and a picture that fails leaves what stood",
 	{ waiting: "blank 0", "one picture for two asks": 1, first: "face 1", crop: FACE, upright: "1,0,0,-1,0,176", "while the next comes": "face 1", second: "face 2", "a failed picture": "face 2 1", "a lost picture": "face 2 1",
 		"a failed first picture": "blank 0", "no player": "plus 0", "after the day card": "plus 0" }, async (edits) => {
@@ -598,7 +601,7 @@ await holds("P1 the plate keeps the blank until a picture is done, then the face
 		"nothing tells the plate": [[PORTRAIT, "      for (const listener of listeners) listener(image);\n", ""]],
 		"a picture for each ask": [[PLATE, "ask() { if (label()) dayPortrait.prepare(); }", "ask() { dayPortrait.reset(); dayPortrait.prepare(); }"]],
 		"a picture that cannot be drawn breaks the card": [[PLATE, "console.warn(`The plate keeps what it had: ${error.message}`);", "throw error;"]],
-		"the head is cut elsewhere": [[PLATE, "y: 34", "y: 44"]],
+		"the head is cut elsewhere": [[PLATE, "y: 30", "y: 40"]],
 		"upside down": [[PLATE, "g.setTransform(1, 0, 0, -1, 0, plate.height);", "g.setTransform(1, 0, 0, 1, 0, 0);"]],
 	});
 await holds("P1 the menu asks for the face each time it shows, and the blank goes by the drawn face alone", { shows: 1, hides: 1, "the blank follows the canvas": true, "the blank goes when it is drawn": true }, (edits) => {
@@ -631,14 +634,19 @@ await holds("L1 a level chosen in Settings goes on at once, with a pitch in flig
 			const changed = `${game.phase} ${game.pitch} ${look("L === LEVELS.mlb")}`;
 			room.press("settings-done");
 			const closed = `${game.phase} ${game.pitch} ${game.frame}`;
-			// A frame asked for by the old pitch finds none: that is a wrong version's way to show.
-			try { room.wait(3000); } catch (error) { got[`${mode} threw`] = error.message; }
-			got[mode] = JSON.stringify({ before, changed, closed, later: `${game.phase} ${game.pitch}` });
+			// pass advances the clock. wait calls animatePitch directly, so only deliver a requested frame.
+			let later;
+			try {
+				room.pass(3000);
+				if (game.frame) room.wait(0);
+				later = `${game.phase} ${game.pitch}`;
+			} catch (error) { later = error.message; }
+			got[mode] = JSON.stringify({ before, changed, closed, later });
 		}
 		return got;
 	}), {
-		"the change calls nothing": [[CONTROLS_JS, "$('level').onchange=selectLevel;", "$('level').onchange=()=>{};"]],
-		"a second level setter": [[CONTROLS_JS, "$('level').onchange=selectLevel;", "$('level').onchange=()=>{ L=LEVELS[$('level').value]; };"]],
+		"the change calls nothing": [[CONTROLS_JS, "selectLevel();", "return;"]],
+		"a second level setter": [[CONTROLS_JS, "selectLevel();", "L=LEVELS[$('level').value];"]],
 		"the old pitch goes on": [["page/main/pitch-loop.js", "  if(pitch!==game.pitch) return;\n", ""]],
 	});
 // The row's rules are read, not played: the full game's sheet hides `.level`.
