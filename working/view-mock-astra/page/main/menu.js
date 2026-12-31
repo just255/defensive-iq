@@ -110,9 +110,9 @@ function startMode(name, day) {
 addEventListener('popstate', ({ state }) => {
   // The player's screen first: its steps are its own.
   if (playerScreen.onHistory(state)) return;
-  // Then What's New: Settings takes every step that has it, the one of What's New over it too.
-  if (whatsNew.onHistory(state) && (!settings.open || state?.settings)) return;
-  if (settings.onHistory(state)) return;
+  // One Escape can close both dialogs. Both need the step back even if neither is open anymore.
+  const news = whatsNew.onHistory(state);
+  if (settings.onHistory(state) || news) return;
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
   if (!returning && stepOut.onHistory(state)) return;

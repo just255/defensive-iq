@@ -32,6 +32,8 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
+    --bar-gold: #ffd07a;
+    --brass: #f0c579;
     min-height: 100svh;
     margin: 0;
     background: radial-gradient(ellipse at 50% 0%, #1b303e, transparent 64%), var(--night);
@@ -62,22 +64,31 @@
   .art { position: absolute; }
   .brand svg { display: block; width: auto; height: 46px; }
   .version { color: var(--muted); font-size: .72rem; }
-  .build { display: flex; align-items: center; gap: 8px; }
-  .menu .build .version { font: 700 .86rem/1.2 system-ui, sans-serif; }
-  /* On the menu What's New has the version on it (news.css), and a button for a newer version takes the place of either. */
-  [data-menu]:not([data-new-player]) .build .version, [data-update] .build .version { display: none; }
-  /* A newer version is out: the button pops in left of the gear, in the header on two lines. Its gold: news.css. */
+  .build { display: flex; align-items: center; }
+  [data-menu] .build .version, [data-update] .build .version { display: none; }
   #update {
-    height: 44px;
-    padding: 0 10px;
-    border-radius: 7px;
-    font-size: .86rem;
-    font-weight: 800;
-    line-height: 1.1;
+    position: relative; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+    white-space: nowrap; -webkit-tap-highlight-color: transparent;
     animation: pop-in .35s cubic-bezier(.3, 1.6, .5, 1);
   }
-  header #update { width: min-content; }
-  [data-menu] #update { padding: 0 14px; font-size: .98rem; }
+  /* One home plate, with the arrow on the left and the plus on the right. */
+  #update::before, #my-player[data-create] .face::after {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 40'%3E%3Cdefs%3E%3ClinearGradient id='r' x2='.35' y2='1'%3E%3Cstop offset='0' stop-color='%23fff4c7'/%3E%3Cstop offset='.24' stop-color='%23f8d996'/%3E%3Cstop offset='.59' stop-color='%23ce9c56'/%3E%3Cstop offset='.82' stop-color='%238a5d34'/%3E%3Cstop offset='1' stop-color='%23e4b975'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232f6353'/%3E%3Cstop offset='1' stop-color='%2317392f'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fffaf0'/%3E%3Cstop offset='.6' stop-color='%23ffecc4'/%3E%3Cstop offset='1' stop-color='%23f3cf92'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg id='plate'%3E%3Cpath d='M3 3H37V22L20 38.500L3 22Z' fill='%233a2412'/%3E%3Cpath d='M4 4H36V21.600L20 37L4 21.600Z' fill='url(%23r)'/%3E%3Cpath d='M7.500 7.500H32.500V20.200L20 32.200L7.500 20.200Z' fill='url(%23g)'/%3E%3C/g%3E%3Cpath d='M16.9 9.6H23.1V17.2H28.4L20 27L11.6 17.2H16.9Z' fill='%230c211b' transform='translate(0 1.200)'/%3E%3Cpath d='M16.9 9.6H23.1V17.2H28.4L20 27L11.6 17.2H16.9Z' fill='url(%23c)'/%3E%3Cg transform='translate(40 0)'%3E%3Cuse href='%23plate'/%3E%3Cpath d='M17.1 8.9H22.9V14.6H28.6V20.4H22.9V26.1H17.1V20.4H11.4V14.6H17.1Z' fill='url(%23c)'/%3E%3C/g%3E%3C/svg%3E") left / 200% 100% no-repeat;
+  }
+  #update::before {
+    content: ""; flex: none; width: 28px; height: 28px; filter: drop-shadow(0 2px 2px #020b12a0);
+  }
+  #update span {
+    font-size: .95rem; line-height: 1.2; font-weight: 900; letter-spacing: .01em;
+    background: linear-gradient(#fff6d8 12%, #ffd98f 42%, #e0a552 88%); -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+    filter: drop-shadow(0 1px 0 #5b3a18) drop-shadow(0 2px 1.5px #020b12d0);
+  }
+  @media (forced-colors: active) {
+    #update span { background: none; color: ButtonText; -webkit-text-fill-color: currentColor; filter: none; }
+  }
+  /* The finger gets 44px. */
+  #update::after { content: ""; position: absolute; inset: -6px 0; }
   /* Never during a pitch: out of sight, and nothing moves. */
   body:has(.park:is([data-phase="windup"], [data-phase="flight"], [data-phase="play"])) header #update { visibility: hidden; }
   @keyframes pop-in { from { opacity: 0; transform: scale(.4); } }
@@ -1195,10 +1206,9 @@
   .menu { --top: max(10px, env(safe-area-inset-top)); }
   .menu-top {
     position: absolute; top: var(--top);
-    left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right));
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+    display: flex; align-items: center; justify-content: space-between; height: 40px; gap: 8px;
   }
-  .menu .version { color: var(--muted); font: .78rem/1.2 Consolas, monospace; }
   @media (hover: hover) { .menu .mode:hover { filter: brightness(1.09); } }
   .menu .modes { width: min(100%, 500px); gap: 9px; }
   .menu .mode {
@@ -1219,18 +1229,24 @@
   }
   /* "My player": the plate in the menu's corner, the line that says how its opening goes, and the frame its screen is in. */
   #my-player {
-    flex: none; display: flex; align-items: center; gap: 7px; height: 44px; margin-right: auto; padding: 0 11px 0 0;
-    border: 1px solid var(--trim); border-radius: 22px 7px 7px 22px; background: linear-gradient(#1d323c, #10202b); box-shadow: inset 0 1px 0 #ffe2a82e;
-    color: var(--ink); font-size: .8rem; font-weight: 850; line-height: 1.15; letter-spacing: .05em; text-align: left; text-transform: uppercase; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; gap: 9px; min-width: 0; height: 44px; padding: 0; border: 0; background: none;
+    text-align: left; line-height: 1.15; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  #my-player .face { position: relative; flex: none; width: 44px; height: 44px; margin: -1px 0 -1px -1px; }
-  #my-player canvas { position: static; display: block; width: 100%; height: 100%; border: 2px solid var(--amber); border-radius: 50%; background: linear-gradient(#5d7f8e, #29434f); }
-  /* A plain cap in the ring until his face is drawn (main/player-plate.js). */
-  #my-player .cap { position: absolute; inset: 4px; width: 36px; height: 36px; pointer-events: none; }
-  #my-player canvas[data-drawn] + .cap { display: none; }
-  #my-player .crown { fill: var(--ink); }
-  #my-player .brim { fill: var(--amber); }
-  #my-player .seam { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  #my-player .face { position: relative; flex: none; width: 40px; height: 40px; pointer-events: none; }
+  #my-player canvas { border-radius: 50%; background: linear-gradient(#5d7f8e, #29434f); box-shadow: 0 0 0 1.5px var(--brass), 0 2px 5px #020b12b0; }
+  #my-player img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+  #my-player canvas[data-drawn] + img { display: none; }
+  #my-player[data-create] .face::after {
+    content: ""; position: absolute; right: -7px; bottom: -5px; width: 23px; height: 23px;
+    background-position: right;
+    filter: drop-shadow(0 1px 2px #020b12b0);
+  }
+  #my-player .face + span { min-width: 0; }
+  #my-player .nm {
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 1.06rem; font-weight: 800; line-height: 1.05; color: #fffaf0; text-shadow: 0 1px 2px #07121d, 0 0 8px #07121dcc;
+  }
+  #my-player .no:not(:empty) { display: block; margin-top: 2px; font-size: .8rem; font-weight: 750; color: var(--bar-gold); text-shadow: 0 1px 2px #07121d; }
   /* The words come under the signs: the title takes the free room, so the signs stay at the bottom. */
   .menu .title { margin-bottom: auto; }
   #my-player-words { color: var(--ink); font-size: .86rem; text-align: center; }
@@ -1240,12 +1256,7 @@
   #my-player-screen[data-ready] { visibility: visible; }
   .header-tools { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
   .brand, .header-tools .build { flex: none; }
-  .menu-top {
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    gap: 8px;
-  }
-  .menu-top .header-tools { margin-inline-start: 0; }
+  .menu-top .header-tools { flex: none; margin-inline-start: 0; }
   #open-settings {
     flex: 0 0 44px;
     width: 44px;
@@ -1253,18 +1264,16 @@
     display: grid;
     place-items: center;
     padding: 0;
-    border: 1px solid var(--trim);
-    border-radius: 7px;
-    background: linear-gradient(#1d323c, #10202b);
-    box-shadow: inset 0 1px 0 #ffe2a82e;
-    color: var(--amber);
+    margin: -2px -6px -2px 0;
+    border: 0;
+    background: none;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
-  #open-settings svg { width: 27px; height: 27px; }
+  #open-settings svg { width: 33px; height: 33px; filter: drop-shadow(0 3px 3px #020b12a0); }
   @media (max-width: 460px), (min-aspect-ratio: 5/4) and (max-width: 980px) {
     header:has(#update:not([hidden])) { gap: 6px; }
     header:has(#update:not([hidden])) :is(.brand, .header-tools) { gap: 6px; }
-    header #update { padding-inline: 6px; }
   }
 
   [data-settings] :is(header, .menu-top, .teams, .scoreboard) { opacity: .45; }
@@ -1543,19 +1552,16 @@
     .releases > .release:first-child { margin-top: 0; }
   }
 
-  /* ---- The ways in: the main menu's corner and a row in Settings ---- */
-  #news-open { display: none; }
-  .settings-controls :is(.way, #leave-game), [data-menu]:not([data-update], [data-new-player]) .build #news-open {
+  /* ---- The row in Settings ---- */
+  .settings-controls :is(.way, #leave-game) {
     min-height: 44px; padding: 0 12px; border: 1px solid var(--trim); border-radius: 7px; background: linear-gradient(#1d323c, #10202b); box-shadow: inset 0 1px 0 #ffe2a82e;
     color: var(--ink); font-size: .86rem; font-weight: 750; cursor: pointer;
   }
-  [data-menu]:not([data-update], [data-new-player]) .build #news-open { display: grid; justify-items: start; align-content: center; line-height: 1.2; }
-  #news-open small { color: var(--amber); font-size: .78rem; font-weight: 700; }
   .settings-controls .way { display: flex; align-items: center; justify-content: space-between; min-width: 12em; }
   .settings-controls .way::after, #day-detail .way::after { content: ""; width: 7px; height: 7px; border: solid var(--amber); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 
   /* ---- A newer version waits: the message, and the bar after a derby round ---- */
-  #update, .update-bar button { border: 0; background: var(--gold); box-shadow: inset 0 1px 0 #fff3d1, inset 0 -3px 0 #a9713a; color: #1d2a2e; cursor: pointer; }
+  .update-bar button { border: 0; background: var(--gold); box-shadow: inset 0 1px 0 #fff3d1, inset 0 -3px 0 #a9713a; color: #1d2a2e; cursor: pointer; }
   main { position: relative; }
   /* Upright it hangs from the button in the header, left of the gear, over the scoreboard. */
   #update-says {
@@ -1655,7 +1661,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=84", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=84", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=84", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=84", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=84", "./park/light.mjs": "./park/light.mjs?v=84", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=84", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=84", "./park/parks.mjs": "./park/parks.mjs?v=84", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=84", "./park/people.mjs": "./park/people.mjs?v=84", "./player/player.mjs": "./player/player.mjs?v=84", "./park/park.mjs": "./park/park.mjs?v=84", "./park/city.mjs": "./park/city.mjs?v=84" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=85", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=85", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=85", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=85", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=85", "./park/light.mjs": "./park/light.mjs?v=85", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=85", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=85", "./park/parks.mjs": "./park/parks.mjs?v=85", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=85", "./park/people.mjs": "./park/people.mjs?v=85", "./player/player.mjs": "./player/player.mjs?v=85", "./park/park.mjs": "./park/park.mjs?v=85", "./park/city.mjs": "./park/city.mjs?v=85" } }
 </script>
 </head>
 <body>
@@ -1688,7 +1694,12 @@
   </defs>
 </svg>
 <section class="menu" id="menu" aria-label="Main menu">
-  <div class="menu-top" id="menu-top"><button type="button" id="my-player"><span class="face"><canvas width="176" height="176" aria-hidden="true"></canvas><svg class="cap" viewBox="0 0 40 40" aria-hidden="true"><path class="crown" d="M7 27C7 16 12.500 10 20 10C27.500 10 32 16 32 24V27Z"/><circle class="crown" cx="20" cy="10" r="2"/><path class="seam" d="M20 10C16.500 14 15.500 20 15.500 27"/><path class="brim" d="M29 22C34 22 38 24 39 27V29H25C26 26 27 23.500 29 22Z"/></svg></span><span>My<br>player</span></button></div>
+  <div class="menu-top" id="menu-top">
+    <button type="button" id="my-player">
+      <span class="face"><canvas width="176" height="176" aria-hidden="true"></canvas><img alt="" src="data:image/webp;base64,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"></span>
+      <span><span class="nm"></span><span class="no"></span></span>
+    </button>
+  </div>
   <h1 class="title" aria-label="THE COUNT">
     <svg viewBox="0 0 500 222" aria-hidden="true"><use href="#logo"/></svg>
   </h1>
@@ -1780,9 +1791,15 @@
   <header>
     <div class="brand"><h1><button id="to-menu" aria-label="The Count: main menu"><svg viewBox="8 8 486 214" aria-hidden="true"><use href="#logo"/></svg></button></h1></div>
     <div class="header-tools" id="header-tools">
-      <span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="news-open" aria-haspopup="dialog" data-news>What’s New<small class="digits" data-version></small></button><button type="button" id="update" aria-controls="update-says" hidden></button></span>
+      <span class="build" id="build"><span class="version digits" id="version" data-version></span><button type="button" id="update" aria-controls="update-says" hidden><span>Update</span></button></span>
       <button type="button" id="open-settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-sheet">
-        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13 2h6l.6 4.1 2.2.9 3.3-2.5 4.2 4.2-2.5 3.3.9 2.2 4.1.6v6l-4.1.6-.9 2.2 2.5 3.3-4.2 4.2-3.3-2.5-2.2.9-.6 4.1h-6l-.6-4.1-2.2-.9-3.3 2.5-4.2-4.2 2.5-3.3-.9-2.2-4.1-.6v-6l4.1-.6.9-2.2-2.5-3.3 4.2-4.2 3.3 2.5 2.2-.9L13 2ZM16 12.6a5.2 5.2 0 1 0 0 10.4 5.2 5.2 0 0 0 0-10.4Z" transform="translate(1.7 -.15) scale(.9)"/></svg>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><defs>
+          <linearGradient id="cg-face" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset=".35" stop-color="var(--brass)"/><stop offset=".7" stop-color="#c08a45"/><stop offset="1" stop-color="#8a5c2b"/></linearGradient>
+          <linearGradient id="cg-dish" x1=".25" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#8a5c2b"/><stop offset=".55" stop-color="#c8944f"/><stop offset="1" stop-color="#f3d08c"/></linearGradient>
+          <linearGradient id="cg-hub" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".6" stop-color="#d9a55c"/><stop offset="1" stop-color="#9a6a34"/></linearGradient>
+          <path id="cg-teeth" d="M14.84 -4.11L20.11 -3.45L20.11 3.45L14.84 4.11L13.40 7.59L16.66 11.78L11.78 16.66L7.59 13.40L4.11 14.84L3.45 20.11L-3.45 20.11L-4.11 14.84L-7.59 13.40L-11.78 16.66L-16.66 11.78L-13.40 7.59L-14.84 4.11L-20.11 3.45L-20.11 -3.45L-14.84 -4.11L-13.40 -7.59L-16.66 -11.78L-11.78 -16.66L-7.59 -13.40L-4.11 -14.84L-3.45 -20.11L3.45 -20.11L4.11 -14.84L7.59 -13.40L11.78 -16.66L16.66 -11.78L13.40 -7.59Z"/></defs>
+          <g transform="translate(24 24)"><g transform="translate(0 2.6)" fill="#4a2f15"><use href="#cg-teeth"/></g><g fill="url(#cg-face)" stroke="#5b3b1b" stroke-width=".9" stroke-linejoin="round"><use href="#cg-teeth"/></g>
+          <circle r="11.6" fill="url(#cg-dish)" stroke="#6b4520" stroke-width=".7"/><circle r="8.2" fill="url(#cg-hub)" stroke="#6b4520" stroke-width=".6"/><circle r="4.1" fill="#14222b" stroke="#6b4520" stroke-width=".8"/><path d="M-3.6 1.9A4.1 4.1 0 0 0 3.6 1.9" fill="none" stroke="#ffe9b4" stroke-width=".9"/></g></svg>
       </button>
     </div>
   </header>
@@ -10881,7 +10898,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 84;
+const VERSION = 85;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -10890,6 +10907,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 85, date: '2026-12-31', title: 'A cleaner menu bar',
+    lines: [
+      ['New', 'The menu bar shows your player with his name and number'],
+      ['Changed', 'The plus and update buttons are home plates'],
+      ['Changed', 'What\'s New is now in Settings'],
+      ['Fixed', 'The Big park keeps its city after your phone runs low on memory'],
+    ] },
   { build: 84, date: '2026-12-31', title: 'Fixes after a finished day',
     lines: [
       ['Fixed', 'The final score no longer stays on the field in other modes'],
@@ -12954,6 +12978,11 @@ function changedSave(text, change, newId) {
 const OLD_KEY = 'count-players-old';   // the last save that could not be used, as it was
 const NOT_SAVED = 'This browser will not save your player.';
 
+// A first change makes him a player even when the browser refuses to write it.
+function hasPlayer({ from }) {
+  return from === 'save' || from === 'memory';
+}
+
 // player- and 8 hex digits, not one of `ids`.
 function newPlayerId(ids) {
   let id;
@@ -13284,7 +13313,6 @@ const updates = (() => {
     const waits = newest !== VERSION, finished = derbyMode.finished && !menu.open;
     button.hidden = !waits || finished;
     bar.hidden = !waits || !finished;
-    button.textContent = menu.open ? 'Update now' : 'Update ready';
     document.body.toggleAttribute('data-update', !button.hidden);
     if (!says.hidden && (button.hidden || moment() !== saidAt)) setSaying(false);
   }
@@ -13306,7 +13334,7 @@ const updates = (() => {
     // After a mouse or a finger, Space is for the pitch again.
     if (detail > 0) button.blur();
     if (menu.open) return start();
-    says.querySelector('span').textContent = mode === 'derby' ? 'Finish your round first. The Update button appears after your last out.' : 'Finish your game first. Then tap the logo and Update now.';
+    says.querySelector('span').textContent = mode === 'derby' ? 'Finish your round first. The Update button appears after your last out.' : 'Finish your game first. Then tap the logo and Update.';
     setSaying(says.hidden);
   };
   bar.querySelector('button').onclick = start;
@@ -15581,12 +15609,24 @@ const dayPortrait = (() => {
     mount(root) { root.querySelector('.shot').append(prepare()); }
   };
 })();
-// ---- The plate in the menu's corner: his face, cut from the Pick a day picture ----
-// Until the first picture is done the cap drawing of page.html shows. After that the face he has stays until a new picture is drawn over it.
+// ---- The plate in the menu's corner: his name, number and face, cut from the Pick a day picture ----
 const playerPlate = (() => {
   const FACE = { x: 145, y: 34, size: 300 };   // the square of dayPortrait's 640 x 1280 picture that holds his head
-  const plate = $('my-player').querySelector('canvas');
+  const button = $('my-player'), plate = button.querySelector('canvas');
+  function label() {
+    const player = savedPlayers.now(), made = hasPlayer(player);
+    const name = made ? player.name || 'My Player' : 'Create player';
+    const number = made && player.number ? `No. ${player.number}` : '';
+    button.querySelector('.nm').textContent = name;
+    button.querySelector('.no').textContent = number;
+    button.setAttribute('aria-label', made ? `My player: ${name}${number && ', ' + number}` : name);
+    button.toggleAttribute('data-create', !made);
+    return made;
+  }
+  label();
   dayPortrait.onReady(picture => {
+    // The day card can also send a picture of the ready-made batter.
+    if (button.hasAttribute('data-create')) return;
     try {
       const g = plate.getContext('2d', { willReadFrequently: true });   // kept in the page's own memory: a phone drops the graphics memory in the background
       // 'copy': the old face goes only with the new one, and a picture that cannot be drawn leaves it. The picture's rows run from the bottom up.
@@ -15600,7 +15640,7 @@ const playerPlate = (() => {
     }
   });
   // Asks for a picture of him as he is now: the card's own, so one picture serves both.
-  return { ask() { dayPortrait.prepare(); } };
+  return { ask() { if (label()) dayPortrait.prepare(); } };
 })();
 // ---- The day board ----
 // The full game's days in the menu: a tab a day, and under them the picked one with its pitcher, its score and the one button that plays it.
@@ -17549,9 +17589,9 @@ function startMode(name, day) {
 addEventListener('popstate', ({ state }) => {
   // The player's screen first: its steps are its own.
   if (playerScreen.onHistory(state)) return;
-  // Then What's New: Settings takes every step that has it, the one of What's New over it too.
-  if (whatsNew.onHistory(state) && (!settings.open || state?.settings)) return;
-  if (settings.onHistory(state)) return;
+  // One Escape can close both dialogs. Both need the step back even if neither is open anymore.
+  const news = whatsNew.onHistory(state);
+  if (settings.onHistory(state) || news) return;
   if (playerCards.open) return playerCards.close();
   if (derbyMode.board.open) return derbyMode.board.close();
   if (!returning && stepOut.onHistory(state)) return;
@@ -17637,9 +17677,9 @@ function playerHost(screen, { step, back }) {
   const tell = () => screen.notSaved(savedPlayers.problem);
   // His name and number as they stand. Before his first save he is still the new player.
   function named() {
-    const { name, number, from } = savedPlayers.now();
-    if (from !== 'save' && from !== 'memory') return { name: NEW_NAME, number: String(NEW_NUMBER) };
-    return { name, number: number ?? '' };
+    const player = savedPlayers.now();
+    if (!hasPlayer(player)) return { name: NEW_NAME, number: String(NEW_NUMBER) };
+    return { name: player.name, number: player.number ?? '' };
   }
   // The card is told of a name or number at Done (wearSaved), where nobody is dressed for them.
   function change(typed) {
@@ -18582,7 +18622,9 @@ const parkCity = (() => {
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
   // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it.
   const arrivalListeners = [];
-  let city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
+  // After more losses of the graphics memory than this on one page, a city that failed is not made again.
+  const MOST_LOSSES = 5;
+  let losses = 0, city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
   const mayBuild = () => !pitchUnderway() && !game.toCome;
   const inCity = park => park && placeOf(park.id) ? park : null;
   // The park a city is made for: the picked one, on or not yet.
@@ -18611,14 +18653,18 @@ const parkCity = (() => {
     if (!cityTries.mayBegin) return;
     isMaking = true;
     cityTries.begin();
+    const lossesBefore = losses;
     make(park, key).then(() => { isMaking = false; cityTries.end(); }, error => {
       isMaking = false;
       cityTries.end();
       tries++;
       console.warn(`The city round the park could not be shown (${error.message})`);
-      gaveUp = key;
+      // A phone drops the graphics memory when another app is opened. That is no fault of the city: once the memory is back, it is made again.
+      if (losses === lossesBefore || losses > MOST_LOSSES || renderer.getContext().isContextLost()) gaveUp = key;
     }).then(change);
   }
+  canvas.addEventListener('webglcontextlost', () => { losses++; });
+  canvas.addEventListener('webglcontextrestored', () => { if (losses <= MOST_LOSSES) { gaveUp = null; begin(); } });
   // The same address again would share the answer of the first try (see park-scene.js, `ask`).
   const again = () => tries ? `&try=${tries + 1}` : '';
   const kit = () => tries ? import(`./park/city.mjs?v=${VERSION}${again()}`) : import('./park/city.mjs');
@@ -19766,15 +19812,17 @@ const settings = (() => {
     if (closing) return;
     closing = true;
     afterwards = then;
-    history.back();
+    // If What's New is leaving too, wait for its step back before taking ours.
+    if (!history.state?.news) history.back();
   }
   function onHistory(state) {
     // Over with this step in every case: the browser may have closed the sheet by itself before it came.
-    const left = closing, then = afterwards;
+    const left = closing || !sheet.open && document.body.getAttribute('data-settings') === '', then = afterwards;
     closing = false;
     afterwards = null;
     if (state?.settings) {
-      if (!sheet.open) show();
+      if (left) leave(then);
+      else if (!sheet.open) show();
       return true;
     }
     if (!sheet.open && !left) return false;
@@ -20267,7 +20315,6 @@ function showsSplash({ store, build, played, onMenu }) {
 const speedDue=menu.open && query.get('speed')==='1';
 // Asked before a game can start: starting one saves by itself. The speed test takes the screen, so then the splash waits for the next plain visit.
 const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
-document.body.toggleAttribute('data-new-player',!played);
 const fastballMs=placeField();
 dressPlayer();
 // Behind the menu nobody has the ball yet: picking a mode starts the game. Nobody sees him there either, so his paint comes after the page has loaded.

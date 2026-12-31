@@ -121,7 +121,7 @@ holds("T15 storage that reads but cannot write: no splash, one warning", cannotS
 	"no write is tried": [[SEEN, TRY, "return true;"]],
 	"the failure is silent": [[SEEN, "    console.warn(`The version seen was not saved, so What’s New does not open by itself (${error.message})`);\n", ""]],
 });
-const ASKED = "const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});\ndocument.body.toggleAttribute('data-new-player',!played);\n";
+const ASKED = "const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});\n";
 holds("T14 a new player who opens a mode's address, saves there and then opens the menu gets no splash", (edits) => {
 	const texts = {}, link = openPage({ texts, address: "?mode=live", edits }).splash, saved = LAST_PITCHER_KEY in texts;
 	return differences({ link: false, "the game saved": true, menu: false }, { link, "the game saved": saved, menu: openPage({ texts, edits }).splash });

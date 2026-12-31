@@ -1,10 +1,9 @@
   .menu { --top: max(10px, env(safe-area-inset-top)); }
   .menu-top {
     position: absolute; top: var(--top);
-    left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right));
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+    display: flex; align-items: center; justify-content: space-between; height: 40px; gap: 8px;
   }
-  .menu .version { color: var(--muted); font: .78rem/1.2 Consolas, monospace; }
   @media (hover: hover) { .menu .mode:hover { filter: brightness(1.09); } }
   .menu .modes { width: min(100%, 500px); gap: 9px; }
   .menu .mode {

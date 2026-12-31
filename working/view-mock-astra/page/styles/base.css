@@ -1,6 +1,8 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
+    --bar-gold: #ffd07a;
+    --brass: #f0c579;
     min-height: 100svh;
     margin: 0;
     background: radial-gradient(ellipse at 50% 0%, #1b303e, transparent 64%), var(--night);

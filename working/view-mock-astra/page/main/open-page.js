@@ -2,7 +2,6 @@
 const speedDue=menu.open && query.get('speed')==='1';
 // Asked before a game can start: starting one saves by itself. The speed test takes the screen, so then the splash waits for the next plain visit.
 const played=hasPlayed(deviceStore,SAVED_KEYS), splashDue=!speedDue && showsSplash({store:deviceStore,build:VERSION,played,onMenu:menu.open});
-document.body.toggleAttribute('data-new-player',!played);
 const fastballMs=placeField();
 dressPlayer();
 // Behind the menu nobody has the ball yet: picking a mode starts the game. Nobody sees him there either, so his paint comes after the page has loaded.

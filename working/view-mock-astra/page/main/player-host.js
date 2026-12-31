@@ -5,9 +5,9 @@ function playerHost(screen, { step, back }) {
   const tell = () => screen.notSaved(savedPlayers.problem);
   // His name and number as they stand. Before his first save he is still the new player.
   function named() {
-    const { name, number, from } = savedPlayers.now();
-    if (from !== 'save' && from !== 'memory') return { name: NEW_NAME, number: String(NEW_NUMBER) };
-    return { name, number: number ?? '' };
+    const player = savedPlayers.now();
+    if (!hasPlayer(player)) return { name: NEW_NAME, number: String(NEW_NUMBER) };
+    return { name: player.name, number: player.number ?? '' };
   }
   // The card is told of a name or number at Done (wearSaved), where nobody is dressed for them.
   function change(typed) {

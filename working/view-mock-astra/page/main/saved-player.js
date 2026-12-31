@@ -2,6 +2,11 @@
 const OLD_KEY = 'count-players-old';   // the last save that could not be used, as it was
 const NOT_SAVED = 'This browser will not save your player.';
 
+// A first change makes him a player even when the browser refuses to write it.
+function hasPlayer({ from }) {
+  return from === 'save' || from === 'memory';
+}
+
 // player- and 8 hex digits, not one of `ids`.
 function newPlayerId(ids) {
   let id;

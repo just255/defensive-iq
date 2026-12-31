@@ -15,11 +15,11 @@ const FOLDER = process.argv[2] ?? import.meta.dirname;
 const { check, failures } = checker();
 const MENU = "page/main/menu.js", FIGURES = "page/main/player-figures.js", SCREEN = "page/main/player-screen.js", SAVED = "page/main/saved-player.js", SAVER = "page/main/look-saver.js",
 	HOST = "page/main/player-host.js", UPDATE = "page/main/update-button.js", BOARD = "page/main/day-board.js", CARDS = "page/main/player-cards.js", SETTINGS = "page/main/settings.js",
-	NEWS = "page/main/whats-new.js", OPEN_PAGE = "page/main/open-page.js", PORTRAIT = "page/main/day-portrait.js", PLATE = "page/main/player-plate.js";
+	OPEN_PAGE = "page/main/open-page.js", PORTRAIT = "page/main/day-portrait.js", PLATE = "page/main/player-plate.js";
 // Each list is in the page's own order.
 const SAVE_FILES = ["page/main/save-change.js", SAVED, FIGURES];
 const FILES = [...SAVE_FILES, MENU, SAVER, HOST, SCREEN];
-const CONTROLS = [...SAVE_FILES, UPDATE, BOARD, CARDS, MENU, SAVER, HOST, SCREEN, SETTINGS, NEWS];   // every control that takes a step
+const CONTROLS = [...SAVE_FILES, UPDATE, BOARD, CARDS, MENU, SAVER, HOST, SCREEN, SETTINGS];   // every control that takes a step
 const RELOADS = [...FILES, OPEN_PAGE];
 // The players' module needs three.js: run npm ci in player/ once.
 const { BATS, CHOICES, DEFAULT_LOOK, PRESETS, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, fromText, nameOf, numberOf, readSave, toText, withSize } = await import(pathToFileURL(join(FOLDER, "player/player.mjs")).href);
@@ -31,6 +31,12 @@ const NOTE = "This browser will not save your player.";
 
 const holds = rowsOf(check), code = (files, edits) => codeOf(FOLDER, files, edits);
 const settle = () => new Promise((done) => setImmediate(done));
+
+function attributes() {
+	const values = new Map();
+	return { setAttribute: (key, value) => values.set(key, value), removeAttribute: (key) => values.delete(key), getAttribute: (key) => values.get(key),
+		hasAttribute: (key) => values.has(key), toggleAttribute: (key, on) => on ? values.set(key, "") : values.delete(key) };
+}
 
 // The page at its menu, with the man dressed as at its opening, on a device that keeps `kept`. `blocked`: "access" throws where localStorage is
 // named, "write" only where it is written; `room.refuse` refuses to write from then on. `steps` and `at`: the tab's history as the page finds it. Its
@@ -61,13 +67,13 @@ function openRoom(edits, { kept = {}, blocked, steps = [null], at = steps.length
 			querySelector: (selector) => inside[selector] ??= element(selector), querySelectorAll: () => [],
 			addEventListener(type, call) { (handlers[type] ??= []).push(call); },
 			fire(type, event = {}) { for (const call of handlers[type] ?? []) call({ type, target: this, preventDefault() {}, ...event }); },
-			append() {}, focus() { focused = id; }, blur() {}, remove() {}, contains: () => false, setAttribute() {}, removeAttribute() {}, toggleAttribute() {},
+			append() {}, focus() { focused = id; }, blur() {}, remove() {}, contains: () => false, ...attributes(),
 			getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }),
 			showModal() { this.open = true; }, close() { this.open = false; } };
 	};
 	const $ = (id) => elements[id] ??= element(id), figure = () => ({ group: { traverse() {} }, remove() {}, finishPaint() {} });
 	const signs = { group: Object.assign(element("days-sign"), { dataset: { group: "days" } }), back: element("back-sign"), mode: Object.assign(element("season-sign"), { dataset: { mode: "season" } }) };
-	const lists = { ".menu [data-group]": [signs.group], ".menu [data-back]": [signs.back], ".menu [data-mode]": [signs.mode], ".menu .modes": [$("main-modes"), $("days-modes")], "[data-news]": [$("news-open")] };
+	const lists = { ".menu [data-group]": [signs.group], ".menu [data-back]": [signs.back], ".menu [data-mode]": [signs.mode], ".menu .modes": [$("main-modes"), $("days-modes")] };
 	// A full game with day 1 not finished; `fails` makes a day not start.
 	const fullGame = { fails: false, on: false, day: undefined, problem: "", unfinished: { day: 1, game: { inning: 1, runs: [0, 0] }, log: [] }, finished: {},
 		set: () => !fullGame.fails, pitcher: () => ({ name: "", type: "" }), goesOn: () => true, drop: () => true };
@@ -171,7 +177,6 @@ await holds("H1 the tap pushes one step; Done, tapped twice too, and Back write,
 		"it lands on the first page": [[SCREEN, "      showGroup(state?.group);\n      playerPlate.ask();", "      showGroup();\n      playerPlate.ask();"]],
 		"two steps back for two taps on Done": [[SCREEN, "    if (stepping) return;\n    stepping = true;", "    stepping = true;"]],
 		"no step at the tap": [[SCREEN, "    history.pushState({ ...history.state, player: true }, '');\n", ""]],
-		"the plate is not asked": [[SCREEN, "      playerPlate.ask();\n      button.focus();", "      button.focus();"]],
 		"the menu page is forgotten": [[SCREEN, "{ ...history.state, player: true }", "{ player: true }"]],
 	});
 
@@ -199,7 +204,6 @@ const dayButton = (data) => ({ target: { closest: () => ({ dataset: data }) } })
 const GIVEN_UP = {
 	"Back": { act: (room) => room.history.back(), steps: "[null]" },
 	"the gear": { act: (room) => room.$("open-settings").onclick(), steps: '[null,{"settings":true}]' },
-	"What's New": { act: (room) => room.$("news-open").onclick(), steps: '[null,{"news":true}]' },
 	"a mode sign": { act: (room) => room.signs.mode.onclick(), steps: '[null,{"mode":"season"}]' },
 	"a day that does not start": { act: (room) => { room.fullGame.fails = true; room.signs.mode.onclick(); }, steps: "[null]", early: true },   // the frame loads before the step back has come
 	"a group sign": { act: (room) => room.signs.group.onclick(), steps: '[null,{"group":"days"}]', group: "days" },
@@ -211,7 +215,7 @@ const GIVEN_UP = {
 	"Update": { act: (room) => room.$("update").onclick({ detail: 0 }), steps: "[null]", visited: 1 },
 };
 const givenUp = (control) => JSON.stringify({ steps: control.steps, started: 0, frames: 0, words: "", usable: true, group: control.group ?? "main", errors: 0, left: false, visited: control.visited ?? 0 });
-await holds("H3 while it loads, Back, the gear, What's New, a sign, the card, the question and Update drop the opening: nothing opens later, no step is left over",
+await holds("H3 while it loads, Back, the gear, a sign, the card, the question and Update drop the opening: nothing opens later, no step is left over",
 	Object.fromEntries(Object.entries(GIVEN_UP).map(([name, control]) => [name, givenUp(control)])), async (edits) => {
 		const got = {};
 		for (const [name, { first, act, early }] of Object.entries(GIVEN_UP)) {
@@ -234,7 +238,6 @@ await holds("H3 while it loads, Back, the gear, What's New, a sign, the card, th
 		"the Back sign takes one step": [[MENU, "  playerScreen.back(2);\n", "  history.back();\n"]],
 		"the card pushes its own step": [[CARDS, "if (shown.board) menuStep({ ...history.state, card: true });", "if (shown.board) history.pushState({ ...history.state, card: true }, '');"]],
 		"the question pushes its own step": [[BOARD, "menuStep({ ...history.state, asking: day });", "history.pushState({ ...history.state, asking: day }, '');"]],
-		"What's New pushes its own step": [[NEWS, "menuStep({ ...history.state, news: true });", "history.pushState({ ...history.state, news: true }, '');"]],
 		"the gear pushes its own step": [[SETTINGS, "menuStep({ ...history.state, settings: true });", "history.pushState({ ...history.state, settings: true }, '');"]],
 		"Update leaves the step": [[UPDATE, " && !history.state?.player) return open();", ") return open();"]],
 		"a day that does not start leaves it opening": [[MENU, "  playerScreen.cancel();\n  if (asking && opening)", "  if (asking && opening)"]],
@@ -457,10 +460,10 @@ await holds("W1a the screen gets his name and number as text, Rookie and 1 befor
 		got["opened again"] = told(second.host);
 		return got;
 	}, {
-		"a new player has no name": [[HOST, "if (from !== 'save' && from !== 'memory')", "if (false)"]],
-		"an empty number becomes 1": [[HOST, "number: number ?? ''", "number: number || String(NEW_NUMBER)"]],
+		"a new player has no name": [[HOST, "if (!hasPlayer(player))", "if (false)"]],
+		"an empty number becomes 1": [[HOST, "number: player.number ?? ''", "number: player.number || String(NEW_NUMBER)"]],
 		"change() answers what was typed": [[HOST, "    return named();\n  }\n  return", "    return typed;\n  }\n  return"]],
-		"what waits counts as new": [[HOST, " && from !== 'memory'", ""]],
+		"what waits counts as new": [[SAVED, " || from === 'memory'", ""]],
 	});
 
 // ---- W2a: the "will not save" words on the screen ----
@@ -509,32 +512,56 @@ await holds("U2 a covered menu draws nothing, and uncovering draws one picture",
 });
 
 // ---- P1: the plate ----
+await holds("P1 the plate names him at once and again when his screen closes, even after a refused write",
+	{ new: "Create player//Create player/plus", saved: "A<B/No. 24/My player: A<B, No. 24", name: "Test//My player: Test", number: "My Player/No. 7/My player: My Player, No. 7",
+		neither: "My Player//My player: My Player", first: "Rookie/No. 1/My player: Rookie, No. 1", changed: "Test/No. 88/My player: Test, No. 88" }, async (edits) => {
+		const files = [...FILES, PLATE];
+		const words = (room) => {
+			const plate = room.$("my-player");
+			return [plate.querySelector(".nm").textContent, plate.querySelector(".no").textContent, plate.getAttribute("aria-label")].join("/") + (plate.hasAttribute("data-create") ? "/plus" : "");
+		};
+		const saved = (fields) => words(openRoom(edits, { files, kept: { [SAVE_KEY]: saveOf(fields) } }));
+		const got = { new: words(openRoom(edits, { files })), saved: saved({ name: "A<B", number: 24 }), name: saved({ number: null }), number: saved({ name: "" }), neither: saved({ name: "", number: null }) };
+		const { room, screen } = await opened(edits, { files });
+		screen.look = OTHER;
+		await done(room, screen);
+		got.first = words(room);
+		const refused = await opened(edits, { files, blocked: "write" });
+		refused.screen.host.change({ name: "Test", number: "88" });
+		await done(refused.room, refused.screen);
+		got.changed = words(refused.room);
+		return got;
+	}, {
+		"the plate is not asked": [[SCREEN, "      playerPlate.ask();\n      button.focus();", "      button.focus();"]],
+	});
 // The real picture of the day board and the real plate. A picture waits until the row lets it come, or makes it fail.
-async function plateRun(edits) {
+async function plateRun(edits, from = "save") {
 	const drawn = [], warnings = [], errors = [], pictures = [], flips = [];
 	let made = 0, lost = false;
 	const canvas = { width: 176, height: 176, dataset: {}, getContext: () => ({
 		setTransform: (...to) => flips.push(to.join()), clearRect: () => drawn.push("cleared"),
 		drawImage(picture, ...at) { if (lost) throw new Error("the picture is lost"); drawn.push(`${picture.number} ${at.join()}`); } }) };
 	const renderer = new Proxy({ readRenderTargetPixelsAsync: (target, x, y, width, height, pixels) => new Promise((come, fail) => pictures.push({ come: () => come(pixels), fail })) }, { get: (target, name) => target[name] ?? (() => null) });
-	const page = runWith(`${code([PORTRAIT, PLATE], edits)}\nreturn { dayPortrait, playerPlate };`, {
+	const button = { ...attributes(), querySelector: (selector) => selector === "canvas" ? canvas : {} };
+	const page = runWith(`${code([SAVED, PORTRAIT, PLATE], edits)}\nreturn { dayPortrait, playerPlate };`, {
 		Array, Error, Math, Promise, Uint8Array, Uint8ClampedArray, ImageData: class {}, renderer, menu: { open: true }, scene: { children: [], background: null },
 		hitter: { body: { visible: true }, drawn: { painted: true, group: anything } }, whenIdle: () => Promise.resolve(), figureTextures: () => [],
 		keptCanvas: (width, height) => ({ number: ++made, width, height, hidden: false, getContext: () => ({ putImageData() {} }), remove() {} }),
-		$: () => ({ querySelector: () => canvas }), console: { warn: (words) => warnings.push(words), error: (...words) => errors.push(words) },
+		readSave: () => ({ from }), $: () => button, console: { warn: (words) => warnings.push(words), error: (...words) => errors.push(words) },
 	});
 	const ask = async () => { page.playerPlate.ask(); await settle(); };
 	const next = async () => { page.dayPortrait.reset(); await ask(); };
 	const come = async () => { pictures.at(-1).come(); await settle(); };
-	const look = () => `${"drawn" in canvas.dataset ? "face" : "cap"} ${drawn.length}`;
+	const look = () => `${"drawn" in canvas.dataset ? "face" : button.hasAttribute("data-create") ? "plus" : "blank"} ${drawn.length}`;
 	return { drawn, warnings, errors, flips, pictures, ask, next, come, look,
+		async card() { page.dayPortrait.prepare(); await settle(); },
 		async fail() { pictures.at(-1).fail(new Error("the card is busy")); await settle(); },
 		lose() { lost = true; } };
 }
 const FACE = "1 145,946,300,300,0,0,176,176";
-await holds("P1 the plate has the cap until a picture is done, then the face; the old face stays until the new one is drawn, and a picture that fails leaves what stood",
-	{ waiting: "cap 0", "one picture for two asks": 1, first: "face 1", crop: FACE, upright: "1,0,0,-1,0,176", "while the next comes": "face 1", second: "face 2", "a failed picture": "face 2 1", "a lost picture": "face 2 1",
-		"a failed first picture": "cap 0" }, async (edits) => {
+await holds("P1 the plate keeps the blank until a picture is done, then the face; the old face stays until the new one is drawn, and a picture that fails leaves what stood",
+	{ waiting: "blank 0", "one picture for two asks": 1, first: "face 1", crop: FACE, upright: "1,0,0,-1,0,176", "while the next comes": "face 1", second: "face 2", "a failed picture": "face 2 1", "a lost picture": "face 2 1",
+		"a failed first picture": "blank 0", "no player": "plus 0", "after the day card": "plus 0" }, async (edits) => {
 		const room = await plateRun(edits), got = {};
 		await room.ask();
 		await room.ask();
@@ -557,29 +584,35 @@ await holds("P1 the plate has the cap until a picture is done, then the face; th
 		await none.ask();
 		await none.fail();
 		got["a failed first picture"] = none.look();
+		const nobody = await plateRun(edits, "no save");
+		await nobody.ask();
+		got["no player"] = nobody.look();
+		await nobody.card();
+		await nobody.come();
+		got["after the day card"] = nobody.look();
 		return got;
 	}, {
-		"the plate goes empty while the next comes": [[PLATE, "ask() { dayPortrait.prepare(); }", "ask() { delete plate.dataset.drawn; dayPortrait.prepare(); }"]],
-		"the cap goes before a picture": [[PLATE, "const plate = $('my-player').querySelector('canvas');\n", "const plate = $('my-player').querySelector('canvas');\n  plate.dataset.drawn = '';\n"]],
+		"the plate goes empty while the next comes": [[PLATE, "ask() { if (label()) dayPortrait.prepare(); }", "ask() { delete plate.dataset.drawn; dayPortrait.prepare(); }"]],
+		"the blank goes before a picture": [[PLATE, "  label();\n", "  label();\n  plate.dataset.drawn = '';\n"]],
 		"the old face is wiped first": [[PLATE, "      g.imageSmoothingQuality = 'high';\n", "      g.imageSmoothingQuality = 'high';\n      g.clearRect(0, 0, 176, 176);\n"]],
 		"nothing tells the plate": [[PORTRAIT, "      for (const listener of listeners) listener(image);\n", ""]],
-		"a picture for each ask": [[PLATE, "ask() { dayPortrait.prepare(); }", "ask() { dayPortrait.reset(); dayPortrait.prepare(); }"]],
+		"a picture for each ask": [[PLATE, "ask() { if (label()) dayPortrait.prepare(); }", "ask() { dayPortrait.reset(); dayPortrait.prepare(); }"]],
 		"a picture that cannot be drawn breaks the card": [[PLATE, "console.warn(`The plate keeps what it had: ${error.message}`);", "throw error;"]],
 		"the head is cut elsewhere": [[PLATE, "y: 34", "y: 44"]],
 		"upside down": [[PLATE, "g.setTransform(1, 0, 0, -1, 0, plate.height);", "g.setTransform(1, 0, 0, 1, 0, 0);"]],
 	});
-await holds("P1 the menu asks for the face each time it shows, and the cap goes by the drawn face alone", { shows: 1, hides: 1, "the cap follows the canvas": true, "the cap goes when it is drawn": true }, (edits) => {
+await holds("P1 the menu asks for the face each time it shows, and the blank goes by the drawn face alone", { shows: 1, hides: 1, "the blank follows the canvas": true, "the blank goes when it is drawn": true }, (edits) => {
 	const room = openRoom(edits), got = {};
 	room.showMenu(true);
 	got.shows = room.asks;
 	room.showMenu(false);
 	got.hides = room.asks;
-	got["the cap follows the canvas"] = /<button type="button" id="my-player"><span class="face"><canvas [^>]*><\/canvas><svg class="cap"/.test(code(["page/page.html"], edits));
-	got["the cap goes when it is drawn"] = code(["page/styles/my-player.css"], edits).includes("#my-player canvas[data-drawn] + .cap { display: none; }");
+	got["the blank follows the canvas"] = /<span class="face"><canvas [^>]*><\/canvas><img alt="" src="data:image\/webp;base64,<!-- part: page\/art\/blank-face.webp.b64 -->"/.test(code(["page/page.html"], edits));
+	got["the blank goes when it is drawn"] = code(["page/styles/my-player.css"], edits).includes("#my-player canvas[data-drawn] + img { display: none; }");
 	return got;
 }, {
 	"the menu does not ask": [[MENU, "  if (open) playerPlate.ask();\n", ""]],
-	"the cap stays over the face": [["page/styles/my-player.css", "#my-player canvas[data-drawn] + .cap { display: none; }", ""]],
+	"the blank stays over the face": [["page/styles/my-player.css", "#my-player canvas[data-drawn] + img { display: none; }", ""]],
 });
 
 // ---- L1: the Level row of Settings ----

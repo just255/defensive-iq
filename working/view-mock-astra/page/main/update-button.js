@@ -31,7 +31,6 @@ const updates = (() => {
     const waits = newest !== VERSION, finished = derbyMode.finished && !menu.open;
     button.hidden = !waits || finished;
     bar.hidden = !waits || !finished;
-    button.textContent = menu.open ? 'Update now' : 'Update ready';
     document.body.toggleAttribute('data-update', !button.hidden);
     if (!says.hidden && (button.hidden || moment() !== saidAt)) setSaying(false);
   }
@@ -53,7 +52,7 @@ const updates = (() => {
     // After a mouse or a finger, Space is for the pitch again.
     if (detail > 0) button.blur();
     if (menu.open) return start();
-    says.querySelector('span').textContent = mode === 'derby' ? 'Finish your round first. The Update button appears after your last out.' : 'Finish your game first. Then tap the logo and Update now.';
+    says.querySelector('span').textContent = mode === 'derby' ? 'Finish your round first. The Update button appears after your last out.' : 'Finish your game first. Then tap the logo and Update.';
     setSaying(says.hidden);
   };
   bar.querySelector('button').onclick = start;

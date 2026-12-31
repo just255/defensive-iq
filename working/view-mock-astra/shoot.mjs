@@ -22,6 +22,7 @@ import { DERBY_HOMER_TAP, RING_COLORS, SWEET_SHARE, derbyRows, pastSweet } from 
 import { GOOD, derbyTaps, rivalsSpec } from './leaderboard/rivals.mjs';
 import { leaderboardSpec } from './leaderboard/spec.mjs';
 import { SEEN_KEY, newsSpec } from './news-spec.mjs';
+import { option } from './results-spec.mjs';
 import { setRingSize, underFinger } from './ring-finger.mjs';
 import { chipWatch, graphicsProcessAt } from './drawing-chip.mjs';
 
@@ -406,6 +407,7 @@ async function refresh() {
   await until(()=>evaluate(`performance.timeOrigin!==${before} && document.body?.dataset.loaded==='true'`),'The refresh did not finish');
 }
 async function settingsRows(testPage) {
+  const picture = name => shot(name,option('out') ? resolve(option('out'),name+'.png') : undefined);
   const open = () => evaluate('document.getElementById("settings-sheet").open');
   const click = selector => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
   const gear = () => click('#open-settings');
@@ -430,10 +432,10 @@ async function settingsRows(testPage) {
   const layout = () => evaluate(`(()=>{
     const gear=document.getElementById('open-settings');
     const top=gear.closest('header,.menu-top'), rect=top.getBoundingClientRect();
-    const boxes=['#build','#open-settings'].map(s=>document.querySelector(s).getBoundingClientRect());
-    if(top.matches('header')) boxes.unshift(document.getElementById('to-menu').getBoundingClientRect());
+    const boxes=(top.matches('header') ? ['#to-menu','#build','#open-settings'] : ['#my-player','#open-settings']).map(s=>top.querySelector(s).getBoundingClientRect());
     return gear.getAttribute('aria-label')==='Settings' && boxes.at(-1).width>=44 && boxes.at(-1).height>=44 &&
-      boxes.every((b,i)=>b.width>0 && b.left>=rect.left && b.right<=rect.right+1 &&
+      gear.querySelector('svg').getBoundingClientRect().right<=rect.right+1 &&
+      boxes.every((b,i)=>b.width>0 && b.left>=rect.left && b.right<=innerWidth &&
         Math.abs((b.top+b.bottom-rect.top-rect.bottom)/2)<1 && (!i || b.left>=boxes[i-1].right-1)) &&
       rect.right<=innerWidth;
   })()`);
@@ -481,7 +483,7 @@ async function settingsRows(testPage) {
   await size(125);
   const at125=await heldWidth();
   row('the slider changes the drawn ring',await value()==='125%' && at125>at100*1.19 && at125<at100*1.31,[at100,at125]);
-  await shot('settings-menu');
+  await picture('settings-menu');
   await click('#settings-done');
   await closed();
   await refresh();
@@ -495,6 +497,7 @@ async function settingsRows(testPage) {
   row('Escape closes the sheet over the main menu',await evaluate('document.body.hasAttribute("data-menu")'));
 
   for (const mode of ['live','slow','derby']) {
+    if (mode==='derby' && process.argv.includes('--skip-derby')) continue;
     await go(testPage+'?mode='+mode);
     await fit(mode);
     await gear();
@@ -541,7 +544,7 @@ async function settingsRows(testPage) {
     requestAnimationFrame(flight);
   })`);
   await size(125);
-  await shot('settings-in-flight');
+  await picture('settings-in-flight');
   await sleep(700);
   row('a pitch in flight waits in place and a tap cannot swing',await evaluate(`(()=>{
     const g=proof.game; return g.phase==='flight' && g.pitch===proof.settingsPitch && g.pitch.frameAt===proof.settingsFrame && !g.swing;
@@ -920,7 +923,7 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='news') {
-    await newsSpec({testPage,baseUrl,pageFile:PAGE_FILE,go,refresh,evaluate,call,untilCity,changeSize,derbyPitch,setSite:version=>{ siteVersion=version; }});
+    await newsSpec({testPage,baseUrl,pageFile:PAGE_FILE,go,refresh,evaluate,call,untilCity,changeSize,shot,derbyPitch,setSite:version=>{ siteVersion=version; }});
     return;
   }
   if(spec==='full-game') {
@@ -1188,6 +1191,7 @@ async function runTests(spec,page,baseUrl) {
     return;
   }
   if(spec==='check') {
+    if(option('only')==='settings') return settingsRows(testPage);
     await menuModes(baseUrl);
     await settingsRows(testPage);
     await hittingSpec({testPage,go,refresh,evaluate,call,until,changeSize,shot,phone:PHONE,derbyPitch,choiceFits,pageErrors:()=>errors});

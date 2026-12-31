@@ -10,7 +10,9 @@ const parkCity = (() => {
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
   // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it.
   const arrivalListeners = [];
-  let city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
+  // After more losses of the graphics memory than this on one page, a city that failed is not made again.
+  const MOST_LOSSES = 5;
+  let losses = 0, city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
   const mayBuild = () => !pitchUnderway() && !game.toCome;
   const inCity = park => park && placeOf(park.id) ? park : null;
   // The park a city is made for: the picked one, on or not yet.
@@ -39,14 +41,18 @@ const parkCity = (() => {
     if (!cityTries.mayBegin) return;
     isMaking = true;
     cityTries.begin();
+    const lossesBefore = losses;
     make(park, key).then(() => { isMaking = false; cityTries.end(); }, error => {
       isMaking = false;
       cityTries.end();
       tries++;
       console.warn(`The city round the park could not be shown (${error.message})`);
-      gaveUp = key;
+      // A phone drops the graphics memory when another app is opened. That is no fault of the city: once the memory is back, it is made again.
+      if (losses === lossesBefore || losses > MOST_LOSSES || renderer.getContext().isContextLost()) gaveUp = key;
     }).then(change);
   }
+  canvas.addEventListener('webglcontextlost', () => { losses++; });
+  canvas.addEventListener('webglcontextrestored', () => { if (losses <= MOST_LOSSES) { gaveUp = null; begin(); } });
   // The same address again would share the answer of the first try (see park-scene.js, `ask`).
   const again = () => tries ? `&try=${tries + 1}` : '';
   const kit = () => tries ? import(`./park/city.mjs?v=${VERSION}${again()}`) : import('./park/city.mjs');

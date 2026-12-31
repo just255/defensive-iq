@@ -7,10 +7,11 @@
 //   C11  the message covers no button needed for the next pitch, in three modes at four sizes
 //   C13  Back after an update does not find the old version
 //   S6   several versions skipped: the splash has the newest one only, What's New has them all
-//   T14, T18, T19, T20, T22   the opening's order, the drawing, the focus, a new player's corner, when the site is asked
-//   T24  What's New and Settings close by Done, Escape and Back after every way they were closed before, the browser's own included
+//   T14, T18, T19, T20, T22   the opening's order, the drawing, the focus, the menu and Settings, when the site is asked
+//   T24  What's New and Settings close by Done, Escape and Back. After a reload one Escape closes both and the cog still works.
 //   T25  between pitches the bar that updates is absent in all three modes (in C9)
 //   T30  two quick taps on the update button, and one right after the logo, update once (in C13)
+//   BAR  menu and header pictures at three sizes, with --only=BAR --out=<folder>
 // `--only=C8,T18` runs some of them. A row that fails says what it saw; the others still run. shoot.mjs marks this build as seen for every other
 // spec, so that no splash lies over their pages.
 import { readFileSync } from "node:fs";
@@ -24,6 +25,7 @@ export const SEEN_KEY = pageDecl(join(import.meta.dirname, PAGE), "SEEN_KEY");
 const BUILD = JSON.parse(readFileSync(new URL("version.json", import.meta.url), "utf8")).version, NEXT = BUILD + 1;
 const PHONE = [390, 844], SIZES = [[412, 807], PHONE, [844, 340], [1280, 900]];
 const PLAYED = { "count-ring-size": "1" }, SEEN = { ...PLAYED, [SEEN_KEY]: String(BUILD) };
+const IN_SETTINGS = "#settings-sheet [data-news]";
 const NEWS = "#whats-new", DONE = `${NEWS} .action`, PLAY = "#splash [data-do=play]";
 const DERBY_WAIT_MS = 1500;   // from a result to the next pitch, as derby/mode.js has it
 
@@ -41,6 +43,28 @@ function look(seenKey) {
 		button: shown(button) ? button.textContent : null, bar: shown(by("update-bar")), says: says.hidden ? null : says.querySelector("span").textContent,
 		seen: localStorage.getItem(seenKey),
 	};
+}
+// The visible boxes, and what would take a tap just inside the top and bottom of each 44px target.
+function barAt(game, update, name, number) {
+	const find = (selector) => document.querySelector(selector), box = (selector) => find(selector).getBoundingClientRect();
+	const buttons = [game ? "#to-menu" : "#my-player", ...(update ? ["#update"] : []), "#open-settings"];
+	const places = buttons.map((selector) => {
+		const { left, top, right, width, height } = box(selector), x = left + width / 2, y = top + height / 2;
+		const hit = (dy) => document.elementFromPoint(x, y + dy)?.closest("button") === find(selector);
+		return { selector, left, right, y, height, taps: selector === "#to-menu" || width >= 44 && hit(-21.5) && hit(21.5) };
+	});
+	const top = game ? "header" : "#menu-top", logo = game ? null : box(".menu .title").top;
+	const fits = places.every(({ selector, left, right, height, taps, y }, i) => find(top).contains(find(selector)) && taps && left >= 0 && right <= innerWidth &&
+		(!i || left > places[i - 1].right) && (game || y + 22 < logo) && (selector === "#to-menu" || height === (selector === "#update" ? 32 : 44)));
+	const gear = box("#open-settings svg"), button = find("#update");
+	const tools = gear.width === 33 && gear.height === 33 && !!button.getClientRects().length === update && (!update || button.textContent === "Update" && getComputedStyle(button).whiteSpace === "nowrap");
+	if (game) return { fits, tools, places };
+	const face = box("#my-player .face"), text = find("#my-player .nm"), clipped = text.scrollWidth > text.clientWidth;
+	const words = text.textContent === (name || "Create player") && find("#my-player .no").textContent === (number ? "No. " + number : "") &&
+		(!clipped || getComputedStyle(text).textOverflow === "ellipsis") && (innerWidth !== 360 || name !== "W".repeat(12) || clipped);
+	const image = find("#my-player img"), plus = getComputedStyle(find("#my-player .face"), "::after").content !== "none";
+	const picture = face.width === 40 && face.height === 40 && plus === !name && (name ? !image.getClientRects().length : image.naturalWidth === 176 && box("#my-player img").width === 40);
+	return { fits, tools, words, picture, places, clipped, logo };
 }
 // Everything the park draws, one line a mesh, and the camera it is drawn with.
 function parkNow() {
@@ -101,7 +125,7 @@ function watchFrom(source, protocol) {
 }
 
 // ---- The spec ----
-export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evaluate, call, untilCity, changeSize, derbyPitch, setSite }) {
+export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evaluate, call, untilCity, changeSize, shot, derbyPitch, setSite }) {
 	const only = option("only")?.split(","), failed = [];
 	const run = (code, ...args) => evaluate(`(${code})(${args.map((arg) => JSON.stringify(arg)).join()})`);
 	const see = () => run(look, SEEN_KEY);
@@ -155,6 +179,35 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 	const stillMotion = (on) => call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: on ? "reduce" : "no-preference" }] });
 
 	const CASES = {
+		async BAR() {
+			const folder = option("out");
+			if (!folder) throw Error("BAR needs --out=<folder>");
+			const { BATS, DEFAULT_LOOK, SAVE_KEY, SAVE_VERSION, toText } = await import("./player/player.mjs");
+			const capture = (key) => shot(key, join(folder, key + ".png"));
+			await stillMotion(true);
+			for (const [state, name, number] of [["new", "", null], ["made", "Test", 24], ["long", "Championship", 88], ["wide", "W".repeat(12), 88], ["game", "", null]]) {
+				const game = state === "game", update = state !== "made", kept = { ...SEEN };
+				if (name) kept[SAVE_KEY] = JSON.stringify({ version: SAVE_VERSION, active: "a", players: [{ id: "a", name, number, bats: BATS, look: toText(DEFAULT_LOOK) }] });
+				await open(kept, { site: update ? NEXT : BUILD });
+				if (game) await play("slow");
+				else await parkStood();
+				if (name) await untilCity(() => evaluate("!!document.querySelector('#my-player canvas[data-drawn]')"), "No face for " + state);
+				for (const [width, height] of [[411, 741], [741, 411], [360, 640]]) {
+					await changeSize(width, height);
+					const key = `bar-${state}-${width}x${height}`;
+					await capture(key);
+					const saw = await run(barAt, game, update, name, number);
+					row("BAR", key, saw.fits && saw.tools && (game || saw.words && saw.picture), saw);
+				}
+				if (state === "wide") for (const id of ["my-player", "update", "open-settings"]) {
+					await press("Tab", 9);
+					const focus = await evaluate("((e)=>[e.id,e.matches(':focus-visible'),getComputedStyle(e).outlineStyle,parseFloat(getComputedStyle(e).outlineWidth)])(document.activeElement)");
+					row("BAR", "Tab shows focus on " + id, focus[0] === id && focus[1] && focus[2] !== "none" && focus[3] > 0, focus);
+					await capture("bar-focus-" + id);
+				}
+			}
+			await stillMotion(false);
+		},
 		async C6() {
 			await stillMotion(true);   // else the menu's camera drifts
 			await open(SEEN);
@@ -179,21 +232,16 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			let now = await settled(({ news }) => !news);
 			row("C8", "Back goes from What's New to the splash", there.news && now.splash === true && !now.news && now.same, [there, now]);
 			if (!now.same) return;   // the tab has left the game: there is nothing to press
-			await click(PLAY);
-			await touchOn("#news-open");
-			there = await settled(({ news }) => news);
-			await back();
-			now = await settled(({ news }) => !news);
-			row("C8", "Back goes from What's New to the main menu", there.news && now.menu === true && !now.splash && !now.news && now.same, [there, now]);
 			for (const [way, leave] of [["Done", () => touchOn(DONE)], ["Escape", () => press("Escape", 27)]]) {
-				await click("#news-open");
+				await click("#splash [data-news]");
 				await leave();
 				now = await settled(({ news }) => !news);
 				const step = await evaluate("!!history.state?.news").catch(() => "gone");
-				row("C8", `${way} goes back to the main menu and takes its step out of the history`, now.menu === true && !now.news && now.same && step === false, [now, step]);
+				row("C8", `${way} returns to the splash and takes the step out of the history`, now.splash && !now.news && now.same && step === false, [now, step]);
 			}
+			await click(PLAY);
 			await click("#open-settings");
-			await click("#settings-sheet [data-news]");
+			await click(IN_SETTINGS);
 			there = await settled(({ news }) => news);
 			await back();
 			now = await settled(({ news }) => !news);
@@ -202,14 +250,15 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			now = await settled(({ settings }) => !settings);
 			row("C8", "and from Settings to the main menu", now.menu === true && now.settings === false && now.same, now);
 			await open(SEEN);
-			await click("#news-open");
+			await click("#open-settings");
+			await click(IN_SETTINGS);
 			await refresh();
 			now = await settled(({ news }) => news, 1500);
-			row("C8", "a reload opens What's New again", now.news === true && !now.splash, now);
+			row("C8", "a reload opens What's New over Settings again", now.news === true && now.settings && !now.splash, now);
 			await evaluate(`localStorage.removeItem(${JSON.stringify(SEEN_KEY)})`);
 			await refresh();
 			now = await settled(({ news, splash }) => !news && splash, 1500);
-			const step = await evaluate("!!history.state?.news");
+			const step = await evaluate("!!(history.state?.news || history.state?.settings)");
 			row("C8", "a splash that is due comes first", now.splash === true && !now.news && !step, [now, step]);
 		},
 		async C9() {
@@ -217,16 +266,22 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			const before = await see();
 			await touchOn("#update");
 			let now = await settled(({ same, v }) => !same && v === String(NEXT));
-			row("C9", "on the main menu one tap updates", before.button === "Update now" && now.v === String(NEXT) && !now.same && now.menu, [before, now]);
-			for (const [mode, words] of [["derby", "Finish your round first. The Update button appears after your last out."], ["live", "Finish your game first. Then tap the logo and Update now."],
-				["slow", "Finish your game first. Then tap the logo and Update now."]]) {
+			row("C9", "on the main menu one tap updates", before.button === "Update" && now.v === String(NEXT) && !now.same && now.menu, [before, now]);
+			for (const mode of ["derby", "live", "slow"]) {
+				if (mode === "derby" && process.argv.includes("--skip-derby")) continue;
+				const words = mode === "derby" ? "Finish your round first. The Update button appears after your last out." : "Finish your game first. Then tap the logo and Update.";
 				await open(SEEN, { site: NEXT });
 				await play(mode);
 				const between = await see(), place = await middleOf("#update");
 				await touchOn("#update");
 				await sleep(700);   // long enough for a step back and a new address
 				now = await settled(({ says }) => says !== null, 1500);
-				row("C9", `in ${mode} a tap keeps the page and says where the update starts`, between.button === "Update ready" && now.same && now.mode === mode && !now.menu && now.v === String(BUILD) && now.says === words, [between.button, now]);
+				row("C9", `in ${mode} a tap keeps the page and says where the update starts`, between.button === "Update" && now.same && now.mode === mode && !now.menu && now.v === String(BUILD) && now.says === words, [between.button, now]);
+				const arrow = await evaluate(`(()=>{
+					const says = document.getElementById("update-says"), tip = getComputedStyle(says, "::before");
+					return tip.display === "none" ? null : says.getBoundingClientRect().right - parseFloat(tip.right) - parseFloat(tip.width) / 2;
+				})()`);
+				row("C9", `in ${mode} the message points at Update`, arrow !== null && Math.abs(arrow - place.x) < 12, [arrow, place]);
 				row("T25", `in ${mode} the bar that updates is absent between pitches, with the message open too`, between.bar === false && now.bar === false, [between, now]);
 				if (!now.same) continue;
 				await evaluate("proof.startPitch();kit.stop()");
@@ -239,7 +294,7 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			const opened = await see();
 			await click("#to-menu");
 			now = await settled(({ menu, says }) => menu && says === null, 1500);
-			row("C9", "the message closes with the way to the menu, where the button updates again", opened.says !== null && now.says === null && now.button === "Update now", [opened.says, now]);
+			row("C9", "the message closes with the way to the menu, where the button updates again", opened.says !== null && now.says === null && now.button === "Update", [opened.says, now]);
 		},
 		async C10() {
 			await open(SEEN, { site: NEXT });
@@ -299,7 +354,7 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			now = await settled(({ at }) => at === "the page before the game", 3000);
 			row("C13", "nor after one from the menu's second page", updated.v === String(NEXT) && now.at === "the page before the game", [updated, now]);
 			for (const [name, way, tap] of [["two quick taps on the menu's second page", ".menu [data-group=swing]", "document.getElementById('update').click();document.getElementById('update').click()"],
-				["the logo and Update now at once", ".menu [data-mode=slow]", "document.getElementById('to-menu').click();document.getElementById('update').click()"]]) {
+				["the logo and Update at once", ".menu [data-mode=slow]", "document.getElementById('to-menu').click();document.getElementById('update').click()"]]) {
 				await open(SEEN, { site: NEXT });
 				await click(way);
 				await evaluate(tap).catch(() => {});   // the page may go before it answers
@@ -309,31 +364,58 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			}
 		},
 		async T24() {
-			// The step itself: its number changes once the tab has more steps than Chrome keeps (50).
-			const stepNow = () => evaluate("navigation.currentEntry.key").catch(() => null);
+			// Read the dialogs and the step together. Its number changes once the tab has more steps than Chrome keeps (50).
+			const here = () => evaluate(`({ ...(${look})(${JSON.stringify(SEEN_KEY)}), step: navigation.currentEntry.key, dim: document.body.hasAttribute('data-settings') })`);
 			const ESCAPE = () => press("Escape", 27);
-			for (const [name, opener, done] of [["news", "#news-open", DONE], ["settings", "#open-settings", "#settings-done"]]) {
+			const quick = () => Promise.all([ESCAPE(), ESCAPE()]);
+			for (const [name, opener, done] of [["news", IN_SETTINGS, DONE], ["settings", "#open-settings", "#settings-done"]]) {
 				const leaves = { Done: () => touchOn(done), Escape: ESCAPE, Back: back };
-				const ways = { ...leaves, "two quick Escapes": () => Promise.all([ESCAPE(), ESCAPE()]), "a reload and an Escape": async () => { await refresh(); await settled((saw) => saw[name], 1500); await ESCAPE(); } };
+				const reloadEscape = async () => { await refresh(); const before = await settled((saw) => saw[name], 1500); await ESCAPE(); return before; };
+				const ways = { ...leaves, "two quick Escapes": quick, "a reload and an Escape": reloadEscape };
 				for (const [way, close] of Object.entries(ways)) {
 					await open(SEEN);
-					const start = await stepNow(), wrong = [];
+					// Real taps: one Escape closes every dialog that a page opened without one.
+					const both = name === "news" && close === reloadEscape, menuStep = (await here()).step, wrong = [];
+					const openSettings = async () => {
+						await touchOn("#open-settings");
+						const now = await here();
+						if (!now.settings || now.news || !now.step || now.step === menuStep) throw Error(`Settings did not open on its own step: ${JSON.stringify(now)}`);
+						return now.step;
+					};
+					let start = name === "news" ? await openSettings() : menuStep;
 					// Closed, and the tab at the step it was opened from.
-					const closed = async () => {
+					const closed = async (act) => {
 						let saw = null;
 						for (const from = Date.now(); Date.now() - from < 1500; await sleep(60)) {
-							saw = { open: (await see().catch(() => null))?.[name], step: await stepNow() };
-							if (saw.open === false && saw.step === start) return "";
+							saw = await here().catch(() => null);
+							if (saw?.[name] !== false || !saw.step) continue;
+							if (saw.settings === (name === "news" && !both) && saw.step === start) return "";
+							// The second Escape may reach Settings too. The next opening then starts from a fresh step.
+							if (name === "news" && act === quick && saw.settings === false && saw.menu && !saw.splash && !saw.dim && saw.step === menuStep) {
+								start = await openSettings();
+								return "";
+							}
 						}
 						return JSON.stringify(saw);
 					};
+					if (both) {
+						start = menuStep;
+						await touchOn(opener);
+						const before = await close(), left = await closed(), now = await here();
+						await touchOn("#open-settings");
+						const next = await settled((saw) => saw.settings, 1500);
+						row("T24", `news: after ${way} both dialogs are closed on the main menu, no data-settings, and the cog opens Settings`,
+							before.news && before.settings && start && !left && now.menu && !now.splash && !now.dim && next.settings && !next.news, { before, left, now, next });
+						continue;
+					}
 					for (const [leave, go] of Object.entries(leaves)) {
 						for (const [what, act] of [[way, close], [`then ${leave}`, go]]) {
-							await click(opener);
-							await settled((saw) => saw[name], 1500);
+							await touchOn(opener);
+							const opened = await settled((saw) => saw[name], 1500);
+							if (!opened?.[name]) { wrong.push(`${what}: ${name} did not open`); break; }
 							await act();
-							const left = await closed();
-							if (left) wrong.push(`${way}, then ${leave}: ${what} left ${left}, not open false at step ${start}`);
+							const left = await closed(act);
+							if (left) { wrong.push(`${way}, then ${leave}: ${what} left ${left}, expected step ${start}`); break; }
 						}
 						if (wrong.length) break;   // from here on it does not start clean
 					}
@@ -410,13 +492,20 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 			row("T19", "Escape leaves the splash open and nothing seen", escaped.splash === true && escaped.seen !== String(BUILD), escaped);
 		},
 		async T20() {
-			const corner = () => evaluate("[...document.querySelectorAll('#menu-top #build *')].filter(e=>e.getClientRects().length&&!e.parentElement.closest('button')).map(e=>e.id+': '+e.textContent.trim())");
-			await open({});
-			const newcomer = await corner(), now = await see();
-			await open(SEEN);
-			const known = await corner();
-			row("T20", "a first-time player's corner has the version alone", JSON.stringify(newcomer) === JSON.stringify([`version: 0.${BUILD}.0`]) && now.splash === false, newcomer);
-			row("T20", "a returning player's corner opens What's New", known.length === 1 && known[0].startsWith("news-open"), known);
+			const visible = (selector) => evaluate(`[...document.querySelectorAll('${selector}')].filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())`);
+			for (const [who, kept] of [["new", {}], ["returning", SEEN]]) {
+				await open(kept);
+				const corner = await visible("#menu-top [data-version], #menu-top [data-news]"), now = await see();
+				row("T20", `the ${who} player's menu has no version or What's New`, now.menu && !now.splash && !corner.length, [now, corner]);
+				await click("#open-settings");
+				const sheet = await visible("#settings-sheet [data-version], #settings-sheet [data-news]");
+				row("T20", "Settings shows the version and What's New", sheet.join("/") === `0.${BUILD}.0/What’s New`, sheet);
+				await back();
+				await settled(({ settings }) => !settings);
+			}
+			await play("slow");
+			const header = await visible("header #version");
+			row("T20", "a game still shows the version", header.join() === `0.${BUILD}.0`, header);
 		},
 		async T22() {
 			const watched = async (how, act) => {
@@ -457,7 +546,7 @@ export async function newsSpec({ testPage, baseUrl, pageFile, go, refresh, evalu
 	const unknown = (only ?? []).filter((id) => !Object.hasOwn(CASES, id));
 	if (unknown.length) throw Error(`--only=${unknown.join()}: the cases are ${Object.keys(CASES).join()}`);
 	for (const [id, prove] of Object.entries(CASES)) {
-		if (only && !only.includes(id)) continue;
+		if (only ? !only.includes(id) : id === "BAR") continue;
 		await changeSize(...PHONE);
 		try { await prove(); } catch (error) {
 			console.log(`NEWS BROKE ${id} | ${error.message}`);

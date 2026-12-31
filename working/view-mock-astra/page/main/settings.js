@@ -66,15 +66,17 @@ const settings = (() => {
     if (closing) return;
     closing = true;
     afterwards = then;
-    history.back();
+    // If What's New is leaving too, wait for its step back before taking ours.
+    if (!history.state?.news) history.back();
   }
   function onHistory(state) {
     // Over with this step in every case: the browser may have closed the sheet by itself before it came.
-    const left = closing, then = afterwards;
+    const left = closing || !sheet.open && document.body.getAttribute('data-settings') === '', then = afterwards;
     closing = false;
     afterwards = null;
     if (state?.settings) {
-      if (!sheet.open) show();
+      if (left) leave(then);
+      else if (!sheet.open) show();
       return true;
     }
     if (!sheet.open && !left) return false;
