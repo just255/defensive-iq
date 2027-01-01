@@ -83,9 +83,11 @@ row("T11 each pitcher has a season, a plan in words and a photo that is in cards
 	const bad = PITCHERS.filter((p) => !(p.season && p.plan && p.beat && existsSync(new URL(`cards/${p.photo}.jpg`, folder)))).map((p) => p.id);
 	return [bad.length === 0, `bad: ${bad.join(", ") || "none"}`];
 });
-row("T12 each hitter has a photo that is in cards/ and a position the card can name", () => {
-	const bad = Lineup.PLAYERS.filter((h) => !(existsSync(new URL(`cards/${h.photo}.jpg`, folder)) && Object.hasOwn(Lineup.POSITIONS, h.pos))).map((h) => h.id);
-	return [bad.length === 0, `bad: ${bad.join(", ") || "none"}`];
+row("T12 each hitter has his own photo in cards/ and a position the card can name", () => {
+	const photos = new Set(Lineup.PLAYERS.map((h) => h.photo));
+	const bad = Lineup.PLAYERS.filter((h) => h.photo !== h.id || !existsSync(new URL(`cards/${h.photo}.jpg`, folder))
+		|| !Object.hasOwn(Lineup.POSITIONS, h.pos)).map((h) => h.id);
+	return [photos.size === 9 && photos.size === Lineup.PLAYERS.length && !bad.length, `${photos.size} photos, bad: ${bad.join(", ") || "none"}`];
 });
 row("T13 the batting-order words reach the last hitter", () => {
 	const words = text.match(/const ORDINALS = \[([^\]]*)\]/)[1].split(",").length;

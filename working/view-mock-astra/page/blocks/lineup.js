@@ -3,18 +3,18 @@
 globalThis.Lineup = (() => {
 	"use strict";
 
-	// In batting order. `photo` is his card's picture, cards/<photo>.jpg.
+	// In batting order. Each hitter's photo is cards/<id>.jpg.
 	const PLAYERS = [
-		{ id: "bell", no: 7, name: "Marcus Bell", pos: "CF", photo: "bat-load", contact: 68, timing: 60, power: 41, speed: 93, aggressive: 82 },
-		{ id: "lindgren", no: 12, name: "Theo Lindgren", pos: "2B", photo: "bat-finish", contact: 84, timing: 72, power: 34, speed: 66, aggressive: 55 },
-		{ id: "rivers", no: 34, name: "Dante Rivers", pos: "1B", photo: "bat-stance", contact: 35, timing: 50, power: 99, speed: 38, aggressive: 45 },
-		{ id: "castellano", no: 21, name: "Owen Castellano", pos: "RF", photo: "bat-portrait", contact: 52, timing: 55, power: 78, speed: 61, aggressive: 60 },
-		{ id: "okafor", no: 5, name: "Ray Okafor", pos: "3B", photo: "bat-load", contact: 50, timing: 52, power: 72, speed: 47, aggressive: 38 },
-		{ id: "vargas", no: 18, name: "Nico Vargas", pos: "LF", photo: "bat-stance", contact: 55, timing: 48, power: 57, speed: 77, aggressive: 88 },
-		{ id: "whitlock", no: 44, name: "Sam Whitlock", pos: "DH", photo: "bat-finish", contact: 40, timing: 45, power: 75, speed: 25, aggressive: 22 },
-		{ id: "pruitt", no: 27, name: "Jonah Pruitt", pos: "C", photo: "bat-portrait", contact: 45, timing: 50, power: 52, speed: 31, aggressive: 30 },
-		{ id: "navarro", no: 2, name: "Eli Navarro", pos: "SS", photo: "bat-stance", contact: 62, timing: 54, power: 28, speed: 85, aggressive: 71 },
-	];
+		{ id: "bell", no: 7, name: "Marcus Bell", pos: "CF", contact: 68, timing: 60, power: 41, speed: 93, aggressive: 82 },
+		{ id: "lindgren", no: 12, name: "Theo Lindgren", pos: "2B", contact: 84, timing: 72, power: 34, speed: 66, aggressive: 55 },
+		{ id: "rivers", no: 34, name: "Dante Rivers", pos: "1B", contact: 35, timing: 50, power: 99, speed: 38, aggressive: 45 },
+		{ id: "castellano", no: 21, name: "Owen Castellano", pos: "RF", contact: 52, timing: 55, power: 78, speed: 61, aggressive: 60 },
+		{ id: "okafor", no: 5, name: "Ray Okafor", pos: "3B", contact: 50, timing: 52, power: 72, speed: 47, aggressive: 38 },
+		{ id: "vargas", no: 18, name: "Nico Vargas", pos: "LF", contact: 55, timing: 48, power: 57, speed: 77, aggressive: 88 },
+		{ id: "whitlock", no: 44, name: "Sam Whitlock", pos: "DH", contact: 40, timing: 45, power: 75, speed: 25, aggressive: 22 },
+		{ id: "pruitt", no: 27, name: "Jonah Pruitt", pos: "C", contact: 45, timing: 50, power: 52, speed: 31, aggressive: 30 },
+		{ id: "navarro", no: 2, name: "Eli Navarro", pos: "SS", contact: 62, timing: 54, power: 28, speed: 85, aggressive: 71 },
+	].map((hitter) => ({ ...hitter, photo: hitter.id }));
 	const POSITIONS = { CF: "Center field", "2B": "Second base", "1B": "First base", RF: "Right field", "3B": "Third base",
 		LF: "Left field", DH: "Designated hitter", C: "Catcher", SS: "Shortstop" };
 

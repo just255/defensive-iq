@@ -325,16 +325,16 @@
   #cards .back .turn { transform: rotateY(180deg); }
   #cards .side { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px #000a; overflow: hidden; transition: visibility 0s .25s; }
   #cards .flip:not(.back) .rear, #cards .back .front { visibility: hidden; }
-  :is(#cards, #day-detail) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
-  /* The same face on the flip card, the derby sheet and the day board. */
-  :is(#cards, #hitter-sheet, #day-detail) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail, #swing-batter) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
+  /* The same face on the flip card, the derby sheet, the day board and the replay. */
+  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
   :is(#cards, #day-detail) .shot:has(canvas) { isolation: isolate; background: radial-gradient(ellipse at 50% 40%, #427366, #10262c 75%); }
   :is(#cards, #day-detail) .shot canvas { z-index: -1; object-fit: cover; object-position: bottom; transform: scaleY(-1); pointer-events: none; }
   #cards .mark { position: absolute; top: 2.5%; left: 3%; width: 29%; height: auto; filter: drop-shadow(0 1px 2px #000a); }
-  :is(#cards, #hitter-sheet, #day-detail) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
-  :is(#cards, #hitter-sheet, #day-detail) .name { position: absolute; inset: auto 0 0; }
-  :is(#cards, #hitter-sheet, #day-detail) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-  :is(#cards, #hitter-sheet, #day-detail) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
+  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .name { position: absolute; inset: auto 0 0; }
+  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
   #cards h2 { overflow-wrap: anywhere; }
   #cards .key { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 0 3px; background: #f7f1e1; color: #14212b; text-align: center; font-size: .66rem; font-weight: 700; }
   #cards .key strong { display: block; font-size: 1.22rem; font-weight: 850; line-height: 1.1; }
@@ -1561,7 +1561,7 @@
 
   /* Watch it back. The strip and the batter's card keep their height when the play is told. */
   #swing-replay { display: grid; gap: 8px; min-width: 0; align-content: center; grid-template-columns: minmax(0, 1fr); }
-  #swing-end:has(#swing-replay:not([hidden])) h2, #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
+  #swing-end:has(#swing-replay:not([hidden])) #swing-won h2, #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
   #swing-won .won-gold h2, #homer-sign h2 { color: var(--bar-gold); }
   #swing-replay .strip, #swing-batter { border: 1px solid #bd965d; border-radius: 6px; overflow: hidden; }
   #swing-replay .strip { display: flex; align-items: center; height: 38px; background: #08141a; }
@@ -1569,16 +1569,19 @@
   #swing-outs { border-inline: 1px solid #51645f; }
   #swing-bags { display: flex; margin-left: 12px; }
   #swing-runs { display: grid; place-items: center; margin-left: auto; height: 100%; color: #16252a; background: #ffda91; }
-  #swing-batter { display: grid; grid-template-columns: 29% 1fr; background: linear-gradient(#1a303a, #111f29); }
-  #swing-batter .jersey { display: grid; place-items: center; font-size: min(14vw, 4.5rem); letter-spacing: -.05em; font-weight: 900; text-shadow: 0 3px 1px #0005; }
-  #swing-batter .facts { padding: 10px 12px; color: #b9ccc8; font-size: .87rem; font-weight: 600; }
-  #swing-batter h3 { margin: 0; font-size: 1.25rem; line-height: 1.2; color: var(--ink); }
-  #swing-batter .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-block: 7px; margin-block: 8px; border-block: 1px solid #95b7a44d; font-size: .77rem; text-align: center; }
+  #swing-batter { --card: 154px; display: grid; grid-template-columns: var(--card) minmax(0, 1fr); background: linear-gradient(#1a303a, #111f29); }
+  #swing-batter .front { width: var(--card); aspect-ratio: 5 / 7; border-radius: 5px 7px 7px 5px; box-shadow: 2px 0 9px #0008; }
+  #swing-batter .shot { border-radius: 4px; }
+  #swing-batter .no { font-size: calc(var(--card) * .17); }
+  #swing-batter .role { padding: 3px 7px; font-size: calc(var(--card) * .07); letter-spacing: .03em; line-height: 1.2; }
+  #swing-batter .name h2 { padding: 5px 5%; border-top-width: 2px; font-size: calc(var(--card) * .1); white-space: nowrap; }
+  #swing-batter .facts { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 10px 12px; color: #b9ccc8; font-size: .87rem; font-weight: 600; }
+  #swing-batter .stats { display: grid; grid-auto-flow: column; padding-block: 7px; border-block: 1px solid #95b7a44d; font-size: .75rem; text-align: center; }
   #swing-batter .stats div + div { border-left: 1px solid #95b7a44d; }
   #swing-batter b { color: var(--ink); font-weight: 800; }
-  #swing-batter .stats b { display: block; font-size: 1.05rem; line-height: 1.45; white-space: nowrap; }
-  #swing-batter p { display: flex; justify-content: space-between; gap: 3px; }
-  #swing-batter p + p { margin-top: 5px; }
+  #swing-batter .stats b { display: block; font-size: .97rem; line-height: 1.45; white-space: nowrap; }
+  #swing-batter p { line-height: 1.3; }
+  #swing-batter p b { display: block; font-size: 1rem; }
   #swing-batter .good b { color: var(--mint); }
   #swing-batters { overflow-x: auto; scrollbar-width: none; display: flex; gap: 6px; }
   #swing-batters span { flex: none; align-self: center; padding-inline: 4px; color: #ffe7b7; font-size: .7rem; font-weight: 650; text-align: center; }
@@ -1593,11 +1596,11 @@
   #swing-controls .plain { font-size: 2rem; line-height: 1; background-position: center; }
   #swing-controls .plain:disabled { opacity: .5; }
   @media (max-width: 390px), (min-aspect-ratio: 5/4) {
-    #swing-batter .facts { padding: 8px; font-size: .81rem; }
-    #swing-batter h3 { font-size: 1.15rem; }
-    #swing-batter .stats { font-size: .71rem; }
-    #swing-batter .stats b { font-size: .92rem; }
-    #swing-batter .jersey { font-size: 3rem; }
+    #swing-batter { --card: 138px; }
+    #swing-batter .facts { padding: 8px 9px; font-size: .81rem; }
+    #swing-batter .stats { font-size: .67rem; }
+    #swing-batter .stats b { font-size: .84rem; }
+    #swing-batter p b { font-size: .86rem; }
     #swing-batters button { font-size: .63rem; }
     #swing-controls .action:not(.plain) { font-size: .88rem; letter-spacing: .025em; }
     #swing-replay .strip b { padding-inline: 9px; }
@@ -1862,7 +1865,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=87", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=87", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=87", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=87", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=87", "./park/light.mjs": "./park/light.mjs?v=87", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=87", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=87", "./park/parks.mjs": "./park/parks.mjs?v=87", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=87", "./park/people.mjs": "./park/people.mjs?v=87", "./player/player.mjs": "./player/player.mjs?v=87", "./park/park.mjs": "./park/park.mjs?v=87", "./park/city.mjs": "./park/city.mjs?v=87" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=88", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=88", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=88", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=88", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=88", "./park/light.mjs": "./park/light.mjs?v=88", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=88", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=88", "./park/parks.mjs": "./park/parks.mjs?v=88", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=88", "./park/people.mjs": "./park/people.mjs?v=88", "./player/player.mjs": "./player/player.mjs?v=88", "./park/park.mjs": "./park/park.mjs?v=88", "./park/city.mjs": "./park/city.mjs?v=88" } }
 </script>
 </head>
 <body>
@@ -8291,18 +8294,18 @@ globalThis.LeaderboardScreen = (() => {
 globalThis.Lineup = (() => {
 	"use strict";
 
-	// In batting order. `photo` is his card's picture, cards/<photo>.jpg.
+	// In batting order. Each hitter's photo is cards/<id>.jpg.
 	const PLAYERS = [
-		{ id: "bell", no: 7, name: "Marcus Bell", pos: "CF", photo: "bat-load", contact: 68, timing: 60, power: 41, speed: 93, aggressive: 82 },
-		{ id: "lindgren", no: 12, name: "Theo Lindgren", pos: "2B", photo: "bat-finish", contact: 84, timing: 72, power: 34, speed: 66, aggressive: 55 },
-		{ id: "rivers", no: 34, name: "Dante Rivers", pos: "1B", photo: "bat-stance", contact: 35, timing: 50, power: 99, speed: 38, aggressive: 45 },
-		{ id: "castellano", no: 21, name: "Owen Castellano", pos: "RF", photo: "bat-portrait", contact: 52, timing: 55, power: 78, speed: 61, aggressive: 60 },
-		{ id: "okafor", no: 5, name: "Ray Okafor", pos: "3B", photo: "bat-load", contact: 50, timing: 52, power: 72, speed: 47, aggressive: 38 },
-		{ id: "vargas", no: 18, name: "Nico Vargas", pos: "LF", photo: "bat-stance", contact: 55, timing: 48, power: 57, speed: 77, aggressive: 88 },
-		{ id: "whitlock", no: 44, name: "Sam Whitlock", pos: "DH", photo: "bat-finish", contact: 40, timing: 45, power: 75, speed: 25, aggressive: 22 },
-		{ id: "pruitt", no: 27, name: "Jonah Pruitt", pos: "C", photo: "bat-portrait", contact: 45, timing: 50, power: 52, speed: 31, aggressive: 30 },
-		{ id: "navarro", no: 2, name: "Eli Navarro", pos: "SS", photo: "bat-stance", contact: 62, timing: 54, power: 28, speed: 85, aggressive: 71 },
-	];
+		{ id: "bell", no: 7, name: "Marcus Bell", pos: "CF", contact: 68, timing: 60, power: 41, speed: 93, aggressive: 82 },
+		{ id: "lindgren", no: 12, name: "Theo Lindgren", pos: "2B", contact: 84, timing: 72, power: 34, speed: 66, aggressive: 55 },
+		{ id: "rivers", no: 34, name: "Dante Rivers", pos: "1B", contact: 35, timing: 50, power: 99, speed: 38, aggressive: 45 },
+		{ id: "castellano", no: 21, name: "Owen Castellano", pos: "RF", contact: 52, timing: 55, power: 78, speed: 61, aggressive: 60 },
+		{ id: "okafor", no: 5, name: "Ray Okafor", pos: "3B", contact: 50, timing: 52, power: 72, speed: 47, aggressive: 38 },
+		{ id: "vargas", no: 18, name: "Nico Vargas", pos: "LF", contact: 55, timing: 48, power: 57, speed: 77, aggressive: 88 },
+		{ id: "whitlock", no: 44, name: "Sam Whitlock", pos: "DH", contact: 40, timing: 45, power: 75, speed: 25, aggressive: 22 },
+		{ id: "pruitt", no: 27, name: "Jonah Pruitt", pos: "C", contact: 45, timing: 50, power: 52, speed: 31, aggressive: 30 },
+		{ id: "navarro", no: 2, name: "Eli Navarro", pos: "SS", contact: 62, timing: 54, power: 28, speed: 85, aggressive: 71 },
+	].map((hitter) => ({ ...hitter, photo: hitter.id }));
 	const POSITIONS = { CF: "Center field", "2B": "Second base", "1B": "First base", RF: "Right field", "3B": "Third base",
 		LF: "Left field", DH: "Designated hitter", C: "Catcher", SS: "Shortstop" };
 
@@ -11731,7 +11734,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 87;
+const VERSION = 88;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -11740,6 +11743,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 88, date: '2026-12-31', title: 'Faces on the cards',
+    lines: [
+      ['New', 'All nine hitters have their own face on their card'],
+      ['New', 'Tap the picture in the Swing Away replay to skip ahead'],
+      ['Changed', 'The Swing Away replay shows each hitter\'s own card, with his number'],
+    ] },
   { build: 87, date: '2026-12-31', title: 'Follow your home runs',
     lines: [
       ['New', 'The derby\'s camera follows your home runs in every game you bat in'],
@@ -17318,10 +17327,14 @@ function drawPowerRing(x, y, fill, look, alpha) {
 }
 
 // ---- The front of a card: his photo with his number, position and name over it ----
-// Shared by the day board, the players' cards and the derby's hitter. `cards.css` draws it.
+// Shared by the day board, the players' cards, the derby's hitter and the Swing Away replay. `cards.css` draws it.
 const CARD_KITS = { bat: '#6f2030', pit: '#175443' };
-// Where a hitter's head is on his photo, as shares of its height from the top: a photo shown in less than its height keeps the head in view.
-const PHOTO_HEADS = { 'bat-load': [.24, .39], 'bat-finish': [.29, .41], 'bat-stance': [.27, .42], 'bat-portrait': [.245, .575] };
+// Top of the cap and bottom of the chin, as fractions of the photo height for the derby crop.
+const PHOTO_HEADS = {
+  bell: [.1494, .5600], lindgren: [.1411, .5554], rivers: [.1190, .5655],
+  castellano: [.1494, .5692], okafor: [.1273, .5692], vargas: [.1282, .5609],
+  whitlock: [.1264, .5673], pruitt: [.1347, .5554], navarro: [.1476, .5600]
+};
 // A name from the save is plain text, including in a quoted button label.
 const cardName = name => name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 // Without a photo file, dayPortrait mounts its canvas. The logo and the row under the name are optional.
@@ -20869,12 +20882,11 @@ const playView = (() => {
 })();
 // Swing Away, from the first batter to the last. The book stays closed while the picture runs.
 const swingReplay = (() => {
-  const deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
+  const park = $('swing-park'), deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
   const { write, sign, capital, joined } = fullGameScreen, { PLAYERS, POSITIONS, lastName, three } = Lineup;
   const { HOME } = GameRules, { EMPTY, HIT_BASES } = TL.Regulation;
   const CLOSE_CATCH_MS = 300;
   const PACE_MS = {
-    out: { before: 1500, after: 1500 },
     on: { before: 2000, after: 2400 },
     closeCatch: { before: 2400, after: 2600 },
     homerOrFinal: { before: 2400, after: 4000 }
@@ -20899,7 +20911,7 @@ const swingReplay = (() => {
   function pace(bat, play) {
     if (last() || bat.homer) return PACE_MS.homerOrFinal;
     if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
-    return onOrScored(bat) ? PACE_MS.on : PACE_MS.out;
+    return PACE_MS.on;
   }
   const order = slot => swingInning(slot + 1).split(' ')[0];
   const bases = document.querySelector('#scoreboard .bases').cloneNode(true);
@@ -20912,7 +20924,7 @@ const swingReplay = (() => {
     return `${h} for ${ab}${extra ? ' · ' + extra : ''}`;
   }
   function card({ slot, stats, avg, before, after, feet, exitMph, timing, scoring, pitch }, told, good) {
-    const { name, pos, no } = PLAYERS[slot], { shirt, ink } = playMen.KITS[HOME];
+    const { name, pos, no, photo } = PLAYERS[slot];
     const stat = (value, label) => `<div><b>${value}</b>${label}</div>`;
     const row = (label, value, mint) => `<p${mint ? ' class="good"' : ''}>${label}<b>${value}</b></p>`;
     const swing = timing ? capital(timing) : 'Took it';
@@ -20921,8 +20933,8 @@ const swingReplay = (() => {
       : stat(`${Math.round(feet)} ft`, 'Distance') + stat(`${Math.round(exitMph)} mph`, 'Off the bat') + stat(swing, 'Your swing');
     const lines = told ? row('The pitch', `${Staff.KINDS[pitch.kind].name} · ${Math.round(pitch.mph)} mph`) + row('Today', today(after.today), good)
       : row('Today', today(before.today)) + row('Facing', `${pitcher.name} · ${Math.round(pitcher.fastball)} mph`);
-    return `<div class="jersey" style="background:${shirt};color:${ink}">${no}</div>
-      <div class="facts"><h3>${name}</h3>${POSITIONS[pos]} · bats ${order(slot)}<div class="stats">${numbers}</div>${lines}</div>`;
+    return `<div class="front" style="--kit:${CARD_KITS.bat}">${cardFace({ photo, no, role: POSITIONS[pos], name })}</div>
+      <div class="facts"><span class="bats">Bats ${order(slot)}</span><div class="stats">${numbers}</div>${lines}</div>`;
   }
 
   function result(bat) {
@@ -20981,8 +20993,7 @@ const swingReplay = (() => {
   function paint() {
     const bat = bats[index], { play } = step, t = playRunner.at(step);
     if (step.phase && (!play || step.still || step.finished)) return;
-    // The call and every scoring change must already be in the picture.
-    const told = step.kind === 'play' && (!play || t >= play.events.at(-1).t);
+    const told = step.kind === 'play' && t >= step.tellAt;
     const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
     playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot });
     if (play && t >= play.dur) step.finished = true;
@@ -21021,7 +21032,9 @@ const swingReplay = (() => {
     const { upcoming: play, after } = step;
     step = playRunner.step('play', after);
     step.play = play;
-    if (play && !step.still) step.dur = Math.max(play.dur, play.events.at(-1).t + after);
+    // The call and every scoring change must already be in the picture. A still shows them at once.
+    step.tellAt = play && !step.still ? play.events.at(-1).t : 0;
+    if (play && !step.still) step.dur = Math.max(play.dur, step.tellAt + after);
   }
   function done() {
     leaving = true;
@@ -21052,6 +21065,17 @@ const swingReplay = (() => {
     beforePlay();
     paint();
   }
+  // Catch the tap before it reaches the play-by-play picture inside the park.
+  park.addEventListener('click', event => {
+    if (!bats || leaving) return;
+    event.stopPropagation();
+    if (step.kind === 'inning') return jump(index);
+    if (step.phase === 'after') return jump(index + 1);
+    if (step.kind === 'before') showPlay();
+    // Seek exactly, even when the clock is paused between fractional milliseconds.
+    step.t = step.tellAt;
+    tick(0);
+  }, true);
   controls.onclick = event => {
     if (!bats || leaving) return;
     switch (event.target.closest('button')?.dataset.do) {
@@ -21070,6 +21094,7 @@ const swingReplay = (() => {
     if (bats && !leaving && button) jump(Number(button.dataset.bat));
   };
   playRunner.holdOn(deck, () => !!bats);
+  playRunner.holdOn(park, () => !!bats);
   parkCity.onWait(hold => {
     waiting = hold;
     if (!bats) return;

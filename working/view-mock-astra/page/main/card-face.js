@@ -1,8 +1,12 @@
 // ---- The front of a card: his photo with his number, position and name over it ----
-// Shared by the day board, the players' cards and the derby's hitter. `cards.css` draws it.
+// Shared by the day board, the players' cards, the derby's hitter and the Swing Away replay. `cards.css` draws it.
 const CARD_KITS = { bat: '#6f2030', pit: '#175443' };
-// Where a hitter's head is on his photo, as shares of its height from the top: a photo shown in less than its height keeps the head in view.
-const PHOTO_HEADS = { 'bat-load': [.24, .39], 'bat-finish': [.29, .41], 'bat-stance': [.27, .42], 'bat-portrait': [.245, .575] };
+// Top of the cap and bottom of the chin, as fractions of the photo height for the derby crop.
+const PHOTO_HEADS = {
+  bell: [.1494, .5600], lindgren: [.1411, .5554], rivers: [.1190, .5655],
+  castellano: [.1494, .5692], okafor: [.1273, .5692], vargas: [.1282, .5609],
+  whitlock: [.1264, .5673], pruitt: [.1347, .5554], navarro: [.1476, .5600]
+};
 // A name from the save is plain text, including in a quoted button label.
 const cardName = name => name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 // Without a photo file, dayPortrait mounts its canvas. The logo and the row under the name are optional.

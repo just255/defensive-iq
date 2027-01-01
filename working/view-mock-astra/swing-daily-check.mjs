@@ -632,7 +632,7 @@ row("P2 replay after every at-bat", () => {
 	return [true, `${total} at-bats, 3 games, every strip and base matches`];
 });
 
-row("P2 replay words for every at-bat", () => {
+row("P2 replay card and words for every at-bat", () => {
 	const pairs = new Set(), fields = { LF: "left", CF: "center", RF: "right" };
 	let total = 0;
 	assert.equal(samples.length, 3);
@@ -645,6 +645,12 @@ row("P2 replay words for every at-bat", () => {
 				const html = room.find("swing-won").innerHTML, card = words("swing-batter"), told = card.includes("The pitch");
 				if (html === last) return told;
 				last = html;
+				const panel = room.find("swing-batter").innerHTML, { id, no, pos, name } = context.Lineup.PLAYERS[bat.slot];
+				assert(panel.includes('class="front"') && panel.includes('class="shot"') && panel.includes(`url(cards/${id}.jpg)`), id);
+				assert(panel.includes(`<span class="no">${no}</span>`), id);
+				assert(panel.includes(`<span class="role">${context.Lineup.POSITIONS[pos]}</span>`), id);
+				assert(panel.includes(`<h2 dir="auto">${name}</h2>`), id);
+				assert(card.includes("Bats ") && card.includes("Today") && card.includes(told ? "Your swing" : "Facing"), card);
 				const [, head, detail] = html.match(/<h2>([^<]+)<\/h2>(?:<p>([^<]+)<\/p>)?<\/div>$/);
 				const pair = wordsIn([head, detail].filter(Boolean).join(" / "));
 				pairs.add(pair);
@@ -655,7 +661,7 @@ row("P2 replay words for every at-bat", () => {
 				if (!field) assert.doesNotMatch(pair, /\b[CLR]F\b/);
 				const gold = told && (bat.hit || bat.scoring === "walk" || bat.runs > 0);
 				assert.equal(html.includes("won-gold"), gold, pair);
-				assert.equal(room.find("swing-batter").innerHTML.includes('class="good">Today'), gold || told && ["sacrifice_fly", "hit_by_pitch"].includes(bat.scoring), pair);
+				assert.equal(panel.includes('class="good">Today'), gold || told && ["sacrifice_fly", "hit_by_pitch"].includes(bat.scoring), pair);
 				if (told) {
 					assert(card.includes(Math.round(bat.pitch.mph) + " mph"), card);
 					if (bat.hit) assert(detail.toLowerCase().startsWith(field + " field"), pair);
@@ -694,13 +700,13 @@ row("P2 close and wall catches keep their pace, a routine fly does not", () => {
 		game = SwingDay.next(game, record(game, caught, { play, timing: "on time", contact: { exit_mph: 100 } }), version);
 	}
 	const { room, pick, until, words } = replay(strikeouts(game), true);
-	for (const [i, before, after] of [[0, 2400, 2600], [1, 1500, 1500], [2, 2400, 2600]]) {
+	for (const [i, before, after] of [[0, 2400, 2600], [1, 2000, 2400], [2, 2400, 2600]]) {
 		pick(i);
 		assert.equal(room.view.moment.step.dur, before);
 		until(() => words("swing-batter").includes("The pitch"));
 		assert.equal(room.view.moment.step.dur, after);
 	}
-	return [true, "220 and 390 ft at 2400/2600, 315 ft at 1500/1500"];
+	return [true, "220 and 390 ft at 2400/2600, 315 ft at 2000/2400"];
 });
 
 row("P2 replay pace and final score", () => {
@@ -714,7 +720,7 @@ row("P2 replay pace and final score", () => {
 			const kind = last ? "final" : bat.homer ? "homer" : close.get(game)?.includes(i) ? "close catch"
 				: bat.hit ? "hit" : bat.scoring === "walk" ? "walk" : bat.runs ? "scoring out" : "out";
 			kinds.add(kind);
-			const [before, after] = last || bat.homer ? [2400, 4000] : kind === "close catch" ? [2400, 2600] : kind === "out" ? [1500, 1500] : [2000, 2400];
+			const [before, after] = last || bat.homer ? [2400, 4000] : kind === "close catch" ? [2400, 2600] : [2000, 2400];
 			pick(i);
 			assert.equal(room.view.moment.step.dur, before, kind);
 			until(() => words("swing-batter").includes("The pitch"));
@@ -778,6 +784,46 @@ row("P2 no result before its picture", () => {
 	pick(4);
 	assert(head().includes("leads off") && !head().includes("Home run") && chips()[4].querySelector("b").textContent === "5th");
 	return [true, "pitch, flight, call and rewind"];
+});
+
+row("P2 tap the replay picture for the call, then the next batter", () => {
+	const saved = fullGame(3, first), { room, press, current, words, pass, until, pick } = replay(saved);
+	const park = room.find("swing-park"), moment = () => room.view.moment;
+	function tapPark() {
+		let stopped = false;
+		park.fire("pointerdown");
+		room.release();
+		park.fire("click", { stopPropagation() { stopped = true; } });
+		assert(stopped);
+	}
+	tapPark();
+	assert.equal(moment().t, moment().play.events.at(-1).t);
+	assert(words("swing-won").includes("Home run!") && words("swing-batter").includes("The pitch"));
+	tapPark();
+	assert.equal(current(), "1");
+	assert(words("swing-batter").includes("Facing"));
+	pick(3);
+	until(() => words("swing-won").includes("2nd inning"));
+	tapPark();
+	assert.equal(current(), "4");
+	assert(words("swing-won").includes("leads off"));
+	until(() => moment().play && moment().t > moment().play.contact);
+	press("pause");
+	tapPark();
+	assert.equal(moment().t, moment().play.events.at(-1).t);
+	assert(words("swing-won").includes("Home run!"));
+	tapPark();
+	pass(9000);
+	assert(current() === "5" && !room.framesAsked && words("swing-controls").includes("Play"));
+	room.calm = true;
+	pick(saved.atBats.length - 1);
+	tapPark();
+	assert(words("swing-won").includes("Final: 3 runs"));
+	const final = moment();
+	tapPark();
+	assert.equal(moment(), final);
+	assert(room.find("swing-result").hidden && !room.framesAsked);
+	return [true, "lead-in, next batter, inning, paused flight and final still"];
 });
 
 row("P2 replay controls and still pictures", () => {

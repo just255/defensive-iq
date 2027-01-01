@@ -1,11 +1,10 @@
 // Swing Away, from the first batter to the last. The book stays closed while the picture runs.
 const swingReplay = (() => {
-  const deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
+  const park = $('swing-park'), deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
   const { write, sign, capital, joined } = fullGameScreen, { PLAYERS, POSITIONS, lastName, three } = Lineup;
   const { HOME } = GameRules, { EMPTY, HIT_BASES } = TL.Regulation;
   const CLOSE_CATCH_MS = 300;
   const PACE_MS = {
-    out: { before: 1500, after: 1500 },
     on: { before: 2000, after: 2400 },
     closeCatch: { before: 2400, after: 2600 },
     homerOrFinal: { before: 2400, after: 4000 }
@@ -30,7 +29,7 @@ const swingReplay = (() => {
   function pace(bat, play) {
     if (last() || bat.homer) return PACE_MS.homerOrFinal;
     if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
-    return onOrScored(bat) ? PACE_MS.on : PACE_MS.out;
+    return PACE_MS.on;
   }
   const order = slot => swingInning(slot + 1).split(' ')[0];
   const bases = document.querySelector('#scoreboard .bases').cloneNode(true);
@@ -43,7 +42,7 @@ const swingReplay = (() => {
     return `${h} for ${ab}${extra ? ' · ' + extra : ''}`;
   }
   function card({ slot, stats, avg, before, after, feet, exitMph, timing, scoring, pitch }, told, good) {
-    const { name, pos, no } = PLAYERS[slot], { shirt, ink } = playMen.KITS[HOME];
+    const { name, pos, no, photo } = PLAYERS[slot];
     const stat = (value, label) => `<div><b>${value}</b>${label}</div>`;
     const row = (label, value, mint) => `<p${mint ? ' class="good"' : ''}>${label}<b>${value}</b></p>`;
     const swing = timing ? capital(timing) : 'Took it';
@@ -52,8 +51,8 @@ const swingReplay = (() => {
       : stat(`${Math.round(feet)} ft`, 'Distance') + stat(`${Math.round(exitMph)} mph`, 'Off the bat') + stat(swing, 'Your swing');
     const lines = told ? row('The pitch', `${Staff.KINDS[pitch.kind].name} · ${Math.round(pitch.mph)} mph`) + row('Today', today(after.today), good)
       : row('Today', today(before.today)) + row('Facing', `${pitcher.name} · ${Math.round(pitcher.fastball)} mph`);
-    return `<div class="jersey" style="background:${shirt};color:${ink}">${no}</div>
-      <div class="facts"><h3>${name}</h3>${POSITIONS[pos]} · bats ${order(slot)}<div class="stats">${numbers}</div>${lines}</div>`;
+    return `<div class="front" style="--kit:${CARD_KITS.bat}">${cardFace({ photo, no, role: POSITIONS[pos], name })}</div>
+      <div class="facts"><span class="bats">Bats ${order(slot)}</span><div class="stats">${numbers}</div>${lines}</div>`;
   }
 
   function result(bat) {
@@ -112,8 +111,7 @@ const swingReplay = (() => {
   function paint() {
     const bat = bats[index], { play } = step, t = playRunner.at(step);
     if (step.phase && (!play || step.still || step.finished)) return;
-    // The call and every scoring change must already be in the picture.
-    const told = step.kind === 'play' && (!play || t >= play.events.at(-1).t);
+    const told = step.kind === 'play' && t >= step.tellAt;
     const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
     playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot });
     if (play && t >= play.dur) step.finished = true;
@@ -152,7 +150,9 @@ const swingReplay = (() => {
     const { upcoming: play, after } = step;
     step = playRunner.step('play', after);
     step.play = play;
-    if (play && !step.still) step.dur = Math.max(play.dur, play.events.at(-1).t + after);
+    // The call and every scoring change must already be in the picture. A still shows them at once.
+    step.tellAt = play && !step.still ? play.events.at(-1).t : 0;
+    if (play && !step.still) step.dur = Math.max(play.dur, step.tellAt + after);
   }
   function done() {
     leaving = true;
@@ -183,6 +183,17 @@ const swingReplay = (() => {
     beforePlay();
     paint();
   }
+  // Catch the tap before it reaches the play-by-play picture inside the park.
+  park.addEventListener('click', event => {
+    if (!bats || leaving) return;
+    event.stopPropagation();
+    if (step.kind === 'inning') return jump(index);
+    if (step.phase === 'after') return jump(index + 1);
+    if (step.kind === 'before') showPlay();
+    // Seek exactly, even when the clock is paused between fractional milliseconds.
+    step.t = step.tellAt;
+    tick(0);
+  }, true);
   controls.onclick = event => {
     if (!bats || leaving) return;
     switch (event.target.closest('button')?.dataset.do) {
@@ -201,6 +212,7 @@ const swingReplay = (() => {
     if (bats && !leaving && button) jump(Number(button.dataset.bat));
   };
   playRunner.holdOn(deck, () => !!bats);
+  playRunner.holdOn(park, () => !!bats);
   parkCity.onWait(hold => {
     waiting = hold;
     if (!bats) return;

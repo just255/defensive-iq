@@ -91,7 +91,7 @@
 
   /* Watch it back. The strip and the batter's card keep their height when the play is told. */
   #swing-replay { display: grid; gap: 8px; min-width: 0; align-content: center; grid-template-columns: minmax(0, 1fr); }
-  #swing-end:has(#swing-replay:not([hidden])) h2, #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
+  #swing-end:has(#swing-replay:not([hidden])) #swing-won h2, #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
   #swing-won .won-gold h2, #homer-sign h2 { color: var(--bar-gold); }
   #swing-replay .strip, #swing-batter { border: 1px solid #bd965d; border-radius: 6px; overflow: hidden; }
   #swing-replay .strip { display: flex; align-items: center; height: 38px; background: #08141a; }
@@ -99,16 +99,19 @@
   #swing-outs { border-inline: 1px solid #51645f; }
   #swing-bags { display: flex; margin-left: 12px; }
   #swing-runs { display: grid; place-items: center; margin-left: auto; height: 100%; color: #16252a; background: #ffda91; }
-  #swing-batter { display: grid; grid-template-columns: 29% 1fr; background: linear-gradient(#1a303a, #111f29); }
-  #swing-batter .jersey { display: grid; place-items: center; font-size: min(14vw, 4.5rem); letter-spacing: -.05em; font-weight: 900; text-shadow: 0 3px 1px #0005; }
-  #swing-batter .facts { padding: 10px 12px; color: #b9ccc8; font-size: .87rem; font-weight: 600; }
-  #swing-batter h3 { margin: 0; font-size: 1.25rem; line-height: 1.2; color: var(--ink); }
-  #swing-batter .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-block: 7px; margin-block: 8px; border-block: 1px solid #95b7a44d; font-size: .77rem; text-align: center; }
+  #swing-batter { --card: 154px; display: grid; grid-template-columns: var(--card) minmax(0, 1fr); background: linear-gradient(#1a303a, #111f29); }
+  #swing-batter .front { width: var(--card); aspect-ratio: 5 / 7; border-radius: 5px 7px 7px 5px; box-shadow: 2px 0 9px #0008; }
+  #swing-batter .shot { border-radius: 4px; }
+  #swing-batter .no { font-size: calc(var(--card) * .17); }
+  #swing-batter .role { padding: 3px 7px; font-size: calc(var(--card) * .07); letter-spacing: .03em; line-height: 1.2; }
+  #swing-batter .name h2 { padding: 5px 5%; border-top-width: 2px; font-size: calc(var(--card) * .1); white-space: nowrap; }
+  #swing-batter .facts { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 10px 12px; color: #b9ccc8; font-size: .87rem; font-weight: 600; }
+  #swing-batter .stats { display: grid; grid-auto-flow: column; padding-block: 7px; border-block: 1px solid #95b7a44d; font-size: .75rem; text-align: center; }
   #swing-batter .stats div + div { border-left: 1px solid #95b7a44d; }
   #swing-batter b { color: var(--ink); font-weight: 800; }
-  #swing-batter .stats b { display: block; font-size: 1.05rem; line-height: 1.45; white-space: nowrap; }
-  #swing-batter p { display: flex; justify-content: space-between; gap: 3px; }
-  #swing-batter p + p { margin-top: 5px; }
+  #swing-batter .stats b { display: block; font-size: .97rem; line-height: 1.45; white-space: nowrap; }
+  #swing-batter p { line-height: 1.3; }
+  #swing-batter p b { display: block; font-size: 1rem; }
   #swing-batter .good b { color: var(--mint); }
   #swing-batters { overflow-x: auto; scrollbar-width: none; display: flex; gap: 6px; }
   #swing-batters span { flex: none; align-self: center; padding-inline: 4px; color: #ffe7b7; font-size: .7rem; font-weight: 650; text-align: center; }
@@ -123,11 +126,11 @@
   #swing-controls .plain { font-size: 2rem; line-height: 1; background-position: center; }
   #swing-controls .plain:disabled { opacity: .5; }
   @media (max-width: 390px), (min-aspect-ratio: 5/4) {
-    #swing-batter .facts { padding: 8px; font-size: .81rem; }
-    #swing-batter h3 { font-size: 1.15rem; }
-    #swing-batter .stats { font-size: .71rem; }
-    #swing-batter .stats b { font-size: .92rem; }
-    #swing-batter .jersey { font-size: 3rem; }
+    #swing-batter { --card: 138px; }
+    #swing-batter .facts { padding: 8px 9px; font-size: .81rem; }
+    #swing-batter .stats { font-size: .67rem; }
+    #swing-batter .stats b { font-size: .84rem; }
+    #swing-batter p b { font-size: .86rem; }
     #swing-batters button { font-size: .63rem; }
     #swing-controls .action:not(.plain) { font-size: .88rem; letter-spacing: .025em; }
     #swing-replay .strip b { padding-inline: 9px; }
