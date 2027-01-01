@@ -183,7 +183,7 @@ const playMarks = (() => {
   // The runners' and the batter's labels, then the label of the fielder who has the ball, so that it is on top. A label stays whole in
   // the picture of `width` by `height`.
   function labels(g, men, names, t, you, width, height) {
-    const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height), name, man);
+    const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height, names.corners), name, man);
     for (const man of men) {
       const side = man.runs && man !== you ? names.side(man.slot, t) : null;
       if (side) put(PlayLabels.beside(man, names.runners[man.slot].width, side), names.runners[man.slot], man);

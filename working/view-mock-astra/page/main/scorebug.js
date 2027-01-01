@@ -173,16 +173,24 @@ const scorebug = (() => {
   }
 
   // Sideways the buttons share the frame's height, to the right of the plate.
-  function board(s, width, sideways) {
-    const replay = s.hits !== undefined, H = replay ? 48 : 72, h = sideways ? H : H + ROW;
+  function layout(width, sideways, replay) {
     const W = sideways ? Math.min(387, width - 330) : width;
+    return { W, H: replay ? 48 : 72, kind: replay ? 'replay' : 'pbp' };
+  }
+  // The part of the plate and crown that stands above the frame.
+  function above(width, sideways, replay) {
+    const { W, H, kind } = layout(width, sideways, replay), p = SIZE[kind], w = sizeOf(kind, W);
+    return { x: (W - w) / 2, w, h: (p.h + p.crown.high) * scaleOf(W) - H };
+  }
+  function board(s, width, sideways) {
+    const replay = s.hits !== undefined, { W, H, kind } = layout(width, sideways, replay), h = sideways ? H : H + ROW;
     const rim = by => plate(by, by, width - 2 * by, h - 2 * by, all(CUT - by * .3));
     const rail = sideways ? `M${W - 3.5} 2V${h - 2}` : `M2 ${H - 2.3}H${W - 2}`;
     const frame = `<g filter="url(#sb-drop)"><g transform="translate(0 3)">${fill(rim(0), '#3a2819')}</g>${fill(rim(0), paint('rim'))}</g>`
       + fill(rim(2.2), '#0a1a1c') + `<path d="${rail}" stroke="#dca75d" stroke-width="1.8"/>`;
     const names = replay ? oneTeam(W, s) : bothTeams(W, s);
     const score = replay ? `Runs ${s.runs[HOME]}, Hits ${s.hits}` : GameWords.score(s);
-    return `<svg width="${width}" height="${h}" role="img" aria-label="${GameWords.moment(s)}, ${score}">${frame}${names}${draw(replay ? 'replay' : 'pbp', W, H, s)}</svg>`;
+    return `<svg width="${width}" height="${h}" role="img" aria-label="${GameWords.moment(s)}, ${score}">${frame}${names}${draw(kind, W, H, s)}</svg>`;
   }
-  return { board, replayBar, gameBar, paint, plate, all, fill, wide, letters, rivet };
+  return { board, above, replayBar, gameBar, paint, plate, all, fill, wide, letters, rivet };
 })();

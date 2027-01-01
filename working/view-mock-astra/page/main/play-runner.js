@@ -15,13 +15,13 @@ const playRunner = (() => {
       fullGameScreen.write(frame, scorebug.board(state, width, sideways));
     }
     function measure(height) {
-      const rect = frame.getBoundingClientRect();
+      const rect = frame.getBoundingClientRect(), replay = !!names;
       width = rect.width;
       sideways = rect.height <= 72;
       previous = '';
       if (board) show(board);
       if (repaint) repaint();
-      return Follow.room(height - rect.top, sideways, !!names);
+      return { ...Follow.room(height - rect.top, sideways, replay), corners: cornerCards.corners(rect, sideways, replay) };
     }
     resize();
     playView.open(names, measure);

@@ -194,6 +194,8 @@
     <div class="digits" id="plays-from-above" hidden>
       <canvas aria-hidden="true"></canvas>
       <div id="play-board"></div>
+      <div id="play-batter" class="play-corner batter-card"></div>
+      <div id="play-pitcher" class="play-corner other-card"></div>
       <div id="play-sign" aria-hidden="true"></div>
       <div id="play-card"></div>
       <div id="play-list" hidden></div>
@@ -312,8 +314,8 @@
   <div id="swing-park"><div id="swing-won" class="fade"></div></div>
   <div id="swing-result"></div>
   <div id="swing-replay" hidden>
-    <div id="swing-batter"><div id="swing-stats"></div><div id="swing-portrait"></div></div>
-    <div id="swing-other"></div>
+    <div id="swing-batter" class="play-corner batter-card"><div id="swing-stats" class="corner-stats"></div><div id="swing-portrait"></div></div>
+    <div id="swing-other" class="play-corner other-card"></div>
     <div id="swing-controls"></div>
   </div>
 </section>
@@ -614,6 +616,7 @@
 <!-- part: page/main/game-so-far.js -->
 <!-- part: page/main/play-told.js -->
 <!-- part: page/main/play-cards.js -->
+<!-- part: page/main/play-corners.js -->
 <!-- part: page/main/plays-from-above.js -->
 <!-- part: page/main/full-game-screen.js -->
 <!-- part: page/main/day-portrait.js -->

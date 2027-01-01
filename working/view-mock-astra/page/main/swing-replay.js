@@ -53,19 +53,18 @@ const swingReplay = (() => {
     if (!step) return;
     const bat = bats[index], told = step.phase === 'after', shown = told || step.phase === 'before';
     const good = told && (onOrScored(bat) || bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
-    const slim = innerWidth < 380;
     deck.dataset.phase = step.phase;
     deck.classList.toggle('still', step.still || !(step.play || step.upcoming) || waiting);
     write($('swing-portrait'), step.kind === 'inning' ? '' : cornerCards.portrait(bat.slot));
-    write($('swing-stats'), shown ? cornerCards.stats(bat, told, good, slim) : '');
-    write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good, slim) : cornerCards.facing(pitcher, slim));
+    write($('swing-stats'), shown ? cornerCards.stats((told ? bat.after : bat.before).today, good, told ? null : bat) : '');
+    write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good) : cornerCards.pitcher(pitcher));
   }
   function paint() {
     const bat = bats[index], { play } = step, t = playRunner.at(step);
     if (step.phase && (!play || step.still || step.finished)) return;
     const told = step.kind === 'play' && t >= step.tellAt;
     const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
-    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot, told });
+    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot, told, batterCard: step.kind !== 'inning', pitcherCard: step.kind === 'before' });
     if (play && t >= play.dur) step.finished = true;
     const changes = play?.events.filter(event => event.t <= t).length;
     const phase = told ? 'after' : step.kind;

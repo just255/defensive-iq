@@ -65,7 +65,14 @@ globalThis.PlayLabels = (() => {
 			default: throw new Error(`No place "${side}" for a label`);
 		}
 	}
-	const inside = (box, width, height) => ({ ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) });
+	// Where no side of a runner clears the cards, his name can still stand above one.
+	function inside(box, width, height, corners = []) {
+		const drawn = { ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) };
+		for (const corner of corners) {
+			if (drawn.x < corner.x + corner.w && drawn.x + drawn.w > corner.x) drawn.y = min(drawn.y, corner.y - drawn.h);
+		}
+		return drawn;
+	}
 	// The ring round who has the ball: its middle, its half width and height, and how wide its line is.
 	function ringOf({ at: { x, y }, size, flat }) {
 		const rx = size / 2 + 5;
@@ -113,7 +120,7 @@ globalThis.PlayLabels = (() => {
 	}
 
 	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost, most }] }, `most` left out where any share may lie.
-	function sceneAt(play, t, { toImage, width, height, room }, holder, fielders) {
+	function sceneAt(play, t, { toImage, width, height, room }, holder, fielders, corners) {
 		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height, room), toImage, room?.man);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
@@ -122,20 +129,20 @@ globalThis.PlayLabels = (() => {
 			if (man.alpha <= 0) continue;
 			solid.push(...body(man).map((part) => ({ id: man.id, ...part })));
 			if (man.runs) men[man.slot] = man;
-			else if (man.who === held) solid.push(named(inside(under(man, fielders[held].width), width, height)));
+			else if (man.who === held) solid.push(named(inside(under(man, fielders[held].width), width, height, corners)));
 		}
-		return { men, solid };
+		return { men, solid, corners };
 	}
 
 	// What it costs to have the box there: Infinity where, moved into the picture as it is drawn, it lies on more of something than may.
 	function price(box, man, scene, width, height, words) {
-		const drawn = inside(box, width, height);
+		const drawn = inside(box, width, height, scene.corners);
 		const seen = shared(box, { x: 0, y: 0, w: width, h: height - words });
 		return scene.solid.reduce((sum, one) => {
 			if (one.id === man.id) return sum;
 			const lain = shared(drawn, one.box);
 			return lain > box.w * box.h * (one.most ?? 1) ? Infinity : sum + lain * one.cost;
-		}, (box.w * box.h - seen) * COSTS.hidden);
+		}, (box.w * box.h - seen + (scene.corners.length ? max(0, box.y - drawn.y) * box.h : 0)) * COSTS.hidden);
 	}
 
 	// The place of one name in each step, by the least cost of the whole play; a place stands HOLD steps at the least. From the step `outFrom`
@@ -171,10 +178,11 @@ globalThis.PlayLabels = (() => {
 		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, defense ? defense(position) : PlayNames.fielder(1 - batting, position, day, own))]));
 		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, hitter ? tagged(...hitter(slot)) : tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), long = STAYS / HOLD, count = max(1, floor(play.dur / long)), stepAt = (t) => min(count - 1, floor(t / long));
+		const corners = how.room?.corners?.(play.entry) ?? [];
 		// The last step takes what is left over.
 		const steps = Array.from({ length: count }, (_, b) => {
 			const from = b * long, span = (b === count - 1 ? play.dur : from + long) - from;
-			return Array.from({ length: SAMPLES }, (_, i) => sceneAt(play, from + span * (i + .5) / SAMPLES, how, holder, fielders));
+			return Array.from({ length: SAMPLES }, (_, i) => sceneAt(play, from + span * (i + .5) / SAMPLES, how, holder, fielders, corners));
 		});
 		const sides = {};
 		for (const { slot, out, outAt } of play.runners) {
@@ -182,10 +190,10 @@ globalThis.PlayLabels = (() => {
 			// The names after this one keep off it.
 			steps.forEach((step, b) => {
 				const side = sides[slot][b];
-				if (side) for (const scene of step) if (scene.men[slot]) scene.solid.push(named(inside(beside(scene.men[slot], runners[slot].width, side), width, height)));
+				if (side) for (const scene of step) if (scene.men[slot]) scene.solid.push(named(inside(beside(scene.men[slot], runners[slot].width, side), width, height, corners)));
 			});
 		}
-		return { holder, side: (slot, t) => sides[slot][stepAt(t)], fielders, runners, fitted };
+		return { holder, side: (slot, t) => sides[slot][stepAt(t)], fielders, runners, fitted, corners };
 	}
 
 	function of(play, how) {

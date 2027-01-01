@@ -1,11 +1,13 @@
 // node plays-from-above-check.mjs [page]: the full game's plays from above without a browser: their words (page/blocks/game-words.js), the next play
 // looked at before it counts (page/main/full-game.js), and the screen that shows them (page/main/plays-from-above.js). What is drawn is
 // plays-from-above-spec.mjs's. The full game's rows are also run on wrong versions, which it must refuse. The first word of a row is its case's id.
+import assert from "node:assert/strict";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { boxMove, boxWait, drawingParts, openPage, phone, playDay, playStep, pressButton, strikeOut, toHisCard } from "./stand-in-page.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
 import { brokenBlock, withPage } from "./wrong-versions.mjs";
+import { pagePieces } from "./build-page.mjs";
 
 const PAGE = argPage(), { row, passed, failures } = checker(), text = JSON.stringify;
 const FOLDER = PAGE instanceof URL ? dirname(fileURLToPath(PAGE)) : dirname(PAGE);
@@ -827,6 +829,179 @@ row("Swing Away shows the chart on an empty park on the final", () => {
 	room.view.draw = moment => { if (moment.chart) charts++; view.draw(moment); };
 	room.look("swingScreen").result(saved, { [saved.date]: { [saved.length]: saved } });
 	return [painted.length === 1 && charts === 1 && !fielders.size && !labels && !room.warnings.length, text({ parks: painted.length, charts, fielders: [...fielders], labels, warnings: room.warnings })];
+});
+
+// ---- The two corners ----
+const batBox = room => room.find("play-batter"), armBox = room => room.find("play-pitcher");
+const line = box => box.querySelector(".arm > span"), stats = room => batBox(room).querySelector(".corner-stats");
+const empty = room => assert.equal(batBox(room).innerHTML + armBox(room).innerHTML, "");
+function sides(room, right) {
+	assert.equal(room.find("plays-from-above").classList.contains("bat-right"), right);
+	assert.equal(words(batBox(room).innerHTML).match(/AT BAT/g)?.length, 1);
+	assert(!armBox(room).innerHTML.includes("AT BAT"));
+}
+const skipTo = (at, count) => {
+	while (at.full.state.log.length < count) boxMove(at.room, "step");
+	toPlay(at);
+};
+const callAt = play => play.events.find(event => event.what === "call").t;
+row("the batter and pitcher count the play at the call, also after a skip or a refresh", () => {
+	const at = openDay(FOLDER, 3), { room } = at;
+	room.pass(10, 10);
+	assert.equal(at.kind(), "opening");
+	empty(room);
+	room.pass(420);
+	step(at);
+	assert.equal(at.kind(), "sides");
+	empty(room);
+	skipTo(at, 1);
+	sides(room, false);
+	const tully = line(armBox(room)), ocampo = line(batBox(room)), walk = playOf(at);
+	assert.equal(words(armBox(room).innerHTML), "LHP Tully");
+	assert.equal(words(batBox(room).innerHTML), "SS Ocampo AT BAT");
+	walk.to(callAt(walk.play) + NEAR);
+	assert.equal(line(batBox(room)), ocampo);
+	assert(ocampo.classList.contains("good"));
+	skipTo(at, 14);
+	const sato = playOf(at), k = callAt(sato.play);
+	assert.equal(words(batBox(room).innerHTML), "2B Sato AT BAT");
+	sato.to(k - NEAR);
+	const arm = line(armBox(room));
+	assert.equal(arm.textContent, "0 K today");
+	sato.to(k + NEAR);
+	assert.equal(line(armBox(room)), arm);
+	assert.equal(arm.textContent, "1 K today");
+	assert.equal(line(batBox(room)).textContent, "0-2 today");
+	assert.notEqual(arm, tully);   // a change of sides between the two
+	skipTo(at, 16);
+	sides(room, true);
+	const holloway = line(armBox(room));
+	boxMove(room, "step");
+	assert.equal(line(armBox(room)), holloway);
+	for (const [i, when] of [-NEAR, NEAR, NEAR].entries()) {
+		if (i) {
+			LEAVES["a refresh"](at);
+			toPlay(at);
+		}
+		const { room } = at, { play, to } = playOf(at), call = callAt(play), panel = stats(room);
+		sides(room, true);
+		assert.match(batBox(room).innerHTML, /Pruitt/);
+		assert.equal(words(armBox(room).innerHTML), "RHP 48 Holloway 4-seam avg 99");
+		to(call - NEAR);
+		assert.equal(words(panel.innerHTML), "0-0 Today");
+		to(call + when);
+		assert.equal(stats(room), panel);
+		assert.equal(words(panel.innerHTML), when > 0 ? "1-1 Today" : "0-0 Today");
+		assert.equal(panel.innerHTML.includes("numbers good"), when > 0);
+		assert(call + when < play.events.find(event => event.what === "run").t);
+	}
+	boxMove(at.room, "step");
+	assert.equal(at.kind(), "up");
+	sides(at.room, true);
+	assert.equal(words(batBox(at.room).innerHTML), "SS You AT BAT");
+	assert.equal(line(batBox(at.room)).textContent, "0-0 today");
+	hisAtBat(at);
+	at.room.pass(10, 10);
+	assert.equal(at.kind(), "his");
+	empty(at.room);
+	return [true, "Ocampo, Sato and Pruitt before Vargas scores"];
+});
+
+// Keep the boxes and the words the real canvas is asked to draw, with the frame measured as on the phone.
+row("field names clear the tab, both pieces and the scoreboard in either half", () => {
+	for (const [width, height, top, face] of [[360, 640, 503, 68], [411, 741, 604, 76], [741, 411, 328, 76]]) {
+		const at = openDay(FOLDER, 3), { room } = at, open = room.view.open;
+		let measure;
+		room.view.open = function(names, fit) { measure = fit; open.call(this, names, fit); };
+		room.page.innerWidth = width;
+		room.find("play-board").getBoundingClientRect = () => ({ left: 12, top, width: width - 24, height: height === 411 ? 72 : 120 });
+		batBox(room).getBoundingClientRect = () => ({ left: room.find("plays-from-above").classList.contains("bat-right") ? width - 16 - face : 16, width: face });
+		const { view, canvas } = drawingParts(room, { width, height }), names = new Map();
+		let box;
+		Object.defineProperties(canvas.context, {
+			roundRect: { value: (x, y, w, h) => { box = [x, y, w, h]; } },
+			fillText: { value: label => names.set(label.split(" ").at(-1), box) },
+		});
+		for (const [index, name, time] of [[2, "Ocampo", width === 360 && 7100], [5, "Brisco", width === 741 && 4800], [11, "Pruitt"], [17, "Vargas"]]) {
+			skipTo(at, index);
+			const { play, to } = playOf(at), batter = nameOf(at, play.entry), home = play.entry.side === HIS_TEAM;
+			sides(room, home);
+			const fit = measure(height), pieces = fit.corners(play.entry);
+			view.open(null, () => fit);
+			// Try a tag directly over each piece, even when the men are well up the field.
+			const above = x => top - room.page.PlayLabels.inside({ x, y: top, w: 20, h: 16 }, width, height, pieces).y - 16;
+			assert(above(home ? width - 60 : 40) >= (home ? face * 7 / 5 : 72) + 19);
+			assert.equal(above(home ? 40 : width - 60), 74);
+			if (home) assert(above(width - face - 50) >= 76);
+			for (const t of time ? [500, play.contact + 100, time] : [index === 11 ? callAt(play) + NEAR : 500]) {
+				to(t);
+				assert(Math.abs(room.view.moment.t - t) < NEAR);
+				names.clear();
+				view.draw(room.view.moment);
+				assert(!names.has(batter) && !names.has(home ? "Holloway" : "Tully"), text([...names]));
+				assert(names.has(name), `${width} at ${t}: ${text([...names])}`);
+				for (const [x, y, w, h] of names.values()) {
+					assert(pieces.every(p => x + w <= p.x || x >= p.x + p.w || y + h <= p.y), text([name, t, x, y, w, h]));
+				}
+				// Haverty's walk: the crown starts at 566 upright. Sideways the catcher stands over the buttons.
+				const [, y, , h] = names.get(name);
+				assert(y + h <= (index === 11 && width === 411 ? 566 : top));
+			}
+		}
+	}
+	return [true, "Ocampo, Brisco, Pruitt and Vargas at 360, 411 and 741 wide"];
+});
+
+row("his saved name fits the panel, the list and trot cover both corners and leaving clears them", () => {
+	const css = pagePieces(FOLDER).find(part => part.file === "page/styles/play-screen.css").text;
+	assert.match(css, /#plays-from-above:has\(#play-list:not\(\[hidden\]\)\) \.play-corner, \[data-trot\] \.play-corner \{ visibility: hidden;/);
+	for (const name of ["<Ace>", "W".repeat(12)]) {
+		const { room, kind } = openDay(FOLDER, 3), box = batBox(room), query = box.querySelector.bind(box);
+		room.page.innerWidth = 360;
+		room.page.dayPortrait = { reset() {} };
+		room.look("dayBoard").dressed(name);
+		// Give the stand-in the width of the band and a wide letter.
+		box.querySelector = selector => {
+			const part = query(selector);
+			if (selector === ".arm b") {
+				part.clientWidth = 98;
+				part.querySelector("span").offsetWidth = name.length * 15;
+			}
+			return part;
+		};
+		room.pass(10, 10);
+		boxMove(room, "skip");
+		room.pass(1000);
+		assert.equal(kind(), "up");
+		sides(room, true);
+		assert.equal(words(box.innerHTML), "SS " + (name === "<Ace>" ? "&lt;Ace&gt;" : name) + " AT BAT");
+		assert.match(words(armBox(room).innerHTML), /Holloway/);
+		const band = query(".arm b"), scale = band.querySelector("span").style.transform;
+		if (name.length === 12) assert(Number(scale.match(/scaleX\((.+)\)/)[1]) * 180 <= 98);
+		const plays = room.look("playsFromAbove");
+		plays.list();
+		assert(!room.find("play-list").hidden);
+		plays.press();
+		assert(room.find("play-list").hidden && band === query(".arm b") && armBox(room).innerHTML);
+		plays.press();
+		empty(room);
+	}
+	const at = openDay(FOLDER), { room } = at;
+	skipTo(at, 12);
+	let covered = false;
+	room.find("body").toggleAttribute = (key, on) => { if (key === "data-trot") covered = on; };
+	room.page.getComputedStyle = () => ({ top: "0px" });
+	room.look("parkScene").on = true;
+	const trot = room.look("homerTrot");
+	Object.assign(trot, { plan: () => ({ shown: { to: 5000 }, sign: {} }), show: () => 1, leave() {} });
+	boxMove(room, "step");
+	assert(covered);
+	trot.show = () => { throw new Error("lost the field"); };
+	room.pass(50);
+	assert(!covered && batBox(room).innerHTML && armBox(room).innerHTML);
+	room.look("toMenu")();
+	empty(room);
+	return [true, "360 wide, list closed at rest, GO BAT, failed trot and menu"];
 });
 
 // ---- The screen itself, once through ----

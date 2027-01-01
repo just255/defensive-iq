@@ -9,16 +9,16 @@
   #cards .back .turn { transform: rotateY(180deg); }
   #cards .side { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px #000a; overflow: hidden; transition: visibility 0s .25s; }
   #cards .flip:not(.back) .rear, #cards .back .front { visibility: hidden; }
-  :is(#cards, #day-detail, #swing-batter) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
-  /* The same face on the flip card, the derby sheet, the day board and the replay. */
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail, .batter-card) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
+  /* The same face on the flip card, the derby sheet, the day board and the plays from above. */
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
   :is(#cards, #day-detail) .shot:has(canvas) { isolation: isolate; background: radial-gradient(ellipse at 50% 40%, #427366, #10262c 75%); }
   :is(#cards, #day-detail) .shot canvas { z-index: -1; object-fit: cover; object-position: bottom; transform: scaleY(-1); pointer-events: none; }
   #cards .mark { position: absolute; top: 2.5%; left: 3%; width: 29%; height: auto; filter: drop-shadow(0 1px 2px #000a); }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .name { position: absolute; inset: auto 0 0; }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .name { position: absolute; inset: auto 0 0; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
   #cards h2 { overflow-wrap: anywhere; }
   #cards .key { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 0 3px; background: #f7f1e1; color: #14212b; text-align: center; font-size: .66rem; font-weight: 700; }
   #cards .key strong { display: block; font-size: 1.22rem; font-weight: 850; line-height: 1.1; }

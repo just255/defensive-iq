@@ -6,7 +6,7 @@
 // A moment: { play: a timeline, or null between two plays; t: ms from its start, or from the step's; bases, outs: the board's now; batting: the
 //   side at bat; batter: whose turn it is, his slot or EMPTY, with no play on; him: the player himself bats; from: the view (viewOf) the step
 //   before ended on, or null; fresh: 0 to 1, how far a new side has come on, 1 when left out; still: one picture that stands for the whole play,
-//   the men as at its last out, run or call, the ball's ways in full;
+//   the men as at its last out, run or call, the ball's ways in full; batterCard, pitcherCard: the corners already name those men;
 //   shift: [x, y], how far off its place the whole picture is painted, CSS px, or null;
 //   step: the step it belongs to, which is warned of once when it cannot be drawn }.
 // For a chart instead of a play, { chart(g, lens), step } draws on the empty park with the very same projection.
@@ -103,7 +103,7 @@ const playView = (() => {
     for (const man of men) if (man.ball) playMarks.held(g, man);
     // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
     const names = labelsOf(play);
-    const batterCard = roster && moment.step?.kind !== 'inning', pitcherCard = roster && moment.step?.kind === 'before';
+    const { batterCard, pitcherCard } = moment;
     const labeled = men.filter(man => {
       if (man.runs && !man.from && (batterCard || moment.told)) return false;
       return !(pitcherCard && man.who === 'P');

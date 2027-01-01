@@ -37,12 +37,19 @@ const playsFromAbove = (() => {
     return { told, runs: home, all: home === step.play.entry.runs };
   }
   // The rows of the list: the play that is shown is one of them once it is told.
-  function rows() {
-    const { told, runs: home } = toldNow(), { log } = fullGame.state;
+  function rows({ told, runs: home } = toldNow()) {
+    const { log } = fullGame.state;
     return told ? [...log, { ...step.play.entry, runs: home }] : log;
   }
 
   // ---- Painting ----
+  function paintCorners() {
+    if (!step) return;
+    const batter = step.kind === 'up' ? { side: GameRules.HOME, slot: GameDays.HIM } : step.play?.entry;
+    const now = toldNow();
+    step.counted = now.told;
+    playCorners(batter, rows(now), now.told);
+  }
   function paintBoard() {
     const board = boardNow(), now = JSON.stringify(board);
     if (now === painted) return;
@@ -93,7 +100,9 @@ const playsFromAbove = (() => {
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
     const up = kind === 'up', fresh = kind === 'sides' && !step.still ? clamp((step.t - FRESH_FROM) / FRESH_MS) : 1;
-    const more = { batter: up ? GameDays.HIM : EMPTY, him: up, fresh, told };
+    if (step.counted !== told) paintCorners();
+    const cards = up || !!play;
+    const more = { batter: up ? GameDays.HIM : EMPTY, him: up, fresh, told, batterCard: cards, pitcherCard: cards };
     if (trot) {
       try {
         const { sign } = trot, hangs = t >= sign.from && t < sign.to;
@@ -182,7 +191,7 @@ const playsFromAbove = (() => {
   // The view opens in the first frame: after a refresh start() runs before the parts that draw exist.
   function openView() {
     // The deck has its height by now: the park is taken on a canvas of the new size.
-    showBoard = playRunner.open();
+    showBoard = playRunner.open(null, paintCorners);
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
@@ -276,6 +285,7 @@ const playsFromAbove = (() => {
     if (opened) playView.close();
     showBoard = null;
     for (const id of ['play-card', 'play-sign']) fullGameScreen.write($(id), '');
+    playCorners(null);
     hands = step = null;
     opened = false;
     painted = '';

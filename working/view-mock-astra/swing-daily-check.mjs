@@ -791,6 +791,7 @@ row("P2 no result before its picture", () => {
 	let air = 0, results = 0;
 	for (let frame = 0; frame < 2000 && current() !== "5"; frame++) {
 		const { play, t } = room.view.moment, i = Number(current()), told = room.find("swing-replay").dataset.phase === "after";
+		assert(!card().includes("AT BAT") && !room.find("swing-portrait").innerHTML.includes("AT BAT"));
 		if (!told) {
 			assert(!/Home run|first run|Strikeout/.test(head()), head());
 			if (play) assert.equal(card(), "");

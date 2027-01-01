@@ -126,6 +126,24 @@ globalThis.GameWords = (() => {
 	function hisLine(log) {
 		return { ...sumLines(log.filter(isHis)), r: log.filter(bringsHim).length };
 	}
+	// The four numbers beside a batter. His own entries already have their batting lines.
+	function today(log, side, slot) {
+		const turns = log.filter((entry) => entry.side === side && entry.slot === slot);
+		if (turns[0]?.line) {
+			const { h, ab, hr, bb } = sumLines(turns);
+			return { h, ab, hr, bb };
+		}
+		const day = { h: 0, ab: 0, hr: 0, bb: 0 };
+		for (const entry of turns) {
+			const { kind } = entry.play;
+			if (kind === "walk") day.bb++;
+			else if (kind !== "sacrifice fly") day.ab++;
+			day.h += hitsOf(entry);
+			if (kind === "homer") day.hr++;
+		}
+		return day;
+	}
+	const strikeouts = (log, side) => log.filter((entry) => entry.side === side && (entry.line ? entry.line.so : entry.play.kind === "strikeout")).length;
 	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
 	const battingLine = ({ h, ab }) => `${h}-for-${ab}`;
 	const LONG_HITS = [["hr", "HR"], ["t", "3B"], ["d", "2B"]], TOLD = 2;
@@ -141,5 +159,5 @@ globalThis.GameWords = (() => {
 	}
 
 	return { some, battingLine, playWords, inning, score, moment, standing, WITH_HR, stakes, turn, nextUp, PLACE, isHis, row, result, changed,
-		runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
+		runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, today, strikeouts, hits, day };
 })();

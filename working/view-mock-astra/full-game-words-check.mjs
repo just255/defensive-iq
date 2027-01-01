@@ -127,6 +127,29 @@ function play(day, first, up = () => {}) {
 	return { day, log: state.log, game: state.game, shorts };
 }
 const games = [];
+row("a batter's day and a side's strikeouts from finished turns", () => {
+	const wrong = [], log = [], check = (what, h, ab, hr = 0, bb = 0) =>
+		holds(wrong, what, GameWords.today(log, AWAY, 0), { h, ab, hr, bb });
+	check("yet to bat", 0, 0);
+	for (const [kind, h, ab, hr] of [["walk", 0, 0], ["sacrifice fly", 0, 0], ["error", 0, 1], ["fielder's choice", 0, 2],
+		["double play", 0, 3], ["single", 1, 4], ["double", 2, 5], ["triple", 3, 6], ["homer", 4, 7, 1]]) {
+		log.push({ side: AWAY, slot: 0, play: { kind }, words: "Strikeout" });
+		check(kind, h, ab, hr, 1);
+	}
+	const own = (line) => ({ side: HOME, slot: HIS_SLOT, play: {}, line });
+	holds(wrong, "his own", GameWords.today([own(Lineup.credit({ walk: true })), own(Lineup.credit({ play: { hit: true, ...HITS.HR } }))], HOME, HIS_SLOT),
+		{ h: 1, ab: 1, hr: 1, bb: 1 });
+	const first = play(3, 0).log.slice(0, 20);
+	// Day 3, his first turn a strikeout. Hits, at-bats and walks in batting order.
+	const walk = [0, 0, 1], out = [0, 1], hit = [1, 1];
+	for (const [side, order] of [[AWAY, [[0, 2], walk, out, walk, hit, out, walk, out, out]],
+		[HOME, [[1, 2], hit, out, walk, out, hit, out, hit, out]]]) {
+		order.forEach(([h, ab, bb = 0], slot) => holds(wrong, `day 3, side ${side}, slot ${slot}`, GameWords.today(first, side, slot), { h, ab, hr: 0, bb }));
+	}
+	holds(wrong, "Tully", GameWords.strikeouts(first, AWAY), 1);
+	holds(wrong, "Holloway", GameWords.strikeouts(first, HOME), 2);
+	return verdict(true, "all 18 slots after 20 turns", wrong);
+});
 row("G17 at every at-bat of his: how he stands, what a homer gives, which at-bat it is, and the moment", () => {
 	const wrong = [];
 	let atBats = 0, withMen = 0, wins = 0;

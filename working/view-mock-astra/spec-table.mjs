@@ -100,13 +100,13 @@ const ROWS = [
 
 	// The modes and screens.
 	["page/main/", "swing-daily.js", "game swing-daily"],
-	["page/main/", "swing-replay.js corner-cards.js", "swing-daily"],
+	["page/main/", "swing-replay.js", "swing-daily"],
 	["page/main/", "swing-screen.js", "check game swing-daily"],
 	["page/main/", "work-the-count.js", "slow fuzz check"],
 	["page/main/", "full-game.js full-game-screen.js", "slow cards game full-game"],
-	["page/main/", "game-so-far.js play-told.js play-cards.js plays-from-above.js", "full-game plays-from-above"],
+	["page/main/", "game-so-far.js play-told.js play-cards.js play-corners.js plays-from-above.js", "full-game plays-from-above"],
 	["page/main/", "day-board.js day-portrait.js", "full-game"],
-	["page/main/", "scorebug.js result-sign.js park-from-above.js play-view.js play-clock.js play-runner.js", "full-game plays-from-above swing-daily"],
+	["page/main/", "scorebug.js result-sign.js corner-cards.js park-from-above.js play-view.js play-clock.js play-runner.js", "full-game plays-from-above swing-daily"],
 	["page/main/", "play-men.js play-figure.js play-marks.js", "full-game plays-from-above swing-daily"],
 	["page/main/", "lineup-at-the-plate.js", "cards game derby"],
 	["page/main/", "player-cards.js card-face.js", "cards derby leaderboard field-spot swing-daily"],   // derby: his strip opens the hitter's sheet, whose card has the same front

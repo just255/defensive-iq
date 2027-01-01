@@ -325,16 +325,16 @@
   #cards .back .turn { transform: rotateY(180deg); }
   #cards .side { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 18px 40px #000a; overflow: hidden; transition: visibility 0s .25s; }
   #cards .flip:not(.back) .rear, #cards .back .front { visibility: hidden; }
-  :is(#cards, #day-detail, #swing-batter) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
-  /* The same face on the flip card, the derby sheet, the day board and the replay. */
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
+  :is(#cards, #day-detail, .batter-card) .front { display: grid; padding: 3.2%; background: #f7f1e1; }
+  /* The same face on the flip card, the derby sheet, the day board and the plays from above. */
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .shot { position: relative; min-height: 0; border-radius: 6px; background: #0d2733 center / cover; overflow: hidden; }
   :is(#cards, #day-detail) .shot:has(canvas) { isolation: isolate; background: radial-gradient(ellipse at 50% 40%, #427366, #10262c 75%); }
   :is(#cards, #day-detail) .shot canvas { z-index: -1; object-fit: cover; object-position: bottom; transform: scaleY(-1); pointer-events: none; }
   #cards .mark { position: absolute; top: 2.5%; left: 3%; width: 29%; height: auto; filter: drop-shadow(0 1px 2px #000a); }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .name { position: absolute; inset: auto 0 0; }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-  :is(#cards, #hitter-sheet, #day-detail, #swing-batter) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .no { position: absolute; top: 2%; right: 4%; color: #fff; font-size: 2.1rem; font-weight: 850; line-height: 1.1; text-shadow: 0 2px 4px #000b; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .name { position: absolute; inset: auto 0 0; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .role { display: inline-block; margin-left: 4%; padding: 4px 11px; border-radius: 4px 4px 0 0; background: #f5c069; color: #14212b; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+  :is(#cards, #hitter-sheet, #day-detail, .batter-card) .name h2 { margin: 0; padding: 7px 4% 6px; border-top: 3px solid #f5c069; background: var(--kit); color: #fff; font-size: 1.5rem; font-weight: 850; line-height: 1.1; }
   #cards h2 { overflow-wrap: anywhere; }
   #cards .key { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px 0 3px; background: #f7f1e1; color: #14212b; text-align: center; font-size: .66rem; font-weight: 700; }
   #cards .key strong { display: block; font-size: 1.22rem; font-weight: 850; line-height: 1.1; }
@@ -1570,6 +1570,7 @@
   #plays-from-above .half { top: 56px; }
   #plays-from-above .half, #plays-from-above #play-list { z-index: 3; bottom: calc(var(--behind) + 44px); max-height: calc(100% - var(--behind) - 100px); }
   #plays-from-above:has(#play-list:not([hidden])) :is(#play-card, #play-sign) { display: none; }
+  #plays-from-above:has(#play-list:not([hidden])) .play-corner, [data-trot] .play-corner { visibility: hidden; }
   #play-board { position: absolute; z-index: 6; bottom: var(--bottom); left: 50%; translate: -50%; width: var(--frame); height: calc(var(--bug) + var(--bar)); pointer-events: none; }
   #play-board svg { display: block; overflow: visible; }
 
@@ -1605,43 +1606,55 @@
   #swing-controls small { font-size: 11.5px; color: #ffe3b0; }
 
   /* The numbers slide out behind the portrait, which stays through the play. */
-  #swing-batter, #swing-other {
+  .play-corner {
     position: fixed; z-index: 5; bottom: var(--behind); isolation: isolate; pointer-events: none;
     font: 700 12px/16px system-ui, sans-serif; text-align: center; white-space: nowrap; filter: drop-shadow(0 4px 6px #020b12b0);
   }
-  #swing-batter { left: 16px; width: 76px; }
-  #swing-other { right: 16px; }
-  #swing-batter .front { position: relative; aspect-ratio: 5/7; padding: 3px; border-radius: 6px; box-shadow: 0 0 0 1px #2b1d10, 2px 0 7px 1px #000c; }
-  #swing-batter .front, #swing-other .numbers { animation: card-up .32s cubic-bezier(.2,.9,.3,1.06); }
-  #swing-stats .numbers { left: calc(100% - 12px); animation: stats-out .32s cubic-bezier(.2,.9,.3,1.04); }
+  #plays-from-above .play-corner { z-index: 2; }
+  :not(.bat-right) > .batter-card, .bat-right > .other-card { left: 16px; --panel-left: 0px; }
+  :not(.bat-right) > .other-card, .bat-right > .batter-card { right: 16px; }
+  .play-corner > .numbers { left: var(--panel-left, auto); }
+  .batter-card { width: 76px; }
+  .bat-tab {
+    position: absolute; bottom: 100%; left: var(--inset); padding: 1px 8px 2px; border-radius: 5px 5px 0 0; outline: 1px solid #2b1d10;
+    background: #f5c069; color: #1d2a2e; font: 850 12px/16px system-ui, sans-serif; letter-spacing: .04em;
+  }
+  .bat-right .bat-tab { left: auto; right: var(--inset); }
+  :is(#plays-from-above, #swing-replay) .batter-card .front { position: relative; aspect-ratio: 5/7; padding: 3px; border-radius: 6px; box-shadow: 0 0 0 1px #2b1d10, 2px 0 7px 1px #000c; }
+  :is(#plays-from-above, #swing-replay) .batter-card .front, .play-corner > .numbers { animation: card-up .32s cubic-bezier(.2,.9,.3,1.06); }
+  .corner-stats .numbers { --start-at: calc(100% - 12px); left: var(--start-at); animation: stats-out .32s cubic-bezier(.2,.9,.3,1.04); }
+  .bat-right .corner-stats .numbers { left: auto; right: var(--start-at); --slide: calc(100% - 13px); }
+  .bat-right .corner-stats .rows { inset-inline: 4px 15px; }
   @keyframes card-up { from { transform: translateY(calc(100% + 10px)); } }
-  @keyframes stats-out { from { transform: translateX(calc(-100% + 13px)); } }
-  #swing-batter .no, #swing-other i { position: absolute; top: 1px; right: 4px; color: #fff; font: 850 16px/19px system-ui, sans-serif; text-shadow: 0 1px 3px #000c; }
-  #swing-batter .name h2, #swing-other .arm b { padding: 2px 0 3px; border-top: 2px solid #f5c069; background: var(--kit); color: #fff; font: 850 12.5px/14px system-ui, sans-serif; letter-spacing: -.03em; }
-  #swing-batter .name h2 { letter-spacing: -.055em; }
-  #swing-batter .role, #swing-other u { position: absolute; left: 3px; bottom: 100%; margin: 0; min-width: 22px; padding: 0 4px; border-radius: 3px 3px 0 0; background: #f5c069; color: #1d2a2e; font: 850 12px/15px system-ui, sans-serif; text-decoration: none; }
-  #swing-replay .numbers { position: absolute; right: 0; bottom: 0; }
+  @keyframes stats-out { from { transform: translateX(var(--slide, calc(-100% + 13px))); } }
+  :is(#plays-from-above, #swing-replay) .batter-card .no, .play-corner i { position: absolute; top: 1px; right: 4px; color: #fff; font: 850 16px/19px system-ui, sans-serif; text-shadow: 0 1px 3px #000c; }
+  :is(#plays-from-above, #swing-replay) .batter-card .name h2, .play-corner .arm b { padding: 2px 0 3px; border-top: 2px solid #f5c069; background: var(--kit); color: #fff; font: 850 12.5px/14px system-ui, sans-serif; letter-spacing: -.03em; }
+  :is(#plays-from-above, #swing-replay) .batter-card .name h2 { letter-spacing: -.055em; }
+  :is(#plays-from-above, #swing-replay) .batter-card .role, .play-corner u { position: absolute; left: 3px; bottom: 100%; margin: 0; min-width: 22px; padding: 0 4px; border-radius: 3px 3px 0 0; background: #f5c069; color: #1d2a2e; font: 850 12px/15px system-ui, sans-serif; text-decoration: none; }
+  .play-corner .numbers { position: absolute; right: 0; bottom: 0; }
   /* The bottom rim and shadow take 6px. Keep 4px clear above them. */
-  #swing-replay .rows { position: absolute; inset: 4px 4px 10px 15px; display: grid; grid-auto-rows: 1fr; }
-  #swing-replay .rows span { display: grid; align-content: center; color: #c3d4cf; font-weight: 650; line-height: 13px; }
-  #swing-replay .rows b { color: var(--ink); font-size: 15.5px; font-weight: 850; line-height: 17px; }
-  #swing-replay .rows > span + span { border-top: 1px solid #95b7a457; }
-  #swing-stats .two { grid-template-columns: 1fr 1.15fr; }
-  #swing-stats .two span + span { border-left: 1px solid #95b7a457; }
-  #swing-other .rows { inset-inline: 8px; }
-  #swing-other .rows > span { display: flex; justify-content: space-between; align-items: center; }
-  #swing-other .rows span b { font-size: 13px; }
-  #swing-stats .good .rows b, #swing-other .good .rows span:not(:last-child) b { color: var(--mint); }
-  #swing-other .arm { position: absolute; inset: 0; padding-top: 46px; color: #e4ece6; }
-  #swing-other .arm b { position: absolute; inset: 24px 3px auto; height: 20px; padding: 0; font-size: 13.5px; line-height: 18px; }
-  #swing-other u { top: 9px; bottom: auto; left: 9px; }
-  #swing-other i { top: 5px; right: 11px; }
+  .play-corner .rows { position: absolute; inset: 4px 4px 10px 15px; display: grid; grid-auto-rows: 1fr; }
+  .play-corner .rows span { display: grid; align-content: center; color: #c3d4cf; font-weight: 650; line-height: 13px; }
+  .play-corner .rows b { color: var(--ink); font-size: 15.5px; font-weight: 850; line-height: 17px; }
+  .play-corner .rows > span + span { border-top: 1px solid #95b7a457; }
+  .corner-stats .two { grid-template-columns: 1fr 1.15fr; }
+  .corner-stats .two span + span { border-left: 1px solid #95b7a457; }
+  .other-card .rows { inset-inline: 8px; }
+  .other-card .rows > span { display: flex; justify-content: space-between; align-items: center; }
+  .other-card .rows span b { font-size: 13px; }
+  .corner-stats .good .rows b, .other-card .good .rows span:not(:last-child) b { color: var(--mint); }
+  .play-corner .arm { position: absolute; inset: 0; padding-top: 46px; color: #e4ece6; }
+  .play-corner .arm > .good { color: var(--mint); }
+  .play-corner .arm b { display: flex; justify-content: center; position: absolute; inset: 24px 3px auto; height: 20px; padding: 0; font-size: 13.5px; line-height: 18px; }
+  .play-corner .arm b span { flex: none; }
+  .play-corner u { top: 9px; bottom: auto; left: 9px; }
+  .play-corner i { top: 5px; right: 11px; }
 
   @media (max-width: 379px) {
-    #swing-batter { width: 68px; }
-    #swing-batter .name h2 { font-size: 11px; }
-    #swing-other .rows { inset-inline: 5px; font-size: 11px; }
-    #swing-other .rows span b { font-size: 12px; }
+    .batter-card { width: 68px; }
+    :is(#plays-from-above, #swing-replay) .batter-card .name h2 { font-size: 11px; }
+    .other-card .rows { inset-inline: 5px; font-size: 11px; }
+    .other-card .rows span b { font-size: 12px; }
   }
   @media (max-width: 379px), (min-aspect-ratio: 5/4) {
     body:is([data-play-step], [data-replay]) {
@@ -1672,7 +1685,7 @@
   [data-waiting-city] .result-sign, [data-waiting-city] #swing-replay :is(.front, .numbers),
   #swing-replay.still :is(.front, .numbers), #swing-end:has(#swing-replay.still) .result-sign { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    #swing-replay :is(.front, .numbers), .result-sign, #plays-from-above .half { animation: none; }
+    :is(#plays-from-above, #swing-replay) .play-corner :is(.front, .numbers), .result-sign, #plays-from-above .half { animation: none; }
   }
   /* In the flow between the camera buttons and feedback, even on a short field. */
   #homer-sign { position: static; pointer-events: none; }
@@ -1889,7 +1902,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=89", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=89", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=89", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=89", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=89", "./park/light.mjs": "./park/light.mjs?v=89", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=89", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=89", "./park/parks.mjs": "./park/parks.mjs?v=89", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=89", "./park/people.mjs": "./park/people.mjs?v=89", "./player/player.mjs": "./player/player.mjs?v=89", "./park/park.mjs": "./park/park.mjs?v=89", "./park/city.mjs": "./park/city.mjs?v=89" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=90", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=90", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=90", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=90", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=90", "./park/light.mjs": "./park/light.mjs?v=90", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=90", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=90", "./park/parks.mjs": "./park/parks.mjs?v=90", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=90", "./park/people.mjs": "./park/people.mjs?v=90", "./player/player.mjs": "./player/player.mjs?v=90", "./park/park.mjs": "./park/park.mjs?v=90", "./park/city.mjs": "./park/city.mjs?v=90" } }
 </script>
 </head>
 <body>
@@ -2056,6 +2069,8 @@
     <div class="digits" id="plays-from-above" hidden>
       <canvas aria-hidden="true"></canvas>
       <div id="play-board"></div>
+      <div id="play-batter" class="play-corner batter-card"></div>
+      <div id="play-pitcher" class="play-corner other-card"></div>
       <div id="play-sign" aria-hidden="true"></div>
       <div id="play-card"></div>
       <div id="play-list" hidden></div>
@@ -2174,8 +2189,8 @@
   <div id="swing-park"><div id="swing-won" class="fade"></div></div>
   <div id="swing-result"></div>
   <div id="swing-replay" hidden>
-    <div id="swing-batter"><div id="swing-stats"></div><div id="swing-portrait"></div></div>
-    <div id="swing-other"></div>
+    <div id="swing-batter" class="play-corner batter-card"><div id="swing-stats" class="corner-stats"></div><div id="swing-portrait"></div></div>
+    <div id="swing-other" class="play-corner other-card"></div>
     <div id="swing-controls"></div>
   </div>
 </section>
@@ -10255,7 +10270,14 @@ globalThis.PlayLabels = (() => {
 			default: throw new Error(`No place "${side}" for a label`);
 		}
 	}
-	const inside = (box, width, height) => ({ ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) });
+	// Where no side of a runner clears the cards, his name can still stand above one.
+	function inside(box, width, height, corners = []) {
+		const drawn = { ...box, x: max(0, min(width - box.w, box.x)), y: max(0, min(height - box.h, box.y)) };
+		for (const corner of corners) {
+			if (drawn.x < corner.x + corner.w && drawn.x + drawn.w > corner.x) drawn.y = min(drawn.y, corner.y - drawn.h);
+		}
+		return drawn;
+	}
 	// The ring round who has the ball: its middle, its half width and height, and how wide its line is.
 	function ringOf({ at: { x, y }, size, flat }) {
 		const rx = size / 2 + 5;
@@ -10303,7 +10325,7 @@ globalThis.PlayLabels = (() => {
 	}
 
 	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost, most }] }, `most` left out where any share may lie.
-	function sceneAt(play, t, { toImage, width, height, room }, holder, fielders) {
+	function sceneAt(play, t, { toImage, width, height, room }, holder, fielders, corners) {
 		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height, room), toImage, room?.man);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
@@ -10312,20 +10334,20 @@ globalThis.PlayLabels = (() => {
 			if (man.alpha <= 0) continue;
 			solid.push(...body(man).map((part) => ({ id: man.id, ...part })));
 			if (man.runs) men[man.slot] = man;
-			else if (man.who === held) solid.push(named(inside(under(man, fielders[held].width), width, height)));
+			else if (man.who === held) solid.push(named(inside(under(man, fielders[held].width), width, height, corners)));
 		}
-		return { men, solid };
+		return { men, solid, corners };
 	}
 
 	// What it costs to have the box there: Infinity where, moved into the picture as it is drawn, it lies on more of something than may.
 	function price(box, man, scene, width, height, words) {
-		const drawn = inside(box, width, height);
+		const drawn = inside(box, width, height, scene.corners);
 		const seen = shared(box, { x: 0, y: 0, w: width, h: height - words });
 		return scene.solid.reduce((sum, one) => {
 			if (one.id === man.id) return sum;
 			const lain = shared(drawn, one.box);
 			return lain > box.w * box.h * (one.most ?? 1) ? Infinity : sum + lain * one.cost;
-		}, (box.w * box.h - seen) * COSTS.hidden);
+		}, (box.w * box.h - seen + (scene.corners.length ? max(0, box.y - drawn.y) * box.h : 0)) * COSTS.hidden);
 	}
 
 	// The place of one name in each step, by the least cost of the whole play; a place stands HOLD steps at the least. From the step `outFrom`
@@ -10361,10 +10383,11 @@ globalThis.PlayLabels = (() => {
 		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, defense ? defense(position) : PlayNames.fielder(1 - batting, position, day, own))]));
 		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, hitter ? tagged(...hitter(slot)) : tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), long = STAYS / HOLD, count = max(1, floor(play.dur / long)), stepAt = (t) => min(count - 1, floor(t / long));
+		const corners = how.room?.corners?.(play.entry) ?? [];
 		// The last step takes what is left over.
 		const steps = Array.from({ length: count }, (_, b) => {
 			const from = b * long, span = (b === count - 1 ? play.dur : from + long) - from;
-			return Array.from({ length: SAMPLES }, (_, i) => sceneAt(play, from + span * (i + .5) / SAMPLES, how, holder, fielders));
+			return Array.from({ length: SAMPLES }, (_, i) => sceneAt(play, from + span * (i + .5) / SAMPLES, how, holder, fielders, corners));
 		});
 		const sides = {};
 		for (const { slot, out, outAt } of play.runners) {
@@ -10372,10 +10395,10 @@ globalThis.PlayLabels = (() => {
 			// The names after this one keep off it.
 			steps.forEach((step, b) => {
 				const side = sides[slot][b];
-				if (side) for (const scene of step) if (scene.men[slot]) scene.solid.push(named(inside(beside(scene.men[slot], runners[slot].width, side), width, height)));
+				if (side) for (const scene of step) if (scene.men[slot]) scene.solid.push(named(inside(beside(scene.men[slot], runners[slot].width, side), width, height, corners)));
 			});
 		}
-		return { holder, side: (slot, t) => sides[slot][stepAt(t)], fielders, runners, fitted };
+		return { holder, side: (slot, t) => sides[slot][stepAt(t)], fielders, runners, fitted, corners };
 	}
 
 	function of(play, how) {
@@ -11472,6 +11495,24 @@ globalThis.GameWords = (() => {
 	function hisLine(log) {
 		return { ...sumLines(log.filter(isHis)), r: log.filter(bringsHim).length };
 	}
+	// The four numbers beside a batter. His own entries already have their batting lines.
+	function today(log, side, slot) {
+		const turns = log.filter((entry) => entry.side === side && entry.slot === slot);
+		if (turns[0]?.line) {
+			const { h, ab, hr, bb } = sumLines(turns);
+			return { h, ab, hr, bb };
+		}
+		const day = { h: 0, ab: 0, hr: 0, bb: 0 };
+		for (const entry of turns) {
+			const { kind } = entry.play;
+			if (kind === "walk") day.bb++;
+			else if (kind !== "sacrifice fly") day.ab++;
+			day.h += hitsOf(entry);
+			if (kind === "homer") day.hr++;
+		}
+		return day;
+	}
+	const strikeouts = (log, side) => log.filter((entry) => entry.side === side && (entry.line ? entry.line.so : entry.play.kind === "strikeout")).length;
 	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
 	const battingLine = ({ h, ab }) => `${h}-for-${ab}`;
 	const LONG_HITS = [["hr", "HR"], ["t", "3B"], ["d", "2B"]], TOLD = 2;
@@ -11487,7 +11528,7 @@ globalThis.GameWords = (() => {
 	}
 
 	return { some, battingLine, playWords, inning, score, moment, standing, WITH_HR, stakes, turn, nextUp, PLACE, isHis, row, result, changed,
-		runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
+		runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, today, strikeouts, hits, day };
 })();
 </script>
 <script id="hold">
@@ -11774,7 +11815,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 89;
+const VERSION = 90;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -11783,6 +11824,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 90, date: '2027-01-01', title: 'Batter and pitcher',
+    lines: [
+      ['New', 'Full game play-by-play shows who\'s at bat and who\'s pitching'],
+      ['New', 'Each player stands over their own team\'s score, with their day so far'],
+      ['Fixed', 'Name tags on the field stay clear of the scoreboard'],
+    ] },
   { build: 89, date: '2027-01-01', title: 'Home run trots',
     lines: [
       ['New', 'In play-by-play, your team\'s home runs get a trot around the bases, with fireworks'],
@@ -16190,18 +16237,26 @@ const scorebug = (() => {
   }
 
   // Sideways the buttons share the frame's height, to the right of the plate.
-  function board(s, width, sideways) {
-    const replay = s.hits !== undefined, H = replay ? 48 : 72, h = sideways ? H : H + ROW;
+  function layout(width, sideways, replay) {
     const W = sideways ? Math.min(387, width - 330) : width;
+    return { W, H: replay ? 48 : 72, kind: replay ? 'replay' : 'pbp' };
+  }
+  // The part of the plate and crown that stands above the frame.
+  function above(width, sideways, replay) {
+    const { W, H, kind } = layout(width, sideways, replay), p = SIZE[kind], w = sizeOf(kind, W);
+    return { x: (W - w) / 2, w, h: (p.h + p.crown.high) * scaleOf(W) - H };
+  }
+  function board(s, width, sideways) {
+    const replay = s.hits !== undefined, { W, H, kind } = layout(width, sideways, replay), h = sideways ? H : H + ROW;
     const rim = by => plate(by, by, width - 2 * by, h - 2 * by, all(CUT - by * .3));
     const rail = sideways ? `M${W - 3.5} 2V${h - 2}` : `M2 ${H - 2.3}H${W - 2}`;
     const frame = `<g filter="url(#sb-drop)"><g transform="translate(0 3)">${fill(rim(0), '#3a2819')}</g>${fill(rim(0), paint('rim'))}</g>`
       + fill(rim(2.2), '#0a1a1c') + `<path d="${rail}" stroke="#dca75d" stroke-width="1.8"/>`;
     const names = replay ? oneTeam(W, s) : bothTeams(W, s);
     const score = replay ? `Runs ${s.runs[HOME]}, Hits ${s.hits}` : GameWords.score(s);
-    return `<svg width="${width}" height="${h}" role="img" aria-label="${GameWords.moment(s)}, ${score}">${frame}${names}${draw(replay ? 'replay' : 'pbp', W, H, s)}</svg>`;
+    return `<svg width="${width}" height="${h}" role="img" aria-label="${GameWords.moment(s)}, ${score}">${frame}${names}${draw(kind, W, H, s)}</svg>`;
   }
-  return { board, replayBar, gameBar, paint, plate, all, fill, wide, letters, rivet };
+  return { board, above, replayBar, gameBar, paint, plate, all, fill, wide, letters, rivet };
 })();
 // The same hanging plate for a call, the change of inning and the player's turn.
 function resultSign(head, detail = '', homer = false, stakes = '') {
@@ -16239,36 +16294,67 @@ function trotSign({ entry, ball }) {
 // The portrait stays while the two sets of numbers come and go around it.
 const cornerCards = (() => {
   const { plate, all, fill, paint } = scorebug;
+  const slim = () => innerWidth < 380;
+  const armWidth = () => slim() ? 104 : 110, ARM_HEIGHT = 72;
+  const statsWidth = () => slim() ? 54 : 62, statsHeight = rows => rows * 31 + 14;
+  const contactWidth = () => slim() ? 121 : 138, contactHeight = rows => rows * 20 + 14;
+  const TAB = { w: 64, h: 19, inset: 8 };
+  const tab = `<span class="bat-tab" style="width:${TAB.w}px;height:${TAB.h}px;--inset:${TAB.inset}px">AT BAT</span>`;
+  function place(batter) {
+    const right = batter.side === GameRules.HOME;
+    return { right, photo: right && batter.slot !== undefined && !GameWords.isHis(batter) };
+  }
+  // Reserve the tallest set of numbers for the whole play, even before the result comes in.
+  function corners(frame, sideways, replay) {
+    const { left, width } = $(replay ? 'swing-batter' : 'play-batter').getBoundingClientRect();
+    const edge = Math.min(left, innerWidth - left - width);
+    const box = (x, w, h) => ({ x: x - 2, y: frame.top - h - 2, w: w + 4 });
+    const piece = (right, w, h, inset = 0) => box(right ? innerWidth - edge - inset - w : edge + inset, w, h);
+    const { x, w, h } = scorebug.above(frame.width, sideways, replay);
+    const board = [box(frame.left, frame.width, 0), box(frame.left + x, w, h)];
+    return batter => {
+      const { right, photo } = replay ? { right: false, photo: true } : place(batter);
+      const pitcher = replay ? piece(true, contactWidth(), contactHeight(4)) : piece(!right, armWidth(), ARM_HEIGHT);
+      if (!photo) return [piece(right, armWidth(), ARM_HEIGHT + TAB.h), pitcher, ...board];
+      // On a narrow phone the tab reaches just past the portrait.
+      const face = piece(right, replay ? width : Math.max(width, TAB.inset + TAB.w), width * 7 / 5 + (replay ? 0 : TAB.h));
+      const numbers = piece(right, statsWidth(), statsHeight(replay ? 3 : 2), width);
+      return [face, numbers, pitcher, ...board];
+    };
+  }
   const board = (w, h, face = 'deep', cut = 8) => { const d = plate(0, 0, w, h - 3, all(cut)); return `<g transform="translate(0 3)">${fill(d, '#3a2819')}</g>` + fill(d, paint('rim')) + fill(plate(2, 2, w - 4, h - 7, all(cut - .8)), '#0a1a1c') + fill(plate(2.8, 2.8, w - 5.6, h - 8.6, all(cut - 1.2)), paint(face)) + `<path d="M${cut + 3} 4H${w - cut - 3}" stroke="#fff" stroke-opacity=".22"/>`; };
   function panel(w, h, html, good = false) {
     return `<div class="numbers${good ? ' good' : ''}" style="width:${w}px;height:${h}px">
       <svg width="${w}" height="${h}" aria-hidden="true">${board(w, h)}</svg>${html}</div>`;
   }
-  function portrait(slot) {
+  function portrait(slot, badge = '') {
     const man = Lineup.PLAYERS[slot], name = Lineup.lastName(man);
     return `<div class="front" style="--kit:${CARD_KITS.bat}" aria-label="${man.name}, ${Lineup.POSITIONS[man.pos]}">
-      ${cardFace({ photo: man.photo, no: man.no, role: man.pos, name })}</div>`;
+      ${cardFace({ photo: man.photo, no: man.no, role: man.pos, name })}${badge}</div>`;
   }
-  function stats(bat, told, good, slim) {
-    const { avg, stats, before, after } = bat, { h, ab, hr, bb } = (told ? after : before).today;
+  function stats({ h, ab, hr, bb }, good, season) {
     const cell = (value, label) => `<span><b>${value}</b>${label}</span>`;
     const today = cell(`${h}-${ab}`, 'Today');
-    const rows = told ? [today, hr ? cell(hr, 'HR today') : bb ? cell(bb, 'BB today') : ''].filter(Boolean)
-      : [cell(Lineup.three(avg), 'AVG'), `<span class="two">${cell(stats.hr, 'HR')}${cell(stats.rbi, 'RBI')}</span>`, today];
-    return panel((slim ? 54 : 62) + 12, rows.length * 31 + 14, `<div class="rows">${rows.join('')}</div>`, good);
+    const rows = season ? [cell(Lineup.three(season.avg), 'AVG'), `<span class="two">${cell(season.stats.hr, 'HR')}${cell(season.stats.rbi, 'RBI')}</span>`, today]
+      : [today, hr ? cell(hr, 'HR today') : bb ? cell(bb, 'BB today') : ''].filter(Boolean);
+    return panel(statsWidth() + 12, statsHeight(rows.length), `<div class="rows">${rows.join('')}</div>`, good);
   }
   const speed = mph => Math.round(mph) + ' mph';
-  function facing(man, slim) {
-    return panel(slim ? 104 : 110, 72, `<div class="arm" style="--kit:${CARD_KITS.pit}"><u>RHP</u><i>${man.no}</i>
-      <b>${Lineup.lastName(man)}</b>${Staff.KINDS['four-seam'].name} avg ${Math.round(man.fastball)}</div>`);
+  function facing({ tag, no = '', name, line = '', kit, badge = '' }) {
+    return panel(armWidth(), ARM_HEIGHT, `<div class="arm" style="--kit:${kit}"><u>${tag}</u><i>${no}</i>
+      <b dir="auto"><span>${cardName(name)}</span></b><span>${line}</span></div>${badge}`);
   }
-  function contact({ feet, exitMph, timing, pitch }, good, slim) {
+  function pitcher(man) {
+    return facing({ tag: 'RHP', no: man.no, name: Lineup.lastName(man), kit: CARD_KITS.pit,
+      line: `${Staff.KINDS['four-seam'].name} avg ${Math.round(man.fastball)}` });
+  }
+  function contact({ feet, exitMph, timing, pitch }, good) {
     const row = (label, value) => `<span>${label}<b>${value}</b></span>`;
     const list = feet === undefined ? [] : [row('Distance', Math.round(feet) + ' ft'), row('Exit velo', speed(exitMph))];
     list.push(row('Timing', timing ? fullGameScreen.capital(timing) : 'Taken'), row(Staff.KINDS[pitch.kind].name, speed(pitch.mph)));
-    return panel(slim ? 121 : 138, list.length * 20 + 14, `<div class="rows">${list.join('')}</div>`, good);
+    return panel(contactWidth(), contactHeight(list.length), `<div class="rows">${list.join('')}</div>`, good);
   }
-  return { portrait, stats, facing, contact };
+  return { corners, place, tab, portrait, stats, facing, pitcher, contact };
 })();
 // One view and clock for the plays from above. Each screen chooses its own steps and what follows them.
 const playRunner = (() => {
@@ -16287,13 +16373,13 @@ const playRunner = (() => {
       fullGameScreen.write(frame, scorebug.board(state, width, sideways));
     }
     function measure(height) {
-      const rect = frame.getBoundingClientRect();
+      const rect = frame.getBoundingClientRect(), replay = !!names;
       width = rect.width;
       sideways = rect.height <= 72;
       previous = '';
       if (board) show(board);
       if (repaint) repaint();
-      return Follow.room(height - rect.top, sideways, !!names);
+      return { ...Follow.room(height - rect.top, sideways, replay), corners: cornerCards.corners(rect, sideways, replay) };
     }
     resize();
     playView.open(names, measure);
@@ -16433,6 +16519,38 @@ const playCards = (() => {
   }
   return { card, drawMen, sign, deck };
 })();
+// Only a change of man replaces a face or a panel. The last line can change while he stands there.
+function playCorners(batter, log, told) {
+  const bat = $('play-batter'), arm = $('play-pitcher'), { write } = fullGameScreen;
+  if (!batter) {
+    write(bat, '');
+    write(arm, '');
+    return;
+  }
+  const { side, slot, play, runs } = batter, { HOME } = GameRules, home = side === HOME;
+  const today = GameWords.today(log, side, slot), good = told && (runs > 0 || play.bases.includes(slot));
+  const { right, photo } = cornerCards.place(batter);
+  $('plays-from-above').classList.toggle('bat-right', right);
+  if (photo) {
+    write(bat, `<div class="corner-stats"></div>${cornerCards.portrait(slot, cornerCards.tab)}`);
+    bat.querySelector('.corner-stats').innerHTML = cornerCards.stats(today, good);
+  } else {
+    const name = PlayNames.batter(side, slot, dayBoard.ownName), tag = PlayNames.position(side, slot);
+    if (write(bat, cornerCards.facing({ tag, name, badge: cornerCards.tab, kit: home ? CARD_KITS.bat : CARD_KITS.pit })) && home) {
+      const band = bat.querySelector('.arm b'), text = band.querySelector('span');
+      if (text.offsetWidth > band.clientWidth) text.style.transform = `scaleX(${band.clientWidth / text.offsetWidth})`;
+    }
+    const line = bat.querySelector('.arm > span');
+    line.textContent = `${today.h}-${today.ab} today`;
+    line.classList.toggle('good', good);
+  }
+  if (home) write(arm, cornerCards.pitcher(fullGame.pitcher()));
+  else {
+    const tag = GameDays.TEAMS[HOME].throws + 'HP', name = PlayNames.fielder(HOME, 'P');
+    write(arm, cornerCards.facing({ tag, name, kit: CARD_KITS.bat }));
+    arm.querySelector('.arm > span').textContent = `${GameWords.strikeouts(log, side)} K today`;
+  }
+}
 // ---- The plays from above ----
 // The game going by between his at-bats, a step at a time: a card, a play, or "You're up". What comes next is worked out from the game's state
 // alone, so coming back needs nothing kept. A play counts once, when its step ends or is pressed away; left before that, it is shown again.
@@ -16472,12 +16590,19 @@ const playsFromAbove = (() => {
     return { told, runs: home, all: home === step.play.entry.runs };
   }
   // The rows of the list: the play that is shown is one of them once it is told.
-  function rows() {
-    const { told, runs: home } = toldNow(), { log } = fullGame.state;
+  function rows({ told, runs: home } = toldNow()) {
+    const { log } = fullGame.state;
     return told ? [...log, { ...step.play.entry, runs: home }] : log;
   }
 
   // ---- Painting ----
+  function paintCorners() {
+    if (!step) return;
+    const batter = step.kind === 'up' ? { side: GameRules.HOME, slot: GameDays.HIM } : step.play?.entry;
+    const now = toldNow();
+    step.counted = now.told;
+    playCorners(batter, rows(now), now.told);
+  }
   function paintBoard() {
     const board = boardNow(), now = JSON.stringify(board);
     if (now === painted) return;
@@ -16528,7 +16653,9 @@ const playsFromAbove = (() => {
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
     const up = kind === 'up', fresh = kind === 'sides' && !step.still ? clamp((step.t - FRESH_FROM) / FRESH_MS) : 1;
-    const more = { batter: up ? GameDays.HIM : EMPTY, him: up, fresh, told };
+    if (step.counted !== told) paintCorners();
+    const cards = up || !!play;
+    const more = { batter: up ? GameDays.HIM : EMPTY, him: up, fresh, told, batterCard: cards, pitcherCard: cards };
     if (trot) {
       try {
         const { sign } = trot, hangs = t >= sign.from && t < sign.to;
@@ -16617,7 +16744,7 @@ const playsFromAbove = (() => {
   // The view opens in the first frame: after a refresh start() runs before the parts that draw exist.
   function openView() {
     // The deck has its height by now: the park is taken on a canvas of the new size.
-    showBoard = playRunner.open();
+    showBoard = playRunner.open(null, paintCorners);
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
@@ -16711,6 +16838,7 @@ const playsFromAbove = (() => {
     if (opened) playView.close();
     showBoard = null;
     for (const id of ['play-card', 'play-sign']) fullGameScreen.write($(id), '');
+    playCorners(null);
     hands = step = null;
     opened = false;
     painted = '';
@@ -21021,7 +21149,7 @@ const playMarks = (() => {
   // The runners' and the batter's labels, then the label of the fielder who has the ball, so that it is on top. A label stays whole in
   // the picture of `width` by `height`.
   function labels(g, men, names, t, you, width, height) {
-    const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height), name, man);
+    const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height, names.corners), name, man);
     for (const man of men) {
       const side = man.runs && man !== you ? names.side(man.slot, t) : null;
       if (side) put(PlayLabels.beside(man, names.runners[man.slot].width, side), names.runners[man.slot], man);
@@ -21110,7 +21238,7 @@ const playMarks = (() => {
 // A moment: { play: a timeline, or null between two plays; t: ms from its start, or from the step's; bases, outs: the board's now; batting: the
 //   side at bat; batter: whose turn it is, his slot or EMPTY, with no play on; him: the player himself bats; from: the view (viewOf) the step
 //   before ended on, or null; fresh: 0 to 1, how far a new side has come on, 1 when left out; still: one picture that stands for the whole play,
-//   the men as at its last out, run or call, the ball's ways in full;
+//   the men as at its last out, run or call, the ball's ways in full; batterCard, pitcherCard: the corners already name those men;
 //   shift: [x, y], how far off its place the whole picture is painted, CSS px, or null;
 //   step: the step it belongs to, which is warned of once when it cannot be drawn }.
 // For a chart instead of a play, { chart(g, lens), step } draws on the empty park with the very same projection.
@@ -21207,7 +21335,7 @@ const playView = (() => {
     for (const man of men) if (man.ball) playMarks.held(g, man);
     // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
     const names = labelsOf(play);
-    const batterCard = roster && moment.step?.kind !== 'inning', pitcherCard = roster && moment.step?.kind === 'before';
+    const { batterCard, pitcherCard } = moment;
     const labeled = men.filter(man => {
       if (man.runs && !man.from && (batterCard || moment.told)) return false;
       return !(pitcherCard && man.who === 'P');
@@ -21905,19 +22033,18 @@ const swingReplay = (() => {
     if (!step) return;
     const bat = bats[index], told = step.phase === 'after', shown = told || step.phase === 'before';
     const good = told && (onOrScored(bat) || bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
-    const slim = innerWidth < 380;
     deck.dataset.phase = step.phase;
     deck.classList.toggle('still', step.still || !(step.play || step.upcoming) || waiting);
     write($('swing-portrait'), step.kind === 'inning' ? '' : cornerCards.portrait(bat.slot));
-    write($('swing-stats'), shown ? cornerCards.stats(bat, told, good, slim) : '');
-    write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good, slim) : cornerCards.facing(pitcher, slim));
+    write($('swing-stats'), shown ? cornerCards.stats((told ? bat.after : bat.before).today, good, told ? null : bat) : '');
+    write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good) : cornerCards.pitcher(pitcher));
   }
   function paint() {
     const bat = bats[index], { play } = step, t = playRunner.at(step);
     if (step.phase && (!play || step.still || step.finished)) return;
     const told = step.kind === 'play' && t >= step.tellAt;
     const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
-    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot, told });
+    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot, told, batterCard: step.kind !== 'inning', pitcherCard: step.kind === 'before' });
     if (play && t >= play.dur) step.finished = true;
     const changes = play?.events.filter(event => event.t <= t).length;
     const phase = told ? 'after' : step.kind;
