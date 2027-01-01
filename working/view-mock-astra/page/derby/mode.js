@@ -20,7 +20,7 @@ const derbyMode = (() => {
     sources: [{ name: 'the computer players', rows: () => Rivals.rows }, { name: 'the real people', rows: () => rounds.others(Friends.rows) },
       { name: 'his rounds', rows: () => rounds.mine(book.records.feet) }],
     leave: () => history.back() });
-  const NEXT_MS = 1500, SHAKE_MS = 420, PAST_WALL_S = 1.5, SEATS_Y = 4;
+  const NEXT_MS = 1500, SHAKE_MS = 420;
   // ?streak=4 starts a round that many homers into a streak, to see the fire without earning it. Such a round sets no record.
   const given = Math.max(0, Math.floor(Number(query.get('streak')) || 0));
   let round = Derby.start(), broke = [], slot = strongest, timer = 0, shook = null;
@@ -107,8 +107,7 @@ const derbyMode = (() => {
       const play = simulatePlay(contact, number);
       // The homer that lights the ball carries the sparks it throws off the bat; no other play has any.
       play.sparks = Derby.lights(round, feetOf(play, contact)) ? derbyFire.sparks(number) : null;
-      if (play.scoring === 'home_run') withBattedFlight(contact, () => flyOn(play, contact.state.spin));
-      else {
+      if (play.scoring !== 'home_run') {
         play.t_end = Derby.firstTouch(play);
         play.frames = play.frames.filter(f => f.t <= play.t_end + 1e-9);
       }
@@ -159,17 +158,4 @@ const derbyMode = (() => {
       if (game.phase === 'play' && game.play.sparks) derbyFire.burst(game.play);
     }
   };
-
-  // A play ends as a homer clears the wall; here it flies on, down to the seats.
-  function flyOn(play, spin) {
-    const inside = play.sample, wall = play.t_end, at = inside(wall), step = TL.Flight.STEP, air = TL.Air.still(), path = [[at.ball, at.vel]];
-    while (path.length * step < PAST_WALL_S && path.at(-1)[0].y > SEATS_Y) path.push(TL.Flight.step(...path.at(-1), step, spin, air.density, air.wind));
-    play.sample = t => {
-      if (t <= wall) return inside(t);
-      const [ball, vel] = path[Math.min(path.length - 1, Math.round((t - wall) / step))];
-      return { ...at, ball, vel };
-    };
-    play.t_end = wall + (path.length - 1) * step;
-    path.slice(1).forEach(([ball], i) => play.frames.push({ t: wall + (i + 1) * step, ball: fromTL(ball), holder: '' }));
-  }
 })();

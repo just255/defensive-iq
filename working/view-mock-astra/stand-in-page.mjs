@@ -17,7 +17,7 @@ const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", 
 // moves the men is left out, and `standIns` answers for it. The review's tags are played for their words, with the marks they take a color from.
 const PLAYED = new Set(["main/tuning", "main/version", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
-	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
+	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/homer-sign", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
 	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-men", "main/play-clock", "main/play-runner", "main/game-so-far", "main/play-told", "main/play-cards", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
 	"main/hold-ring", "main/card-face", "main/player-cards", "derby/words", "derby/mode", "main/swing-daily", "main/swing-replay", "main/swing-screen", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 

@@ -665,7 +665,7 @@ export async function swingDailySpec({ testPage, go, refresh, evaluate, call, un
         const head = document.getElementById('swing-won').innerText, card = document.getElementById('swing-batter').innerText;
         const chip = document.querySelector('#swing-batters [aria-current] b').textContent;
         if (when === 'after') return chip === 'HR' && head.includes('first run of the game') && card.includes('412 ft') && card.includes('106 mph');
-        return chip === '5th' && card.includes('Facing') && head.includes(when === 'flight' ? 'Deep to left' : 'leads off');
+        return chip === '5th' && card.includes('Facing') && head.includes('leads off');
       }, moment), 'homer ' + moment);
       for (const size of [phone, [360, 640], [741, 411]]) {
         await changeSize(...size);

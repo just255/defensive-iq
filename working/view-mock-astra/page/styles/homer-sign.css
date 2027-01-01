@@ -1,0 +1,5 @@
+  /* In the flow between the camera buttons and feedback, even on a short field. */
+  #homer-sign { position: static; pointer-events: none; }
+  #homer-sign:not(:empty) { padding-top: max(5px, 18cqh - 30px); }
+  #homer-sign p { margin-top: 2px; font-size: 1.1rem; font-weight: 800; }
+  [data-game-screen="final"] #homer-sign { display: none; }

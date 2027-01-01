@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { drawingParts, openPage, phone as pagePhone, wordsIn } from "./stand-in-page.mjs";
+import { drawingParts, openPage, phone as pagePhone, pressAt, wordsIn } from "./stand-in-page.mjs";
 import { argPage, checker, loadPage, mulberry32, pageDecl, sharedPhone } from "./tl-blocks.mjs";
 import { brokenBlock } from "./wrong-versions.mjs";
 
@@ -443,6 +443,11 @@ function simulate(n, seed) {
 	return { saved, bats, expected, bytes: extraBytes(saved) };
 }
 
+function firstWalk() {
+	const g = start(), walk = record(g, { ...g, bases: [0, -1, -1], result: { terminal: true, walk: true }, row: pitch, tally: { ...zero, walks: 1 } });
+	return SwingDay.next(g, walk, version);
+}
+
 row("P2 choices, catches, hits and the standing field", () => {
 	const before = { ...start(), up: 1, bases: [0, -1, -1] }, force = { scoring: "fielders_choice", fielder: "SS", made: 1, force: 1,
 		slot: 1, left: [1, -1, -1], after: { outs: 1 }, before, feet: 115, degrees: -17, scored: [], runs: 0 };
@@ -452,17 +457,17 @@ row("P2 choices, catches, hits and the standing field", () => {
 	for (const bat of [{ ...force, force: 0 }, { ...ground, made: 3 }, caught, { ...ground, out_how: "out unassisted at second" },
 		{ ...hit, made: 1 }, { ...ground, fielder: "C" }]) assert.equal(SwingAtBats.entry(bat), null);
 	for (const [bat, kind] of [[force, "fielder's choice"], [ground, "double play"], [{ ...caught, made: 1, left: before.bases }, "fly out"],
+		[{ ...caught, made: 1, left: before.bases, fielder: "2B", ball_type: "fly_ball" }, "pop out"],
 		[hit, "single"], [{ ...hit, fielder: "", scoring: "ground_rule_double", left: [-1, 1, 0] }, "double"]]) {
 		const entry = SwingAtBats.entry(bat);
 		assert.equal(entry.play.kind, kind);
 		if (bat.hit) assert.equal(entry.play.fielder, "LF");
 		PlayTimeline.make(entry, TL.PlayCount.COUNT_PARK);
 	}
-	const g = start(), walk = record(g, { ...g, bases: [0, -1, -1], result: { terminal: true, walk: true }, row: pitch, tally: { ...zero, walks: 1 } });
-	const walked = SwingDay.next(g, walk, version), struck = SwingDay.next(walked, out(walked), version);
+	const walked = firstWalk(), struck = SwingDay.next(walked, out(walked), version);
 	same(SwingAtBats.dots(struck), []);
 	same(SwingAtBats.list(struck).map((bat) => SwingAtBats.entry(bat).play.kind), ["walk", "strikeout"]);
-	return [true, "six standing, seven drawn"];
+	return [true, "six standing, eight drawn"];
 });
 
 const samples = [];
@@ -493,6 +498,90 @@ row("P2 live results and the final board", () => {
 	assert(Math.max(...sizes) <= 6144, sizes.join(", "));
 	return [true, `${drawn}/${total} drawn, all boards match, 9 innings +${Math.min(...sizes)} to ${Math.max(...sizes)} bytes`];
 });
+function firstFly(date, offset, calm = false) {
+	const room = openPage(dirname(page instanceof URL ? fileURLToPath(page) : page), "?mode=live&contact=new&aim=auto", pagePhone(), null, date);
+	const daily = room.look("SwingDaily"), follow = {};
+	room.page.beginFollow = pageDecl(page, "beginFollow", { TL, follow, mode: "live", FOLLOW_MIN_SPEED: pageDecl(page, "FOLLOW_MIN_SPEED"),
+		menuMotion: { matches: calm }, camera: { position: { clone: () => ({}) } }, syncOrbit() {} });
+	daily.start(daily.today(), 3);
+	room.look("newGame")();
+	room.look("nextAtBat")(true);
+	room.pick({ swing: "power", hit: "fly" });
+	const ms = pressAt(room.pitch(), offset);
+	room.tap({ x: 0, y: .8 }, ms);
+	room.wait(500 - ms);
+	return { room, follow, daily, play: room.game.play };
+}
+
+row("homer shot in Swing Away, ordinary follow on a fly out", () => {
+	const { play, follow } = firstFly(first, 0);
+	assert.equal(play.ruling, "caught");
+	assert.equal(follow.homer, false);
+	for (const calm of [false, true]) {
+		const { play, follow } = firstFly(dateOf(1), -18, calm);
+		assert.equal(follow.homer, true);
+		assert.equal(!!follow.low, !calm);
+		assert(play.t_end > play.t_ball && play.sample(play.t_end).ball.z < play.sample(play.t_ball).ball.z);
+		assert(!play.sparks);
+	}
+	return [true, "past the fence, low shot only with motion"];
+});
+
+row("Swing Away homer keeps the original scoring and saved row", () => {
+	const { room, play, daily } = firstFly(dateOf(1), -18);
+	room.finish();
+	assert.equal(daily.record.seed, "swing-v1-2-3");
+	same([play.scoring, play.runs, room.game.tally.runs, room.game.bases], ["home_run", 1, 1, empty]);
+	same(daily.record.atBats, [[1, 0, 0, empty, 0, empty, [0], "home_run", "sinker", 93.6, 2, 0, 0, 0, 0, "", 0, "", 0, "fly_ball", "left", 392, -29.18, 103.9]]);
+	return [true, "392 ft, one run, bases empty"];
+});
+
+row("a homer leaves the field sign hidden and silent", () => {
+	const { room, play, daily } = firstFly(dateOf(1), -18), sign = room.find("homer-sign");
+	assert.equal(play.ruling, "home_run");
+	room.wait(play.t_ball * 1000 - 499);
+	assert(sign.hidden && !sign.innerHTML);
+	room.finish();
+	assert(sign.hidden && !sign.innerHTML);
+	assert.equal(room.look("homerSign.distance"), "392 ft");
+	assert.equal(daily.record.longestFt, 392);
+	return [true, "392 ft saved and in the card, no sign at the wall or in review"];
+});
+
+row("when enabled the call at the wall uses the saved feet, never on a foul or in the derby", () => {
+	function enable(room) {
+		const { show, clear } = pageDecl(page, "homerSign", { HOMER_SIGN_ENABLED: true, $: room.find,
+			...room.look("({ game, mode, derbyMode, HOMER_NAMES })") });
+		Object.assign(room.look("homerSign"), { show, clear });
+	}
+	const { room, play, daily } = firstFly(dateOf(1), -18), sign = room.find("homer-sign");
+	enable(room);
+	assert(!sign.hidden);
+	room.wait(play.t_ball * 1000 - 501);
+	assert.equal(sign.innerHTML, "");
+	room.wait(2);
+	const call = `<h2>Home run!</h2><p>${daily.record.longestFt} ft</p>`;
+	assert.equal(sign.innerHTML, call);
+	room.finish();
+	assert.equal(sign.innerHTML, call);
+	room.look("nextAtBat")();
+	assert.equal(sign.innerHTML, "");
+
+	const foul = firstFly(dateOf(1), -40);
+	enable(foul.room);
+	assert.equal(foul.play.ruling, "foul");
+	foul.room.finish();
+	assert.equal(foul.room.find("homer-sign").innerHTML, "");
+	const derby = openPage(room.folder, "?mode=derby&seed=carry4&level=mlb&contact=new&aim=auto");
+	enable(derby);
+	derby.pick({ swing: "power", hit: "fly" });
+	derby.tap({ x: 0, y: .8 }, pressAt(derby.pitch()));
+	assert.equal(derby.game.play.ruling, "home_run");
+	derby.finish();
+	assert.equal(derby.find("homer-sign").innerHTML, "");
+	return [true, wordsIn(call)];
+});
+
 // Press the buttons the screen wrote. A stand-in has no ancestors to pass its click up to.
 function replay(saved, calm = false) {
 	const room = openPage(dirname(page instanceof URL ? fileURLToPath(page) : page), "", pagePhone({ [key]: savedPhone(saved).getItem(key) }));
@@ -571,7 +660,8 @@ row("P2 replay words for every at-bat", () => {
 					assert(card.includes(Math.round(bat.pitch.mph) + " mph"), card);
 					if (bat.hit) assert(detail.toLowerCase().startsWith(field + " field"), pair);
 					if (head.includes(" to ")) {
-						assert(head.endsWith(" to " + bat.fielder), pair);
+						const places = { ...fields, P: "the pitcher", C: "the catcher", "1B": "first", "2B": "second", "3B": "third", SS: "short" };
+						assert(head.endsWith(" to " + places[bat.fielder]), pair);
 						assert.doesNotMatch(detail ?? "", /field|\b[CLR]F\b/i);
 					}
 				}
@@ -584,8 +674,85 @@ row("P2 replay words for every at-bat", () => {
 	return [true, `${total} at-bats, ${pairs.size} distinct calls in 3 games`];
 });
 
+row("P2 walk pace", () => {
+	const { room, until, words } = replay(strikeouts(firstWalk()), true);
+	assert.equal(room.view.moment.step.dur, 2000);
+	until(() => words("swing-won").includes("Walk"));
+	assert.equal(room.view.moment.step.dur, 2400);
+	return [true, "2000 before, 2400 after"];
+});
+
+row("P2 close and wall catches keep their pace, a routine fly does not", () => {
+	// Straight to center. At 390 ft he has time to wait, but he is on the track.
+	let game = start();
+	for (const feet of [220, 315, 390]) {
+		const caught = out(game);
+		caught.result.strikeout = false;
+		caught.tally.strikeouts--;
+		const play = { scoring: "out", hit: false, fielder: "CF", out_how: "caught", runner_out: "", ball_type: "fly_ball",
+			sample: () => ({ ball: TL.Field.ground_point(0, feet / TL.Units.M_TO_FT) }) };
+		game = SwingDay.next(game, record(game, caught, { play, timing: "on time", contact: { exit_mph: 100 } }), version);
+	}
+	const { room, pick, until, words } = replay(strikeouts(game), true);
+	for (const [i, before, after] of [[0, 2400, 2600], [1, 1500, 1500], [2, 2400, 2600]]) {
+		pick(i);
+		assert.equal(room.view.moment.step.dur, before);
+		until(() => words("swing-batter").includes("The pitch"));
+		assert.equal(room.view.moment.step.dur, after);
+	}
+	return [true, "220 and 390 ft at 2400/2600, 315 ft at 1500/1500"];
+});
+
+row("P2 replay pace and final score", () => {
+	const saved = fullGame(3, first), kinds = new Set();
+	// Close catches by zero-based at-bat in the seeded six- and nine-inning games.
+	const close = new Map([[samples[1], [4, 5, 9, 14, 20, 21]], [samples[2], [2, 6, 8, 23, 37, 43]]]);
+	for (const game of [...samples, { saved, bats: SwingAtBats.list(saved) }]) {
+		const { room, pick, words, until } = replay(game.saved, true);
+		for (const [i, bat] of game.bats.entries()) {
+			const last = i === game.bats.length - 1;
+			const kind = last ? "final" : bat.homer ? "homer" : close.get(game)?.includes(i) ? "close catch"
+				: bat.hit ? "hit" : bat.scoring === "walk" ? "walk" : bat.runs ? "scoring out" : "out";
+			kinds.add(kind);
+			const [before, after] = last || bat.homer ? [2400, 4000] : kind === "close catch" ? [2400, 2600] : kind === "out" ? [1500, 1500] : [2000, 2400];
+			pick(i);
+			assert.equal(room.view.moment.step.dur, before, kind);
+			until(() => words("swing-batter").includes("The pitch"));
+			assert.equal(room.view.moment.step.dur, after, kind);
+			if (last && game.saved === saved) assert.match(words("swing-won"), /Final: 3 runs$/);
+		}
+	}
+	for (const kind of ["out", "close catch", "hit", "homer", "final"]) assert(kinds.has(kind));
+	return [true, [...kinds].join(", ")];
+});
+
 row("P2 no result before its picture", () => {
-	const { room, words, pass, current, chips, pick } = replay(fullGame(3, first));
+	const saved = fullGame(3, first), kinds = new Set();
+	for (const game of [{ saved, bats: SwingAtBats.list(saved) }, ...samples]) {
+		const { room, pick, until } = replay(game.saved), call = room.find("swing-won");
+		for (const [i, bat] of game.bats.entries()) {
+			pick(i);
+			const before = call.innerHTML;
+			until(() => {
+				const { step, play, t } = room.view.moment;
+				if (step.kind === "play" && (!play || t >= play.events.at(-1).t)) return true;
+				assert.equal(call.innerHTML, before, `at-bat ${i + 1}, ${t} ms: ${wordsIn(call.innerHTML)}`);
+				if (play && bat.field && t >= play.contact) kinds.add(bat.homer ? "homer" : bat.hit ? "hit" : "out");
+				return false;
+			});
+		}
+	}
+	for (const kind of ["hit", "out", "homer"]) assert(kinds.has(kind), kind);
+
+	const { room, words, pass, current, chips, pick } = replay(saved);
+	const strip = room.find("swing-batters"), buttons = chips(), centered = [];
+	same(buttons.map(b => Number(b.dataset.bat)), saved.atBats.map((_, i) => i));
+	same([...strip.innerHTML.matchAll(/<span>Inning<b>(.*?)<\/b><\/span>/g)].map(m => m[1]), ["1", "2", "3"]);
+	buttons.forEach((button, i) => button.scrollIntoView = options => {
+		assert.equal(options.inline, "center");
+		centered.push(i);
+	});
+	strip.scrollLeft = 125;
 	const head = () => words("swing-won"), card = () => words("swing-batter");
 	let air = 0, results = 0;
 	for (let frame = 0; frame < 2000 && current() !== "5"; frame++) {
@@ -600,12 +767,16 @@ row("P2 no result before its picture", () => {
 			results++;
 		} else if (head().includes("Strikeout")) assert(card().includes("Took it") && !card().includes("Distance"));
 		for (const button of chips()) if (Number(button.dataset.bat) > i || !told && Number(button.dataset.bat) === i)
-			assert.match(button.textContent, /^\d(st|nd|rd|th)\b/);
+			assert.match(button.querySelector("b").textContent, /^\d(st|nd|rd|th)$/);
+		assert.equal(strip.scrollLeft, 125);
+		assert.equal(chips()[i], buttons[i]);
 		pass(60);
 	}
 	assert(air && results && current() === "5", room.warnings.join(", "));
+	same(centered, [1, 2, 3, 4, 5]);
+	assert.equal(buttons[4].querySelector("b").textContent, "HR");
 	pick(4);
-	assert(head().includes("leads off") && !head().includes("Home run") && chips()[0].textContent.startsWith("5th"));
+	assert(head().includes("leads off") && !head().includes("Home run") && chips()[4].querySelector("b").textContent === "5th");
 	return [true, "pitch, flight, call and rewind"];
 });
 
@@ -624,7 +795,7 @@ row("P2 replay controls and still pictures", () => {
 	assert(disabled("previous") && !disabled("next"));
 	press("previous");
 	assert.equal(current(), "0");
-	assert.equal(chips().length, 6);
+	assert.equal(chips().length, g.atBats.length);
 	city(true);
 	pass(10000);
 	assert.equal(room.view.moment.step.t, 0);
@@ -648,7 +819,7 @@ row("P2 replay controls and still pictures", () => {
 	press("previous");
 	press("pause");
 	until(() => words("swing-won").includes("Pop out"));
-	assert.equal(words("swing-won"), "Pop out to C");
+	assert.equal(words("swing-won"), "Pop out to the catcher");
 	assert(!room.view.moment.play && words("swing-batter").includes("50 mph"));
 	const { view, marks } = drawingParts(room, { names: room.view.names });
 	let fielders, labels;

@@ -5,6 +5,7 @@ function updateUI() {
   const review = phase === "review", { finished } = derbyMode;
   // During a play the camera can change, Look around included, so the play can be watched from anywhere.
   const pitching = phase === "windup" || phase === "flight", underway = pitching || phase === "play";
+  if (!review && phase !== "play") homerSign.clear();
   ui.park.dataset.phase = phase;
   ui.count.textContent = `${balls}–${strikes}`;
   ui.outs.textContent = `${outs} ${outs === 1 ? "out" : "outs"}`;

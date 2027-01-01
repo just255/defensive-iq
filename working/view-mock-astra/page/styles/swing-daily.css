@@ -91,8 +91,8 @@
 
   /* Watch it back. The strip and the batter's card keep their height when the play is told. */
   #swing-replay { display: grid; gap: 8px; min-width: 0; align-content: center; grid-template-columns: minmax(0, 1fr); }
-  #swing-end:has(#swing-replay:not([hidden])) h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
-  #swing-won .won-gold h2 { color: #ffd07a; }
+  #swing-end:has(#swing-replay:not([hidden])) h2, #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
+  #swing-won .won-gold h2, #homer-sign h2 { color: var(--bar-gold); }
   #swing-replay .strip, #swing-batter { border: 1px solid #bd965d; border-radius: 6px; overflow: hidden; }
   #swing-replay .strip { display: flex; align-items: center; height: 38px; background: #08141a; }
   #swing-replay .strip b { padding-inline: 12px; font-weight: 800; }
@@ -111,7 +111,8 @@
   #swing-batter p + p { margin-top: 5px; }
   #swing-batter .good b { color: var(--mint); }
   #swing-batters { overflow-x: auto; scrollbar-width: none; display: flex; gap: 6px; }
-  #swing-batters button { flex: 0 0 calc((100% - 24px) / 5); min-width: 0; padding: 0; height: 44px; border: 1px solid #38505a; border-radius: 6px; background: #1a2e36; color: #baccce; font-size: .7rem; font-weight: 650; cursor: pointer; }
+  #swing-batters span { flex: none; align-self: center; padding-inline: 4px; color: #ffe7b7; font-size: .7rem; font-weight: 650; text-align: center; }
+  #swing-batters button { flex: 0 0 calc((100% - 24px) / 5); min-width: 44px; padding: 0; height: 44px; border: 1px solid #38505a; border-radius: 6px; background: #1a2e36; color: #baccce; font-size: .7rem; font-weight: 650; cursor: pointer; }
   #swing-batters b { display: block; font-size: .94rem; font-weight: 850; }
   #swing-batters .hit b { color: var(--mint); }
   #swing-batters .homer b { color: #ffd07a; }

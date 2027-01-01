@@ -112,9 +112,18 @@ const playMarks = (() => {
   function air(told, all, lens) {
     if (!told.flying) return null;
     const at = all[told.play.ball.indexOf(told.live)].at(told.t);
-    return { ...at, r: 4.2 * (lens.meter(BASES[0]) / 9) ** .2 + min(1.6, at.h * .05) };
+    const { kind, to } = told.live;
+    let landing;
+    if (kind === 'fly' && told.play.entry.play.kind !== 'homer') {
+      const rx = lens.meter(to) * landingRadius(at.h);
+      landing = { ...lens.place(to), rx, ry: rx * lens.flat(to) };
+    }
+    return { ...at, landing, r: 4.2 * (lens.meter(BASES[0]) / 9) ** .2 + min(1.6, at.h * .05) };
   }
-  const shadow = (g, { ground, r }) => ellipse(g, ground.x, ground.y, r * 1.05, r * .65, '#02090cb0');
+  function shadow(g, { landing, ground, r }) {
+    if (landing) ellipse(g, landing.x, landing.y, landing.rx, landing.ry, null, WHITE);
+    ellipse(g, ground.x, ground.y, r * 1.05, r * .65, '#02090cb0');
+  }
   function ball(g, { x, y, r }, t) {
     ellipse(g, x, y, r + 4, r + 4, '#fff3d14a');
     seams(g, x, y, r, t / 60);

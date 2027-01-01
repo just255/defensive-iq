@@ -38,7 +38,8 @@ const speedTest = (() => {
       delete play.now;
       Object.assign(game, { phase: 'play', pitch, swing, play });
       updateUI();
-      beginFollow(play, swing.contact.state.velocity);
+      // Keep measuring the ordinary follow even when this ball clears the fence.
+      beginFollow(play, swing.contact.state.velocity, false);
       return s => {
         const t = Math.min(play.t_contact + s, play.t_end), clip = RELEASE + t;
         delivery.pose(Math.min(clip, delivery.duration));

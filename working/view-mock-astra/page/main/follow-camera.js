@@ -14,17 +14,15 @@ const FOLLOW_ANGLE_DEG = 22.5;   // at_bat_camera.gd:210, the look-down angle
 const FOLLOW_RANGE = 21.0;       // at_bat_camera.gd:215, m from the ground point
 const FOLLOW_EASE = 6.0;         // at_bat_camera.gd:219, per second
 const FOLLOW_PAST_WALL = 8.0;    // at_bat_camera.gd:252, m past the outfield wall
-// A derby homer is about the ball, not where it can be caught: there the camera climbs with it and looks near it. Every other
-// ball in the derby gets the plain follow.
+// On a homer the camera climbs with the ball and looks near it.
 const DERBY_RISE = .55, DERBY_LOOK = .85;   // share of the ball's height
-// A derby homer's first shot: down by the dirt behind the plate, looking up at the ball, then a race to the follow.
+// A homer's first shot: down by the dirt behind the plate, looking up at the ball, then a race to the follow.
 const LOW_SHOT = { back: 3.1, height: .3, drop: .28, hold: 1.15, chase: 1.05 };   // m, m; s after contact, s after contact, s
 // A ball this slow across the ground has no heading to latch, and is not followed (at_bat_ball.gd:542, m/s).
 const FOLLOW_MIN_SPEED = 4.0;
 // The landing ring: flat on the grass where the ball would come down if it stopped curving now (flown on WITHOUT
-// spin, so it starts on the no-curve spot and drifts as the ball curves); radius from the ball's height, RING_R_MAX
-// at RING_AT_HEIGHT m and up, RING_R_MIN on the ground; the FIRST landing only (at_bat_camera.gd:376-461).
-const RING_R_MIN = 0.9, RING_R_MAX = 5.0, RING_AT_HEIGHT = 20.0, RING_SEGMENTS = 48, RING_INNER = 0.86;
+// spin, so it starts on the no-curve spot and drifts as the ball curves); the FIRST landing only (at_bat_camera.gd:376-461).
+const RING_SEGMENTS = 48, RING_INNER = 0.86;
 const RING_OPACITY = 0.75, RING_LIFT = 0.05;
 const landingRing = mesh(scene, new THREE.RingGeometry(RING_INNER, 1, RING_SEGMENTS).rotateX(-PI / 2),
   new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: RING_OPACITY, side: THREE.DoubleSide,
@@ -33,10 +31,9 @@ landingRing.visible = false;
 const follow = { on: false, dir: null, t: 0, low: null, homer: false };
 
 // Hand the camera to the ball at contact. `velocity`: the ball's launch velocity (TL frame).
-function beginFollow(play, velocity) {
+function beginFollow(play, velocity, homer = play.scoring === 'home_run') {
   const flat = new TL.Vec3(velocity.x, 0, velocity.z);
   if (flat.length() <= FOLLOW_MIN_SPEED) return;
-  const homer = mode === 'derby' && play.scoring === 'home_run';
   const low = homer && !menuMotion.matches ? { at: play.t_contact, from: camera.position.clone() } : null;
   Object.assign(follow, { on: true, dir: flat.normalized(), t: play.t_contact, low, homer });
   syncOrbit();
@@ -90,7 +87,7 @@ function placeLandingRing(s) {
   // ZERO SPIN ON PURPOSE (the owner's ruling, at_bat_camera.gd:381-392, 420); the play's still air.
   const air = TL.Air.still();
   const at = fromTL(TL.Flight.predict(s.ball, s.vel, undefined, TL.Vec3.ZERO, air.density, air.wind).landing);
-  const r = mix(RING_R_MIN, RING_R_MAX, clamp(s.ball.y / RING_AT_HEIGHT));
+  const r = landingRadius(s.ball.y);
   landingRing.position.set(at.x, RING_LIFT, at.z);
   landingRing.scale.set(r, 1, r);
 }

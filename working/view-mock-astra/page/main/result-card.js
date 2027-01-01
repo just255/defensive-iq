@@ -61,8 +61,17 @@ function paintResultCard(review, hint, look, swingGuide) {
     : fastballGuide(mound, pitchStretch(L, slow));
   const title = game.phase === 'review' ? game.result.text
     : game.phase === 'play' ? 'Ball in play' : look ? 'Explore the park' : swingGuide;
-  if ($('result').textContent !== title) $('result').textContent = title;
   const swing = review ? game.swing : null;
   paintNumbers(swing?.contact);
+  const result = $('result'), distance = review && homerSign.distance;
+  // Say both if the numbers still fit beside them. With the field sign up, it already spoke them.
+  if (distance) {
+    if (HOMER_SIGN_ENABLED) result.setAttribute('aria-hidden', 'true');
+    result.textContent = `${title} · ${distance}`;
+    if ($('result-numbers').getBoundingClientRect().top >= result.getBoundingClientRect().bottom) result.textContent = title;
+  } else {
+    result.removeAttribute('aria-hidden');
+    if (result.textContent !== title) result.textContent = title;
+  }
   paintTiming(swing);
 }

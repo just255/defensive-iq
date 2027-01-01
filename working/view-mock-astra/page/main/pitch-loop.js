@@ -129,6 +129,7 @@ function animatePitch(now) {
     }
     if(game.phase==='play') {
       tickFollow(showPlay(play,t),t);
+      homerSign.show(play,t);
       parkCrowd.tick(play,t);
       if(t>=play.t_end) {
         endFollow();

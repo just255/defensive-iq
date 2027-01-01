@@ -98,7 +98,7 @@ globalThis.SwingAtBats = (() => {
 		if (out_how === "caught") {
 			if (made > 1) return null;
 			if (scoring === "sacrifice_fly") return "sacrifice fly";
-			return ball_type === BallType.POPUP ? "pop out" : "fly out";
+			return ball_type === BallType.POPUP || !Defense.is_outfielder(fielder) ? "pop out" : "fly out";
 		}
 		if (scoring === "fielders_choice") return force && made === 1 && (after.outs === OUTS_PER_HALF || left[0] === slot) ? "fielder's choice" : null;
 		if (!["thrown out at first", "out unassisted at first"].includes(out_how)) return null;

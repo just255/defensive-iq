@@ -783,6 +783,25 @@ row("C30 another size in a play makes the view and the labels again; an error th
 	]);
 });
 
+row("landing ring follows height until the catch, only for a fly in the park", () => {
+	const { marks } = drawingParts(openPage(FOLDER)), strokes = [];
+	let path;
+	const g = { beginPath() {}, ellipse(...args) { path = args.slice(0, 4); }, stroke() { strokes.push([...path, this.strokeStyle]); }, fill() {} };
+	const lens = { place: ([x, y]) => ({ x, y }), meter: () => 2, flat: () => .5 };
+	function draw(kind, h, result = "fly out", flying = true) {
+		const live = { kind, to: [10, 20] }, play = { ball: [live], entry: { play: { kind: result } } };
+		const air = marks.air({ live, play, flying }, [{ at: () => ({ ground: { x: 1, y: 2 }, h }) }], lens);
+		if (air) marks.shadow(g, air);
+	}
+	draw("fly", 0);
+	draw("fly", 25);
+	draw("fly", 2, "fly out", false);
+	draw("fly", 20, "homer");
+	draw("ground", 0);
+	draw("throw", 2);
+	return [text(strokes) === text([[10, 20, 1.8, .9, "#ffffff"], [10, 20, 10, 5, "#ffffff"]]), text(strokes)];
+});
+
 row("Swing Away shows the chart on an empty park on the final", () => {
 	const room = openPage(FOLDER), { view, figure, marks, painted } = drawingParts(room), { man } = figure, fielders = new Set();
 	const saved = { date: "2027-01-01", length: 3, status: "finished", runsByInning: [0, 0, 0], hits: 0, homers: 0 };

@@ -39,6 +39,7 @@
 <!-- part: page/styles/my-player.css -->
 <!-- part: page/styles/settings.css -->
 <!-- part: page/styles/swing-daily.css -->
+<!-- part: page/styles/homer-sign.css -->
 <!-- part: page/styles/news.css -->
 <!-- part: page/styles/park-setting.css -->
 <!-- part: page/styles/park-loading.css -->
@@ -229,6 +230,7 @@
         </div>
         <span id="aim-readout" class="micro slow-only" hidden></span>
       </div>
+      <div id="homer-sign" class="won won-gold digits" role="status" aria-atomic="true"></div>
       <div id="field-spot" class="field-spot">
         <section class="strip digits live-only" aria-label="Players" hidden>
           <button id="batter-card"><span class="micro"></span><b></b><small></small></button>
@@ -311,7 +313,7 @@
   <div id="swing-replay" hidden>
     <div class="strip"><b id="swing-frame"></b><b id="swing-outs"></b><span id="swing-bags"></span><b id="swing-runs"></b></div>
     <div id="swing-batter"></div>
-    <div id="swing-batters"></div>
+    <div id="swing-batters" role="group" aria-label="At-bats by inning"></div>
     <div id="swing-controls"></div>
   </div>
 </section>
@@ -578,6 +580,7 @@
 
 <!-- part: page/main/update-button.js -->
 
+<!-- part: page/main/homer-sign.js -->
 <!-- part: page/main/panels.js -->
 <!-- part: page/main/result-card.js -->
 

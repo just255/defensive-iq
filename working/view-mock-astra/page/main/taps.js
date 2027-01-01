@@ -20,6 +20,7 @@ function platePoint(event) {
 function startSwing(pitch,swing) {
   game.swing=swing;
   game.play=swing.contact.kind==='in_play' ? (mode==='derby' ? derbyMode.struck(swing,pitch.number) : simulatePlay(swing.contact,pitch.number)) : null;
+  if(game.play?.scoring==='home_run') withBattedFlight(swing.contact,()=>flyOn(game.play,swing.contact.state.spin));
 }
 // The press being held, or the last one let go: the pitch it was made for, its finger, when it began and ended (`until`,
 // null while it is held), on the page's clock, and where the finger is, px in the canvas.

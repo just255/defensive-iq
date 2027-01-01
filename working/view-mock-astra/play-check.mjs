@@ -805,7 +805,7 @@ function cutoffAfterRun() {
 }
 
 function pagePlayText() {
-	const scope = Object.fromEntries(["CATCH_NAMES", "HIT_NAMES", "HOMER_NAMES", "MULTI_OUTS"]
+	const scope = Object.fromEntries(["CATCH_NAMES", "HIT_NAMES", "HOMER_NAMES", "MULTI_OUTS", "FIELDER_PLACES"]
 		.map((name) => [name, pageDecl(PAGE, name)]));
 	scope.TL = TL;
 	const fieldOfBearing = pageDecl(PAGE, "fieldOfBearing", { TL });
@@ -929,12 +929,15 @@ function throwHeights() {
 
 function outWording() {
 	const playText = pagePlayText();
-	const positions = ["P", "C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"];
+	const places = { P: "the pitcher", C: "the catcher", "1B": "first", "2B": "second", "3B": "third",
+		SS: "short", LF: "left", CF: "center", RF: "right" };
 	const caught = [["line_drive", "Lineout"], ["ground_ball", "Lineout"], ["fly_ball", "Flyout"], ["popup", "Pop out"]];
 	const landing = (bearing) => ({ t_ball: 1, sample: () => ({ ball: Field.ground_point(bearing, 60) }) });
 	const cases = [
-		...caught.flatMap(([ball_type, name]) => positions.map((fielder) =>
-			[{ out_how: "caught", ball_type, fielder }, `${name} to ${fielder}`])),
+		...caught.flatMap(([ball_type, name]) => Object.entries(places).map(([fielder, place]) => {
+			const pop = ball_type === "fly_ball" && !["LF", "CF", "RF"].includes(fielder);
+			return [{ out_how: "caught", ball_type, fielder }, `${pop ? "Pop out" : name} to ${place}`];
+		})),
 		...[[1, "Home run"], [2, "2-run homer"], [3, "3-run homer"], [4, "Grand slam"]].map(([runs, name]) =>
 			[{ scoring: "home_run", hit: true, bases: 4, runs }, name]),
 		...[[1, "Single"], [2, "Double"], [3, "Triple"]].flatMap(([bases, name]) =>
@@ -942,19 +945,19 @@ function outWording() {
 				[{ hit: true, scoring: name.toLowerCase(), bases, runs: 1, outs: 1, runner_out: "third", ...landing(bearing) }, `${name} to ${field}`])),
 		[{ hit: true, scoring: "single", bases: 1, out_how: "thrown out at second", ...landing(0) }, "Single to center"],
 		[{ hit: true, scoring: "ground_rule_double", bases: 2, runs: 1, ...landing(30) }, "Ground-rule double"],
-		[{ out_how: "thrown out at first", fielder: "SS", throws: [{ to_base: 1, by: "3B" }] }, "Groundout to SS"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [{ to_base: 1, by: "3B" }] }, "Groundout to short"],
 		[{ out_how: "thrown out at first", fielder: "", throws: [
 			{ to_base: 1, by: "3B" }, { to_base: 1, by: "2B" }, { to_base: 2, by: "RF" },
-		] }, "Groundout to 2B"],
-		[{ out_how: "out unassisted at first", fielder: "1B" }, "Groundout to 1B"],
+		] }, "Groundout to second"],
+		[{ out_how: "out unassisted at first", fielder: "1B" }, "Groundout to first"],
 		[{ out_how: "caught", ball_type: "fly_ball", fielder: "" }, "Flyout"],
 		[{ out_how: "thrown out at first", fielder: "", throws: [] }, "Groundout"],
 		[{ out_how: "thrown out at second" }, "Out"],
 		[{ ruling: "error" }, "Play not decided"],
-		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 1, runs: 1 }, "Groundout to SS"],
+		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 1, runs: 1 }, "Groundout to short"],
 		[{ out_how: "thrown out at first", fielder: "SS", throws: [], outs: 2, runs: 0 }, "Double play"],
 		[{ out_how: "caught", ball_type: "line_drive", fielder: "SS", outs: 3, runs: 0 }, "Triple play"],
-		[{ out_how: "caught", ball_type: "fly_ball", fielder: "CF", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sac fly to CF"],
+		[{ out_how: "caught", ball_type: "fly_ball", fielder: "CF", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sac fly to center"],
 		[{ out_how: "caught", ball_type: "fly_ball", fielder: "", scoring: "sacrifice_fly", outs: 1, runs: 1 }, "Sac fly"],
 		[{ out_how: "", scoring: "fielders_choice", outs: 1, runs: 2, runner_out: "second" }, "Fielder's choice"],
 	];
@@ -1277,7 +1280,7 @@ function everyBaseState() {
 						else if (r.third_out && stay) bad.push(`${name}: ${stay} left on after the third out`);
 						const text = playText(r);
 						if (/undefined|NaN|^Out/.test(text)) bad.push(`${name}: "${text}" (${r.scoring}, ${r.out_how})`);
-						const kind = text.replace(/ to \w+$/, "");
+						const kind = text.replace(/ to (?:the )?\w+$/, "");
 						words.set(kind, (words.get(kind) ?? 0) + 1);
 						seen[r.scoring] = (seen[r.scoring] ?? 0) + 1;
 					}

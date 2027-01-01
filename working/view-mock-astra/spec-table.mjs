@@ -82,6 +82,7 @@ const ROWS = [
 	// What is drawn over the field, and the panels.
 	["page/main/", "panels.js", `${EVERY_MODE} cards field-spot news`],   // news: when the update button shows
 	["page/main/", "result-card.js", "field-spot check derby game"],
+	["page/main/", "homer-sign.js", "field-spot check derby game swing-daily slow full-game"],
 	["page/main/", "drawing.js review-bat.js review-contact.js", "forgive oval"],
 	["page/main/", "swing-marks.js", "forgive oval check"],   // check: where an Automatic tap's dot and line are
 	["page/main/", "overlay-kit.js overlay.js", "forgive oval derby game field-spot check"],
@@ -142,6 +143,7 @@ const ROWS = [
 	["page/styles/", "wide-screen.css", "test leaderboard news"],
 	["page/styles/", "menu.css menu-signs.css my-player.css", "check derby swing-daily"],
 	["page/styles/", "swing-daily.css", "check game swing-daily"],
+	["page/styles/", "homer-sign.css", "field-spot check derby game swing-daily slow full-game"],
 	["page/styles/", "settings.css", "check"],
 	["page/styles/", "news.css", "news"],
 

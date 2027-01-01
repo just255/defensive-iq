@@ -3,7 +3,35 @@ const swingReplay = (() => {
   const deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
   const { write, sign, capital, joined } = fullGameScreen, { PLAYERS, POSITIONS, lastName, three } = Lineup;
   const { HOME } = GameRules, { EMPTY, HIT_BASES } = TL.Regulation;
-  const BEFORE_MS = 2400, AFTER_MS = 2600;
+  const CLOSE_CATCH_MS = 300;
+  const PACE_MS = {
+    out: { before: 1500, after: 1500 },
+    on: { before: 2000, after: 2400 },
+    closeCatch: { before: 2400, after: 2600 },
+    homerOrFinal: { before: 2400, after: 4000 }
+  };
+  const onOrScored = bat => bat.hit || bat.scoring === 'walk' || bat.runs > 0;
+  const last = () => index === bats.length - 1;
+  function closeCatch(bat, play) {
+    // The saved spot survives even when the replay can only show a standing field.
+    const { x, z } = TL.Field.ground_point(bat.degrees, bat.feet * FT);
+    if (Math.abs(bat.degrees) <= TL.Field.FOUL_LINE_DEG && !COUNT_PARK.in_layer('warning_inner', x, z)) return true;
+    const fly = play?.ball.find(leg => leg.kind === 'fly' && leg.taker === bat.fielder);
+    if (!fly) return false;
+    const keys = play.fielders[fly.taker];
+    const arrival = keys.findLast(key => key.t <= fly.t1);
+    if (fly.t1 - arrival.t <= CLOSE_CATCH_MS) return true;
+    // The save has no dive flag. For a low liner, estimate whether it was beyond standing reach
+    // at its exit speed, before the replay stretched it into a high fly.
+    if (bat.ball_type !== TL.BallType.LINE_DRIVE && bat.ball_type !== TL.BallType.GROUND_BALL) return false;
+    const lowAt = play.contact + 1000 * bat.feet * FT / TL.Units.ms(bat.exitMph);
+    return Motion.gap(PlayMoment.manAt(keys, lowAt).p, fly.to) > TL.Body.REACH_M;
+  }
+  function pace(bat, play) {
+    if (last() || bat.homer) return PACE_MS.homerOrFinal;
+    if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
+    return onOrScored(bat) ? PACE_MS.on : PACE_MS.out;
+  }
   const order = slot => swingInning(slot + 1).split(' ')[0];
   const bases = document.querySelector('#scoreboard .bases').cloneNode(true);
   $('swing-bags').append(bases);
@@ -34,7 +62,8 @@ const swingReplay = (() => {
     if (bat.hit && bat.scoring !== 'ground_rule_double') return HIT_NAMES[HIT_BASES[bat.scoring]];
     return playText({ ...bat, outs: bat.made });
   }
-  function words(bat, told, flying) {
+  // Where the ball goes is part of the result: until the play is over, the words stay on the batter.
+  function words(bat, told) {
     const { before, slot, fielder, runs } = bat, score = before.runs[HOME];
     const name = lastName(PLAYERS[slot]), on = capital(GameWords.moment(before).split(', ').at(-1));
     if (step.kind === 'inning') return [swingInning(bat.inning), swingTotal(score, 'run')];
@@ -44,15 +73,9 @@ const swingReplay = (() => {
       let detail = bat.field ? '' : name;
       if (bat.hit) detail = capital(bat.field) + ' field';
       else if (caught && bat.made > 1) detail = POSITIONS[fielder];
+      if (last()) return [result(bat), joined(detail, `Final: ${swingTotal(bat.after.runs[HOME], 'run')}`)];
       const brought = !score && runs === 1 ? 'first run of the game' : swingTotal(runs, 'run');
       return [result(bat), joined(detail, runs && (detail ? brought : capital(brought)))];
-    }
-    if (flying) {
-      const field = bat.hit ? bat.field : caught ? POSITIONS[fielder].split(' ')[0].toLowerCase() : '';
-      const { fielders, entry } = step.play, who = entry.play.fielder, keys = fielders[who];
-      if (field && who === field[0].toUpperCase() + 'F' && Math.hypot(...keys.at(-1).p) > Math.hypot(...keys[0].p))
-        return [`Deep to ${field}`, `Back goes the ${field} fielder`];
-      return [`To ${field || fielder}`, `${name} puts it in play`];
     }
     const leads = bats[index - 1]?.inning !== bat.inning;
     return [`${name} ${leads ? 'leads off' : 'at bat'}`, `${on}, ${score ? swingTotal(score, 'run') : 'no score'}`];
@@ -61,16 +84,24 @@ const swingReplay = (() => {
     if (bat.hit) return bat.homer ? 'HR' : HIT_BASES[bat.scoring] + 'B';
     return { walk: 'BB', strikeout: 'K', fielders_choice: 'FC', sacrifice_fly: 'SF' }[bat.scoring] ?? 'Out';
   }
-  function row(inning, told) {
-    const buttons = [];
-    for (let i = bats.findIndex(b => b.inning === inning); bats[i]?.inning === inning; i++) {
+  function lineup() {
+    chips.innerHTML = bats.map(({ inning, slot }, i) => {
+      const start = inning !== bats[i - 1]?.inning ? `<span>Inning<b>${inning}</b></span>` : '';
+      return `${start}<button data-bat="${i}"><b></b>${lastName(PLAYERS[slot])}</button>`;
+    }).join('');
+  }
+  function row(told) {
+    const buttons = chips.querySelectorAll('button'), active = buttons[index];
+    const changed = !active.getAttribute('aria-current');
+    if (!changed && !told && !active.className) return;
+    buttons.forEach((button, i) => {
       const bat = bats[i], seen = i < index || i === index && told;
-      const tone = !seen ? '' : bat.homer ? 'homer' : bat.hit ? 'hit' : 'out';
-      buttons.push(`<button class="${tone}" data-bat="${i}"${i === index ? ' aria-current="true"' : ''}>
-        <b>${seen ? mark(bat) : order(bat.slot)}</b>${lastName(PLAYERS[bat.slot])}</button>`);
-    }
-    write(chips, buttons.join(''));
-    if (buttons.length > 5) chips.querySelector('[aria-current]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      button.className = !seen ? '' : bat.homer ? 'homer' : bat.hit ? 'hit' : 'out';
+      button.querySelector('b').textContent = seen ? mark(bat) : order(bat.slot);
+      if (i === index) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+    if (changed) active.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   function strip({ inning, outs, bases: held, runs }) {
     $('swing-frame').textContent = `Inning ${inning}`;
@@ -89,31 +120,39 @@ const swingReplay = (() => {
     const changes = play?.events.filter(event => event.t <= t).length;
     if (!step.phase || changes !== step.changes) strip(board);
     step.changes = changes;
-    const flying = play && bat.field && t >= play.contact && !told;
-    const phase = told ? 'after' : flying ? 'flight' : 'before';
+    const phase = told ? 'after' : 'before';
     if (step.phase === phase) return;
-    const [headline, detail] = words(bat, told, flying);
-    const gold = told && (bat.hit || bat.scoring === 'walk' || bat.runs > 0);
+    const [headline, detail] = words(bat, told);
+    const gold = told && onOrScored(bat);
     const good = gold || told && (bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
     write($('swing-won'), `<div class="won${gold ? ' won-gold' : ''}"><h2>${headline}</h2>${detail ? `<p>${detail}</p>` : ''}</div>`);
     write($('swing-batter'), card(bat, told, good));
-    row(bat.inning, told);
+    row(told);
     buttons();
     step.phase = phase;
   }
 
-  function show(kind) {
-    step = playRunner.step(kind, kind === 'inning' ? playRunner.STILL_MS : BEFORE_MS);
-    if (kind !== 'play') return;
-    step.dur = AFTER_MS;
+  function beforePlay() {
+    const bat = bats[index];
+    let play;
     try {
-      const entry = SwingAtBats.entry(bats[index]);
+      const entry = SwingAtBats.entry(bat);
       if (!entry) throw new Error('standing field');
-      const play = step.play = playRunner.ready(entry);
-      if (!step.still) step.dur = Math.max(play.dur, play.events.at(-1).t + AFTER_MS);
+      play = playRunner.ready(entry);
     } catch (error) {
       console.warn(`Swing Away, at-bat ${index + 1}: ${error.message}`);
     }
+    // Use the same timeline for the lead-in and the play, keeping the field still until the pitch.
+    const { before, after } = pace(bat, play);
+    step = playRunner.step('before', before);
+    step.upcoming = play;
+    step.after = after;
+  }
+  function showPlay() {
+    const { upcoming: play, after } = step;
+    step = playRunner.step('play', after);
+    step.play = play;
+    if (play && !step.still) step.dur = Math.max(play.dur, play.events.at(-1).t + after);
   }
   function done() {
     leaving = true;
@@ -121,11 +160,12 @@ const swingReplay = (() => {
     history.back();
   }
   function next() {
-    if (step.kind === 'inning') return show('before');
-    if (step.kind === 'before') return show('play');
-    if (index + 1 === bats.length) return done();
+    if (step.kind === 'inning') return beforePlay();
+    if (step.kind === 'before') return showPlay();
+    if (last()) return done();
     index++;
-    show(bats[index].inning === bats[index - 1].inning ? 'before' : 'inning');
+    if (bats[index].inning === bats[index - 1].inning) return beforePlay();
+    step = playRunner.step('inning', playRunner.STILL_MS);
   }
   function tick(ms) {
     if (playRunner.advance(step, ms, next) && !leaving && bats) paint();
@@ -135,12 +175,12 @@ const swingReplay = (() => {
     write(controls, sign('leave', 'Done', 'green') + sign('previous', '‹', 'plain', 'aria-label="One back"')
       + sign('pause', paused ? 'Play' : 'Pause') + sign('next', '›', 'plain', 'aria-label="One on"'));
     controls.querySelector('[data-do=previous]').disabled = index === 0;
-    controls.querySelector('[data-do=next]').disabled = index === bats.length - 1;
+    controls.querySelector('[data-do=next]').disabled = last();
   }
   function jump(i) {
     if (i < 0 || i >= bats.length) return;
     index = i;
-    show('before');
+    beforePlay();
     paint();
   }
   controls.onclick = event => {
@@ -174,6 +214,7 @@ const swingReplay = (() => {
     $('swing-result').hidden = true;
     playView.close();
     playRunner.open(PlayNames.lineup(PLAYERS, pitcher));
+    lineup();
     jump(0);
     controls.querySelector('button').focus();
     if (waiting) playClock.hold('city');

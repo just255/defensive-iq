@@ -13,3 +13,17 @@ function simulatePlay(contact, number, from = seed) {
   }
   return play;
 }
+
+// A play ends as a homer clears the wall; here it flies on, down to the seats.
+function flyOn(play, spin) {
+  const PAST_WALL_S = 1.5, SEATS_Y = 4;
+  const inside = play.sample, wall = play.t_end, at = inside(wall), step = TL.Flight.STEP, air = TL.Air.still(), path = [[at.ball, at.vel]];
+  while (path.length * step < PAST_WALL_S && path.at(-1)[0].y > SEATS_Y) path.push(TL.Flight.step(...path.at(-1), step, spin, air.density, air.wind));
+  play.sample = t => {
+    if (t <= wall) return inside(t);
+    const [ball, vel] = path[Math.min(path.length - 1, Math.round((t - wall) / step))];
+    return { ...at, ball, vel };
+  };
+  play.t_end = wall + (path.length - 1) * step;
+  path.slice(1).forEach(([ball], i) => play.frames.push({ t: wall + (i + 1) * step, ball: fromTL(ball), holder: '' }));
+}
