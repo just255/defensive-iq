@@ -7,11 +7,12 @@ const parkBoard = (() => {
   // How often a board was painted anew since the page opened, for the tests.
   let repaints = 0;
   function textNow() {
+    if (document.body.dataset.replay) return null;
     const count = { balls: game.balls, strikes: game.strikes, outs: game.outs };
     if (fullGame.on) {
       const { runs, ...at } = fullGameScreen.board, { log, game: { over } } = fullGame.state, ended = fullGameScreen.name === 'final';
       return { rows: GameDays.TEAMS.map(({ name }, side) => [name, String(runs[side])]), inning: ended ? 'Final' : GameWords.inning(at),
-        count: ended ? null : count, line: GameWords.lineScore(log, { ...at, over }) };
+        count: ended || playsFromAbove.board ? null : count, line: GameWords.lineScore(log, { ...at, over }) };
     }
     if (mode !== 'live') return null;
     const { runs, hits } = game.tally;
@@ -19,12 +20,14 @@ const parkBoard = (() => {
   }
   // While no park stands there is no board to tell. Between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
   // the board whole, so a change waits for their end; in the menu the full game is off already, and is told before the plays stop. `isNew`: a park just
-  // put on, which is told under the plays too, for their picture of the park is taken with its board, and is not drawn then.
+  // put on, or the next play from above: it is told under the plays too, for their picture of the park is taken with its board, and is not drawn then. They have
+  // no count, so neither has the board. Gives whether the board is another one now.
   function paint(isNew) {
     const covered = fullGame.on && playsFromAbove.board;
-    if (['windup', 'flight'].includes(game.phase) || covered && !isNew || !parkScene.on?.board(textNow())) return;
+    if (!document.body.dataset.replay && ['windup', 'flight'].includes(game.phase) || covered && !isNew || !parkScene.on?.board(textNow())) return false;
     repaints++;
     if (!covered) drawNow();
+    return true;
   }
   // Another park, or one that was just made, has not been told yet.
   parkScene.onChange(() => paint(true));

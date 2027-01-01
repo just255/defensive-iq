@@ -68,7 +68,7 @@ const fullGame = (() => {
   const words = () => ({ turn: GameWords.turn(state.turn + 1), standing: GameWords.standing(state.game.runs), stakes: GameWords.stakes(state.game) });
   function situation() {
     const { turn, standing, stakes } = words();
-    return { when: undecided ? UNDECIDED : `${turn} · ${standing}`, goal: `With a homer: ${stakes}`, worth: ResultPoints.WORTH };
+    return { when: undecided ? UNDECIDED : `${turn} · ${standing}`, goal: `${GameWords.WITH_HR}: ${stakes}`, worth: ResultPoints.WORTH };
   }
   return {
     get on() { return on; },

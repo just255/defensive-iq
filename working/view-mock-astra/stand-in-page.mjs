@@ -18,7 +18,8 @@ const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", 
 const PLAYED = new Set(["main/tuning", "main/version", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/homer-sign", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
-	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-men", "main/play-clock", "main/play-runner", "main/game-so-far", "main/play-told", "main/play-cards", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-men", "main/play-clock", "main/block-digits", "main/scorebug", "main/result-sign", "main/corner-cards", "main/play-runner", "main/game-so-far", "main/play-told", "main/play-cards", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/fireworks", "main/tower-lamps", "main/people-shadows", "main/trot-men", "main/homer-trot",
 	"main/hold-ring", "main/card-face", "main/player-cards", "derby/words", "derby/mode", "main/swing-daily", "main/swing-replay", "main/swing-screen", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 
 export class Point {
@@ -73,6 +74,7 @@ class Element {
 				if (name.startsWith("data-")) button.dataset[name.slice("data-".length)] = text;
 				else button.attributes[name] = text;
 			}
+			button.disabled = /\bdisabled\b/.test(attributes);
 			button.textContent = html.replace(/<[^>]*>/g, " ").trim();
 			return button;
 		});
@@ -83,12 +85,13 @@ class Element {
 	toggleAttribute() {}
 	addEventListener(name, handler) { (this.handlers[name] ??= []).push(handler); }
 	fire(name, event = {}) { for (const handler of this.handlers[name] ?? []) handler({ type: name, target: this, preventDefault() {}, ...event }); }
-	getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }; }
+	getBoundingClientRect() { return this.id === "play-board" ? { top: 628, width: 387, height: 96 } : { left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 }; }
 	getContext() { return {}; }
 	matches() { return false; }
 	closest() { return this; }
 	contains() { return false; }
 	append(...nodes) { this.children.push(...nodes); }
+	before() {}
 	after() {}
 	cloneNode() { return new Element(this.id); }
 	focus() {}
@@ -240,6 +243,7 @@ export function openPage(folder, search = "", storage = phone(), tab = null, dat
 			static now() { return noon; }
 			constructor(...args) { super(...(args.length ? args : [noon])); }
 		},
+		innerWidth: 411, innerHeight: 741,
 		console: { warn: (text) => warnings.push(text), error: (text) => errors.push(text), log: nothing }, URL, URLSearchParams, history,
 		location: { get href() { return steps[at].href; }, get search() { return new URL(steps[at].href).search; } },
 		document: { getElementById: find, querySelector: (selector) => find(selector), querySelectorAll: () => [], body: find("body"), hidden: false,
@@ -259,7 +263,8 @@ export function openPage(folder, search = "", storage = phone(), tab = null, dat
 		makeGeometricBatting,
 		// The shared kit of the pictures' own parts.
 		PI: Math.PI, sin: Math.sin, cos: Math.cos, abs: Math.abs, mix: (a, b, f) => a + (b - a) * f, v: point,
-		THREE: { Box2, Raycaster: class { setFromCamera() {} ray = { origin: point(0, 0, 1), direction: point(0, 0, -1), at: () => point(touch.x, touch.y, 0) }; } },
+		scene: new THREE.Scene(),
+		THREE: { ...THREE, Box2, Raycaster: class { setFromCamera() {} ray = { origin: point(0, 0, 1), direction: point(0, 0, -1), at: () => point(touch.x, touch.y, 0) }; } },
 		// Where his hand is as he lets go: Tin League's own release point.
 		CONTACT_POSE_MS: pageDecl(index, "CONTACT_POSE_MS"), RELEASE: 1, delivery: { move: nothing, pose: nothing, duration: 2,
 			inHand() { const { x, y, z } = TL.Field.release_point(TL.Field.RIGHT); return page.look("fromTL")({ x, y, z }); } },
@@ -275,7 +280,7 @@ export function openPage(folder, search = "", storage = phone(), tab = null, dat
 		playerScreen: { onHistory: () => false, cancel: nothing, loading: false, stepping: false }, playerPlate: { ask: nothing },
 		// The picture of the plays from above: the moment it was given last, and whether it is open.
 		// `ready` is the real one, with the real blocks behind it: a play that cannot be drawn throws here as it does in the game.
-		playView: { moment: null, isOpen: false, open(names) { this.isOpen = true; this.names = names; drawing?.view.open(names); }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,
+		playView: { moment: null, isOpen: false, open(names, measure) { measure?.(741); this.isOpen = true; this.names = names; drawing?.view.open(names); }, close() { this.isOpen = false; }, retake: nothing, draw(moment) { this.moment = moment; }, viewOf: () => null,
 			ready(play) { (drawing ??= drawingParts(room, { names: this.names })).view.ready(play); } },
 		parkFromAbove: anything,
 		// A park that stands, always; park-game-check.mjs plays the real parts.
@@ -390,7 +395,7 @@ export function standInCanvas(width, height) {
 // `given`: what else the parts see in place of the page's, any name of theirs. Gives { view, marks, figure, park, canvas, painted, resize(width, height) }.
 export function drawingParts(room, { width = 385, height = 395, park, names, given = {} } = {}) {
 	const { page, folder } = room, parts = Object.fromEntries(pagePieces(folder).map(({ file, text }) => [file, text])), canvas = standInCanvas(width, height), painted = [];
-	const elements = { "plays-from-above": { hidden: true, querySelector: () => canvas.sheet }, "play-team": { style: {} } };
+	const elements = { "plays-from-above": { hidden: true, querySelector: () => canvas.sheet } };
 	const part = (name) => {
 		const text = parts[`page/main/${name}.js`];
 		if (!text) throw new Error(`the page has no part main/${name}`);

@@ -28,7 +28,11 @@ const same = (name, wanted, table) => row(name, () => [wanted.length > 0 && miss
 const pageWords = (pattern) => [...text.matchAll(pattern)].map((m) => m[1]);
 
 // ---- Pitch kinds: every kind anyone throws needs a row in every table keyed by kind ----
-const PITCH_TYPES = pageDecl(PAGE, "PITCH_TYPES");
+const PITCH_TYPES = pageDecl(PAGE, "PITCH_TYPES", { Staff });
+row("T1 the practice arm and the staff call the four-seam pitch 4-seam", () => {
+	const name = PITCH_TYPES.find(t => t.kind === "four-seam").name;
+	return [name === "4-seam" && Staff.KINDS["four-seam"].name === name, name];
+});
 const arsenal = Object.fromEntries(Arsenal.KINDS.map((k) => [k.name, k]));
 const tables = { "Arsenal.KINDS": arsenal, "Staff.KINDS": Staff.KINDS, "PitchSpots.WAY_PCT": PitchSpots.WAY_PCT,
 	"PitchingPlans.FAMILY_OF": PitchingPlans.FAMILY_OF, "Pitcher.PRACTICE_ROLES": Pitcher.PRACTICE_ROLES,

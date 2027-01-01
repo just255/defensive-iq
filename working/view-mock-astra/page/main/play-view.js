@@ -7,6 +7,7 @@
 //   side at bat; batter: whose turn it is, his slot or EMPTY, with no play on; him: the player himself bats; from: the view (viewOf) the step
 //   before ended on, or null; fresh: 0 to 1, how far a new side has come on, 1 when left out; still: one picture that stands for the whole play,
 //   the men as at its last out, run or call, the ball's ways in full;
+//   shift: [x, y], how far off its place the whole picture is painted, CSS px, or null;
 //   step: the step it belongs to, which is warned of once when it cannot be drawn }.
 // For a chart instead of a play, { chart(g, lens), step } draws on the empty park with the very same projection.
 const playView = (() => {
@@ -14,19 +15,20 @@ const playView = (() => {
   const DENSEST = 3;   // device px to a CSS px, at most
   const PREPARE_MS = 2.5;   // how long a frame of a play goes on with the drawings of the moments after it
   let width = 0, height = 0, dense = 1, last = null;
+  let measureRoom, room;
   let roster = null;   // the names supplied by a mode with its own lineup
   let idle = null;   // the scene with no play that was made last, { key, play }
   let warned = null;   // the step whose picture was last warned of
   let isBehind = false;   // the city came during the play that is on: the park is taken again before the next moment that is not of it
 
-  const box = () => ({ toImage: parkFromAbove.toImage, width, height });
+  const box = () => ({ toImage: parkFromAbove.toImage, width, height, room });
   const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: roster ?? { day: fullGame.day, own: dayBoard.ownName } });
 
   // Makes what a play is drawn from, for the box as it is now. Throws on a play that cannot be drawn.
   function ready(play) {
     Acts.of(play);
     if (!width) return;
-    Follow.cropAt(play, 0, parkFromAbove.toImage, width, height);
+    Follow.cropAt(play, 0, parkFromAbove.toImage, width, height, room);
     labelsOf(play);
   }
 
@@ -41,7 +43,7 @@ const playView = (() => {
   const timeOf = ({ play, t, still }) => !play ? 0 : still ? play.events.findLast(({ what }) => ['out', 'run', 'call'].includes(what)).t : t;
 
   function cropOf(moment) {
-    const play = playOf(moment), how = [parkFromAbove.toImage, width, height];
+    const play = playOf(moment), how = [parkFromAbove.toImage, width, height, room];
     const to = moment.still && moment.play ? Follow.stillAt(play, timeOf(moment), ...how) : Follow.cropAt(play, timeOf(moment), ...how);
     const from = moment.from?.width === width && moment.from.height === height ? moment.from : null;
     return { ...Follow.glide(from, to, moment.t), width, height };
@@ -72,7 +74,7 @@ const playView = (() => {
 
   function compose(moment) {
     const { bases, batting, fresh = 1, him = false, still = false, chart } = moment;
-    const crop = chart ? Follow.limits(parkFromAbove.toImage, width, height) : cropOf(moment), lens = PlayPlaces.lensOf(crop, parkFromAbove.toImage);
+    const crop = chart ? Follow.limits(parkFromAbove.toImage, width, height) : cropOf(moment), lens = PlayPlaces.lensOf(crop, parkFromAbove.toImage, room?.man);
     parkFromAbove.paintOn(g, crop, width, height);
     if (chart) return chart(g, lens);
     const play = playOf(moment), t = timeOf(moment);
@@ -101,13 +103,18 @@ const playView = (() => {
     for (const man of men) if (man.ball) playMarks.held(g, man);
     // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
     const names = labelsOf(play);
-    playMarks.labels(g, men, names, t, you, width, height);
+    const batterCard = roster && moment.step?.kind !== 'inning', pitcherCard = roster && moment.step?.kind === 'before';
+    const labeled = men.filter(man => {
+      if (man.runs && !man.from && (batterCard || moment.told)) return false;
+      return !(pitcherCard && man.who === 'P');
+    });
+    playMarks.labels(g, labeled, names, t, you, width, height);
     if (!gone && air) playMarks.ball(g, air, t);
     if (gone && !still) {
       const at = PlayMoment.ballAt(play.ball, gone.t);
       playMarks.burst(g, lens.place(at.p, at.h), t - gone.t);
     }
-    playMarks.tags(g, { told, lens, play, t, batting, still, names }, width, height);
+    playMarks.tags(g, { told, lens, play, t, batting, still, names, result: moment.told }, width, height);
     if (you) playMarks.you(g, you, width, height);
 
     if (moment.play && !still) playFigure.prepare(play, box(), t, PREPARE_MS);
@@ -120,13 +127,23 @@ const playView = (() => {
     g.setTransform(dense, 0, 0, dense, 0, 0);
   }
 
+  // Off its place, and just so much larger that no edge of it comes into view.
+  function shiftBy([x, y]) {
+    const larger = 1 + 2 * Math.max(Math.abs(x) / width, Math.abs(y) / height);
+    g.translate(width / 2 + x, height / 2 + y);
+    g.scale(larger, larger);
+    g.translate(-width / 2, -height / 2);
+  }
+
   // A moment that cannot be drawn never stops the game: the park alone is painted.
   // The scale is set each time: a phone that took the canvas's memory in the background gives it back without one.
   function paint(moment) {
     try {
       g.setTransform(dense, 0, 0, dense, 0, 0);
+      if (moment.shift) shiftBy(moment.shift);
       compose(moment);
     } catch (error) {
+      if (moment.shift) throw error;
       complain(moment, error);
       // Nothing half drawn stays, nor a setting of the canvas.
       dress();
@@ -152,7 +169,7 @@ const playView = (() => {
     isBehind = false;
     playFigure.fit(dense);   // the drawings are gone with the graphics memory, too
     try {
-      parkFromAbove.take(width, height);
+      parkFromAbove.take(width, height, room);
     } catch (error) {
       console.warn(`The park from above was not taken: ${error.message}`);
     }
@@ -165,18 +182,12 @@ const playView = (() => {
     else retake();
   }
 
-  // The team's label stands and is as large as the views leave room for.
-  function placeTeam() {
-    const { left, bottom, width: wide, height: high } = Follow.teamLabel(width, height);
-    Object.assign($('play-team').style, { left: `${left}px`, bottom: `${bottom}px`, maxWidth: `${wide}px`, minHeight: `${high}px` });
-  }
-
   // Fits the drawing to its box. A box that is hidden has no size; the observer tells when it has one again.
   function fit() {
     ({ width, height } = sheet.getBoundingClientRect());
     dense = Math.min(DENSEST, devicePixelRatio);
     dress();
-    if (width) placeTeam();
+    if (width) room = measureRoom?.(height);
     retake();
   }
 
@@ -188,7 +199,8 @@ const playView = (() => {
     if (now.width !== width || now.height !== height) fit();
   }
 
-  function open(names = null) {
+  function open(names = null, measure = null) {
+    measureRoom = measure;
     roster = names;
     screen.hidden = false;
     fit();
@@ -199,7 +211,7 @@ const playView = (() => {
   function close() {
     watch?.disconnect();
     screen.hidden = true;
-    last = idle = warned = roster = null;
+    last = idle = warned = roster = measureRoom = room = null;
     isBehind = false;
     playFigure.fit(dense);
     parkFromAbove.drop();

@@ -77,7 +77,7 @@ const fullGameScreen = (() => {
     const { state, day } = fullGame, { title, innings } = GameWords.final(state.game);
     return `<div class="fade"></div><div class="won"><h2>${title}</h2><p>Day ${day}${innings > INNINGS ? ` · ${innings} innings` : ''}</p></div>`;
   }
-  const stake = () => `<div class="stake"><span class="micro">With a homer</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
+  const stake = () => `<div class="stake"><span class="micro">${GameWords.WITH_HR}</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
   // The one painter of the score, the tag and the final title, and of the screen's name, which the styles read. `picking`: he picks, and
   // the ball is not hit yet.
   function onField(picking) {

@@ -467,7 +467,7 @@
   /* Work the Count: its own panel in place of the feedback, the Swing button and the players. */
   [data-game="live"] .deck, [data-game="live"] .slow-only, [data-game="slow"] :is(#action, .live-only) { display: none !important; }
   /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
-  .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
+  :where(body:not([data-play-step])) .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
   .deck .row { display: flex; gap: 6px; }
   .deck .row > button { flex: 1; min-width: 0; }
   .deck .row > [data-do="swing"] { flex: 2; }
@@ -666,37 +666,12 @@
      body is the step's kind (main/plays-from-above.js). */
   #plays-from-above { position: absolute; inset: 0; z-index: 4; background: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #plays-from-above canvas { touch-action: manipulation; }
+  /* Only the field fades away to show the park beneath it. */
+  #plays-from-above > canvas { will-change: opacity; }
+  [data-trot] #plays-from-above { background: none; }
+  [data-trot] #overlay { visibility: hidden; }
   #plays-from-above h2 { margin: 0; font-weight: 850; line-height: 1.1; }
   #plays-from-above .micro { display: block; }
-
-  /* What happened: one large line at the foot, as the game's own "You win". */
-  #play-words { position: absolute; inset: auto 0 0; pointer-events: none; }
-  #plays-from-above #play-words > div { padding: 34px 10px 10px; background: linear-gradient(transparent, #07121de6 62%); text-align: center; text-shadow: 0 2px 6px #04101a; white-space: nowrap; }
-  #plays-from-above #play-words span { display: block; min-height: 1.2em; color: #e3ece6; font-size: .78rem; line-height: 1.35; }
-  #plays-from-above #play-words .since { font-weight: 650; }
-  #plays-from-above #play-words h2 { min-height: 1.1em; color: #fffaf0; font-size: min(1.72rem, 6.8vw); letter-spacing: .005em; }
-  #plays-from-above #play-words .told h2 { animation: play-rise .22s cubic-bezier(.2, 1.4, .5, 1); }
-  #plays-from-above #play-words .good h2 { color: var(--mint); }
-  #plays-from-above #play-words .you h2 { color: var(--amber); font-size: 2.1rem; }
-  @keyframes play-rise { from { opacity: 0; transform: translateY(12px) scale(.9); } }
-  /* Which side is his, clear of every ball's way. Where it stands, how wide it may be and how high it is at least come from Follow.teamLabel
-     (main/play-view.js). In a box too narrow for one line the words take two, and the square gives them the room: it narrows to a stripe. */
-  #plays-from-above #play-team { position: absolute; display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border: 1px solid var(--trim); border-radius: 5px; background: #0b1823e8; font-size: .7rem; font-weight: 760; line-height: 1.2; letter-spacing: .05em; text-transform: uppercase; pointer-events: none; }
-  #plays-from-above #play-team i { flex: 0 1000 auto; width: 12px; min-width: 4px; height: 12px; border: 1.5px solid #fff2d5; border-radius: 3px; background: #b2384a; }
-
-  /* On a phone held upright the label's end is beside the plate: smaller, so a man who comes home does not run over it. */
-  @media (max-width: 430px) {
-    #plays-from-above #play-team { gap: 2px; padding: 0 2px; font-size: .6875rem; letter-spacing: 0; }
-    #plays-from-above #play-team i { width: 10px; height: 10px; }
-  }
-
-  /* Runs: green for his team, dark for the others. */
-  #plays-from-above .sign { position: absolute; top: 27%; left: 50%; min-width: 62%; padding: 9px 14px 12px; border: 1px solid var(--trim); border-radius: 7px; transform: translateX(-50%); background: #0b1823; box-shadow: var(--panel-line); color: #fff6dc; text-align: center; white-space: nowrap; pointer-events: none; animation: play-sign .32s cubic-bezier(.2, 1.5, .4, 1); }
-  #plays-from-above .sign.good { border: 0; border-radius: 0; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); background: linear-gradient(#b9efcf, #74c498); box-shadow: inset 0 2px 0 #e9fff2, inset 0 -4px 0 #3f8a62; color: #0c2a20; }
-  #plays-from-above .sign h2 { font-size: min(1.5rem, 6vw); letter-spacing: .01em; }
-  #plays-from-above .sign b { display: block; margin-top: 3px; font-size: min(1.5rem, 6vw); font-weight: 850; line-height: 1.1; }
-  #plays-from-above .sign .micro { font-size: .74rem; }
-  @keyframes play-sign { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
 
   /* A card over the whole picture: a half begins, the day opens, or what his at-bat changed. */
   #plays-from-above .half { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 0 10px; background: #07121dcf; text-align: center; pointer-events: none; animation: play-fade .2s; }
@@ -719,74 +694,23 @@
   #plays-from-above .sides b { display: block; color: var(--ink); font-size: .92rem; white-space: nowrap; }
   @keyframes play-fade { from { opacity: 0; } }
 
-  /* The game so far, over the picture. What its rows share with the short list's is in :where(), so either list's own rules win. */
+  /* The game so far, over the picture. */
   #plays-from-above #play-list { position: absolute; inset: auto 0 0; max-height: 100%; padding: 12px; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--trim); background: #10202bf7; touch-action: pan-y; }
-  #plays-from-above #play-list h2 { margin-bottom: 4px; color: var(--muted); font-size: .64rem; font-weight: 760; }
-  :where(#play-list, [data-game-screen="between"] .feed) p { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: left; white-space: nowrap; }
+  #plays-from-above #play-list h2 { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 760; }
+  #play-list p { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 6px; text-align: left; white-space: nowrap; }
   #plays-from-above #play-list p { height: 27px; color: #d3dfdc; font-size: .88rem; }
-  :where(#play-list, [data-game-screen="between"] .feed) span { overflow: hidden; text-overflow: ellipsis; }
-  :where(#play-list, [data-game-screen="between"] .feed) b { font-weight: 700; }
-  :where(#play-list, [data-game-screen="between"] .feed) i { font-size: .74rem; font-style: normal; }
-  :where(#play-list, [data-game-screen="between"] .feed) svg { width: 8px; }
-  :where(#play-list, [data-game-screen="between"] .feed) u { text-decoration: none; }
+  #play-list span { overflow: hidden; text-overflow: ellipsis; }
+  #play-list b { font-weight: 700; }
+  #play-list i { font-size: .74rem; font-style: normal; }
+  #play-list svg { width: 8px; }
+  #play-list u { text-decoration: none; }
   #plays-from-above #play-list .you { margin-inline: -8px; padding-inline: 8px; border-radius: 4px; background: #ffc56e1f; }
-  :is(#plays-from-above #play-list, [data-game-screen="between"] #full-game .feed) .you { color: var(--amber); }
-  :where(#play-list, [data-game-screen="between"] .feed) .you span { font-weight: 850; }
-  :where(#play-list, [data-game-screen="between"] .feed) .good b { color: var(--mint); }
+  #plays-from-above #play-list .you { color: var(--amber); }
+  #play-list .you span { font-weight: 850; }
+  #play-list .good b { color: var(--mint); }
 
   /* For a screen reader alone. */
   #plays-from-above #play-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-  /* Around the picture. The count means nothing while others bat: the script has no pitches. */
-  [data-game-screen="between"]:not([data-play-step="up"]) :is(.count, .lights) { opacity: .32; }
-  [data-game-screen="between"] :is(#field-header, #legend) { display: none; }
-  /* A run on the board: seen from the corner of the eye. */
-  [data-game-screen="between"] .teams strong.pop { opacity: 1; color: #fff6dc; text-shadow: 0 0 14px #fff6dc80; animation: play-pop .9s cubic-bezier(.2, 1.5, .4, 1); }
-  [data-game-screen="between"] .teams strong.good { color: var(--mint); text-shadow: 0 0 14px #9edcb7b0; }
-  @keyframes play-pop { from { transform: scale(1.9); } }
-
-  /* Under it: the list and the buttons. As tall at every step, so the picture never changes its size. */
-  [data-game-screen="between"] #full-game { grid-template-rows: 1fr; align-content: stretch; height: 176px; min-height: 0; }
-  [data-game-screen="between"] .moment { display: grid; align-content: center; padding-block: 2px; }
-  /* Its large line may take two lines: what is around it is closer together then, and the gold button stays in its place. */
-  [data-play-step="up"] #full-game { gap: 5px; }
-  [data-game-screen="between"] .moment h2 { line-height: 1.1; }
-  [data-game-screen="between"] .moment p { color: #c9d8cf; font-size: .86rem; line-height: 1.25; }
-  [data-game-screen="between"] .moment p b { color: var(--amber); }
-  [data-game-screen="between"] .feed { position: relative; display: grid; grid-auto-rows: 24px; align-content: center; min-height: 44px; padding-block: 0; font: inherit; }
-  [data-game-screen="between"] .feed p { color: var(--muted); font-size: .86rem; }
-  [data-game-screen="between"] .feed p:first-child { color: var(--ink); font-size: .95rem; font-weight: 750; }
-  [data-game-screen="between"] .feed small { color: var(--muted); font-size: .86rem; text-align: center; }
-  [data-game-screen="between"] .feed em { position: absolute; top: -1px; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 3px 3px; background: var(--trim); }
-  [data-game-screen="between"] .feed p:nth-of-type(3), [data-play-step="up"] .feed p:nth-of-type(2) { display: none; }
-  [data-game-screen="between"] .link { min-height: 44px; border: 1px solid #c99a5866; border-radius: 7px; background: #10202b; color: var(--ink); font-size: .86rem; font-weight: 700; }
-  [data-game-screen="between"] .link:disabled { opacity: .5; cursor: default; }
-
-  /* Beside the picture the panel is narrow: its two buttons stand side by side at the foot, and have no studs. */
-  @media (min-aspect-ratio: 5/4) {
-    [data-game-screen="between"] main > #full-game { grid-row: 4 / -1; align-self: end; }
-  }
-  @media (min-aspect-ratio: 5/4) and (max-width: 1000px) {
-    [data-game-screen="between"] #full-game { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    [data-game-screen="between"] #full-game > :not(.link, .link + .action) { grid-column: 1 / -1; }
-    [data-game-screen="between"] .link + .action { --bolt: linear-gradient(transparent, transparent); padding: 0; font-size: .92rem; white-space: nowrap; }
-  }
-  /* A phone held sideways: a third line instead of the runs, which the whole list has. */
-  @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
-    [data-game-screen="between"] #full-game { gap: 5px; height: 172px; }
-    #plays-from-above .sides { margin-top: 6px; }
-    #plays-from-above .sign { min-width: 44%; }
-    #plays-from-above #play-words > div { padding-bottom: 6px; }
-    #plays-from-above #play-words h2 { font-size: 1.6rem; }
-    #plays-from-above #play-list p { height: 22px; }
-    [data-game-screen="between"] .moment h2 { font-size: .9rem; }
-    [data-game-screen="between"] .moment p { font-size: .77rem; }
-    [data-game-screen="between"]:not([data-play-step="up"]) .feed p:nth-of-type(3) { display: grid; }
-    [data-game-screen="between"] .feed u { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #plays-from-above *, [data-game-screen="between"] .teams strong { animation: none !important; }
-  }
   /* The day board (main/day-board.js). Its class names are bare, so every rule starts at #days-modes, the board with Back under it. */
   .menu #days-modes { --slate-sign: linear-gradient(#24394a, #172a37 55%, #11202b); --bad: #ff8f70; --cut: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); width: min(100%, 500px); min-height: 0; }
@@ -1294,6 +1218,7 @@
   }
 
   [data-settings] :is(header, .menu-top, .teams, .scoreboard) { opacity: .45; }
+  [data-settings][data-replay] :is(#swing-park, #swing-replay) { opacity: .45; }
   [data-settings] .derby-end { visibility: hidden; }
   [data-menu][data-settings] .park > #overlay { display: block !important; }
   @media (max-aspect-ratio: 5/4) {
@@ -1472,7 +1397,7 @@
   .menu:has(#swing-modes:not([hidden])) :is(.title, .menu-top) { display: none; }
   [data-waiting-city] .menu:has(#swing-modes:not([hidden])) { background: var(--night); }
   /* The view's resize observer takes the picture as soon as its canvas has a size. */
-  [data-waiting-city] #swing-park :is(#plays-from-above, .key) { display: none; }
+  [data-waiting-city]:not([data-replay]) #swing-park :is(#plays-from-above, .key) { display: none; }
   .menu #swing-modes { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 460px); gap: 10px; }
   #swing-title { width: min(100%, 252px); margin: auto; }
   #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(100%, 300px); }
@@ -1500,7 +1425,7 @@
   #swing-picker .line { border: 0; border-radius: 5px; background: #07141a; box-shadow: none; font-size: 1.1rem; }
   #swing-picker .line :is(th, td) { padding-block: 4px; }
   #swing-picker .line th { font-size: .75rem; }
-  #swing-picker .line tr > :first-child { width: 54px; padding-left: 10px; }
+  #swing-picker .line tr > :first-child { width: 76px; padding-left: 10px; }
   #swing-picker .line .r { width: 20%; max-width: 64px; }
   #swing-picker .tomorrow { margin-top: auto; padding-top: 6px; border-top: 1px solid #95b7a433; color: #c9d8cf; font-size: .875rem; }
   #swing-picker .tomorrow button { padding: 0; border: 0; background: none; color: var(--amber); font-weight: 750; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1539,12 +1464,12 @@
   #swing-end { position: fixed; inset: 0; z-index: 8; display: grid; grid-template: minmax(138px, 1fr) auto / minmax(0, 706px); justify-content: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); overflow: auto; background: var(--night); }
   #swing-park { position: relative; overflow: hidden; border-radius: 8px; }
   #swing-park #plays-from-above { pointer-events: none; }
-  #swing-park #plays-from-above > :not(canvas) { display: none; }
+  #swing-park #plays-from-above > :not(canvas, #play-board), body:not([data-replay]) #swing-park #play-board { display: none; }
   #swing-won { z-index: 5; background: linear-gradient(transparent calc(100% - 106px), #07121de6); }
   #swing-won .key { position: absolute; top: 8px; left: 10px; display: flex; gap: 12px; color: #e9f1ea; font-size: .84rem; font-weight: 700; text-shadow: 0 1px 3px #000; }
   #swing-won h2 { font-size: 2.1rem; }
   #swing-result { display: grid; gap: 8px; align-content: center; }
-  #swing-result .line tr > :first-child { width: 52px; padding-left: 7px; }
+  #swing-result .line tr > :first-child { width: 64px; padding-left: 7px; }
   #swing-result .card { margin: 0; }
   #swing-result .totals { grid-template-columns: repeat(3, 1fr); grid-auto-flow: row; font-size: .8rem; }
   #swing-result .totals div { padding: 7px 2px; }
@@ -1559,53 +1484,11 @@
   #swing-result .action:only-child { grid-column: 1 / -1; }
   #swing-notice { position: fixed; z-index: 10; top: max(5px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(94%, 510px); padding: 7px 10px; border: 1px solid var(--amber); border-radius: 6px; background: #192733; color: #ffe1a2; font-weight: 700; text-align: center; pointer-events: none; }
 
-  /* Watch it back. The strip and the batter's card keep their height when the play is told. */
-  #swing-replay { display: grid; gap: 8px; min-width: 0; align-content: center; grid-template-columns: minmax(0, 1fr); }
-  #swing-end:has(#swing-replay:not([hidden])) #swing-won h2, #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); }
-  #swing-won .won-gold h2, #homer-sign h2 { color: var(--bar-gold); }
-  #swing-replay .strip, #swing-batter { border: 1px solid #bd965d; border-radius: 6px; overflow: hidden; }
-  #swing-replay .strip { display: flex; align-items: center; height: 38px; background: #08141a; }
-  #swing-replay .strip b { padding-inline: 12px; font-weight: 800; }
-  #swing-outs { border-inline: 1px solid #51645f; }
-  #swing-bags { display: flex; margin-left: 12px; }
-  #swing-runs { display: grid; place-items: center; margin-left: auto; height: 100%; color: #16252a; background: #ffda91; }
-  #swing-batter { --card: 154px; display: grid; grid-template-columns: var(--card) minmax(0, 1fr); background: linear-gradient(#1a303a, #111f29); }
-  #swing-batter .front { width: var(--card); aspect-ratio: 5 / 7; border-radius: 5px 7px 7px 5px; box-shadow: 2px 0 9px #0008; }
-  #swing-batter .shot { border-radius: 4px; }
-  #swing-batter .no { font-size: calc(var(--card) * .17); }
-  #swing-batter .role { padding: 3px 7px; font-size: calc(var(--card) * .07); letter-spacing: .03em; line-height: 1.2; }
-  #swing-batter .name h2 { padding: 5px 5%; border-top-width: 2px; font-size: calc(var(--card) * .1); white-space: nowrap; }
-  #swing-batter .facts { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 10px 12px; color: #b9ccc8; font-size: .87rem; font-weight: 600; }
-  #swing-batter .stats { display: grid; grid-auto-flow: column; padding-block: 7px; border-block: 1px solid #95b7a44d; font-size: .75rem; text-align: center; }
-  #swing-batter .stats div + div { border-left: 1px solid #95b7a44d; }
-  #swing-batter b { color: var(--ink); font-weight: 800; }
-  #swing-batter .stats b { display: block; font-size: .97rem; line-height: 1.45; white-space: nowrap; }
-  #swing-batter p { line-height: 1.3; }
-  #swing-batter p b { display: block; font-size: 1rem; }
-  #swing-batter .good b { color: var(--mint); }
-  #swing-batters { overflow-x: auto; scrollbar-width: none; display: flex; gap: 6px; }
-  #swing-batters span { flex: none; align-self: center; padding-inline: 4px; color: #ffe7b7; font-size: .7rem; font-weight: 650; text-align: center; }
-  #swing-batters button { flex: 0 0 calc((100% - 24px) / 5); min-width: 44px; padding: 0; height: 44px; border: 1px solid #38505a; border-radius: 6px; background: #1a2e36; color: #baccce; font-size: .7rem; font-weight: 650; cursor: pointer; }
-  #swing-batters b { display: block; font-size: .94rem; font-weight: 850; }
-  #swing-batters .hit b { color: var(--mint); }
-  #swing-batters .homer b { color: #ffd07a; }
-  #swing-batters :is(.out, [aria-current]) { color: var(--ink); }
-  #swing-batters [aria-current] { border: 2px solid #ffe7b7; background: #2b434a; }
-  #swing-controls { display: grid; grid-template-columns: 1fr 14% 1fr 14%; gap: 7px; }
-  #swing-controls .action { margin: 0; padding: 0; min-height: 48px; font-size: 1rem; gap: 0; background-position: 8px center, calc(100% - 8px) center, center; }
-  #swing-controls .plain { font-size: 2rem; line-height: 1; background-position: center; }
-  #swing-controls .plain:disabled { opacity: .5; }
+  #homer-sign h2 { font-size: clamp(1.7rem, 9vw, 2.35rem); color: var(--bar-gold); }
   @media (max-width: 390px), (min-aspect-ratio: 5/4) {
-    #swing-batter { --card: 138px; }
-    #swing-batter .facts { padding: 8px 9px; font-size: .81rem; }
-    #swing-batter .stats { font-size: .67rem; }
-    #swing-batter .stats b { font-size: .84rem; }
-    #swing-batter p b { font-size: .86rem; }
-    #swing-batters button { font-size: .63rem; }
-    #swing-controls .action:not(.plain) { font-size: .88rem; letter-spacing: .025em; }
-    #swing-replay .strip b { padding-inline: 9px; }
     #swing-result .action { padding-inline: 18px; background-position: 5px center, calc(100% - 5px) center, center; letter-spacing: .02em; }
-    #swing-picker .line tr > :first-child { width: 42px; padding-left: 4px; }
+    #swing-picker .line tr > :first-child { width: 56px; padding-left: 4px; }
+    #swing-picker .line td:first-child { font-size: .8rem; }
     #swing-picker .line .r { width: 38px; }
     #swing-picker .line, #swing-picker .line td.r { font-size: .94rem; }
     #swing-picker .totals, #swing-picker .line th { font-size: .68rem; }
@@ -1621,7 +1504,6 @@
   }
   @media (min-aspect-ratio: 5/4) {
     #swing-end { grid-template: 1fr / minmax(0, 1fr) clamp(300px, 36vw, 420px); }
-    #swing-end:has(#swing-replay:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(316px, 46vw, 420px); }
     .menu #swing-modes { width: min(100%, 900px); gap: 5px; }
     #swing-modes #swing-title, #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(40svh, 240px); }
     #swing-picker .brass > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1649,6 +1531,148 @@
   }
   @media (min-aspect-ratio: 5/4) and (max-height: 430px) {
     #swing-result .action { min-height: 44px; }
+  }
+  /* Both views measure the same frame, including the room above the phone's bottom edge. */
+  body:where([data-play-step], [data-replay]) {
+    --frame: min(100vw - 24px, 387px);
+    --bug: 72px;
+    --bar: 48px;
+    --bottom: calc(max(14px, env(safe-area-inset-bottom)) + 3px);
+    --behind: calc(var(--bottom) + var(--bug) + var(--bar));
+    --buttons: calc(var(--frame) - 8px);
+    --start: calc(50% - var(--buttons) / 2);
+    --game-cols: 113fr 150fr 113fr;
+    --replay-cols: 101fr 49fr 72fr 49fr 101fr;
+    overflow: hidden;
+  }
+  body[data-replay] { --bug: 48px; }
+  body[data-play-step] :is(.teams, .scoreboard, #field-header, #legend) { display: none; }
+  body[data-play-step] #park, [data-replay] #swing-park { position: fixed; inset: 0; min-height: 0; max-height: none; height: auto; border: 0; border-radius: 0; }
+  [data-replay] #swing-end { display: block; padding: 0; overflow: hidden; }
+  [data-replay] #swing-won { background: none; pointer-events: none; }
+  [data-replay][data-waiting-city] #swing-park canvas { visibility: hidden; }
+  :is([data-play-step], [data-replay]) #plays-from-above::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(#020b12a6, transparent 64px, transparent calc(100% - var(--behind) - 10px), #020b12b0);
+  }
+  body:is([data-play-step], [data-replay]) header { position: fixed; inset: calc(env(safe-area-inset-top) + 5px) max(12px, 50vw - 353px) auto; z-index: 9; pointer-events: none; }
+  body:is([data-play-step], [data-replay]) header button { height: 44px; pointer-events: auto; }
+  body:is([data-play-step], [data-replay]) #to-menu { width: 70px; }
+  body:is([data-play-step], [data-replay]) #to-menu svg { height: 31px; }
+  body:is([data-play-step], [data-replay]) #open-settings { width: 44px; margin: 0 -8px 0 0; }
+  body:is([data-play-step], [data-replay]) #open-settings svg { width: 29px; height: 29px; }
+  body:is([data-play-step], [data-replay]) #version { display: none; }
+  body:is([data-play-step], [data-replay]) #build { position: absolute; top: 44px; right: 0; }
+  body:is([data-play-step], [data-replay]) #update::after { inset: 0; }
+
+  .result-sign { position: absolute; z-index: 5; top: env(safe-area-inset-top); left: 50%; translate: -50%; max-width: calc(100% - 174px); overflow: visible; animation: sign-down .24s ease-out; }
+  @keyframes sign-down { from { transform: translateY(-120%); } }
+  #plays-from-above .half { top: 56px; }
+  #plays-from-above .half, #plays-from-above #play-list { z-index: 3; bottom: calc(var(--behind) + 44px); max-height: calc(100% - var(--behind) - 100px); }
+  #plays-from-above:has(#play-list:not([hidden])) :is(#play-card, #play-sign) { display: none; }
+  #play-board { position: absolute; z-index: 6; bottom: var(--bottom); left: 50%; translate: -50%; width: var(--frame); height: calc(var(--bug) + var(--bar)); pointer-events: none; }
+  #play-board svg { display: block; overflow: visible; }
+
+  /* The bar shares its brass rim with the board. */
+  body[data-play-step] main #full-game, #swing-controls {
+    position: fixed; z-index: 7; left: var(--start); bottom: calc(var(--bottom) + 4px);
+    display: grid; grid-template-columns: var(--game-cols); gap: 1.6px; width: var(--buttons); height: 44px; margin: 0; padding: 0;
+  }
+  #swing-controls { grid-template-columns: var(--replay-cols); }
+  body[data-play-step="stuck"] main #full-game { grid-template-columns: 1fr; }
+  body[data-play-step="stuck"] #full-game .card { position: fixed; top: 40%; left: 50%; translate: -50% -50%; width: min(92%, 387px); }
+  :is(:where([data-play-step]) #full-game, #swing-controls) > :is(button, span) {
+    display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 0; padding: 0; min-width: 0;
+    background: linear-gradient(#1a2c44, #0c1828); box-shadow: inset 0 2px #5d7c93, inset 0 -3.5px #060e18;
+    color: #f8f4e6; font: 850 13.5px/1 system-ui, sans-serif; white-space: nowrap;
+  }
+  :is(:where([data-play-step]) #full-game, #swing-controls) button:first-child { clip-path: polygon(0 0,100% 0,100% 100%,6.5px 100%,0 calc(100% - 6.5px)); }
+  :is(:where([data-play-step]) #full-game, #swing-controls) button:is([data-do="leave"], [data-do="skip"]) {
+    background: linear-gradient(#386359, #254c44 60%, #193c36); box-shadow: inset 0 2px #9fd6b4, inset 0 -3.5px #122b28;
+    font-size: 13px;
+  }
+  :is(:where([data-play-step]) #full-game, #swing-controls) button:last-child {
+    clip-path: polygon(0 0,100% 0,100% calc(100% - 6.5px),calc(100% - 6.5px) 100%,0 100%);
+    background: linear-gradient(#ffe7b4, #f5c478 55%, #d99c50); box-shadow: inset 0 2px #fff3d1, inset 0 -3.5px #a9713a;
+    color: #1d2a2e; font-size: 14px; letter-spacing: .2px;
+  }
+  :is(:where([data-play-step]) #full-game, #swing-controls) button:disabled { opacity: .45; cursor: default; }
+  :is(:where([data-play-step]) #full-game, #swing-controls) button:enabled:active { filter: brightness(.8); }
+  #swing-controls button, [data-play-step]:not([data-play-step="stuck"]) #full-game button:last-child { text-transform: uppercase; }
+  #swing-controls button[data-do="leave"] { font-size: 14.5px; letter-spacing: .4px; }
+  #swing-controls button:last-child { font-size: 15.5px; letter-spacing: .5px; }
+  #swing-controls span.at-bat { flex-direction: column; gap: 1px; background: linear-gradient(#1b3b38, #0f2526); box-shadow: none; font-size: 15px; }
+  #swing-controls small { font-size: 11.5px; color: #ffe3b0; }
+
+  /* The numbers slide out behind the portrait, which stays through the play. */
+  #swing-batter, #swing-other {
+    position: fixed; z-index: 5; bottom: var(--behind); isolation: isolate; pointer-events: none;
+    font: 700 12px/16px system-ui, sans-serif; text-align: center; white-space: nowrap; filter: drop-shadow(0 4px 6px #020b12b0);
+  }
+  #swing-batter { left: 16px; width: 76px; }
+  #swing-other { right: 16px; }
+  #swing-batter .front { position: relative; aspect-ratio: 5/7; padding: 3px; border-radius: 6px; box-shadow: 0 0 0 1px #2b1d10, 2px 0 7px 1px #000c; }
+  #swing-batter .front, #swing-other .numbers { animation: card-up .32s cubic-bezier(.2,.9,.3,1.06); }
+  #swing-stats .numbers { left: calc(100% - 12px); animation: stats-out .32s cubic-bezier(.2,.9,.3,1.04); }
+  @keyframes card-up { from { transform: translateY(calc(100% + 10px)); } }
+  @keyframes stats-out { from { transform: translateX(calc(-100% + 13px)); } }
+  #swing-batter .no, #swing-other i { position: absolute; top: 1px; right: 4px; color: #fff; font: 850 16px/19px system-ui, sans-serif; text-shadow: 0 1px 3px #000c; }
+  #swing-batter .name h2, #swing-other .arm b { padding: 2px 0 3px; border-top: 2px solid #f5c069; background: var(--kit); color: #fff; font: 850 12.5px/14px system-ui, sans-serif; letter-spacing: -.03em; }
+  #swing-batter .name h2 { letter-spacing: -.055em; }
+  #swing-batter .role, #swing-other u { position: absolute; left: 3px; bottom: 100%; margin: 0; min-width: 22px; padding: 0 4px; border-radius: 3px 3px 0 0; background: #f5c069; color: #1d2a2e; font: 850 12px/15px system-ui, sans-serif; text-decoration: none; }
+  #swing-replay .numbers { position: absolute; right: 0; bottom: 0; }
+  /* The bottom rim and shadow take 6px. Keep 4px clear above them. */
+  #swing-replay .rows { position: absolute; inset: 4px 4px 10px 15px; display: grid; grid-auto-rows: 1fr; }
+  #swing-replay .rows span { display: grid; align-content: center; color: #c3d4cf; font-weight: 650; line-height: 13px; }
+  #swing-replay .rows b { color: var(--ink); font-size: 15.5px; font-weight: 850; line-height: 17px; }
+  #swing-replay .rows > span + span { border-top: 1px solid #95b7a457; }
+  #swing-stats .two { grid-template-columns: 1fr 1.15fr; }
+  #swing-stats .two span + span { border-left: 1px solid #95b7a457; }
+  #swing-other .rows { inset-inline: 8px; }
+  #swing-other .rows > span { display: flex; justify-content: space-between; align-items: center; }
+  #swing-other .rows span b { font-size: 13px; }
+  #swing-stats .good .rows b, #swing-other .good .rows span:not(:last-child) b { color: var(--mint); }
+  #swing-other .arm { position: absolute; inset: 0; padding-top: 46px; color: #e4ece6; }
+  #swing-other .arm b { position: absolute; inset: 24px 3px auto; height: 20px; padding: 0; font-size: 13.5px; line-height: 18px; }
+  #swing-other u { top: 9px; bottom: auto; left: 9px; }
+  #swing-other i { top: 5px; right: 11px; }
+
+  @media (max-width: 379px) {
+    #swing-batter { width: 68px; }
+    #swing-batter .name h2 { font-size: 11px; }
+    #swing-other .rows { inset-inline: 5px; font-size: 11px; }
+    #swing-other .rows span b { font-size: 12px; }
+  }
+  @media (max-width: 379px), (min-aspect-ratio: 5/4) {
+    body:is([data-play-step], [data-replay]) {
+      --game-cols: 96fr 132fr 96fr;
+      --replay-cols: 86fr minmax(44px, 44fr) 62fr minmax(44px, 44fr) 86fr;
+    }
+    #swing-controls button[data-do="leave"] { font-size: 13.5px; }
+    #swing-controls button:last-child { font-size: 14px; }
+    [data-play-step] #full-game button[data-do] { font-size: 12.5px; gap: 3px; }
+    [data-play-step] #full-game button[data-do="skip"] { font-size: 11.5px; }
+  }
+  /* Sideways, put the bar immediately to the right of the board in the same frame. */
+  @media (min-width: 690px) and (min-aspect-ratio: 5/4) {
+    body:is([data-play-step], [data-replay]) {
+      --frame: min(100vw - 24px, 774px);
+      --plate: min(387px, var(--frame) - 330px);
+      --bar: 0px;
+      --bottom: calc(max(8px, env(safe-area-inset-bottom)) + 3px);
+      --buttons: calc(var(--frame) - var(--plate) - 3px);
+      --start: calc(50% - var(--frame) / 2 + var(--plate) - 1px);
+    }
+    body[data-play-step] main #full-game, #swing-controls { bottom: calc(var(--bottom) + (var(--bug) - 44px) / 2); }
+  }
+  @media (max-height: 430px) {
+    #plays-from-above #play-list p { height: 22px; }
+    #plays-from-above .sides { margin-top: 6px; }
+  }
+  [data-waiting-city] .result-sign, [data-waiting-city] #swing-replay :is(.front, .numbers),
+  #swing-replay.still :is(.front, .numbers), #swing-end:has(#swing-replay.still) .result-sign { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #swing-replay :is(.front, .numbers), .result-sign, #plays-from-above .half { animation: none; }
   }
   /* In the flow between the camera buttons and feedback, even on a short field. */
   #homer-sign { position: static; pointer-events: none; }
@@ -1865,10 +1889,11 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=88", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=88", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=88", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=88", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=88", "./park/light.mjs": "./park/light.mjs?v=88", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=88", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=88", "./park/parks.mjs": "./park/parks.mjs?v=88", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=88", "./park/people.mjs": "./park/people.mjs?v=88", "./player/player.mjs": "./player/player.mjs?v=88", "./park/park.mjs": "./park/park.mjs?v=88", "./park/city.mjs": "./park/city.mjs?v=88" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=89", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=89", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=89", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=89", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=89", "./park/light.mjs": "./park/light.mjs?v=89", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=89", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=89", "./park/parks.mjs": "./park/parks.mjs?v=89", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=89", "./park/people.mjs": "./park/people.mjs?v=89", "./player/player.mjs": "./player/player.mjs?v=89", "./park/park.mjs": "./park/park.mjs?v=89", "./park/city.mjs": "./park/city.mjs?v=89" } }
 </script>
 </head>
 <body>
+<svg id="play-paints" width="0" height="0" aria-hidden="true" class="art"></svg>
 <!-- The logo, drawn once for the menu and the game's header: outside both, since a hidden gradient paints nothing. -->
 <svg class="art" width="0" height="0" aria-hidden="true">
   <defs>
@@ -2030,8 +2055,7 @@
     <canvas id="overlay" aria-hidden="true"></canvas>
     <div class="digits" id="plays-from-above" hidden>
       <canvas aria-hidden="true"></canvas>
-      <div id="play-words" aria-hidden="true"></div>
-      <div id="play-team" aria-hidden="true"></div>
+      <div id="play-board"></div>
       <div id="play-sign" aria-hidden="true"></div>
       <div id="play-card"></div>
       <div id="play-list" hidden></div>
@@ -2150,9 +2174,8 @@
   <div id="swing-park"><div id="swing-won" class="fade"></div></div>
   <div id="swing-result"></div>
   <div id="swing-replay" hidden>
-    <div class="strip"><b id="swing-frame"></b><b id="swing-outs"></b><span id="swing-bags"></span><b id="swing-runs"></b></div>
-    <div id="swing-batter"></div>
-    <div id="swing-batters" role="group" aria-label="At-bats by inning"></div>
+    <div id="swing-batter"><div id="swing-stats"></div><div id="swing-portrait"></div></div>
+    <div id="swing-other"></div>
     <div id="swing-controls"></div>
   </div>
 </section>
@@ -7684,7 +7707,7 @@ globalThis.Staff = (() => {
 	// Every kind he can have. `ratio`: its speed over the same man's four-seamer, MLB 2025 (build-50/tables.mjs);
 	// `color` on the night field, `ink` on a card.
 	const KINDS = {
-		"four-seam": { name: "Fastball", ratio: 1, color: "#ffc56e", ink: "#b3261e" },
+		"four-seam": { name: "4-seam", ratio: 1, color: "#ffc56e", ink: "#b3261e" },
 		"sinker": { name: "Sinker", ratio: 0.996, color: "#ff9d7a", ink: "#b55a12" },
 		"cutter": { name: "Cutter", ratio: 0.949, color: "#f3a6c8", ink: "#9c2f6c" },
 		"slider": { name: "Slider", ratio: 0.910, color: "#c9b2ff", ink: "#5b3fa8" },
@@ -7801,7 +7824,7 @@ globalThis.Staff = (() => {
 			reach_back: 0.9, style: POWER, reads: 10, same: 1,
 			pitches: [["four-seam", MAIN, 66], ["curveball", OUT, 51], ["slider", OUT, 59], ["changeup", PACE, 59]],
 			lean: { bands: { first: [1.2, 1, 0.8, 0.8], even: [1.1, 1, 1, 1], behind: [1.2, 1, 0.7, 0.7], two: [1, 1, 1, 0.8] }, ways: { "four-seam": HIGH } },
-			plan: "High heat, and harder in trouble", beat: "Be ready for the fastball; let the high one go" },
+			plan: "High heat, and harder in trouble", beat: `Be ready for the ${KINDS["four-seam"].name}; let the high one go` },
 		{ id: "brannigan", no: 31, name: "Cole Brannigan", type: "Ground ball", photo: "pit-finish", fastball: 94.5, composure: 60,
 			reach_back: 0.42, style: BALANCED, reads: 16, same: 1,
 			pitches: [["sinker", MAIN, 56], ["sweeper", OUT, 48], ["changeup", PACE, 48], ["four-seam", OUT, 54], ["cutter", MAIN, 54]],
@@ -8470,7 +8493,7 @@ globalThis.GameRules = (() => {
 		const groundOut = () => { forced(); return done(1, "ground out", to("Groundout")); };
 		switch (code) {
 			case "K": move(3, 2, 1); return done(1, "strikeout", "Strikeout");
-			case "PO": move(3, 2, 1); return done(1, "pop out", to("Pop out"));
+			case "PO": move(3, 2, 1); return done(1, "pop out", to("Popout"));
 			case "F": {
 				const tags = on(third) && outs < OUTS - 1;
 				move(tags ? 4 : 3, 2, 1);
@@ -8491,7 +8514,7 @@ globalThis.GameRules = (() => {
 				put(third, on(second) ? 4 : 3); put(second, 3); put(batter, 1);
 				return done(1, "fielder's choice", to("Fielder's choice"));
 			case "BB": forced(); put(batter, 1); return done(0, "walk", "Walk");
-			case "E": move(4, 3, 2); put(batter, 1); return done(0, "error", to("Safe on an error"));
+			case "E": move(4, 3, 2); put(batter, 1); return done(0, "error", to("Reached on an error"));
 			case "1B": {
 				const stops = on(second) && speed(second) < SLOW_BELOW && outs < OUTS - 1;
 				move(4, stops ? 3 : 4, !stops && on(first) && speed(first) >= FAST_FROM ? 3 : 2); put(batter, 1);
@@ -9882,10 +9905,10 @@ globalThis.PlayPlaces = (() => {
 	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of a right-handed batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
 	const boxMiddle = (left) => PlayTimeline.sided(BOX_MIDDLE, left);
 
-	function lensOf(crop, toImage) {
+	function lensOf(crop, toImage, size = SIZE) {
 		const place = (p, h = 0) => { const [x, y] = toImage(p, h); return { x: (x - crop.x) * crop.k, y: (y - crop.y) * crop.k }; };
 		const meter = ([x, y]) => place([x + 1, y]).x - place([x, y]).x;
-		return { place, meter, flat: ([x, y]) => max(FLATTEST, EYE[1] / hypot(EYE[1], EYE[2] + y, x)), size: (p) => SIZE * (meter(p) / AT) ** SHRINK };
+		return { place, meter, flat: ([x, y]) => max(FLATTEST, EYE[1] / hypot(EYE[1], EYE[2] + y, x)), size: (p) => size * (meter(p) / AT) ** SHRINK };
 	}
 
 	// Everybody's place: on his bag, in his box, and nobody on anybody.
@@ -9960,11 +9983,11 @@ globalThis.PlayPlaces = (() => {
 // A view is a crop { x, y, k }: the picture px at the box's left top corner, and CSS px to a picture px. Uses tl-play, motion, play-timeline,
 // play-moment, play-acts.
 //
-// Follow.limits(toImage, width, height): the crop that shows the whole field in a box of `width` by `height` CSS px; no view leaves it.
+// Follow.limits(toImage, width, height, edge): the crop that shows the whole field in a box of `width` by `height` CSS px; no view leaves it.
 // Follow.cropAt(play, t, toImage, width, height): the view at `t`.
 // Follow.stillAt(play, t, toImage, width, height): one view of the whole of the ball's way and of the men as they are at `t`.
 // Follow.glide(from, to, since): on the way from the view `from`, or none, to `to`, `since` ms after it set out. GLIDE_MS: how long that takes.
-// Follow.teamLabel(width, height): where the team's label stands over the picture and how large it is, { left, bottom, width, height } in CSS px.
+// Follow.room(behind, sideways, replay): space for the field and names above the joined frame.
 globalThis.Follow = (() => {
 	"use strict";
 
@@ -9975,32 +9998,34 @@ globalThis.Follow = (() => {
 	const RAMP = .22, LEAST = 1000, OPENS = 900, STAYS = 700, WORDS = 14;   // share of a move spent getting going, and stopping; ms a move takes at least, the one that begins at the bat, and how long a man who reaches his base stays in view; px more under home plate when a run comes in, for the result's words
 	const GOES_BACK = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view goes back to the one every play opens with, where it is as the batter touches first; ms from one step's view to the next
 	const FENCE_STEP = 9, CLEARS = 8, ARC = 24;   // degrees between two points of the fence; m: how high a homer's ball is as it goes over; looks along its arc
-	const NARROW = 360;   // CSS px: a picture narrower than this has the team's label in two lines
 	const TAKER = 14;   // px more at the foot of a view of the throws (in a relay, of the last one), for the name under who takes it
 	const kept = new WeakMap();
 
-	// The box of the team's label, px from the picture's left edge and foot, above the words: in one line, but in two on a picture as small as the
-	// smallest phone's, where one line lies on the catcher. The page's style is set from it.
-	const teamLabel = (width) => width < NARROW ? { left: 6, bottom: 68, width: 76, height: 30 } : { left: 10, bottom: 68, width: 170, height: 22 };
+	function room(behind, sideways, replay) {
+		const foot = behind + (sideways ? 56 : 105);
+		// Sideways the two middle infielders stand just behind second, under the three-line sign.
+		return { top: sideways ? 80 : 44, foot, most: .44, side: 30, man: 31, words: behind + 47,
+			after: { top: replay ? 28 : 52, foot: foot + 8 }, replay };
+	}
 
 	// The crop that shows the points `list` ([field point, height]) with the free room round them.
-	function around(list, toImage, width, height, { most = CLOSEST, least = WIDEST, high = false, foot = EDGE.bottom } = {}) {
+	function around(list, toImage, width, height, { most = CLOSEST, least = WIDEST, high = false, foot = EDGE.bottom, top = EDGE.top, side = EDGE.side } = {}) {
 		const q = list.map(([p, h = 0]) => toImage(p, h)), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), [a, b, c, d] = [min(...xs), min(...ys), max(...xs), max(...ys)];
-		const k = max(least, min(most, (width - 2 * EDGE.side) / (c - a), (height - EDGE.top - foot) / (d - b)));
-		return { x: (a + c) / 2 - width / 2 / k, y: high ? b - EDGE.top / k : (b + d) / 2 - (EDGE.top + (height - EDGE.top - foot) / 2) / k, k };
+		const k = max(least, min(most, (width - 2 * side) / (c - a), (height - top - foot) / (d - b)));
+		return { x: (a + c) / 2 - width / 2 / k, y: high ? b - top / k : (b + d) / 2 - (top + (height - top - foot) / 2) / k, k };
 	}
 	const steps = (a, b, n = 6) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 
 	// The fence of the park the timelines are made in, from one corner to the other, on the grass and as high as a homer goes over it, and the whole
 	// arc of every homer, so that no box loses the ball at the top.
-	function limits(toImage, width, height) {
+	function limits(toImage, width, height, edge) {
 		const park = TL.PlayCount.COUNT_PARK, corner = TL.Field.FOUL_LINE_DEG;
 		const fence = steps(-corner, corner, 2 * corner / FENCE_STEP).flatMap((degrees) => {
 			const far = park.radius_at(degrees), a = degrees * PI / 180, p = [far * sin(a), far * cos(a)];
 			return [[p], [p, CLEARS]];
 		});
 		const arcs = PlayTimeline.homerBalls(park).flatMap((ball) => steps(ball.t0, ball.t1, ARC).map(ballAt({ ball: [ball] })));
-		return around([[BEHIND_PLATE], ...fence, ...arcs], toImage, width, height, { most: Infinity, least: 0 });
+		return around([[BEHIND_PLATE], ...fence, ...arcs], toImage, width, height, { ...edge?.after, most: Infinity, least: 0 });
 	}
 
 	// `view` held inside `outer`, both for a box of `width` by `height`.
@@ -10026,12 +10051,17 @@ globalThis.Follow = (() => {
 	const manAt = (man, t) => [PlayMoment.manAt(man.keys, t).p], ballAt = (play) => (t) => { const b = PlayMoment.ballAt(play.ball, t); return [b.p, b.h]; };
 
 	// The views of a play with the time each move to one begins and ends.
-	function shotsOf(play, toImage, width, height) {
-		const box = (list, how) => around(list, toImage, width, height, how), ball = ballAt(play), { contact } = play;
-		const shots = [{ from: 0, to: 0, view: box([[BEHIND_PLATE], [BASES[1]], [BASES[2], 3], [BASES[3]]], { most: START }) }];
+	function shotsOf(play, toImage, width, height, edge) {
+		const box = (list, how) => around(list, toImage, width, height, { ...edge?.after, ...how }), ball = ballAt(play), { contact } = play;
+		const shots = [{ from: 0, to: 0, view: box([[BEHIND_PLATE], [BASES[1]], [BASES[2], 3], [BASES[3]]], { most: START, ...edge }) }];
+		// On tall screens keep the plate down by the catcher, leaving the outfield in view.
+		if (edge) {
+			const first = shots[0].view;
+			first.y = min(first.y, toImage(HOME, 0)[1] - (height - edge.foot) / first.k);
+		}
 		const { hit, throws, gone, fielded } = factsOf(play);
 		if (!hit.length) return shots;
-		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = EDGE.bottom + (home.length ? WORDS : 0);
+		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = (edge?.after.foot ?? EDGE.bottom) + (home.length ? WORDS : 0);
 		if (gone) {
 			// With the ball to the fence, then back to the whole infield every play opens with: no throw comes, and all who trot are seen to the end.
 			const bats = play.runners.find((r) => !r.from), first = play.events.find(({ what }) => what === "call").t, on = steps(gone.t, first).map((t) => manAt(bats, t));
@@ -10076,31 +10106,36 @@ globalThis.Follow = (() => {
 		return shots;
 	}
 
-	function cropAt(play, t, toImage, width, height) {
+	function cropAt(play, t, toImage, width, height, edge) {
 		let made = kept.get(play);
-		if (made?.width !== width || made.height !== height) kept.set(play, made = { width, height, outer: limits(toImage, width, height), shots: shotsOf(play, toImage, width, height) });
+		if (made?.width !== width || made.height !== height || made.edge !== edge) kept.set(play, made = { edge, width, height, outer: limits(toImage, width, height, edge), shots: shotsOf(play, toImage, width, height, edge) });
 		let view = made.shots[0].view;
 		for (const shot of made.shots.slice(1)) view = between(view, shot.view, eased((t - shot.from) / (shot.to - shot.from)));
 		// The ball in play stays in the picture, whatever the views give.
 		const { gone } = factsOf(play), ball = t >= play.contact && !(gone && t >= gone.t) && PlayMoment.ballAt(play.ball, t);
-		if (ball) {
-			const [x, y] = toImage(ball.p, ball.h), sx = (x - view.x) * view.k, sy = (y - view.y) * view.k, dx = sx - min(width - KEEP, max(KEEP, sx)), dy = sy - min(height - KEEP - 40, max(KEEP, sy));
+		// As the sign drops, keep the glove clear too, including between throws.
+		const holder = edge && !gone && t >= play.contact && Tell.ballWith(play, t).holder;
+		if (ball || holder) {
+			const point = holder ? toImage(PlayMoment.manAt(play.fielders[holder], t).p, 0) : toImage(ball.p, ball.h);
+			const call = edge?.replay ? play.events.at(-1)?.t : play.events.find(e => e.what === "call")?.t;
+			const top = edge && t >= call ? (holder ? 104 : 80) : KEEP;
+			const [x, y] = point, sx = (x - view.x) * view.k, sy = (y - view.y) * view.k, dx = sx - min(width - KEEP, max(KEEP, sx)), dy = sy - min(height - (edge?.words ?? KEEP + 40), max(top, sy));
 			view = { x: view.x + dx / view.k, y: view.y + dy / view.k, k: view.k };
 		}
 		return inside(view, made.outer, width, height);
 	}
 
 	// With no ball hit it is the view every play starts with.
-	function stillAt(play, t, toImage, width, height) {
+	function stillAt(play, t, toImage, width, height, edge) {
 		const { hit, throws, gone } = factsOf(play);
-		if (!hit.length) return cropAt(play, 0, toImage, width, height);
+		if (!hit.length) return cropAt(play, 0, toImage, width, height, edge);
 		const there = play.runners.filter(({ end }) => end === null || t <= end).map((r) => manAt(r, t));
 		const fields = [...new Set(play.ball.filter((b) => b.t0 >= play.contact).flatMap(({ sender, taker }) => [sender, taker]).filter(Boolean))].map((who) => [PlayMoment.manAt(play.fielders[who], t).p]);
 		const way = steps(play.contact, gone ? gone.t : play.dur, 24).map(ballAt(play)), ends = throws.flatMap((leg) => [[leg.from], [leg.to]]);
-		return inside(around([[HOME], [BEHIND_PLATE], ...way, ...ends, ...there, ...fields, ...(gone ? [[BASES[1]]] : [])], toImage, width, height, { least: 0 }), limits(toImage, width, height), width, height);
+		return inside(around([[HOME], [BEHIND_PLATE], ...way, ...ends, ...there, ...fields, ...(gone ? [[BASES[1]]] : [])], toImage, width, height, { ...edge?.after, top: edge ? 94 : EDGE.top, least: 0 }), limits(toImage, width, height, edge), width, height);
 	}
 
-	return { cropAt, stillAt, limits, glide, teamLabel, GLIDE_MS };
+	return { cropAt, stillAt, limits, glide, room, GLIDE_MS };
 })();
 </script>
 <script id="play-names">
@@ -10184,7 +10219,7 @@ globalThis.PlayLabels = (() => {
 	// to change sides, and for the batter in the box to show it anywhere but on his side away from the plate: left of a right-handed batter, right of
 	// a left-handed one.
 	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 8000, change: 150, boxed: 40 };
-	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
+
 	// A bag as drawn: a square on the grass, turned with the infield. The true one is too small to be seen from up here, so it is drawn ENLARGED times
 	// the true side and height: where a meter is 7.7 px, the middle of the plays, it is 12.5 px from corner to corner.
 	const ENLARGED = 2.5, BAG = { side: .46 * ENLARGED, high: .1 * ENLARGED };
@@ -10268,8 +10303,8 @@ globalThis.PlayLabels = (() => {
 	}
 
 	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost, most }] }, `most` left out where any share may lie.
-	function sceneAt(play, t, { toImage, width, height }, holder, fielders) {
-		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
+	function sceneAt(play, t, { toImage, width, height, room }, holder, fielders) {
+		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height, room), toImage, room?.man);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
 		for (const base of BASES.slice(0, 4)) solid.push({ box: bagBox(lens, base), cost: COSTS.base });
@@ -10283,9 +10318,9 @@ globalThis.PlayLabels = (() => {
 	}
 
 	// What it costs to have the box there: Infinity where, moved into the picture as it is drawn, it lies on more of something than may.
-	function price(box, man, scene, width, height) {
-		const team = Follow.teamLabel(width, height), drawn = inside(box, width, height);
-		const seen = shared(box, { x: 0, y: 0, w: width, h: height - WORDS_HIGH }) - shared(box, { x: team.left, y: height - team.bottom - team.height, w: team.width, h: team.height });
+	function price(box, man, scene, width, height, words) {
+		const drawn = inside(box, width, height);
+		const seen = shared(box, { x: 0, y: 0, w: width, h: height - words });
 		return scene.solid.reduce((sum, one) => {
 			if (one.id === man.id) return sum;
 			const lain = shared(drawn, one.box);
@@ -10295,7 +10330,7 @@ globalThis.PlayLabels = (() => {
 
 	// The place of one name in each step, by the least cost of the whole play; a place stands HOLD steps at the least. From the step `outFrom`
 	// on the man is out, and his OUT tag, drawn over the names, stands below him: no name stands there.
-	function sidesOf(slot, name, steps, outFrom, width, height) {
+	function sidesOf(slot, name, steps, outFrom, width, height, words) {
 		// The cheapest way to each end: a place, held for so many steps, HOLD standing for HOLD or more.
 		let ends = SIDES.map((side) => ({ side, held: 0, cost: 0, path: [] }));
 		for (const [b, step] of steps.entries()) {
@@ -10304,7 +10339,7 @@ globalThis.PlayLabels = (() => {
 			const cost = SIDES.map((side) => side === "below" && b >= outFrom ? Infinity : !here.length ? 0 : here.reduce((sum, scene) => {
 				const man = scene.men[slot];
 				if (side === null) return sum + COSTS.none;
-				return sum + price(beside(man, name.width, side), man, scene, width, height) + (man.pose === "bat" && side !== (PlayHands.left(man) ? "right" : "left") ? COSTS.boxed : 0);
+				return sum + price(beside(man, name.width, side), man, scene, width, height, words) + (man.pose === "bat" && side !== (PlayHands.left(man) ? "right" : "left") ? COSTS.boxed : 0);
 			}, 0) / here.length / HOLD);
 			const next = new Map();
 			for (const end of ends) for (const [i, side] of SIDES.entries()) {
@@ -10333,7 +10368,7 @@ globalThis.PlayLabels = (() => {
 		});
 		const sides = {};
 		for (const { slot, out, outAt } of play.runners) {
-			sides[slot] = sidesOf(slot, runners[slot], steps, out ? stepAt(outAt) : count, width, height);
+			sides[slot] = sidesOf(slot, runners[slot], steps, out ? stepAt(outAt) : count, width, height, how.room?.words ?? 66);
 			// The names after this one keep off it.
 			steps.forEach((step, b) => {
 				const side = sides[slot][b];
@@ -10345,7 +10380,7 @@ globalThis.PlayLabels = (() => {
 
 	function of(play, how) {
 		let made = kept.get(play);
-		if (made?.width !== how.width || made.height !== how.height) kept.set(play, made = { width: how.width, height: how.height, labels: work(play, how) });
+		if (made?.width !== how.width || made.height !== how.height || made.room !== how.room) kept.set(play, made = { room: how.room, width: how.width, height: how.height, labels: work(play, how) });
 		return made.labels;
 	}
 
@@ -11316,14 +11351,14 @@ globalThis.GameWords = (() => {
 	const { INNINGS, AWAY, HOME } = GameRules, { EMPTY, EMPTY_BASES } = TL.Regulation;
 	const HALVES = ["Top", "Bottom"], BASES = ["first", "second", "third"];
 	const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
-	const some = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+	const some = (n, thing) => `${n} ${thing}${n === 1 || thing === thing.toUpperCase() ? "" : "s"}`;
 	const inning = ({ inning: n, half }) => `${HALVES[half]} of the ${ordinal(n)}`;
 	const nameOf = (side) => GameDays.TEAMS[side].name;
 	const score = ({ runs }) => `${nameOf(AWAY)} ${runs[AWAY]}, ${nameOf(HOME)} ${runs[HOME]}`;
 	const outs = ({ outs: n }) => n === 0 ? "nobody out" : `${n} out`;
 	function runners({ bases }) {
 		const on = TL.Bases.occupied(bases).map((base) => BASES[base - 1]);
-		return on.length === 3 ? "bases full" : on.length ? `${on.length > 1 ? "runners" : "a runner"} on ${on.join(" and ")}` : "nobody on";
+		return on.length === 3 ? "bases loaded" : on.length ? `${on.length > 1 ? "runners" : "a runner"} on ${on.join(" and ")}` : "nobody on";
 	}
 	const moment = (game) => `${inning(game)}, ${outs(game)}, ${runners(game)}`;
 
@@ -11336,7 +11371,7 @@ globalThis.GameWords = (() => {
 	}
 	const stands = (runs, words) => `${stand(runs, words)} ${highFirst(runs)}`;
 	const standing = (runs) => stands(runs, { down: "Down", tied: "Tied", up: "Up" });
-	// What a homer of his gives now.
+	const WITH_HR = "With a home run";
 	function stakes(game) {
 		const scored = [...game.bases.toReversed().filter((slot) => slot !== EMPTY), GameDays.HIM];
 		const { game: after } = GameRules.fold(game, { outs: 0, scored, bases: [...EMPTY_BASES], homer: true });
@@ -11351,11 +11386,14 @@ globalThis.GameWords = (() => {
 	const isHis = ({ side, slot }) => side === HOME && slot === GameDays.HIM;
 	// Whether he came home on it, his run on the board. A walk-off leaves off the runs it does not need.
 	const bringsHim = ({ side, play, runs }) => side === HOME && play.scored.slice(0, runs).includes(GameDays.HIM);
-	function row({ side, slot, before, words, runs }) {
+	// Earlier saves keep his result as text. Translate it only for display, keeping any field or play detail.
+	const playWords = ({ words }) => words.replace(/^([23]-run) homer\b/, "$1 HR").replace(/^Pop out\b/, "Popout");
+	function row(entry) {
+		const { side, slot, before, runs } = entry, words = playWords(entry);
 		return { inning: String(before.inning), half: before.half, name: GameDays.TEAMS[side].men[slot].name.split(" ").at(-1),
 			words: runs ? `${words} · ${some(runs, "run")}` : words, scored: runs > 0 };
 	}
-	const result = ({ words }) => words.split(/,| — | \(/)[0];
+	const result = (entry) => playWords(entry).split(/,| — | \(/)[0];
 	// The base he stands on after his at-bat, in words, or "" when he is out or the half is over.
 	function standsOn({ before, play }) {
 		const base = play.bases.indexOf(GameDays.HIM);
@@ -11435,19 +11473,21 @@ globalThis.GameWords = (() => {
 		return { ...sumLines(log.filter(isHis)), r: log.filter(bringsHim).length };
 	}
 	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
-	const LONG_HITS = [["hr", "homer"], ["t", "triple"], ["d", "double"]], TOLD = 2;
+	const battingLine = ({ h, ab }) => `${h}-for-${ab}`;
+	const LONG_HITS = [["hr", "HR"], ["t", "3B"], ["d", "2B"]], TOLD = 2;
 	function hits(sum) {
 		const long = LONG_HITS.filter(([stat]) => sum[stat]).slice(0, TOLD).map(([stat, name]) => sum[stat] === 1 ? name : some(sum[stat], name));
-		return [`${sum.h} for ${sum.ab}`, ...long].join(", ");
+		return [battingLine(sum), ...long].join(", ");
 	}
 	// His whole day.
 	function day(log) {
 		const sum = hisLine(log);
 		return { line: hits(sum),
-			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
+			more: [sum.rbi && some(sum.rbi, "RBI"), sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "BB")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
+	return { some, battingLine, playWords, inning, score, moment, standing, WITH_HR, stakes, turn, nextUp, PLACE, isHis, row, result, changed,
+		runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
 })();
 </script>
 <script id="hold">
@@ -11652,7 +11692,7 @@ const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
 const FASTBALL_MPH = 94.2;
 // Off-speed ratios are placeholders. Tin League's arsenal supplies spin and the pitcher's choice of kind.
 const PITCH_TYPES = [
-  { name: "Fastball", kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
+  { name: Staff.KINDS["four-seam"].name, kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
   { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
   { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
 ];
@@ -11734,7 +11774,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 88;
+const VERSION = 89;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -11743,6 +11783,13 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 89, date: '2027-01-01', title: 'Home run trots',
+    lines: [
+      ['New', 'In play-by-play, your team\'s home runs get a trot around the bases, with fireworks'],
+      ['New', 'A new scoreboard in play-by-play and the Swing Away replay'],
+      ['Changed', 'The replay shows the hitter\'s card and stats, the pitcher, exit velo and distance'],
+      ['Changed', 'Real baseball terms everywhere, such as 2-run HR and exit velo'],
+    ] },
   { build: 88, date: '2026-12-31', title: 'Faces on the cards',
     lines: [
       ['New', 'All nine hitters have their own face on their card'],
@@ -14069,9 +14116,9 @@ function fieldOf(play) {
   return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
 }
 const HIT_NAMES = ["", "Single", "Double", "Triple"];
-const CATCH_NAMES = { popup: "Pop out", line_drive: "Lineout", fly_ball: "Flyout", ground_ball: "Lineout" };
+const CATCH_NAMES = { popup: "Popout", line_drive: "Lineout", fly_ball: "Flyout", ground_ball: "Lineout" };
 // A home run's name by the runs it brings in, and what a play with more than one out is called.
-const HOMER_NAMES = ["", "Home run", "2-run homer", "3-run homer", "Grand slam"];
+const HOMER_NAMES = ["", "Home run", "2-run HR", "3-run HR", "Grand slam"];
 const MULTI_OUTS = { 2: "Double play", 3: "Triple play" };
 // Where a ball goes, said by the fielder who plays it.
 const FIELDER_PLACES = { P: "the pitcher", C: "the catcher", "1B": "first", "2B": "second", "3B": "third",
@@ -14278,7 +14325,7 @@ const homerSign = (() => {
   return { show, clear, get distance() { return distance; } };
 })();
 const swingInning = inning => GameWords.inning({ inning, half: GameRules.HOME }).split(' ').at(-1) + ' inning';
-const swingTotal = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const swingTotal = GameWords.some;
 function updateUI() {
   const { phase, pitch, swing, result, balls, strikes, outs, bases, tally } = game;
   const review = phase === "review", { finished } = derbyMode;
@@ -15433,7 +15480,7 @@ let slow=false, viewWidth=0, viewHeight=0;
 // The speed a pitch thrown at `mph` is seen at: the one the player reads.
 const seenMph = (mph, haste = 1) => Number((mph * haste).toFixed(1));
 function fastballGuide({ arm, fastballMs }, stretch) {
-  return 'Fastball <span>·</span> '+seenMph(arm.fastball,arm.haste)+' mph <span>·</span> '+Math.round(fastballMs*stretch)+' ms';
+  return Staff.KINDS['four-seam'].name+' <span>·</span> '+seenMph(arm.fastball,arm.haste)+' mph <span>·</span> '+Math.round(fastballMs*stretch)+' ms';
 }
 function pitchStretch(level, slow) {
   return (slow ? 4 : 1) / level.speedShare;
@@ -15768,7 +15815,7 @@ const fullGame = (() => {
   const words = () => ({ turn: GameWords.turn(state.turn + 1), standing: GameWords.standing(state.game.runs), stakes: GameWords.stakes(state.game) });
   function situation() {
     const { turn, standing, stakes } = words();
-    return { when: undecided ? UNDECIDED : `${turn} · ${standing}`, goal: `With a homer: ${stakes}`, worth: ResultPoints.WORTH };
+    return { when: undecided ? UNDECIDED : `${turn} · ${standing}`, goal: `${GameWords.WITH_HR}: ${stakes}`, worth: ResultPoints.WORTH };
   }
   return {
     get on() { return on; },
@@ -15934,13 +15981,323 @@ const playClock = (() => {
     }
   };
 })();
+// ---- Block digits ----
+// The ten digits and the point in the cut-corner letters of the menu's signs: each one's width and its outline, DIGIT_HEIGHT high.
+const BLOCK_DIGITS = {
+  0: [22, 'M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z'],
+  1: [17, 'M0 6L6 0H12V25H17V32H0V25H5V9H0Z'],
+  2: [22, 'M5 0H17L22 5V14L10 25H22V32H0V24L15 11.500V7H7V11H0V5Z'],
+  3: [22, 'M5 0H17L22 5V13L19 16L22 19V27L17 32H5L0 27V21H7V25H15V19H8V13H15V7H7V11H0V5Z'],
+  4: [23, 'M0 0H7V13H13V0H20V13H23V20H20V32H13V20H0Z'],
+  5: [22, 'M0 0H21V7H7V12H17L22 17V27L17 32H5L0 27V21H7V25H15V19H0Z'],
+  6: [22, 'M5 0H17L22 5V11H15V7H7V13H17L22 18V27L17 32H5L0 27V5ZM7 19V25H15V19Z'],
+  7: [21, 'M0 0H21V8L12 32H4L13 7H0Z'],
+  8: [22, 'M5 0H17L22 5V13L19 16L22 19V27L17 32H5L0 27V19L3 16L0 13V5ZM7 7V13H15V7ZM7 19V25H15V19Z'],
+  9: [22, 'M5 0H17L22 5V27L17 32H5L0 27V21H7V25H15V19H5L0 14V5ZM7 7V13H15V7Z'],
+  '.': [7, 'M0 25H7V32H0Z'],
+};
+const DIGIT_GAP = 4, DIGIT_HEIGHT = 32;
+// Calls draw(path) for each digit and point of `text`, `height` px high, the row's middle at (x, y). A sign with no outline is left out, with a warning.
+function eachBlockDigit(g, text, x, y, height, draw) {
+  const signs = [...text].filter(sign => {
+    const known = Object.hasOwn(BLOCK_DIGITS, sign);
+    if (!known) console.warn(`"${sign}" of "${text}" has no block digit`);
+    return known;
+  });
+  const size = height / DIGIT_HEIGHT, width = signs.reduce((sum, sign) => sum + BLOCK_DIGITS[sign][0] + DIGIT_GAP, -DIGIT_GAP);
+  g.save();
+  g.translate(x - width * size / 2, y - height / 2);
+  g.scale(size, size);
+  for (const sign of signs) {
+    const [across, outline] = BLOCK_DIGITS[sign];
+    draw(new Path2D(outline));
+    g.translate(across + DIGIT_GAP, 0);
+  }
+  g.restore();
+}
+// One frame for the teams, the inning plate and the controls. The sign and cards share its paints.
+const scorebug = (() => {
+  const { HOME, AWAY } = GameRules;
+  const CUT = 9, ROW = 48;
+  const team = side => GameDays.TEAMS[side].name.toUpperCase();
+  const GLYPHS = {
+    ...BLOCK_DIGITS,
+    A: [24, 'M0 32L7 0H17L24 32H17L15.8 25H8.2L7 32ZM9.5 19H14.5L12 6Z'], B: [21, 'M0 0H16L21 5V12L18 16L21 20V27L16 32H0ZM7 6.5V13H14V6.5ZM7 19V25.5H14V19Z'],
+    C: [21, 'M5 0H16L21 5V11H14V7H7V25H14V21H21V27L16 32H5L0 27V5Z'], D: [22, 'M0 0H15L22 7V25L15 32H0ZM7 7V25H12.5L15 22.5V9.5L12.5 7Z'],
+    E: [19, 'M0 0H19V7H7V13H17V19H7V25H19V32H0Z'], F: [19, 'M0 0H19V7H7V13H17V19H7V32H0Z'], G: [22, 'M5 0H17L22 5V10H15V7H7V25H15V20H11V14H22V27L17 32H5L0 27V5Z'],
+    H: [22, 'M0 0H7V12H15V0H22V32H15V19H7V32H0Z'], I: [12, 'M0 0H12V5H9V27H12V32H0V27H3V5H0Z'], K: [23, 'M0 0H7V14L15 0H23L14 15L23 32H15L10 21L7 25V32H0Z'],
+    L: [19, 'M0 0H7V25H19V32H0Z'], M: [28, 'M0 0H8L14 13L20 0H28V32H21V14.5L16.5 24H11.5L7 14.5V32H0Z'], N: [22, 'M0 0H7L15 18V0H22V32H15L7 14V32H0Z'],
+    O: [22, 'M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z'], P: [21, 'M0 0H16L21 5V16L16 21H7V32H0ZM7 7V14H14V7Z'], R: [23, 'M0 0H16L21 5V15L17 19L23 32H15L10 21H7V32H0ZM7 7V14H14V7Z'],
+    S: [21, 'M5 0H16L21 5V10H14V7H7V12L17 15L21 19V27L16 32H5L0 27V22H7V25H14V20L4 17L0 13V5Z'], T: [22, 'M0 0H22V7H14.5V32H7.5V7H0Z'],
+    U: [22, 'M0 0H7V25H15V0H22V27L17 32H5L0 27Z'], V: [24, 'M0 0H7L12 22L17 0H24L16 32H8Z'], W: [31, 'M0 0H7L9 21L12 6H19L22 21L24 0H31L26 32H18.5L15.5 16.5L12.5 32H5Z'],
+    Y: [23, 'M0 0H7.5L11.5 11.5L15.5 0H23L15 20V32H8V20Z'], '–': [13, 'M0 12.5H13V19.5H0Z'], '-': [11, 'M0 12.5H11V19.5H0Z'], '+': [20, 'M6.5 6H13.5V12.5H20V19.5H13.5V26H6.5V19.5H0V12.5H6.5Z'], ' ': [9, ''],
+    Q: [25, 'M5 0H17L22 5V24.5L25 29.5L20.5 33L18.5 31L17 32H5L0 27V5ZM7 7V25H13.5L11.5 21L15 19V7Z'],
+    J: [20, 'M13 0H20V27L15 32H5L0 27V20H7V25H13Z'], X: [24, 'M0 0H8L12 9L16 0H24L16.5 16L24 32H16L12 23L8 32H0L7.5 16Z'], Z: [20, 'M0 0H20V7L9 25H20V32H0V25L11 7H0Z'],
+    "'": [7, 'M0 0H7V6L4 12H.5L2 6H0Z'], ',': [7, 'M0 25H7V31L4 37H.5L2 32H0Z'], '·': [8, 'M0 12.5H8V20H0Z'], '!': [8, 'M0 0H8L6.8 20.5H1.2ZM.5 25H7.5V32H.5Z'], ':': [8, 'M.5 7H7.5V14H.5ZM.5 21H7.5V28H.5Z'], '.': [7, 'M0 25H7V32H0Z']
+  };
+  const TALL = DIGIT_HEIGHT, LETTER_GAP = 4;
+  const ramp = (id, stops, x2 = 0) => `<linearGradient id="sb-${id}" x2="${x2}" y2="1">${stops.map(([at, color]) => `<stop offset="${at}" stop-color="${color}"/>`).join('')}</linearGradient>`;
+  const DEFS = `<defs>${
+    ramp('rim', [[0, '#fff0c8'], [.17, '#ffdfa2'], [.48, '#ab783e'], [.8, '#75512f'], [1, '#ffdfa2']], .35)}${
+    ramp('brass', [[0, '#fff4c7'], [.34, '#f8d996'], [.62, '#dca75d'], [1, '#a8733c']])}${
+    ramp('cream', [[0, '#fffdf6'], [.5, '#fdf0d0'], [1, '#efc987']])}${
+    ramp('gold', [[0, '#ffe7b4'], [.55, '#f5c478'], [1, '#d99c50']])}${
+    ramp('mint', [[0, '#f2fff7'], [.5, '#b9efcf'], [1, '#74c498']])}${
+    ramp('deep', [[0, '#1b3b38'], [1, '#0f2526']])}${
+    ramp('navy', [[0, '#2b4672'], [.5, '#1b3358'], [1, '#11233f']])}${
+    ramp('away', [[0, '#37a597'], [.5, '#23796f'], [1, '#124b49']])}${
+    ramp('home', [[0, '#cf4b5e'], [.5, '#a93244'], [1, '#701d2d']])}${
+    ramp('glass', [[0, '#fff3c0'], [.5, '#ffc56e'], [1, '#e8873a']])}${
+    ramp('lampOn', [[0, '#ffd9c8'], [.45, '#ff8a6e'], [1, '#d8452f']])}
+    <radialGradient id="sb-halo"><stop offset="0" stop-color="#c9ffdf" stop-opacity=".95"/><stop offset=".45" stop-color="#9edcb7" stop-opacity=".5"/><stop offset="1" stop-color="#9edcb7" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sb-warm"><stop offset="0" stop-color="#ffd58a" stop-opacity=".85"/><stop offset="1" stop-color="#ffc56e" stop-opacity="0"/></radialGradient>
+    <filter id="sb-drop" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#020b12" flood-opacity=".7"/></filter></defs>`;
+  const paint = name => `url(#sb-${name})`;
+  $('play-paints').innerHTML = DEFS;
+
+  // ---- Pieces ----
+  // A plate with cut corners: each corner's cut, from the upper left one on, clockwise.
+  function plate(x, y, w, h, [a, b, c, d]) {
+    return `M${x + a} ${y}H${x + w - b}L${x + w} ${y + b}V${y + h - c}L${x + w - c} ${y + h}H${x + d}L${x} ${y + h - d}V${y + a}Z`;
+  }
+  const all = cut => [cut, cut, cut, cut];
+  // Home plate, its point down. `shoulder`: where the sides turn in, as a share of its height.
+  const home = (x, y, w, h, shoulder = .56) => `M${x} ${y}H${x + w}V${y + h * shoulder}L${x + w / 2} ${y + h}L${x} ${y + h * shoulder}Z`;
+  const fill = (d, color, more = '') => `<path d="${d}" fill="${color}" ${more}/>`;
+  const wide = (text, high) => ([...text].reduce((sum, sign) => sum + GLYPHS[sign][0] + LETTER_GAP, -LETTER_GAP)) * high / TALL;
+  // Cut letters `high` px high, their top at `y`. `anchor`: 0 from x on, .5 around it, 1 up to it. `deep`: how thick they stand, px. `face`: their color.
+  function letters(text, x, y, high, { anchor = 0, face = 'cream', deep = high * .07, side = '#8a5d30', edge = '#1c1208', lit = '#ffffff' } = {}) {
+    const size = high / TALL;
+    let at = 0;
+    const shapes = [...text].map(sign => { const [across, d] = GLYPHS[sign], out = d && `<path d="${d}" transform="translate(${at} 0)"/>`; at += across + LETTER_GAP; return out; }).join('');
+    const layer = (down, attributes) => `<g transform="translate(0 ${down / size})" ${attributes}>${shapes}</g>`;
+    return `<g transform="translate(${x - anchor * wide(text, high)} ${y}) scale(${size})" fill-rule="evenodd" stroke-linejoin="round">${
+      edge ? layer(deep * .7, `fill="${edge}" stroke="${edge}" stroke-width="${(high > 20 ? 2.6 : 1.7) / size}"`) : ''}${
+      deep ? layer(deep, `fill="${side}"`) : ''}${deep ? layer(-.35, `fill="${lit}"`) : ''}${layer(0, `fill="${face[0] === '#' ? face : paint(face)}"`)}</g>`;
+  }
+  const words = (text, x, y, { size = 12, color = '#f5f5eb', anchor = 'start', weight = 750, more = '' } = {}) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="${anchor}" ${more}>${text}</text>`;
+  const rivet = (x, y, r = 2.4) => `<circle cx="${x}" cy="${y + .5}" r="${r + .5}" fill="#1a120a" opacity=".65"/><circle cx="${x}" cy="${y}" r="${r}" fill="#8a5d34"/><circle cx="${x - r * .12}" cy="${y - r * .18}" r="${r * .74}" fill="#f0cf90"/><circle cx="${x - r * .25}" cy="${y - r * .35}" r="${r * .3}" fill="#fffbe6"/>`;
+  const arrow = (x, y, size, half, color = '#ffc56e') => `<path d="${half === AWAY ? `M${x} ${y - size * .5}L${x + size * .62} ${y + size * .45}H${x - size * .62}Z` : `M${x} ${y + size * .5}L${x - size * .62} ${y - size * .45}H${x + size * .62}Z`}" fill="${color}" stroke="#1c1208" stroke-width="1.6" stroke-linejoin="round" paint-order="stroke"/>`;
+
+  // The teams' own marks, 32 square: a brakeman's lantern, and a heron's head and neck looking at the other team.
+  const OUTLINE = '#0b1a24';
+  const LANTERN = [
+    ['M9.6 11C8.6-.4 23.4-.4 22.4 11', null, '#f8d996', 2.2], ['M8.6 12.4V10.2L12.6 6.4H19.4L23.4 10.2V12.4Z', '#fff2d5'], ['M10.2 12.4H21.8L23.4 24H8.6Z', paint('glass')],
+    ['M16 13.6C19.4 17 20 18.800 19 21A3.300 3.300 0 0 1 13 21C12.200 18.800 14.800 17.600 16 13.600Z', '#fffdf0'], ['M12.9 12.4L11.9 24M19.1 12.4L20.1 24', null, '#fff2d5', 1.3],
+    ['M7.4 24H24.6V27L22.4 30H9.600L7.400 27Z', '#fff2d5'], ['M8 27.200H24L22.400 30H9.600Z', '#d3b98a']];
+  const HERON = [
+    ['M12.4 8.6C14 5.2 17.400 3.600 20.600 4.600C24 5.600 25.400 8.800 24.400 12C23.500 14.800 21 16.400 20.900 18.700C20.800 21.200 25.200 22.600 26.300 26.300C26.900 28.400 26.700 30 26.200 31H12.200C15 29.600 16.800 28 16.200 25.800C15.500 23.400 13.200 22 13.600 18.300C13.800 16.300 15 15 15 13.400Z', '#fff6e2'],
+    ['M26.2 31C26.700 30 26.900 28.400 26.300 26.300C25.200 22.600 20.800 21.200 20.900 18.700C20.950 17.600 21.500 16.700 22.200 15.700C23 19.400 30.400 22 30.600 31Z', '#3d6191'],
+    ['M.8 13.800L12.700 8.200L15.200 13.400Z', '#ffc56e'], ['M.8 13.800L15.200 13.400L14.200 11.300Z', '#d98f3c'],
+    ['M13.600 7.100C16 3 21.600 2.200 24.800 5.200C26.900 7.200 29 7.600 31.400 10.600C27.600 11 25.400 10.400 23.200 8.800C20.400 6.800 17 7 15.200 9.200Z', '#1b3358'],
+    ['M18.300 9.900A1.250 1.250 0 1 1 18.290 9.900Z', '#1b1208']];
+  function mark(side, x, y, size) {
+    const parts = side === AWAY ? LANTERN : HERON, draw = (more) => parts.map(([d, color, line, thick]) => more
+      ? `<path d="${d}" fill="${color ? OUTLINE : 'none'}" stroke="${OUTLINE}" stroke-width="${(thick ?? 0) + 3.4}"/>`
+      : `<path d="${d}" fill="${color ?? 'none'}" ${line ? `stroke="${line}" stroke-width="${thick}"` : ''}/>`).join('');
+    return `<g transform="translate(${x} ${y}) scale(${size / 32})" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(0 .6)">${draw(true)}</g>${draw(false)}</g>`;
+  }
+
+  const CROWN = { high: 18, half: 30, cut: 6, r: 5.4, step: 16 };   // px over the plate's edge; half its width
+  const SIZE = {
+    pbp: { w: 100, h: 92, point: 34, second: 36.8, r: 16.2, inning: { x: 0, y: 6.7, high: 9.5, room: 46 }, crown: CROWN },
+    replay: { w: 96, h: 82, point: 31, second: 34.1, r: 13.7, inning: { x: 0, y: 6.7, high: 9.5, room: 46 }, crown: CROWN }
+  };
+  const NARROW = .9, GAP = 2.3;   // on a narrow phone; the even gap between two bases, px
+  const scaleOf = W => W < 350 ? NARROW : 1, sizeOf = (kind, W) => SIZE[kind].w * scaleOf(W);
+  // A square on its corner. Empty: a quiet pad a little lighter than the plate. With a runner: the gold cushion.
+  function base(x, y, r, on) {
+    const d = (k, dy = 0) => `M${x} ${y - k + dy}L${x + k} ${y + dy}L${x} ${y + k + dy}L${x - k} ${y + dy}Z`, lower = `M${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
+    if (!on) return fill(d(r), '#6e8bb8') + fill(lower, '#4a6796') + fill(d(r - 1.5), '#2f4b78');
+    return fill(d(r, 1.2), '#4a2f15') + fill(d(r), '#fff6d8') + fill(lower, '#b87a38') + fill(d(r - 2.1), '#ffc659');
+  }
+  // An out. To come: a small dark place with a thin ring. Made: a lit red lamp that fills its ring.
+  const lamp = (x, y, r, on) => on ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe3b4"/><circle cx="${x}" cy="${y}" r="${r - 1}" fill="${paint('lampOn')}"/><circle cx="${x - r * .28}" cy="${y - r * .34}" r="${r * .22}" fill="#fff" opacity=".9"/>`
+    : `<circle cx="${x}" cy="${y}" r="${r - .5}" fill="#101f3a" stroke="#5f7ba8" stroke-width="1"/>`;
+  // The crown's outline, `by` px in from its edge; it goes on behind the plate.
+  const crownOf = ({ high, half, cut }, by) => { const x = half - by, y = by - high, c = cut - by * .4; return `M${-x} 4V${y + c}L${c - x} ${y}H${x - c}L${x} ${y + c}V4Z`; };
+  // On a bar `W` wide and `foot` high: the plate's tip stands on `foot`.
+  function draw(kind, W, foot, { inning, half, outs, bases }) {
+    const p = SIZE[kind], k = scaleOf(W), { w, h, r } = p, n = p.inning, q = p.crown, name = swingInning(inning).split(' ')[0].toUpperCase(), ARROW = 9;
+    const face = by => home(by - w / 2, by, w - 2 * by, h - by * 2.3, 1 - p.point / h);
+    const apart = r + GAP / Math.SQRT2;   // as far down from second as to the side: the diamond is a square on its corner
+    const before = ARROW * 1.24 + 3.5, high = Math.min(n.high, (n.room - (before - 8)) / wide(name, 1)), nameWide = wide(name, high), left = n.x - (nameWide + before) / 2;
+    return `<g transform="translate(${W / 2} ${foot - h * k}) scale(${k})"><g filter="url(#sb-drop)"><g transform="translate(0 2.5)">${fill(face(0), '#3a2819')}</g>${fill(crownOf(q, 0), paint('rim')) + fill(crownOf(q, 2.3), '#0a1626') + fill(crownOf(q, 3.2), paint('navy'))}${fill(face(0), paint('rim'))}</g>${fill(face(2.3), '#0a1626')}${fill(face(3.2), paint('navy'))}<path d="M${5 - w / 2} 4.4H${w / 2 - 5}" stroke="#a9c4ee" stroke-opacity=".7"/>`
+      + arrow(left + ARROW * .62, n.y + high / 2 + .2, ARROW, half) + letters(name, left + before, n.y, high, { deep: .9 })
+      + [[0, 0, 1], [-apart, apart, 2], [apart, apart, 0]].map(([x, y, i]) => base(x, p.second + y, r, bases[i] !== TL.Regulation.EMPTY)).join('')
+      + [0, 1, 2].map(i => lamp((i - 1) * q.step, -(q.high - 3.2) / 2, q.r, i < outs)).join('') + '</g>';
+  }
+
+  function bothTeams(W, s) {
+    const H = 72, PW = sizeOf('pbp', W), px = (W - PW) / 2, band = 50, big = W < 350 ? 32 : 37;
+    const faceOf = side => side === AWAY ? `M4 ${CUT + 2}L${CUT + 2} 4H${W / 2}V${band}H4Z` : `M${W - 4} ${CUT + 2}L${W - CUT - 2} 4H${W / 2}V${band}H${W - 4}Z`;
+    const stripOf = side => plate(side === AWAY ? 4 : W / 2, band + 1.5, W / 2 - 4, H - band - 5.5, all(0));
+    const size = W < 350 ? 34 : 38;
+    const wing = side => {
+      const more = s.runs[side] - s.since[side], rose = more > 0, digits = String(s.runs[side]), bats = s.half === side;
+      const inner = side === AWAY ? px - 9 : px + PW + 9, out = side === AWAY ? 11 : W - 11 - size;
+      const center = inner + (side === AWAY ? -1 : 1) * Math.max(wide(digits, big), 48) / 2, high = rose ? big + 4 : big, name = team(side), nx = side === AWAY ? 13 : W - 13;
+      const token = rose && W >= 350 && digits.length === 1 ? (() => { const tx = side === AWAY ? out + size - 4 : out - 24; return `<g filter="url(#sb-drop)">${fill(home(tx, 12, 28, 31, .6), paint('rim'))}${fill(home(tx + 1.8, 13.800, 24.400, 26.800, .6), paint('mint'))}</g>${letters('+' + more, tx + 14, 18, 12, { anchor: .5, face: '#0c2a20', deep: 0, edge: '' })}`; })() : '';
+      return fill(faceOf(side), paint(side === AWAY ? 'away' : 'home')) + `<path d="${side === AWAY ? `M${CUT + 3} 5H${px}` : `M${px + PW} 5H${W - CUT - 3}`}" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>`
+        + fill(stripOf(side), paint(bats ? 'gold' : 'deep')) + (rose ? `<ellipse cx="${center}" cy="27" rx="36" ry="25" fill="${paint('halo')}"/>` : '')
+        + mark(side, out, 27 - size / 2, size) + token + letters(digits, center, 27 - high / 2 - 1, high, { anchor: .5, deep: 2.600, face: rose ? 'mint' : 'cream', side: rose ? '#2c6b4c' : '#8a5d30' })
+        + letters(name, nx, band + 5.500, 10, { anchor: side, ...(bats ? { face: '#1d2a2e', deep: 0, edge: '' } : { deep: .7 }) })
+        + (side === HOME ? words('Your team', nx - wide(name, 10) - (W < 350 ? 4 : 8), band + 14.4, { size: 11, color: bats ? '#4a3314' : '#f8d996', anchor: 'end' }) : '');
+    };
+    return wing(AWAY) + wing(HOME);
+  }
+
+  function oneTeam(W, s) {
+    const H = 48, scored = s.runs[HOME] > s.since[HOME];
+    const slim = W < 350, PW = sizeOf('replay', W), px = (W - PW) / 2, cx = W / 2, right = px + PW, end = W - 4, split = right + (end - right) * .53;
+    const size = slim ? 31 : 35, nameHigh = slim ? 13.5 : 17, nx = 9 + size + (slim ? 4 : 6);
+    const left = fill(`M4 ${CUT + 2}L${CUT + 2} 4H${cx}V${H - 4}H4Z`, paint('home')) + `<path d="M${CUT + 3} 5H${px}" stroke="#fff" stroke-opacity=".5"/>`
+      + mark(HOME, 9, (H - size) / 2, size) + letters(team(HOME), nx, (H - nameHigh) / 2 - .8, nameHigh, { deep: 1.2 });
+    const cell = (x0, x1, label, n, high, more) => { const mid = (x0 + x1) / 2; return letters(label, mid, 7.5, 8.5, { anchor: .5, deep: .7 }) + letters(String(n), mid, 19, high, { anchor: .5, deep: 1.8, ...more }); };
+    const numbers = fill(`M${cx} 4H${split}V${H - 4}H${cx}Z`, paint('home')) + fill(`M${split + 1.5} 4H${W - CUT - 2}L${end} ${CUT + 2}V${H - 4}H${split + 1.5}Z`, paint('deep'))
+      + `<path d="M${right} 5H${split}" stroke="#fff" stroke-opacity=".5"/>` + (scored ? `<ellipse cx="${(right + split) / 2}" cy="30" rx="30" ry="18" fill="${paint('halo')}"/>` : '')
+      + cell(right + 1, split, 'RUNS', s.runs[HOME], 22, scored ? { face: 'mint', side: '#2c6b4c' } : {}) + cell(split + 1, end - 1, 'HITS', s.hits, 22);
+    return left + numbers;
+  }
+
+  const page = `<g transform="translate(-10 -13)">${fill('M1 2H19V27H1Z', '#2b1d10')}${fill('M0 0H18V25H0Z', '#f7f1e1')}${fill('M0 0H18V5H0Z', '#a93244')}${[9, 13, 17, 21].map(y => `<path d="M2.500 ${y}H7M9 ${y}H15.500" stroke="#3b4c55" stroke-width="1.700"/>`).join('')}</g>`;
+  const path = (d, color, width) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="square" stroke-linejoin="miter"/>`;
+  const ICON = {
+    done: (x, y, c) => path(`M${x - 5.5} ${y + .5}L${x - 1.5} ${y + 4.5}L${x + 6} ${y - 4}`, c, 3.2),
+    back: (x, y, c, k = 1) => path(`M${x + 3 * k} ${y - 6 * k}L${x - 3 * k} ${y}L${x + 3 * k} ${y + 6 * k}`, c, 3.4),
+    next: (x, y, c, k = 1) => path(`M${x - 3 * k} ${y - 6 * k}L${x + 3 * k} ${y}L${x - 3 * k} ${y + 6 * k}`, c, 3.4),
+    pause: (x, y, c) => fill(`M${x - 6} ${y - 6.5}H${x - 1.7}V${y + 6.5}H${x - 6}ZM${x + 1.7} ${y - 6.5}H${x + 6}V${y + 6.5}H${x + 1.7}Z`, c),
+    play: (x, y, c) => fill(`M${x - 5} ${y - 7}L${x + 7} ${y}L${x - 5} ${y + 7}Z`, c),
+    // To the end of this play; and on, play after play.
+    step: (x, y, c) => fill(`M${x - 7} ${y - 6.5}L${x + 3} ${y}L${x - 7} ${y + 6.5}ZM${x + 3.8} ${y - 6.5}H${x + 7.2}V${y + 6.5}H${x + 3.8}Z`, c),
+    skip: (x, y, c) => fill(`M${x - 8} ${y - 6}L${x} ${y}L${x - 8} ${y + 6}ZM${x} ${y - 6}L${x + 8} ${y}L${x} ${y + 6}Z`, c),
+    plays: (x, y, c, k = .72) => `<g transform="translate(${x} ${y}) scale(${k})">${page}</g>`
+  };
+  function button(action, icon, label, disabled = false, name = label) {
+    const picture = icon ? `<svg width="18" height="20" aria-hidden="true">${ICON[icon](9, 10, 'currentColor', label ? undefined : 1.15)}</svg>` : '';
+    return `<button data-do="${action}" aria-label="${name}"${disabled ? ' disabled' : ''}>${picture}${label}</button>`;
+  }
+  function replayBar(index, total, paused) {
+    return button('leave', 'done', 'Done') + button('previous', 'back', '', !index, 'One back')
+      + `<span class="at-bat"><small>At-bat</small>${index + 1} of ${total}</span>`
+      + button('next', 'next', '', index === total - 1, 'One on') + button('pause', paused ? 'play' : 'pause', paused ? 'Play' : 'Pause');
+  }
+  function gameBar(kind, any, held) {
+    if (kind === 'stuck') return button('step', '', 'Back to the days', held);
+    const list = button('list', 'plays', 'Plays', !any || held, 'The game so far');
+    if (kind === 'up') return list + '<span></span>' + button('step', 'play', 'Go bat', held);
+    return list + button('skip', 'skip', 'Skip to my at-bat', held) + button('step', 'step', 'Skip play', held);
+  }
+
+  // Sideways the buttons share the frame's height, to the right of the plate.
+  function board(s, width, sideways) {
+    const replay = s.hits !== undefined, H = replay ? 48 : 72, h = sideways ? H : H + ROW;
+    const W = sideways ? Math.min(387, width - 330) : width;
+    const rim = by => plate(by, by, width - 2 * by, h - 2 * by, all(CUT - by * .3));
+    const rail = sideways ? `M${W - 3.5} 2V${h - 2}` : `M2 ${H - 2.3}H${W - 2}`;
+    const frame = `<g filter="url(#sb-drop)"><g transform="translate(0 3)">${fill(rim(0), '#3a2819')}</g>${fill(rim(0), paint('rim'))}</g>`
+      + fill(rim(2.2), '#0a1a1c') + `<path d="${rail}" stroke="#dca75d" stroke-width="1.8"/>`;
+    const names = replay ? oneTeam(W, s) : bothTeams(W, s);
+    const score = replay ? `Runs ${s.runs[HOME]}, Hits ${s.hits}` : GameWords.score(s);
+    return `<svg width="${width}" height="${h}" role="img" aria-label="${GameWords.moment(s)}, ${score}">${frame}${names}${draw(replay ? 'replay' : 'pbp', W, H, s)}</svg>`;
+  }
+  return { board, replayBar, gameBar, paint, plate, all, fill, wide, letters, rivet };
+})();
+// The same hanging plate for a call, the change of inning and the player's turn.
+function resultSign(head, detail = '', homer = false, stakes = '') {
+  const { wide, letters, plate, all, paint, fill, rivet } = scorebug;
+  const caps = text => text.toUpperCase().replace(/\u00a0/g, ' ').replace(/’/g, "'");
+  const big = caps(head), small = caps(detail), last = caps(stakes);
+  const top = 9, first = 25 + (small ? 12.5 : 0) + (last ? 13 : 0);
+  const w = Math.max(128, wide(big, 11) + 46, wide(small, 8.5) + 30, wide(last, 8.5) + 30), cx = w / 2;
+  const body = by => plate(by, top + by, w - 2 * by, first - 2 * by, all(7 - by * .4));
+  const strap = sx => `<path d="M${sx - 3.6} -6H${sx + 3.6}V${top + 8}H${sx - 3.6}Z" fill="#1a120a"/><path d="M${sx - 2.4} -6H${sx + 2.4}V${top + 7}H${sx - 2.4}Z" fill="${paint('brass')}"/>${rivet(sx, top + 4.5, 2)}`;
+  const line = (text, y) => text && letters(text, cx, y, 8.5, { anchor: .5, deep: .75, face: '#c9d8cf', side: '#5d6f68', lit: '#00000000' });
+  const glow = homer ? `<ellipse cx="${cx}" cy="21.5" rx="${w * .4}" ry="9.35" fill="${paint('warm')}" opacity=".5"/>` : '';
+  return `<svg class="result-sign" role="img" width="${w}" height="${top + first}" viewBox="0 0 ${w} ${top + first}" preserveAspectRatio="none">
+    <title>${[head, detail, stakes].filter(Boolean).join(' · ')}</title>
+    <g filter="url(#sb-drop)"><g transform="translate(0 2.5)">${fill(body(0), '#3a2819')}</g>${fill(body(0), paint('rim'))}</g>
+    ${fill(body(1.6), '#0a1a1c')}${fill(body(2.5), paint('deep'))}<path d="M10 12.1H${w - 10}" stroke="#fff" stroke-opacity=".18"/>
+    ${glow}${strap(13)}${strap(w - 13)}${letters(big, cx, 16, 11, { anchor: .5, deep: .9 })}${line(small, 31.5)}${line(last, 44.5)}
+  </svg>`;
+}
+
+// The trot tells the result once, as soon as the ball clears the wall. Measure the hanging sign in its own box before planning the rockets.
+function trotSign({ entry, ball }) {
+  const { side, before, after, runs } = entry, lead = game => game.runs[side] - game.runs[1 - side];
+  const { score } = GameWords.runSign(entry), feet = Math.round(Math.hypot(...ball.find(({ kind }) => kind === 'fly').to) * TL.Units.M_TO_FT);
+  const fact = lead(after) === 0 ? `Ties it ${score}` : lead(before) <= 0 && lead(after) > 0 ? `Takes the lead ${score}` : `${feet} ft`;
+  const html = resultSign(HOMER_NAMES[runs], fact, true), box = $('play-sign');
+  fullGameScreen.write(box, html);
+  try {
+    const sign = box.querySelector('.result-sign');
+    return { html, height: parseFloat(getComputedStyle(sign).top) + sign.getBoundingClientRect().height };
+  } finally {
+    fullGameScreen.write(box, '');
+  }
+}
+// The portrait stays while the two sets of numbers come and go around it.
+const cornerCards = (() => {
+  const { plate, all, fill, paint } = scorebug;
+  const board = (w, h, face = 'deep', cut = 8) => { const d = plate(0, 0, w, h - 3, all(cut)); return `<g transform="translate(0 3)">${fill(d, '#3a2819')}</g>` + fill(d, paint('rim')) + fill(plate(2, 2, w - 4, h - 7, all(cut - .8)), '#0a1a1c') + fill(plate(2.8, 2.8, w - 5.6, h - 8.6, all(cut - 1.2)), paint(face)) + `<path d="M${cut + 3} 4H${w - cut - 3}" stroke="#fff" stroke-opacity=".22"/>`; };
+  function panel(w, h, html, good = false) {
+    return `<div class="numbers${good ? ' good' : ''}" style="width:${w}px;height:${h}px">
+      <svg width="${w}" height="${h}" aria-hidden="true">${board(w, h)}</svg>${html}</div>`;
+  }
+  function portrait(slot) {
+    const man = Lineup.PLAYERS[slot], name = Lineup.lastName(man);
+    return `<div class="front" style="--kit:${CARD_KITS.bat}" aria-label="${man.name}, ${Lineup.POSITIONS[man.pos]}">
+      ${cardFace({ photo: man.photo, no: man.no, role: man.pos, name })}</div>`;
+  }
+  function stats(bat, told, good, slim) {
+    const { avg, stats, before, after } = bat, { h, ab, hr, bb } = (told ? after : before).today;
+    const cell = (value, label) => `<span><b>${value}</b>${label}</span>`;
+    const today = cell(`${h}-${ab}`, 'Today');
+    const rows = told ? [today, hr ? cell(hr, 'HR today') : bb ? cell(bb, 'BB today') : ''].filter(Boolean)
+      : [cell(Lineup.three(avg), 'AVG'), `<span class="two">${cell(stats.hr, 'HR')}${cell(stats.rbi, 'RBI')}</span>`, today];
+    return panel((slim ? 54 : 62) + 12, rows.length * 31 + 14, `<div class="rows">${rows.join('')}</div>`, good);
+  }
+  const speed = mph => Math.round(mph) + ' mph';
+  function facing(man, slim) {
+    return panel(slim ? 104 : 110, 72, `<div class="arm" style="--kit:${CARD_KITS.pit}"><u>RHP</u><i>${man.no}</i>
+      <b>${Lineup.lastName(man)}</b>${Staff.KINDS['four-seam'].name} avg ${Math.round(man.fastball)}</div>`);
+  }
+  function contact({ feet, exitMph, timing, pitch }, good, slim) {
+    const row = (label, value) => `<span>${label}<b>${value}</b></span>`;
+    const list = feet === undefined ? [] : [row('Distance', Math.round(feet) + ' ft'), row('Exit velo', speed(exitMph))];
+    list.push(row('Timing', timing ? fullGameScreen.capital(timing) : 'Taken'), row(Staff.KINDS[pitch.kind].name, speed(pitch.mph)));
+    return panel(slim ? 121 : 138, list.length * 20 + 14, `<div class="rows">${list.join('')}</div>`, good);
+  }
+  return { portrait, stats, facing, contact };
+})();
 // One view and clock for the plays from above. Each screen chooses its own steps and what follows them.
 const playRunner = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const STILL_MS = 1600;
-  function open(names) {
+  // Measure the joined frame once per fit, including the safe area below it.
+  // A turn of the phone refits the pieces even when the clock is stopped.
+  function open(names, repaint) {
+    const frame = $('play-board');
+    let board, previous = '', width, sideways;
+    function show(state) {
+      board = state;
+      const key = JSON.stringify(state);
+      if (previous === key) return;
+      previous = key;
+      fullGameScreen.write(frame, scorebug.board(state, width, sideways));
+    }
+    function measure(height) {
+      const rect = frame.getBoundingClientRect();
+      width = rect.width;
+      sideways = rect.height <= 72;
+      previous = '';
+      if (board) show(board);
+      if (repaint) repaint();
+      return Follow.room(height - rect.top, sideways, !!names);
+    }
     resize();
-    playView.open(names);
+    playView.open(names, measure);
+    return show;
   }
   function step(kind, dur, glide) {
     const still = calm.matches, from = glide && !still ? playView.viewOf() : null;
@@ -15977,11 +16334,10 @@ const playRunner = (() => {
   return { open, step, ready, at, draw, advance, holdOn, STILL_MS };
 })();
 // ---- The game so far ----
-// The finished at-bats of a game as rows, the newest first: the few under the picture, and all of them over it. `rows` are entries of
+// The finished at-bats of a game as rows, the newest first: over the field. `rows` are entries of
 // GameScript's log, the oldest first.
 const gameSoFar = (() => {
   const { HOME } = GameRules;
-  const SHORT = 3;   // as many as the short list shows at any size: the styles show fewer where there is less height
   const RUNS = / · [^·]*$/;   // the end of a row's words that counts its runs
 
   // What he did in a few words, and the runs, when those words do not already count them ("2-run homer").
@@ -15991,14 +16347,12 @@ const gameSoFar = (() => {
   }
   function line(entry) {
     const { name, words, scored } = GameWords.row(entry), good = scored && entry.side === HOME;
-    // The runs stand apart, so a narrow list can leave them out.
     const told = entry.scores ? hisWords(entry) : words, marked = scored ? told.replace(RUNS, '<u>$&</u>') : told;
     return `<p class="${entry.scores ? 'you' : ''} ${good ? 'good' : ''}"><i>${fullGameScreen.inningMark(entry.before)}</i><span>${name}</span><b>${marked}</b></p>`;
   }
   const lines = rows => rows.toReversed().map(line).join('');
 
   return {
-    short: rows => lines(rows.slice(-SHORT)),
     whole: rows => `<h2 class="micro">The game so far</h2>${lines(rows)}`
   };
 })();
@@ -16013,7 +16367,7 @@ const playTold = (() => {
     tell(entry) {
       if (entry === last) return;
       last = entry;
-      status.textContent = `${GameWords.row(entry).name}: ${entry.words}${entry.runs ? `. ${GameWords.score(entry.after)}` : ''}`;
+      status.textContent = `${GameWords.row(entry).name}: ${GameWords.playWords(entry)}${entry.runs ? `. ${GameWords.score(entry.after)}` : ''}`;
     },
     // His turn, with `line`, the runs since his last one.
     up(line) { status.textContent = `You’re up. ${line}`; }
@@ -16024,18 +16378,12 @@ const playTold = (() => {
 const playCards = (() => {
   const { AWAY, HOME } = GameRules;
   const NOTE = 'This game cannot go on: its story ran out.';
-  // In the list's place before the first result: there is nothing to open yet.
-  const NO_ROWS = '<div class="card feed"><small>Each play is listed here</small></div>';
   // A man of the sides card: his canvas in device px, and where he stands in it. The styles give its size on the screen.
   const MAN = { width: 150, height: 180, x: 72, y: 168, tall: 150 };
 
   // The three lines of a card: [small, large, last].
   function telling(kind) {
     const { state, day } = fullGame, { log } = state, { joined, brought, clutch } = fullGameScreen;
-    if (kind === 'up') {
-      const { turn, standing, stakes } = fullGame.words();
-      return [turn, GameWords.moment(state.game), `${standing}. With a homer: <b>${stakes}</b>`];
-    }
     if (kind === 'opening') return [`Day ${day}`, GameWords.PLACE, `Pitching for the ${GameDays.TEAMS[AWAY].name}: ${fullGame.pitcher().name}`];
     const changed = GameWords.changed(log, log.length - 1), { before, change, on, better } = changed;
     // This at-bat is over, so the state's turns count it.
@@ -16064,32 +16412,26 @@ const playCards = (() => {
     }
   }
 
-  // The words at the foot of the picture: of a play, its result alone, once it is `told`. The men are named on the picture itself.
-  function words(entry, isTold) {
-    if (!isTold) return '';
-    return `<div class="told ${entry.runs && entry.side === HOME ? 'good' : ''}"><h2>${entry.words}</h2></div>`;
-  }
-  const upWords = line => `<div class="you"><span class="since">${line}</span><h2>You’re up</h2></div>`;
-  // Which side is his.
-  const team = half => `<i></i>Your team ${half === HOME ? 'bats' : 'fields'}`;
-  // The sign for the runs of `entry`; the score has a line of its own, so the runs beside it are not read as part of it.
-  function runs(entry) {
-    const { small, large, score, good } = GameWords.runSign(entry);
-    return `<div class="sign ${good ? 'good' : ''}"><span class="micro">${small}</span><h2>${large}</h2><b>${score}</b></div>`;
-  }
-
-  // Under the picture: the short list of `rows`, and the buttons. With `isHeld` the plays cannot go on, so the buttons that would move them are disabled.
-  function deck(kind, rows, isHeld) {
-    const off = isHeld ? 'disabled' : '';
-    const sign = label => fullGameScreen.sign('step', label, '', off);
-    if (kind === 'stuck') return `<div class="card"><h2>${NOTE}</h2></div>${sign('Back to the days')}`;
-    const list = rows.length ? `<button class="card feed" data-do="list" aria-label="The game so far">${gameSoFar.short(rows)}<em></em></button>` : NO_ROWS;
-    if (kind !== 'up') return `${list}<button class="link" data-do="skip" ${off}>Skip to my at-bat</button>${sign('Skip play')}`;
-    const [small, large, last] = telling(kind);
-    return `<div class="card moment"><span class="micro">${small}</span><h2>${large}</h2><p>${last}</p></div>${list}${sign('Go bat')}`;
+  function sign(kind, entry, news) {
+    if (kind === 'up') {
+      const { stakes } = fullGame.words();
+      return resultSign('You’re up', GameWords.moment(fullGame.state.game), false, `${GameWords.WITH_HR}: ${stakes}`);
+    }
+    if (!entry) return '';
+    const name = PlayNames.batter(entry.side, entry.slot);
+    let detail = name;
+    if (news) {
+      const { large, score } = GameWords.runSign(entry);
+      detail = large + (/\d$/.test(large) ? ', ' : ' ') + score;
+    }
+    return resultSign(GameWords.playWords(entry), detail, entry.play.homer);
   }
 
-  return { card, drawMen, words, upWords, team, runs, deck };
+  function deck(kind, any, held) {
+    const note = kind === 'stuck' ? `<div class="card"><h2>${NOTE}</h2></div>` : '';
+    return note + scorebug.gameBar(kind, any, held);
+  }
+  return { card, drawMen, sign, deck };
 })();
 // ---- The plays from above ----
 // The game going by between his at-bats, a step at a time: a card, a play, or "You're up". What comes next is worked out from the game's state
@@ -16104,9 +16446,10 @@ const playsFromAbove = (() => {
   const HOLD_MS = 400;   // a press this soon was meant for what stood there before
   const FRESH_FROM = 300, FRESH_MS = 500;   // when a new side comes on behind its card, and for how long
   const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list');
+  const SHEET = PICTURE.querySelector('canvas');
   const { EMPTY } = TL.Regulation;
   // `hands`: what start() was given, null when this is not running. `runs` and `painted`: the runs, and the whole board, painted last.
-  let hands = null, step = null, opened = false, listOpen = false, runs = null, painted = '';
+  let showBoard, hands = null, step = null, opened = false, listOpen = false, runs = null, painted = '';
 
   // ---- What there is now ----
   // The kind of the step after `after`, a card of this same state, or with none of the first one.
@@ -16140,27 +16483,71 @@ const playsFromAbove = (() => {
     if (now === painted) return;
     painted = now;
     ({ runs } = board);
+    showBoard(board);
     fullGame.load(board);
     updateUI();
+    return true;
   }
   // Under the picture. Before the first frame the first step is not made yet, and its deck is there already. Its buttons wait for that frame: after a
   // refresh there is no `parkScene` to ask before it.
   function paintDeck() {
     const kind = step?.kind ?? comes();
     document.body.dataset.playStep = kind;
-    fullGameScreen.write(DECK, playCards.deck(kind, rows(), !opened || !!parkScene.loading));
+    fullGameScreen.write(DECK, playCards.deck(kind, !!fullGame.state.log.length || toldNow().told, !opened || !!parkScene.loading));
+  }
+  // Only the picture from above fades. The board, its buttons and the hanging sign stay over both views.
+  let covered = 0;
+  function cover(share) {
+    if (share === covered) return;
+    SHEET.style.opacity = share ? 1 - share : '';
+    document.body.toggleAttribute('data-trot', share > 0);
+    covered = share;
+  }
+  function leaveTrot() {
+    cover(0);
+    try {
+      homerTrot.leave();
+    } catch (error) {
+      console.warn(`The field after the home run was not drawn: ${error.message}`);
+    }
+  }
+  // Keep the very same play and clock. If the homer was already announced it needs no second sign.
+  function failed(error) {
+    console.warn(`The home run trot was not drawn: ${error.message}`);
+    step.trot = null;
+    step.dur = step.still ? STILL_MS : step.play.dur;
+    leaveTrot();
   }
   function paint() {
-    const { write } = fullGameScreen, { kind, play } = step, { told, all } = toldNow(), entry = play?.entry;
-    paintBoard();
+    const { write } = fullGameScreen, { kind, play, trot, t } = step, { told, all } = toldNow(), entry = play?.entry;
+    const changed = paintBoard();
+    // The park's own board follows as a step begins, where taking the park again is not seen.
+    if (!step.begun && parkBoard.paint(true)) playView.retake();
+    step.begun = true;
     paintDeck();
-    write($('play-words'), kind === 'up' ? playCards.upWords(GameWords.sinceHis(fullGame.state.log)) : play ? playCards.words(entry, told) : '');
-    write($('play-team'), playCards.team(boardNow().half));
-    write($('play-sign'), play && play.sign !== null && at() >= play.sign ? playCards.runs(entry) : '');
     if (write($('play-card'), playCards.card(kind))) playCards.drawMen($('play-card'));
     if (told && all) playTold.tell(entry);
     const up = kind === 'up', fresh = kind === 'sides' && !step.still ? clamp((step.t - FRESH_FROM) / FRESH_MS) : 1;
-    playRunner.draw(step, boardNow(), { batter: up ? GameDays.HIM : EMPTY, him: up, fresh });
+    const more = { batter: up ? GameDays.HIM : EMPTY, him: up, fresh, told };
+    if (trot) {
+      try {
+        const { sign } = trot, hangs = t >= sign.from && t < sign.to;
+        write($('play-sign'), hangs ? sign.html : '');
+        if (hangs) step.announced = true;
+        cover(homerTrot.show(trot, t, changed));
+        if (covered < 1) playRunner.draw(step, boardNow(), { ...more, shift: homerTrot.joltAt(trot, t) });
+        return;
+      } catch (error) {
+        failed(error);
+      }
+    }
+    const news = play && play.sign !== null && at() >= play.sign;
+    if (step.told !== told || step.news !== news) {
+      write($('play-sign'), step.announced ? '' : playCards.sign(kind, told ? entry : null, news));
+      step.told = told;
+      step.news = news;
+    }
+    playRunner.draw(step, boardNow(), more);
   }
 
   // ---- From step to step ----
@@ -16184,6 +16571,14 @@ const playsFromAbove = (() => {
       next.dur = still ? STILL_MS : next.play.dur;
     }
     step = next;
+    if (next.play?.entry.play.homer && next.play.entry.side === GameRules.HOME && parkScene.on) {
+      try {
+        next.trot = homerTrot.plan(next.play, still, trotSign(next.play));
+        next.dur = next.trot.shown.to;
+      } catch (error) {
+        failed(error);
+      }
+    }
     if (kind === 'up') playTold.up(GameWords.sinceHis(fullGame.state.log));
   }
   // Gives what `work` gives. A script with no result for an at-bat never goes on quietly: then this gives undefined, and the step is "stuck".
@@ -16196,9 +16591,16 @@ const playsFromAbove = (() => {
   }
   // The game moves on by `move`, and then the step `kind` gives comes.
   function forward(move, kind) {
+    const previous = step;
     whileItGoes(move);
     // Another tab has moved the game on, and this one is back in the menu.
     if (!fullGame.on) return stop();
+    // A skip can pass the scoring moment without painting the new bases, even after falling back to the view from above.
+    if (previous?.trot !== undefined) {
+      fullGame.load();
+      leaveTrot();
+      delete previous.trot;
+    }
     if (step?.kind === 'stuck') return;
     if (GameScript.waits(fullGame.state) !== 'over') return go(kind());
     const { ended } = hands;
@@ -16215,7 +16617,7 @@ const playsFromAbove = (() => {
   // The view opens in the first frame: after a refresh start() runs before the parts that draw exist.
   function openView() {
     // The deck has its height by now: the park is taken on a canvas of the new size.
-    playRunner.open();
+    showBoard = playRunner.open();
     opened = true;
   }
   // Whether nothing on the screen moves any more until he presses something.
@@ -16278,6 +16680,11 @@ const playsFromAbove = (() => {
     forward(fullGame.skip, () => 'up');
     goOn();
   }
+  canvas.addEventListener('webglcontextlost', () => {
+    if (!step?.trot) return;
+    failed(new Error('the graphics memory was lost'));
+    paint();
+  });
   PICTURE.addEventListener('click', () => { if (step && step.dur !== Infinity) press(); });
   // While the list is open a press anywhere closes it, and does nothing else.
   document.addEventListener('click', event => {
@@ -16300,7 +16707,10 @@ const playsFromAbove = (() => {
     if (!hands) return;
     if (listOpen) closeList();
     playClock.stop();
+    if (step?.trot) leaveTrot();
     if (opened) playView.close();
+    showBoard = null;
+    for (const id of ['play-card', 'play-sign']) fullGameScreen.write($(id), '');
     hands = step = null;
     opened = false;
     painted = '';
@@ -16310,6 +16720,17 @@ const playsFromAbove = (() => {
   return {
     // `bat`: he goes to the plate. `ended`: the game is over. `leave`: back to the days.
     start, stop,
+    // A resize or the arrival of the city can redraw the park even with the clock stopped.
+    redrawTrot() {
+      if (!covered) return false;
+      try {
+        homerTrot.show(step.trot, step.t);
+      } catch (error) {
+        failed(error);
+        paint();
+      }
+      return true;
+    },
     // The gold button, the picture and the space bar.
     press, skip, list,
     // The board as it is shown now: { inning, half, runs, outs, bases, since: the runs as this step began }, or null when this is not running.
@@ -16395,7 +16816,7 @@ const fullGameScreen = (() => {
     const { state, day } = fullGame, { title, innings } = GameWords.final(state.game);
     return `<div class="fade"></div><div class="won"><h2>${title}</h2><p>Day ${day}${innings > INNINGS ? ` · ${innings} innings` : ''}</p></div>`;
   }
-  const stake = () => `<div class="stake"><span class="micro">With a homer</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
+  const stake = () => `<div class="stake"><span class="micro">${GameWords.WITH_HR}</span> <b>${capital(fullGame.words().stakes)}</b></div>`;
   // The one painter of the score, the tag and the final title, and of the screen's name, which the styles read. `picking`: he picks, and
   // the ball is not hit yet.
   function onField(picking) {
@@ -17350,6 +17771,7 @@ const playerCards = (() => {
   const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
   const TABS = { 'First pitch': [[0, 0]], 'He’s ahead': [[0, 1], [0, 2], [1, 2]], 'He’s behind': [[1, 0], [2, 0], [2, 1], [3, 0], [3, 1]], 'Full count': [[3, 2]] };
   const SCOUTED = 360, DOTS = 34;
+  const K = 'K';
   // A miss is worth a note when it goes one way more often than this.
   const NOTED = .55;
   const { three, rates, POSITIONS, PLAYERS } = Lineup;
@@ -17372,7 +17794,7 @@ const playerCards = (() => {
       vitals: `${face.role} · Bats right · Batting ${ORDINALS[slot]}`,
       key: [[three(rate.avg), 'AVG'], [all.hr, 'HR'], [all.rbi, 'RBI'], [three(rate.ops), 'OPS']],
       rear: table(['', 'AVG', 'OBP', 'SLG', 'OPS'], ['Total', ...share(rate)], [label, ...share(now)]) +
-        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], [label, ...line(current)]) +
+        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', K], ['Total', ...line(all)], [label, ...line(current)]) +
         `<div><h3>Ratings</h3>${ratings.join('')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` });
   }
 
@@ -17400,8 +17822,8 @@ const playerCards = (() => {
     const notes = [`<b>His plan:</b> ${man.plan}`, `<b>Beat him:</b> ${man.beat}`, `In the strike zone ${Math.round(100 * strikes)}% of the time`,
       told && `<b>His book on you:</b> ${told}`, rows.map(missNote).find(Boolean)].filter(Boolean).slice(0, 4);
     return card({ kit: CARD_KITS.pit, photo: man.photo, no: man.no, role: `Pitcher · ${man.type}`, name: man.name, vitals: `${man.type} pitcher · Throws right · ${Math.round(man.fastball)} mph`,
-      key: [[Math.round(man.fastball), 'MPH'], [season.era, 'ERA'], [season.so, 'SO'], [season.avg, 'AVG']],
-      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', 'SO'], line('Season', season),
+      key: [[Math.round(man.fastball), 'MPH'], [season.era, 'ERA'], [season.so, K], [season.avg, 'AVG']],
+      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', K], line('Season', season),
         line('Today', { ip: innings, h: tally.hits, hr: tally.homers, r: tally.runs, bb: tally.walks, so: tally.strikeouts })) +
         `<div><h3>Scouting report</h3><div class="tabs">${Object.keys(TABS).map(name => `<button data-tab="${name}" aria-pressed="${name === tab}">${name}</button>`).join('')}</div></div>
         <div class="arsenal">${rows.map(spots).join('')}</div><ul class="notes">${notes.map(note => `<li>${note}</li>`).join('')}</ul>` }) +
@@ -17485,7 +17907,7 @@ const playerCards = (() => {
       }
       put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
       const { man: foe, fastball } = mound.arm;
-      put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} SO`);
+      put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} ${K}`);
       if (!foe) strip.pit.disabled = true;
     }
   };
@@ -17793,6 +18215,7 @@ const DERBY_ARM = { man: null, fastball: TOSS_MPH, haste: FASTBALL_MPH / TOSS_MP
     return { mph: mph + TL.MeterLaw.gauss(uniform), effort: 1, shift: [off * cos(way), off * sin(way)] };
   } };
 const derbyMode = (() => {
+  const HR = 'HR';
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
   // The leaderboard: the computer players' rounds, the real people's scores typed into the page, and his own best, kept on this phone.
@@ -17838,7 +18261,7 @@ const derbyMode = (() => {
     $('derby-streak-label').textContent = hot ? 'On fire' : 'In a row';
     board.classList.toggle('hot', hot);
     [...outs.children].forEach((light, i) => light.classList.toggle('on', i < round.outs));
-    board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} home runs, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
+    board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} ${HR}, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
     end.hidden = $('change-hitter').hidden = !derbyMode.finished;
     // He bats again with the ratings he has now: said here, before the next round starts.
     const next = Lineup.PLAYERS[order.up], carried = $('carried');
@@ -17847,7 +18270,7 @@ const derbyMode = (() => {
     if (end.hidden) return;
     const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
     end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
-      <div class="cells">${cell('homers', round.homers, 'Homers')}${cell('longest', round.longest, 'Longest')}${cell('best', round.best, 'Best streak')}</div>
+      <div class="cells">${cell('homers', round.homers, HR)}${cell('longest', round.longest, `Longest ${HR}`)}${cell('best', round.best, 'Best streak')}</div>
       ${round.changed ? '<p class="not-counted">Not counted for your record or the leaderboard: his ratings were changed.</p><button class="gold" data-board>Leaderboard</button>'
         : standings.place({ ...DerbyRounds.ME, ...round })}`;
   }
@@ -17923,7 +18346,7 @@ const derbyMode = (() => {
     strip(button) {
       if (!derbyMode.counts) return [button, 'Your record', 'Not counting', 'Ratings changed'];
       const { feet, homers, best } = book.records;
-      return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
+      return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} ${HR} · ${best} in a row`];
     },
     paint,
     // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it, and a lit ball burns in the glove.
@@ -18650,7 +19073,7 @@ function toMenu() {
     if (history.state.counted) {
       // End this sitting before the picker reads the book again.
       showMenu(true);
-      return history.state.card || history.state.settings ? history.go(-2) : history.back();
+      return history.state.replay || history.state.card || history.state.settings ? history.go(-2) : history.back();
     }
     history.back();
   }
@@ -19017,6 +19440,7 @@ function render() {
   }
   derbyMode.warm();
   if(menu.open) return;
+  if(playsFromAbove.redrawTrot()) return;
   renderer.render(scene,camera);
   frameSteps.mark('park');
   drawOverlay();
@@ -19185,12 +19609,12 @@ const parkFromAbove = (() => {
   // Takes the park for a box of `width` by `height` CSS px, on the game's own canvas, which has its own picture back before the browser shows
   // anything. In as many pieces as that canvas needs for the picture's sharpness. With the graphics memory gone there is nothing to take it from:
   // the last one stays, and webglcontextrestored is when to ask again.
-  function take(width, height) {
+  function take(width, height, room) {
     if (renderer.getContext().isContextLost()) {
       console.warn('The park from above was not taken: the graphics memory is gone');
       return;
     }
-    const { x, y, k } = Follow.limits(toImage, width, height), wide = width / k, tall = height / k;
+    const { x, y, k } = Follow.limits(toImage, width, height, room), wide = width / k, tall = height / k;
     part = { x, y, width: wide, height: tall };
     above.far = parkCity.reach ?? SEES;
     [picture.width, picture.height] = sizeFor(wide, tall);
@@ -19911,11 +20335,12 @@ const parkBoard = (() => {
   // How often a board was painted anew since the page opened, for the tests.
   let repaints = 0;
   function textNow() {
+    if (document.body.dataset.replay) return null;
     const count = { balls: game.balls, strikes: game.strikes, outs: game.outs };
     if (fullGame.on) {
       const { runs, ...at } = fullGameScreen.board, { log, game: { over } } = fullGame.state, ended = fullGameScreen.name === 'final';
       return { rows: GameDays.TEAMS.map(({ name }, side) => [name, String(runs[side])]), inning: ended ? 'Final' : GameWords.inning(at),
-        count: ended ? null : count, line: GameWords.lineScore(log, { ...at, over }) };
+        count: ended || playsFromAbove.board ? null : count, line: GameWords.lineScore(log, { ...at, over }) };
     }
     if (mode !== 'live') return null;
     const { runs, hits } = game.tally;
@@ -19923,19 +20348,21 @@ const parkBoard = (() => {
   }
   // While no park stands there is no board to tell. Between the pitches the picture stands still: a change draws it at once. In a full game the plays from above cover
   // the board whole, so a change waits for their end; in the menu the full game is off already, and is told before the plays stop. `isNew`: a park just
-  // put on, which is told under the plays too, for their picture of the park is taken with its board, and is not drawn then.
+  // put on, or the next play from above: it is told under the plays too, for their picture of the park is taken with its board, and is not drawn then. They have
+  // no count, so neither has the board. Gives whether the board is another one now.
   function paint(isNew) {
     const covered = fullGame.on && playsFromAbove.board;
-    if (['windup', 'flight'].includes(game.phase) || covered && !isNew || !parkScene.on?.board(textNow())) return;
+    if (!document.body.dataset.replay && ['windup', 'flight'].includes(game.phase) || covered && !isNew || !parkScene.on?.board(textNow())) return false;
     repaints++;
     if (!covered) drawNow();
+    return true;
   }
   // Another park, or one that was just made, has not been told yet.
   parkScene.onChange(() => paint(true));
   return { paint, get repaints() { return repaints; } };
 })();
 // ---- The people who are not in play ----
-// Both teams in the dugouts of a park that has them, two base coaches, four umpires: all one mesh. They stand still, and nothing in the game asks where they are.
+// Both teams in the dugouts of a park that has them, two base coaches, four umpires: all one mesh.
 const parkPeople = (() => {
   const hexOf = ({ color }) => `#${color.getHexString()}`, legs = hexOf(kit.cloth);
   const HOME = { shirt: hexOf(kit.oxblood), legs, cap: hexOf(kit.navy), sock: hexOf(kit.navy), trim: hexOf(kit.navy), number: legs, helmet: '#2b4a72' };
@@ -19954,7 +20381,7 @@ const parkPeople = (() => {
   };
   const body = mesh(scene, new THREE.BufferGeometry(), fabric), plateAt = v(0, 0, 0), toned = new THREE.Color();
   // seated: the benches as they were last made, { teams, park, group }; they stay when only the bases change.
-  let drawn = null, park = null, seated = null, all = 0, withoutPlate = 0;
+  let drawn = null, park = null, seated = null, all = 0, withoutPlate = 0, standing = [];
 
   // The camera of a followed ball begins in front of the plate umpire and flies back through his place: he comes last in the mesh, and is left out.
   body.onBeforeRender = (_, __, { position }) => {
@@ -19971,9 +20398,13 @@ const parkPeople = (() => {
     if (seated?.teams !== teams || seated.park !== parkScene.shown) seated = { teams, park: parkScene.shown, group: groupOf(benches(teams), toneOf) };
     return seated.group;
   }
-  function crew(situation) {
+  function crew(situation, larger) {
     const flat = { at: [0, CHALK_UP, PLATE_DEPTH], faces: crewPlaces.chalk().map(strip => ({ hex: CHALK, points: facingUp(strip).map(([x, z]) => [x, 0, z]) })) };
-    return [flat, ...Object.entries(crewPlaces.places(situation)).map(([name, { x, z, faces }]) => ({ at: [x, 0, z + PLATE_DEPTH], turn: Math.atan2(faces.x - x, faces.z - z), faces: figure(WHO[name].who, WHO[name].wear) }))];
+    const men = Object.entries(crewPlaces.places(situation)).map(([name, { x, z, faces }]) => {
+      const { who, wear } = WHO[name], tall = who.size * larger;
+      return { at: [x, 0, z + PLATE_DEPTH], tall, turn: Math.atan2(faces.x - x, faces.z - z), faces: figure({ ...who, size: tall }, wear) };
+    });
+    return [flat, ...men];
   }
   // against the clock as seen from above
   function facingUp(corners) {
@@ -19984,15 +20415,16 @@ const parkPeople = (() => {
   // A pitch must not fail for people who only stand there: after an error nobody is shown until they are wanted otherwise, and the console says why.
   function place() {
     try { make(); } catch (error) {
+      drawn = null;
       body.visible = false;
       console.warn(`The coaches, umpires and benches could not be shown (${error.message})`);
     }
   }
-  function make() {
-    const teams = hasTeams(), situation = TL.PlayCount.situation(game.bases, game.outs), wanted = JSON.stringify([teams, teams && [situation.bases.map(base => base !== TL.Regulation.EMPTY), situation.bats]]);
+  function make(bases = game.bases, larger = 1) {
+    const teams = hasTeams(), situation = TL.PlayCount.situation(bases, game.outs);
+    const wanted = JSON.stringify([teams, larger, teams && [situation.bases.map(base => base !== TL.Regulation.EMPTY), situation.bats]]);
     if (wanted === drawn && park === parkScene.shown) return;
-    [drawn, park] = [wanted, parkScene.shown];
-    const others = teams ? crew(situation) : [], first = benchGroup(teams), last = groupOf(others, toneOf), geometry = new THREE.BufferGeometry();
+    const others = teams ? crew(situation, larger) : [], first = benchGroup(teams), last = groupOf(others, toneOf), geometry = new THREE.BufferGeometry();
     for (const name of ['position', 'normal', 'color']) {
       const list = new Float32Array(first[name].length + last[name].length);
       list.set(first[name]);
@@ -20005,10 +20437,14 @@ const parkPeople = (() => {
     all = seats + (last.ends.at(-1) ?? 0);
     withoutPlate = seats + (last.ends.at(-2) ?? 0);
     if (teams) plateAt.fromArray(others.at(-1).at);
+    standing = others.slice(1).map(({ at: [x, , z], tall }) => ({ x, z, tall }));
     body.visible = all > 0;
+    [drawn, park] = [wanted, parkScene.shown];
   }
   parkScene.onChange(place);
-  return { place, body, get triangles() { return all / 3; } };
+  // Everyone comes home on a homer. With nobody on, the umpire of second stands behind the bag, clear of the batter's way.
+  const forTrot = larger => make(TL.Regulation.EMPTY_BASES, larger);
+  return { place, forTrot, body, get spots() { return standing; }, get triangles() { return all / 3; } };
 })();
 // ---- The crowd of the picked park ----
 // It lives only while a ball is in play, and cheers a hit. From the windup to contact nothing of it is written, so nothing moves behind the
@@ -20366,9 +20802,9 @@ const playFigure = (() => {
   // ---- Made ahead ----
   // The men who take a new pose at the turn `n` of a play, that of the turn's middle, and keep it until their next: every frame between the two, and what is made ahead for them,
   // asks for the same drawings.
-  function menAt(play, n, { toImage, width, height }) {
+  function menAt(play, n, { toImage, width, height, room }) {
     const t = min(play.dur, (max(0, n) + .5) * TURN_MS), group = (n + GROUPS) % GROUPS, told = Tell.men({ play, t, batting: play.entry.side });
-    PlayPlaces.put(told, PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage));
+    PlayPlaces.put(told, PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height, room), toImage, room?.man));
     letGo(play, t, told.list);
     return told.list.filter((man, i) => QUICK.includes(man.pose) || (man.runs ? man.slot : i) % GROUPS === group);
   }
@@ -20627,11 +21063,11 @@ const playMarks = (() => {
   // The OUT and +N tags of a play at `t`: an out is good when the rival makes it, a run when his team does. An OUT stands under its man and goes
   // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
   // was made. A homer has no +N: its runs are given while the men still trot, and the sign says them.
-  function tags(g, { told, lens, play, t, batting, still, names }, width, height) {
+  function tags(g, { told, lens, play, t, batting, still, names, result }, width, height) {
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
     const all = PlayMoment.tagsAt(play, t), homer = all.some(({ what }) => what === 'gone');
     for (const tag of all) {
-      if (tag.what === 'gone' || homer && tag.what === 'run') continue;
+      if (result && tag.what === 'out' || tag.what === 'gone' || homer && tag.what === 'run') continue;
       const age = t - tag.t, show = (at) => drawTag(g, tag.text, at, COLORS[tag.what], width, height, still ? undefined : age);
       if (tag.what === 'run') {
         const { x, y } = lens.place(BASES[0]);
@@ -20675,6 +21111,7 @@ const playMarks = (() => {
 //   side at bat; batter: whose turn it is, his slot or EMPTY, with no play on; him: the player himself bats; from: the view (viewOf) the step
 //   before ended on, or null; fresh: 0 to 1, how far a new side has come on, 1 when left out; still: one picture that stands for the whole play,
 //   the men as at its last out, run or call, the ball's ways in full;
+//   shift: [x, y], how far off its place the whole picture is painted, CSS px, or null;
 //   step: the step it belongs to, which is warned of once when it cannot be drawn }.
 // For a chart instead of a play, { chart(g, lens), step } draws on the empty park with the very same projection.
 const playView = (() => {
@@ -20682,19 +21119,20 @@ const playView = (() => {
   const DENSEST = 3;   // device px to a CSS px, at most
   const PREPARE_MS = 2.5;   // how long a frame of a play goes on with the drawings of the moments after it
   let width = 0, height = 0, dense = 1, last = null;
+  let measureRoom, room;
   let roster = null;   // the names supplied by a mode with its own lineup
   let idle = null;   // the scene with no play that was made last, { key, play }
   let warned = null;   // the step whose picture was last warned of
   let isBehind = false;   // the city came during the play that is on: the park is taken again before the next moment that is not of it
 
-  const box = () => ({ toImage: parkFromAbove.toImage, width, height });
+  const box = () => ({ toImage: parkFromAbove.toImage, width, height, room });
   const labelsOf = (play) => PlayLabels.of(play, { ...box(), measure: playMarks.measure(g), names: roster ?? { day: fullGame.day, own: dayBoard.ownName } });
 
   // Makes what a play is drawn from, for the box as it is now. Throws on a play that cannot be drawn.
   function ready(play) {
     Acts.of(play);
     if (!width) return;
-    Follow.cropAt(play, 0, parkFromAbove.toImage, width, height);
+    Follow.cropAt(play, 0, parkFromAbove.toImage, width, height, room);
     labelsOf(play);
   }
 
@@ -20709,7 +21147,7 @@ const playView = (() => {
   const timeOf = ({ play, t, still }) => !play ? 0 : still ? play.events.findLast(({ what }) => ['out', 'run', 'call'].includes(what)).t : t;
 
   function cropOf(moment) {
-    const play = playOf(moment), how = [parkFromAbove.toImage, width, height];
+    const play = playOf(moment), how = [parkFromAbove.toImage, width, height, room];
     const to = moment.still && moment.play ? Follow.stillAt(play, timeOf(moment), ...how) : Follow.cropAt(play, timeOf(moment), ...how);
     const from = moment.from?.width === width && moment.from.height === height ? moment.from : null;
     return { ...Follow.glide(from, to, moment.t), width, height };
@@ -20740,7 +21178,7 @@ const playView = (() => {
 
   function compose(moment) {
     const { bases, batting, fresh = 1, him = false, still = false, chart } = moment;
-    const crop = chart ? Follow.limits(parkFromAbove.toImage, width, height) : cropOf(moment), lens = PlayPlaces.lensOf(crop, parkFromAbove.toImage);
+    const crop = chart ? Follow.limits(parkFromAbove.toImage, width, height) : cropOf(moment), lens = PlayPlaces.lensOf(crop, parkFromAbove.toImage, room?.man);
     parkFromAbove.paintOn(g, crop, width, height);
     if (chart) return chart(g, lens);
     const play = playOf(moment), t = timeOf(moment);
@@ -20769,13 +21207,18 @@ const playView = (() => {
     for (const man of men) if (man.ball) playMarks.held(g, man);
     // Over all the men and what they hold, so that none covers a name. The ball in the air and the signs stay over the names.
     const names = labelsOf(play);
-    playMarks.labels(g, men, names, t, you, width, height);
+    const batterCard = roster && moment.step?.kind !== 'inning', pitcherCard = roster && moment.step?.kind === 'before';
+    const labeled = men.filter(man => {
+      if (man.runs && !man.from && (batterCard || moment.told)) return false;
+      return !(pitcherCard && man.who === 'P');
+    });
+    playMarks.labels(g, labeled, names, t, you, width, height);
     if (!gone && air) playMarks.ball(g, air, t);
     if (gone && !still) {
       const at = PlayMoment.ballAt(play.ball, gone.t);
       playMarks.burst(g, lens.place(at.p, at.h), t - gone.t);
     }
-    playMarks.tags(g, { told, lens, play, t, batting, still, names }, width, height);
+    playMarks.tags(g, { told, lens, play, t, batting, still, names, result: moment.told }, width, height);
     if (you) playMarks.you(g, you, width, height);
 
     if (moment.play && !still) playFigure.prepare(play, box(), t, PREPARE_MS);
@@ -20788,13 +21231,23 @@ const playView = (() => {
     g.setTransform(dense, 0, 0, dense, 0, 0);
   }
 
+  // Off its place, and just so much larger that no edge of it comes into view.
+  function shiftBy([x, y]) {
+    const larger = 1 + 2 * Math.max(Math.abs(x) / width, Math.abs(y) / height);
+    g.translate(width / 2 + x, height / 2 + y);
+    g.scale(larger, larger);
+    g.translate(-width / 2, -height / 2);
+  }
+
   // A moment that cannot be drawn never stops the game: the park alone is painted.
   // The scale is set each time: a phone that took the canvas's memory in the background gives it back without one.
   function paint(moment) {
     try {
       g.setTransform(dense, 0, 0, dense, 0, 0);
+      if (moment.shift) shiftBy(moment.shift);
       compose(moment);
     } catch (error) {
+      if (moment.shift) throw error;
       complain(moment, error);
       // Nothing half drawn stays, nor a setting of the canvas.
       dress();
@@ -20820,7 +21273,7 @@ const playView = (() => {
     isBehind = false;
     playFigure.fit(dense);   // the drawings are gone with the graphics memory, too
     try {
-      parkFromAbove.take(width, height);
+      parkFromAbove.take(width, height, room);
     } catch (error) {
       console.warn(`The park from above was not taken: ${error.message}`);
     }
@@ -20833,18 +21286,12 @@ const playView = (() => {
     else retake();
   }
 
-  // The team's label stands and is as large as the views leave room for.
-  function placeTeam() {
-    const { left, bottom, width: wide, height: high } = Follow.teamLabel(width, height);
-    Object.assign($('play-team').style, { left: `${left}px`, bottom: `${bottom}px`, maxWidth: `${wide}px`, minHeight: `${high}px` });
-  }
-
   // Fits the drawing to its box. A box that is hidden has no size; the observer tells when it has one again.
   function fit() {
     ({ width, height } = sheet.getBoundingClientRect());
     dense = Math.min(DENSEST, devicePixelRatio);
     dress();
-    if (width) placeTeam();
+    if (width) room = measureRoom?.(height);
     retake();
   }
 
@@ -20856,7 +21303,8 @@ const playView = (() => {
     if (now.width !== width || now.height !== height) fit();
   }
 
-  function open(names = null) {
+  function open(names = null, measure = null) {
+    measureRoom = measure;
     roster = names;
     screen.hidden = false;
     fit();
@@ -20867,7 +21315,7 @@ const playView = (() => {
   function close() {
     watch?.disconnect();
     screen.hidden = true;
-    last = idle = warned = roster = null;
+    last = idle = warned = roster = measureRoom = room = null;
     isBehind = false;
     playFigure.fit(dense);
     parkFromAbove.drop();
@@ -20880,10 +21328,533 @@ const playView = (() => {
 
   return { open, close, retake, draw, ready, viewOf };
 })();
+// ---- Fireworks ----
+// Rockets that climb from given spots and open high up: one cloud of points in the scene and one drawing call, however many there are. They run on a
+// clock given from outside, in seconds, and every point is placed by the graphics chip from that time alone: the same time always gives the same
+// picture. No lights, and no word here of a play or a camera.
+//
+// A rocket: { at: when it leaves the ground, s, from: [x, y, z], top: where it opens, [x, y, z], color, wide: how far its sparks get, m, sparks }.
+const fireworks = (() => {
+  const CLIMB_S = 1.15, LIFE_S = 1.9;
+  const TAIL = [0, .05, .11, .18], FADES = [1, .5, .28, .14];   // each spark is drawn again this much later, s, and this bright: a short streak
+  const CLIMBERS = 9, CLIMBER_LAG = .035;   // the points of a rocket on its way up
+  const FLASH_S = .28, SIZES = { spark: 1.15, climber: .8, flash: 18.75 }, SIZED_FOR = 15;   // m: of a rocket as wide as this; those of a smaller one are smaller
+  const WHITE = new THREE.Color('#fff3cf');
+  const { CLIMB, SPARK, FLASH } = { CLIMB: 0, SPARK: 1, FLASH: 2 };
+  const material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { time: { value: 0 }, pixels: { value: 1 } },
+    vertexShader: `
+      attribute vec3 top, way, tone;
+      attribute vec4 clock;   // when it leaves, how much later this point is, how bright, its luck
+      attribute vec2 form;    // which kind, its size in meters
+      uniform float time, pixels;
+      varying vec4 glow;
+      varying float soft;
+      void main() {
+        float t = time - clock.x - clock.y, s = t - ${CLIMB_S.toFixed(2)}, shine = 0.0;
+        vec3 at = top;
+        soft = 0.0;
+        if (form.x < 0.5) {
+          float u = clamp(t / ${CLIMB_S.toFixed(2)}, 0.0, 1.0);
+          at = mix(position, top, 1.0 - (1.0 - u) * (1.0 - u));
+          shine = step(0.0, t) * step(s + clock.y, 0.0) * (1.0 - 0.5 * u);
+        } else if (form.x < 1.5) {
+          float life = ${LIFE_S.toFixed(2)} * (0.72 + 0.28 * clock.w), u = clamp(s / life, 0.0, 1.0);
+          at = top + way * (0.22 + 0.78 * (1.0 - exp(-3.2 * s))) + vec3(0.0, -2.6 * s * s, 0.0);
+          float glitter = mix(1.0, 0.55 + 0.45 * sin(40.0 * s + 60.0 * clock.w), smoothstep(0.55, 0.8, u));
+          shine = step(0.0, s) * (1.0 - u * u) * step(s, life) * glitter * mix(0.05, 1.0, smoothstep(0.0, 0.32, s));   // packed close at first: dim, or they are one white disc
+        } else {
+          shine = step(0.0, s) * clamp(1.0 - s / ${FLASH_S.toFixed(2)}, 0.0, 1.0) * 0.3;
+          soft = 1.0;
+        }
+        vec4 seen = modelViewMatrix * vec4(at, 1.0);
+        gl_Position = shine > 0.004 ? projectionMatrix * seen : vec4(0.0, 0.0, 2.0, 1.0);
+        gl_PointSize = max(1.5, form.y * pixels * projectionMatrix[1][1] / max(1.0, -seen.z));
+        // White as it opens, then its own color.
+        glow = vec4(mix(vec3(1.0, 0.93, 0.76), tone, form.x > 0.5 ? smoothstep(-0.15, 0.25, s) : 0.35), shine * clock.z);
+      }`,
+    fragmentShader: `
+      varying vec4 glow;
+      varying float soft;
+      void main() {
+        float far = length(gl_PointCoord - 0.5) * 2.0;
+        if (far > 1.0) discard;
+        float body = mix(exp(-5.0 * far * far) + smoothstep(0.45, 0.1, far), (1.0 - far) * (1.0 - far), soft);
+        gl_FragColor = vec4(glow.rgb * body * glow.a, 1.0);
+        #include <colorspace_fragment>
+      }`
+  });
+  const points = new THREE.Points(new THREE.BufferGeometry(), material);
+  points.frustumCulled = false;
+  points.renderOrder = 6;
+  points.onBeforeRender = () => { material.uniforms.pixels.value = canvas.height / 2; };
+
+  // Loads `rockets` in the place of those before; `luck` gives numbers from 0 to 1.
+  function load(rockets, luck) {
+    const lists = { position: [], top: [], way: [], tone: [], clock: [], form: [] };
+    const add = ({ from, top, at }, tone, way, lag, bright, kind, size) => {
+      lists.position.push(...from); lists.top.push(...top); lists.way.push(...way); lists.tone.push(tone.r, tone.g, tone.b);
+      lists.clock.push(at, lag, bright, luck()); lists.form.push(kind, size);
+    };
+    for (const rocket of rockets) {
+      const tone = new THREE.Color(rocket.color), { wide, sparks } = rocket, size = wide / SIZED_FOR;
+      for (let i = 0; i < CLIMBERS; i++) add(rocket, WHITE, [0, 0, 0], i * CLIMBER_LAG, .8 * (1 - i / CLIMBERS), CLIMB, SIZES.climber * size);
+      add(rocket, tone, [0, 0, 0], 0, 1, FLASH, SIZES.flash * size);
+      for (let i = 0; i < sparks; i++) {
+        // Evenly over a ball, none quite as far as the next.
+        const y = 1 - 2 * (i + .5) / sparks, round = Math.sqrt(1 - y * y), turn = i * 2.39996 + rocket.at, far = wide * (.82 + .18 * luck());
+        const way = [far * round * cos(turn), far * y, far * round * sin(turn)];
+        TAIL.forEach((lag, j) => add(rocket, tone, way, lag, FADES[j], SPARK, SIZES.spark * size * (1 - .12 * j)));
+      }
+    }
+    points.geometry.dispose();
+    points.geometry = new THREE.BufferGeometry();
+    for (const [name, list] of Object.entries(lists)) points.geometry.setAttribute(name, new THREE.Float32BufferAttribute(list, list.length / lists.form.length * 2));
+  }
+  return {
+    CLIMB_S, load, points,
+    // The sky at `s` seconds on the rockets' clock.
+    show(s) { material.uniforms.time.value = s; }
+  };
+})();
+// ---- The lamps of the park's light towers ----
+// Where the lamps of the park that is on hang: read once for each park from the glow the park draws round them, for it names no tower itself.
+const towerLamps = (() => {
+  const GLOW = 10;   // m: the glow round a tower's lamps is wider than that, and no other light's is
+  let park = null, lamps = [];
+  return {
+    // The middle of the lamps of each tower, [x, y, z]; none while no park stands.
+    get all() {
+      if (park === parkScene.shown) return lamps;
+      const found = new Map();
+      parkScene.on?.object.traverse(({ geometry, material }) => {
+        if (material?.name !== 'haze') return;
+        const { position, corner } = geometry.attributes;
+        for (let i = 0; i < position.count; i++) if (corner.getZ(i) > GLOW) {
+          const at = [position.getX(i), position.getY(i), position.getZ(i)];
+          found.set(at.join(), at);
+        }
+      });
+      lamps = [...found.values()];
+      park = parkScene.shown;
+      if (park && !lamps.length) console.warn(`${park.name} shows no light tower`);
+      return lamps;
+    }
+  };
+})();
+// ---- The shadows people stand on ----
+// For men anywhere on the field, as the turf has them for the batter at the plate (`falloff`, ground.js): soft spots, darkest under the feet, with no
+// shadow map. Each man has one spot under him and a short, faint one away from every light tower, the nearer tower's the darker. All of them are flat
+// patches just over the ground in one drawing call. It knows no play and no camera: who stands where comes from outside, for every picture anew.
+const peopleShadows = (() => {
+  const MOST = 400;   // patches
+  const UP = .03;   // m over the ground: over the turf, a park's track and the chalk of the coach's boxes
+  // In shares of a man's height. `foot`: the spot under him. `cast`: one away from a tower, as long as `share` of what the lamps would throw, and how wide. How dark: that of `cast` is for all the towers together.
+  const FOOT = { wide: .26, dark: .76 }, CAST = { share: .3, wide: .13, dark: 1.5, most: .5 };
+  const EDGE = 1.9;   // how many times as far as its size a patch goes, where no more of it is seen
+  const lies = new THREE.InstancedBufferAttribute(new Float32Array(4 * MOST), 4), form = new THREE.InstancedBufferAttribute(new Float32Array(3 * MOST), 3);
+  const patches = new THREE.InstancedBufferGeometry();
+  patches.setIndex([0, 2, 1, 0, 3, 2]);
+  patches.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3));
+  for (const [name, list] of Object.entries({ lies, form })) patches.setAttribute(name, list.setUsage(THREE.DynamicDrawUsage));
+  const body = new THREE.Mesh(patches, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `
+      attribute vec4 lies;   // its middle, x and z, and the way it points
+      attribute vec3 form;   // half its length and half its width in meters, how dark
+      varying vec2 at;
+      varying float dark;
+      void main() {
+        at = position.xz * ${EDGE.toFixed(2)};
+        dark = form.z;
+        vec2 far = at * form.xy, spot = lies.xy + far.x * lies.zw + far.y * vec2(-lies.w, lies.z);
+        gl_Position = projectionMatrix * viewMatrix * vec4(spot.x, ${UP.toFixed(3)}, spot.y, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 at;
+      varying float dark;
+      void main() { gl_FragColor = vec4(0.012, 0.035, 0.04, dark * exp(-dot(at, at))); }`
+  }));
+  body.frustumCulled = false;
+  body.renderOrder = -1;   // the first of all that is seen through
+
+  let count = 0;
+  function patch(x, z, along, across, long, wide, dark) {
+    if (count === MOST) return;
+    lies.setXYZW(count, x, z, along, across);
+    form.setXYZ(count++, long, wide, dark);
+  }
+  function under({ x, z, tall }) {
+    patch(x, z, 1, 0, FOOT.wide * tall, FOOT.wide * tall, FOOT.dark);
+    const ways = towerLamps.all.map(([lx, ly, lz]) => ({ dx: x - lx, dz: z - lz, high: ly, far: Math.hypot(x - lx, z - lz) })), all = ways.reduce((sum, { far }) => sum + far ** -2, 0);
+    for (const { dx, dz, high, far } of ways) {
+      const half = CAST.share * tall * far / (high - tall) / 2, [along, across] = [dx / far, dz / far];
+      patch(x + along * half, z + across * half, along, across, half, CAST.wide * tall, Math.min(CAST.most, CAST.dark * far ** -2 / all));
+    }
+  }
+  return {
+    body,
+    // `people`: [{ x, z, tall: m }] of this picture.
+    show(people) {
+      count = 0;
+      people.forEach(under);
+      patches.instanceCount = count;
+      lies.needsUpdate = form.needsUpdate = true;
+    }
+  };
+})();
+// ---- The men of a homer's trot ----
+// Puts everybody of a play's timeline on the real field at a moment: the fielders, and all who trot as figures that run, in the home team's red. The
+// figure is the one that runs the bases in a game (player-figures.js), so the legs go with the ground they cover.
+const trotMen = (() => {
+  // As near to the red of the plays from above as the player's own clothes come.
+  const WEARS = { jersey: 'maroon', trim: 'white', pants: 'white', socks: 'navy', cap: 'navy', belt: 'navy' }, SKINS = ['tan', 'deep', 'light', 'brown'];
+  // All the men of the trot are this much larger than life against the field, as the small men of the plays from above are, and more: those are some three
+  // times as tall as the field has them. So he can be read from as far off as the whole way round needs.
+  const LARGER = 1.6, TALL = 1.75 * LARGER;   // m: about how tall each of them is then
+  const PAINT = .125;   // how wide the canvases of their gear are, as a share of each map's full width: they are seen from afar
+  const WALKS_ON = 1300;   // ms from home to where a man who has scored stands
+  const WAITS = [[-1.5, -2.2], [0, -2.8], [1.5, -2.1]].map(place => place.map(far => far * LARGER));   // m: how far from the end of the batter's own way the men ahead of him wait for him, [x, z]
+  const figures = [];
+  let sizes = null;
+  // The man who began on base `from`, 0 for the batter: made once, when one is first wanted.
+  function figureOf(from) {
+    if (!figures[from]) {
+      const look = onBases({ ...DEFAULT_LOOK, ...WEARS, skin: SKINS[from] });
+      const figure = makeRunnerFigure({ look, paint: { width: PAINT, makeCanvas: keptCanvas } });
+      figure.finishPaint();
+      figure.group.visible = false;
+      figure.group.scale.setScalar(LARGER);
+      figures[from] = figure;
+    }
+    return figures[from];
+  }
+  const onField = ([x, y]) => new TL.Vec3(x, 0, -y), inScene = p => fromTL(onField(p)).setY(0);
+  const placeOf = (man, t) => inScene(PlayMoment.manAt(man.keys, t).p);
+  // Where he is, with the men who are home before the batter beside the end of his way: there they wait for him, and look at him.
+  function spotOf(man, t) {
+    const at = placeOf(man, t), home = clamp((t - man.there) / WALKS_ON);
+    if (!man.from || home <= 0) return at;
+    const [x, z] = WAITS[man.from - 1];
+    return at.add(v(x * home, 0, z * home));
+  }
+  // The fielders, runners and pitcher each have their own scale outside this view.
+  function enlarge() {
+    sizes = [...fielders, ...runners, delivery.body].map(({ scale }) => [scale, scale.clone()]);
+    for (const man of [...fielders, ...runners]) man.scale.setScalar(LARGER);
+    delivery.body.scale.setScalar(delivery.scale() * LARGER);
+    for (const man of runners) man.visible = false;
+  }
+  function put({ runners: all, fielders: stands }, t) {
+    const { BASE, base_pos } = TL.Field, bats = all.find(({ from }) => !from);
+    for (const man of all) {
+      const { run, group: body } = figureOf(man.from), { p } = PlayMoment.manAt(man.keys, t), at = spotOf(man, t), ahead = spotOf(man, t + 60), goes = ahead.distanceTo(at) > .01;
+      // Who waits at home stands still, and the figure that runs has no such pose: there he is the stiff man of his base.
+      const waits = man.from && !goes && t > man.there;
+      body.visible = !waits;
+      if (man.from) runners[man.from].visible = waits;   // the field shows them on and on, on their bases
+      if (waits) standAt(runners[man.from], at, placeOf(bats, t));
+      else if (goes) standAt(body, at, ahead);
+      else body.position.copy(at);
+      // With longer legs he takes as many fewer steps, so his feet still stay where he puts them.
+      run((t < man.there ? distanceRun(onField(p)) : goes ? 4 * BASE + at.distanceTo(fromTL(base_pos(0)).setY(0)) : 0) / LARGER, BASE / LARGER);
+    }
+    const watched = v(0, 0, -TL.Field.BASE);
+    // The pitcher too is where the play has him, which is before the mound, on his feet as he was.
+    delivery.move({ x: 0, z: 0 }, 0);
+    const at = delivery.hips(), { x, z } = inScene(PlayMoment.manAt(stands.P, t).p);
+    delivery.move({ x: x - at.x, z: z - at.z }, 0);
+    DRAWN.forEach((who, i) => standAt(fielders[i], inScene(PlayMoment.manAt(stands[who], t).p), watched));
+  }
+  const seen = ({ visible }) => visible;
+  return {
+    // Where everybody stands that put() has put, as people-shadows.js takes them.
+    get spots() {
+      const at = delivery.hips();
+      return [...figures.filter(Boolean).map(({ group }) => group).filter(seen), ...runners.slice(1).filter(seen), ...fielders.filter(seen)].map(({ position }) => position).concat(at).map(({ x, z }) => ({ x, z, tall: TALL }));
+    },
+    // Makes the figures `play` needs, which takes a moment the first time.
+    ready(play, extras) {
+      for (const { from } of play.runners) {
+        const { group } = figureOf(from);
+        if (!group.parent) extras.add(group);
+        renderer.compile(group, camera, scene);
+      }
+    },
+    enlarge, put, placeOf, LARGER, TALL,
+    // Give every man his own size back before the game places him.
+    clear() {
+      for (const figure of figures) if (figure) figure.group.visible = false;
+      if (sizes) for (const [scale, before] of sizes) scale.copy(before);
+      sizes = null;
+    }
+  };
+})();
+// ---- The trot of a homer, in the real park ----
+// Once the ball is over the wall the plays from above fade over to this, and back once the batter is home. A camera of its own glides slowly on first
+// base's side of the plate, and turns evenly from right field to left field, one way alone, while he rounds the bases: he has the outfield, its stands,
+// the city and the rockets behind him all the way. The crowd cheers.
+// It decides nothing of the play: who is where comes from the play's timeline. Times are ms of that timeline; places are three's.
+const homerTrot = (() => {
+  const FROM_GONE = 100, FADES = 450, AFTER_HOME = 1750;   // after the ball is gone; the fade of one picture into the other; how long it goes on once he is home
+  // From how far off it is seen. `tall`: how tall he is in the picture all the way, as a share of it: small enough for the park to be what is looked at.
+  // `feet`: how far down the picture his feet are.
+  // `glides`: the camera's way, m, with the plate at 0, 0. It is as far back as a lens of at most LENS needs to have him no larger at home than at
+  // second, before the net behind the plate or over it, and clear of the decks. `turns`: degrees to the left of center field; from and to when, in shares
+  // of the trot; and the share of that in which it gets under way, and comes to rest. He is right of the middle first, and left of it at third.
+  const VIEW = { tall: .084, feet: .79, glides: { from: [6, 12.8, 16.5], to: [4.3, 14, 19] }, turns: { from: -13, to: 33, starts: -.1, stops: .86, soft: .25 } };
+  const STEP = 50, SOFT = 1500;   // the lens is worked out for every STEP of the trot, as the mean of what it would be up to SOFT before and after, twice over
+  const LENS = [14, 68];   // degrees from top to foot, at least and at most
+  const NEAR = .5;
+  const SIGN_SHARE = 1 / 3;   // of the trot: then its sign goes up again
+  const CHEERS_BEFORE = .6;   // s: the crowd is up already when the view comes
+  const CALM = { from: playRunner.STILL_MS, lasts: 4200, fades: 300, at: 5200 };   // with less motion asked for: one still picture, `at` after the trot began
+  const COLORS = ['#ffc14d', '#ff4a3d', '#57e08f', '#ffd98a'];
+  const BIG = { first: 7, along: 5, last: 17, sparks: 110, wide: 15 };   // how many go up as it begins, in each half of the way and at its end
+  const WIDE_FOR = 54;   // degrees of lens that `wide` is for: through a longer one they are as large in the picture, so smaller over the wall
+  // Rockets: m behind the wall; degrees to each side of center field at most; m up, at least and at most; the smallest, as a share of `wide`.
+  const BEHIND_WALL = 26, SPREAD = 44, TOPS = [17, 62], SMALLEST = .6;
+  const IN_VIEW = .95, BEHIND_SIGN = 14, AFTER = [0, .5, 1, 1.4];   // each is whole in the picture, 1 to the very edge, at these s after it opens; px: while the sign is there, its top is no more behind that
+  const CLEAR_OF_LAMPS = .7, LEAST_FAR = .7;   // no lamps are nearer to its middle than this share of it, unless that puts it this much of half the picture off its place
+  const lens = new THREE.PerspectiveCamera(), { degToRad, radToDeg } = THREE.MathUtils;
+  const BEHIND = [0, -30], FARTHEST = 42, CLEAR = 5;   // with less motion, m: the camera stands behind home as seen from there, clear of the nearest stand
+  const LEVELS_FROM = 4, BEARINGS = 48;   // m: what is lower does not stand in its way
+  // The extra figures and effects belong only to this camera, even while the view from above retakes the park.
+  const extras = new THREE.Group();
+  extras.add(fireworks.points, peopleShadows.body);
+  extras.visible = false;
+  scene.add(extras);
+  let park = null, room = 0, on = null, warm = null;
+
+  // ---- The way of the camera ----
+  // `list`, one for every STEP, with each as the mean of those round it, the nearest counting most. Before its first and after its last it stays as there.
+  function softly(list) {
+    const reach = SOFT / STEP, weights = Array.from({ length: 2 * reach + 1 }, (_, i) => cos((i / reach - 1) * PI / 2) ** 2), all = weights.reduce((a, b) => a + b);
+    return list.map((_, i) => weights.reduce((sum, weight, j) => sum + weight * list[clamp(i + j - reach, 0, list.length - 1)], 0) / all);
+  }
+  const eyeAt = ({ begins, ends }, t) => v(...VIEW.glides.from.map((a, i) => mix(a, VIEW.glides.to[i], clamp((t - begins) / (ends - begins)))));
+  // What the lens needs, once for the whole trot: `halves`, the tangent of half of it; `downs`, rad he is under the eye.
+  function wayOf(made) {
+    const { bats, begins, home, ends } = made, { tall, feet } = VIEW, angles = [], downs = [];
+    for (let t = begins; t < ends + STEP; t += STEP) {
+      const eye = eyeAt(made, t), man = trotMen.placeOf(bats, Math.min(t, home)), far = Math.hypot(man.x - eye.x, man.z - eye.z);
+      const down = Math.atan(eye.y / far), him = Math.tan(down - Math.atan((eye.y - trotMen.TALL) / far));
+      angles.push(clamp(radToDeg(2 * Math.atan(halfFor(him, tall, feet))), ...LENS));
+      downs.push(down);
+    }
+    return { halves: softly(softly(angles)).map(angle => Math.tan(degToRad(angle / 2))), downs: softly(softly(downs)) };
+  }
+  // The `half` of a lens that has him `tall`, with his `feet` that far down. `him`: the tangent of the angle he takes, seen from above.
+  function halfFor(him, tall, feet) {
+    const low = 2 * feet - 1, bent = (2 * tall - low) * low * him;
+    return him / (tall + Math.sqrt(tall ** 2 + bent * him));
+  }
+  // How far something has come, 0 to 1, that goes one even pace but for the share `soft` of its time in which it gets under way, and that in which it stops.
+  function evenly(u, soft) {
+    const under = x => (x - soft / PI * sin(PI * x / soft)) / 2, far = u < soft ? under(u) : u > 1 - soft ? 1 - soft - under(1 - u) : u - soft / 2;
+    return far / (1 - soft);
+  }
+  function turnAt({ begins, home }, t) {
+    const { from, to, starts, stops, soft } = VIEW.turns, share = (t - begins) / (home - begins);
+    return degToRad(mix(from, to, evenly(clamp((share - starts) / (stops - starts)), soft)));
+  }
+  // Puts the lens where it is at `t`. In a picture taller than wide the lens keeps what it has from side to side.
+  function aim(made, t) {
+    const { width, height } = canvas.getBoundingClientRect(), { way, begins } = made, at = clamp((t - begins) / STEP, 0, way.halves.length - 1), i = Math.floor(at);
+    const now = list => mix(list[i], list[i + 1] ?? list[i], at - i), half = now(way.halves);
+    lens.position.copy(eyeAt(made, t));
+    lens.rotation.set(Math.atan((2 * VIEW.feet - 1) * half) - now(way.downs), turnAt(made, t), 0, 'YXZ');
+    takeIn(half / Math.min(1, width / height), width / height);
+  }
+  // What the lens takes in: `half` of its height 1 m ahead of it, and how wide it is for that.
+  function takeIn(half, wide) {
+    lens.fov = radToDeg(2 * Math.atan(half));
+    lens.aspect = wide;
+    lens.near = NEAR;
+    lens.far = parkCity.reach ?? camera.far;
+    lens.updateProjectionMatrix();
+    lens.updateMatrixWorld();
+  }
+  // With less motion: one wide view from high behind home.
+  function aimStill() {
+    const { width, height } = canvas.getBoundingClientRect();
+    lens.position.set(0, 12.5, BEHIND[1] + room + 2);
+    lens.rotation.set(-.1, 0, 0);
+    takeIn(Math.tan(degToRad(29)), width / height);
+  }
+  // How far behind home that camera can stand, m from BEHIND: clear of the nearest thing of the park at each bearing there, rounded off.
+  function measureRoom() {
+    if (park === parkScene.shown) return;
+    const near = new Array(BEARINGS).fill(FARTHEST), at = new THREE.Vector3(), place = new THREE.Matrix4();
+    parkScene.on.object.updateWorldMatrix(true, true);
+    parkScene.on.object.traverse(part => {
+      const spots = part.isMesh && part.geometry.attributes.position;
+      if (!spots) return;
+      for (let k = 0; k < (part.isInstancedMesh ? part.count : 1); k++) {
+        if (part.isInstancedMesh) part.getMatrixAt(k, place), place.premultiply(part.matrixWorld);
+        else place.copy(part.matrixWorld);
+        for (let i = 0; i < spots.count; i++) {
+          at.fromBufferAttribute(spots, i).applyMatrix4(place);
+          if (!(at.y > LEVELS_FROM)) continue;
+          const x = at.x - BEHIND[0], z = at.z - BEHIND[1], step = Math.round((Math.atan2(x, z) / (2 * PI) + 1) * BEARINGS) % BEARINGS;
+          near[step] = Math.min(near[step], Math.hypot(x, z));
+        }
+      }
+    });
+    const least = i => Math.min(...[-2, -1, 0, 1, 2].map(j => near.at(i + j)));
+    room = [-3, -2, -1, 0, 1, 2, 3].reduce((sum, i) => sum + least(i) / 7, 0) - CLEAR;
+    park = parkScene.shown;
+  }
+
+  // ---- The rockets ----
+  // From behind the wall, where the seats end: some as the ball is over it, a few along the way, and the most as he comes home. Each opens where the view
+  // has it whole at that moment.
+  function launch(made) {
+    const { begins, home, still } = made, how = BIG, luck = seededRandom('homer'), rockets = [];
+    // `count` of them open between `from` and `to`, ms. Two in a row are never in one place.
+    const spell = (count, from, to) => {
+      for (let i = 0; i < count; i++) {
+        const opens = mix(from, to, count > 1 ? i / (count - 1) : 0), full = how.wide * lensAt(made, opens), wide = full * (.75 + .5 * luck());
+        const spot = spotFor(made, opens, mix(-.82, .82, (i * .618 + .2) % 1), wide, .25 + .75 * luck());
+        if (spot) rockets.push({ ...spot, at: opens / 1000 - fireworks.CLIMB_S, color: COLORS[i % COLORS.length], sparks: Math.round(how.sparks * spot.wide / full) });
+      }
+    };
+    if (still) spell(how.first + 2, begins + CALM.at - 900, begins + CALM.at - 300);
+    else {
+      const LAST = home - 4300, MIDWAY = (begins + 2900 + LAST) / 2;
+      spell(how.first, begins + 1100, begins + 2900);
+      spell(how.along, begins + 3500, MIDWAY - 300);
+      spell(how.along, MIDWAY + 300, LAST - 500);
+      spell(how.last, LAST, home + 100);
+    }
+    fireworks.load(rockets, luck);
+  }
+  // How much of what the lens of WIDE_FOR takes in the lens at `t` does.
+  function lensAt(made, t) {
+    view(made, t);
+    return Math.tan(degToRad(lens.fov / 2)) / Math.tan(degToRad(WIDE_FOR / 2));
+  }
+  // Where a rocket that opens at `opens` goes: as near to `across` in the picture, -1 to 1, as it is whole in it, and `up`, 0 to 1, of as high as it can. Null: nowhere.
+  function spotFor(made, opens, across, wide, up) {
+    const seen = new THREE.Vector3(), behind = bearing => {
+      const far = COUNT_PARK.radius_at(bearing) + BEHIND_WALL, a = degToRad(bearing);
+      return fromTL(new TL.Vec3(far * sin(a), 0, -far * cos(a)));
+    };
+    // Where a point `right` and `up` of a place is in the picture.
+    const at = (place, y, right, up) => {
+      seen.set(place.x, y, place.z).applyMatrix4(lens.matrixWorldInverse);
+      const isAhead = seen.z < -1;
+      seen.x += right; seen.y += up;
+      seen.applyMatrix4(lens.projectionMatrix);
+      return isAhead ? seen : seen.set(9, 9, 0);
+    };
+    view(made, opens + 1000 * AFTER[1]);
+    // The towers stand before them: between two of them it is best, if that is not too far off.
+    const lamps = towerLamps.all.map(([lx, y, z]) => at({ x: lx, z }, y, 0, 0).x);
+    let best = null, off = 9;
+    for (let bearing = -SPREAD; bearing <= SPREAD; bearing += 2) {
+      const place = behind(bearing), { x } = at(place, TOPS[0], 0, 0), half = Math.abs(at(place, TOPS[0], wide, 0).x - x);
+      const now = Math.abs(x - across) + (lamps.some(lamp => Math.abs(lamp - x) < CLEAR_OF_LAMPS * half) ? LEAST_FAR : 0);
+      if (now < off && Math.abs(x) + half < IN_VIEW) [best, off] = [place, now];
+    }
+    if (!best) return null;
+    // As high as its top is still in the picture, all the time it is bright, and not behind the sign.
+    const isUnder = opens < made.sign.to, top = isUnder ? 1 - 2 * (made.sign.height - BEHIND_SIGN) / canvas.getBoundingClientRect().height : IN_VIEW;
+    for (let size = 1; size >= SMALLEST; size -= .1) {
+      let y = TOPS[1];
+      for (const after of AFTER) {
+        view(made, opens + 1000 * after);
+        while (y >= TOPS[0] && at(best, y, 0, wide * size).y > top) y--;
+      }
+      if (y >= TOPS[0]) return { from: [best.x, 0, best.z], top: [best.x, mix(TOPS[0], y, up), best.z], wide: wide * size };
+    }
+    return null;
+  }
+
+  // ---- From one picture to the other ----
+  // Times on the play's own clock. Only the step showing it changes length.
+  function plan(play, still, sign) {
+    if (renderer.getContext().isContextLost()) throw new Error('the graphics memory was lost');
+    const gone = play.events.find(({ what }) => what === 'gone'), bats = play.runners.find(({ from }) => !from);
+    const begins = gone.t + FROM_GONE, home = bats.there, ends = home + AFTER_HOME;
+    const shown = still ? { from: CALM.from, to: CALM.from + CALM.lasts } : { from: begins, to: ends };
+    const made = { play, still, bats, begins, home, ends, shown, cheer: null,
+      sign: { ...sign, from: still ? shown.from : gone.t, to: still ? shown.to : mix(begins, home, SIGN_SHARE) } };
+    made.way = wayOf(made);
+    measureRoom();
+    trotMen.ready(play, extras);
+    launch(made);
+    // Ready the graphics once per park, out of sight.
+    if (warm !== park) {
+      for (const t of still ? [CALM.from + CALM.fades] : [begins + FADES, home]) show(made, t);
+      leave();
+      warm = park;
+    }
+    parkPeople.forTrot(trotMen.LARGER);
+    return made;
+  }
+  function enter(made) {
+    on = [zone, baseball, landingRing, hitter.body].map(thing => [thing, thing.visible]);
+    for (const [thing] of on) thing.visible = false;
+    batterShadow();
+    trotMen.enlarge();
+    made.cheer = parkCrowd.cheerFor((made.ends - made.begins) / 1000 + 2 * CHEERS_BEFORE);
+    made.cheer(0);
+    parkBoard.paint(true);
+  }
+  const view = (made, t) => made.still ? aimStill() : aim(made, t);
+  // Draws the trot at `t` ms of its step, and gives how much of the picture from above it covers, 0 to 1.
+  function show(made, t, boardChanged) {
+    const { shown, still, begins } = made, covers = clamp(Math.min(t - shown.from, shown.to - t) / (still ? CALM.fades : FADES));
+    if (covers <= 0) return 0;
+    if (!on) enter(made);
+    else if (boardChanged) parkBoard.paint(true);
+    const now = still ? begins + CALM.at : t;
+    zone.visible = false;   // each new score on the board shows it again (panels.js)
+    trotMen.put(made.play, now);
+    peopleShadows.show([...trotMen.spots, ...parkPeople.spots]);
+    view(made, now);
+    made.cheer((now - begins) / 1000 + CHEERS_BEFORE);
+    fireworks.show(now / 1000);
+    extras.visible = true;
+    try {
+      renderer.render(scene, lens);
+    } finally {
+      extras.visible = false;
+    }
+    return covers;
+  }
+  // The crew moves before the first fade, even if the picture never gets that far.
+  function leave() {
+    try {
+      if (on) {
+        for (const [thing, visible] of on) thing.visible = visible;
+        on = null;
+        trotMen.clear();
+        parkCrowd.quiet();
+      }
+    } finally {
+      placeFielders();
+    }
+  }
+
+  // ---- The jolt of the bat ----
+  const JOLT = { lasts: 360, turns: 3.5, px: 8 };
+  // How far the picture from above is off its place at `t`, [x, y] in CSS px; null: not at all.
+  function joltAt({ play, still }, t) {
+    const u = (t - play.contact) / JOLT.lasts;
+    if (still || u < 0 || u >= 1) return null;
+    const far = JOLT.px * (1 - u) ** 2, turn = 2 * PI * JOLT.turns * u;
+    return [far * .6 * sin(turn * 1.3), far * cos(turn)];
+  }
+  return { plan, show, leave, joltAt };
+})();
 // Swing Away, from the first batter to the last. The book stays closed while the picture runs.
 const swingReplay = (() => {
-  const park = $('swing-park'), deck = $('swing-replay'), chips = $('swing-batters'), controls = $('swing-controls');
-  const { write, sign, capital, joined } = fullGameScreen, { PLAYERS, POSITIONS, lastName, three } = Lineup;
+  const park = $('swing-park'), deck = $('swing-replay'), controls = $('swing-controls');
+  const { write, capital } = fullGameScreen, { PLAYERS } = Lineup;
+  const header = document.querySelector('header');
   const { HOME } = GameRules, { EMPTY, HIT_BASES } = TL.Regulation;
   const CLOSE_CATCH_MS = 300;
   const PACE_MS = {
@@ -20913,29 +21884,7 @@ const swingReplay = (() => {
     if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
     return PACE_MS.on;
   }
-  const order = slot => swingInning(slot + 1).split(' ')[0];
-  const bases = document.querySelector('#scoreboard .bases').cloneNode(true);
-  $('swing-bags').append(bases);
-  let bats, pitcher, index, step, paused, waiting, leaving;
-
-  function today({ h, ab, hr, bb, sf }) {
-    if (!ab && !bb && !sf) return 'First time up';
-    const extra = hr ? swingTotal(hr, 'homer') : bb ? swingTotal(bb, 'walk') : '';
-    return `${h} for ${ab}${extra ? ' · ' + extra : ''}`;
-  }
-  function card({ slot, stats, avg, before, after, feet, exitMph, timing, scoring, pitch }, told, good) {
-    const { name, pos, no, photo } = PLAYERS[slot];
-    const stat = (value, label) => `<div><b>${value}</b>${label}</div>`;
-    const row = (label, value, mint) => `<p${mint ? ' class="good"' : ''}>${label}<b>${value}</b></p>`;
-    const swing = timing ? capital(timing) : 'Took it';
-    const numbers = !told ? stat(three(avg), 'Average') + stat(...swingTotal(stats.hr, 'Homer').split(' ')) + stat(stats.rbi, 'RBI')
-      : feet === undefined ? stat(capital(scoring), 'Result') + stat(swing, 'Your swing')
-      : stat(`${Math.round(feet)} ft`, 'Distance') + stat(`${Math.round(exitMph)} mph`, 'Off the bat') + stat(swing, 'Your swing');
-    const lines = told ? row('The pitch', `${Staff.KINDS[pitch.kind].name} · ${Math.round(pitch.mph)} mph`) + row('Today', today(after.today), good)
-      : row('Today', today(before.today)) + row('Facing', `${pitcher.name} · ${Math.round(pitcher.fastball)} mph`);
-    return `<div class="front" style="--kit:${CARD_KITS.bat}">${cardFace({ photo, no, role: POSITIONS[pos], name })}</div>
-      <div class="facts"><span class="bats">Bats ${order(slot)}</span><div class="stats">${numbers}</div>${lines}</div>`;
-  }
+  let bats, prepared, pitcher, index, step, paused, waiting, leaving, showBoard;
 
   function result(bat) {
     if (!bat.field) return capital(bat.scoring);
@@ -20943,76 +21892,48 @@ const swingReplay = (() => {
     if (bat.hit && bat.scoring !== 'ground_rule_double') return HIT_NAMES[HIT_BASES[bat.scoring]];
     return playText({ ...bat, outs: bat.made });
   }
-  // Where the ball goes is part of the result: until the play is over, the words stay on the batter.
-  function words(bat, told) {
-    const { before, slot, fielder, runs } = bat, score = before.runs[HOME];
-    const name = lastName(PLAYERS[slot]), on = capital(GameWords.moment(before).split(', ').at(-1));
-    if (step.kind === 'inning') return [swingInning(bat.inning), swingTotal(score, 'run')];
-    const caught = bat.out_how === 'caught' && TL.Defense.is_outfielder(fielder);
-    if (told) {
-      // A single out already names the fielder in the call.
-      let detail = bat.field ? '' : name;
-      if (bat.hit) detail = capital(bat.field) + ' field';
-      else if (caught && bat.made > 1) detail = POSITIONS[fielder];
-      if (last()) return [result(bat), joined(detail, `Final: ${swingTotal(bat.after.runs[HOME], 'run')}`)];
-      const brought = !score && runs === 1 ? 'first run of the game' : swingTotal(runs, 'run');
-      return [result(bat), joined(detail, runs && (detail ? brought : capital(brought)))];
-    }
-    const leads = bats[index - 1]?.inning !== bat.inning;
-    return [`${name} ${leads ? 'leads off' : 'at bat'}`, `${on}, ${score ? swingTotal(score, 'run') : 'no score'}`];
+  function sign(bat) {
+    const score = bat.before.runs[HOME];
+    if (step.kind === 'inning') return resultSign(swingInning(bat.inning), swingTotal(score, 'run'));
+    if (step.phase !== 'after') return '';
+    const news = last() ? `Final: ${swingTotal(bat.after.runs[HOME], 'run')}`
+      : !bat.runs ? '' : !score && bat.runs === 1 ? 'First run of the game' : swingTotal(bat.runs, 'run');
+    return resultSign(result(bat), news, bat.homer);
   }
-  function mark(bat) {
-    if (bat.hit) return bat.homer ? 'HR' : HIT_BASES[bat.scoring] + 'B';
-    return { walk: 'BB', strikeout: 'K', fielders_choice: 'FC', sacrifice_fly: 'SF' }[bat.scoring] ?? 'Out';
-  }
-  function lineup() {
-    chips.innerHTML = bats.map(({ inning, slot }, i) => {
-      const start = inning !== bats[i - 1]?.inning ? `<span>Inning<b>${inning}</b></span>` : '';
-      return `${start}<button data-bat="${i}"><b></b>${lastName(PLAYERS[slot])}</button>`;
-    }).join('');
-  }
-  function row(told) {
-    const buttons = chips.querySelectorAll('button'), active = buttons[index];
-    const changed = !active.getAttribute('aria-current');
-    if (!changed && !told && !active.className) return;
-    buttons.forEach((button, i) => {
-      const bat = bats[i], seen = i < index || i === index && told;
-      button.className = !seen ? '' : bat.homer ? 'homer' : bat.hit ? 'hit' : 'out';
-      button.querySelector('b').textContent = seen ? mark(bat) : order(bat.slot);
-      if (i === index) button.setAttribute('aria-current', 'true');
-      else button.removeAttribute('aria-current');
-    });
-    if (changed) active.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }
-  function strip({ inning, outs, bases: held, runs }) {
-    $('swing-frame').textContent = `Inning ${inning}`;
-    $('swing-outs').textContent = swingTotal(outs, 'out');
-    $('swing-runs').textContent = `Runs ${runs[HOME]}`;
-    bases.querySelectorAll('path').forEach((base, i) => base.classList.toggle('on', held[i] !== EMPTY));
+
+  function cards() {
+    if (!step) return;
+    const bat = bats[index], told = step.phase === 'after', shown = told || step.phase === 'before';
+    const good = told && (onOrScored(bat) || bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
+    const slim = innerWidth < 380;
+    deck.dataset.phase = step.phase;
+    deck.classList.toggle('still', step.still || !(step.play || step.upcoming) || waiting);
+    write($('swing-portrait'), step.kind === 'inning' ? '' : cornerCards.portrait(bat.slot));
+    write($('swing-stats'), shown ? cornerCards.stats(bat, told, good, slim) : '');
+    write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good, slim) : cornerCards.facing(pitcher, slim));
   }
   function paint() {
     const bat = bats[index], { play } = step, t = playRunner.at(step);
     if (step.phase && (!play || step.still || step.finished)) return;
     const told = step.kind === 'play' && t >= step.tellAt;
     const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
-    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot });
+    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot, told });
     if (play && t >= play.dur) step.finished = true;
     const changes = play?.events.filter(event => event.t <= t).length;
-    if (!step.phase || changes !== step.changes) strip(board);
-    step.changes = changes;
-    const phase = told ? 'after' : 'before';
+    const phase = told ? 'after' : step.kind;
+    if (step.phase !== phase || changes !== step.changes) {
+      const hits = bats.slice(0, index + Number(told)).filter(b => b.hit).length;
+      showBoard({ ...board, hits, since: bat.before.runs });
+      step.changes = changes;
+    }
     if (step.phase === phase) return;
-    const [headline, detail] = words(bat, told);
-    const gold = told && onOrScored(bat);
-    const good = gold || told && (bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
-    write($('swing-won'), `<div class="won${gold ? ' won-gold' : ''}"><h2>${headline}</h2>${detail ? `<p>${detail}</p>` : ''}</div>`);
-    write($('swing-batter'), card(bat, told, good));
-    row(told);
-    buttons();
     step.phase = phase;
+    write($('swing-won'), sign(bat));
+    cards();
+    buttons();
   }
 
-  function beforePlay() {
+  function prepare() {
     const bat = bats[index];
     let play;
     try {
@@ -21022,8 +21943,11 @@ const swingReplay = (() => {
     } catch (error) {
       console.warn(`Swing Away, at-bat ${index + 1}: ${error.message}`);
     }
-    // Use the same timeline for the lead-in and the play, keeping the field still until the pitch.
-    const { before, after } = pace(bat, play);
+    return { play, ...pace(bat, play) };
+  }
+  function beforePlay() {
+    // Stepping back reuses the timeline or standing field, with a fresh clock.
+    const { play, before, after } = prepared[index] ??= prepare();
     step = playRunner.step('before', before);
     step.upcoming = play;
     step.after = after;
@@ -21054,10 +21978,7 @@ const swingReplay = (() => {
     return !!bats && !leaving;
   }
   function buttons() {
-    write(controls, sign('leave', 'Done', 'green') + sign('previous', '‹', 'plain', 'aria-label="One back"')
-      + sign('pause', paused ? 'Play' : 'Pause') + sign('next', '›', 'plain', 'aria-label="One on"'));
-    controls.querySelector('[data-do=previous]').disabled = index === 0;
-    controls.querySelector('[data-do=next]').disabled = last();
+    write(controls, scorebug.replayBar(index, bats.length, paused));
   }
   function jump(i) {
     if (i < 0 || i >= bats.length) return;
@@ -21089,10 +22010,6 @@ const swingReplay = (() => {
         buttons();
     }
   };
-  chips.onclick = event => {
-    const button = event.target.closest('[data-bat]');
-    if (bats && !leaving && button) jump(Number(button.dataset.bat));
-  };
   playRunner.holdOn(deck, () => !!bats);
   playRunner.holdOn(park, () => !!bats);
   parkCity.onWait(hold => {
@@ -21103,12 +22020,17 @@ const swingReplay = (() => {
   });
   function start(saved) {
     bats = SwingAtBats.list(saved);
+    prepared = [];
     pitcher = Staff.PITCHERS.find(man => man.id === saved.pitcherId);
     paused = leaving = deck.hidden = false;
     $('swing-result').hidden = true;
     playView.close();
-    playRunner.open(PlayNames.lineup(PLAYERS, pitcher));
-    lineup();
+    // The main page and menu stay inert under the result, so borrow both live controls.
+    document.body.dataset.replay = 'on';
+    $('swing-end').append(header);
+    header.append($('header-tools'));
+    parkBoard.paint();
+    showBoard = playRunner.open(PlayNames.lineup(PLAYERS, pitcher), cards);
     jump(0);
     controls.querySelector('button').focus();
     if (waiting) playClock.hold('city');
@@ -21118,7 +22040,11 @@ const swingReplay = (() => {
     if (!bats) return;
     playClock.stop();
     playView.close();
-    bats = step = null;
+    bats = prepared = step = showBoard = null;
+    delete document.body.dataset.replay;
+    $('game-score').before(header);
+    if (menu.open) $('menu-top').append($('header-tools'));
+    parkBoard.paint();
     deck.hidden = true;
     $('swing-result').hidden = false;
   }
@@ -21128,6 +22054,7 @@ const swingReplay = (() => {
 const swingScreen = (() => {
   const picker = $('swing-picker'), preview = $('swing-preview'), end = $('swing-end');
   const { sign, write } = fullGameScreen;
+  const R = 'R', H = 'H', HR = 'HR';
   const step = ({ date, length }) => ({ mode: 'live', counted: true, date, length });
   const colors = { homer: '#ffd07a', hit: '#9af0c2', out: '#e6ece8' };
   let shown, current;
@@ -21138,8 +22065,8 @@ const swingScreen = (() => {
     const numbers = runsByInning.map((_, i) => `<th>${i + 1}</th>`).join('');
     const cells = runsByInning.map(n => `<td${n ? ' class="hit"' : ''}>${n}</td>`).join('');
     return `<table class="line" aria-label="Runs by inning">
-      <thead><tr><th>Inning</th>${numbers}<th class="r">Total</th></tr></thead>
-      <tbody><tr><td>Runs</td>${cells}<td class="r">${runs}</td></tr></tbody></table>`;
+      <thead><tr><th>Inning</th>${numbers}<th class="r">${R}</th></tr></thead>
+      <tbody><tr><td>${GameDays.TEAMS[GameRules.HOME].name}</td>${cells}<td class="r">${runs}</td></tr></tbody></table>`;
   }
 
   // An older game may have just the line score, or totals without any of the balls.
@@ -21147,15 +22074,15 @@ const swingScreen = (() => {
     const { atBats, walks, strikeouts } = saved.tally ?? {}, { hits, homers, longestFt } = saved;
     const have = Number.isSafeInteger, full = dots !== undefined;
     const cell = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
-    const count = (n, word) => have(n) ? cell(...swingTotal(n, word).split(' ')) : '';
+    const count = (n, word) => have(n) ? cell(n, word) : '';
     const cells = [
-      full && have(hits) && have(atBats) ? cell(`${hits} of ${atBats}`, 'Hits') : count(atBats, 'At-bat') + count(hits, 'Hit'),
-      count(homers, 'Homer'), count(walks, 'Walk'), count(strikeouts, 'Strikeout')
+      full && have(hits) && have(atBats) ? cell(`${hits} of ${atBats}`, H) : count(atBats, 'AB') + count(hits, H),
+      count(homers, HR), count(walks, 'BB'), count(strikeouts, 'K')
     ];
-    if (full && (homers === 0 || homers > 0 && have(longestFt))) cells.push(cell(homers ? `${longestFt} ft` : 'None', 'Longest homer'));
+    if (full && (homers === 0 || homers > 0 && have(longestFt))) cells.push(cell(homers ? `${longestFt} ft` : 'None', `Longest ${HR}`));
     if (full && (dots.length || SwingAtBats.covers(saved))) {
       const hardest = dots.reduce((mph, ball) => Math.max(mph, ball.exitMph), 0);
-      cells.push(cell(dots.length ? `${Math.round(hardest)} mph` : 'None', 'Hardest hit'));
+      cells.push(cell(dots.length ? `${Math.round(hardest)} mph` : 'None', 'Max exit velo'));
     }
     return cells.some(Boolean) ? `<div class="totals${full ? ' card' : ''}">${cells.join('')}</div>` : '';
   }
@@ -21271,7 +22198,7 @@ const swingScreen = (() => {
     current = { saved, games };
     const day = SwingDay.result(saved), { length, inning, status, runs } = day, dots = SwingAtBats.dots(saved);
     const closed = status === 'closed', reached = closed && Number.isSafeInteger(inning) ? ` · ${swingInning(inning)}` : '';
-    const key = dots.length ? `<div class="key"><span><b style="color:${colors.homer}">●</b> homer</span><span><b style="color:${colors.hit}">●</b> hit</span><span>○ out</span></div>` : '';
+    const key = dots.length ? `<div class="key"><span><b style="color:${colors.homer}">●</b> ${HR}</span><span><b style="color:${colors.hit}">●</b> hit</span><span>○ out</span></div>` : '';
     write($('swing-won'), `${key}<div class="won"><h2>${swingTotal(runs, 'run')}</h2><p>${closed ? 'Closed' : 'Final'} · ${length} innings${reached}</p></div>`);
     const watch = SwingAtBats.covers(saved) && saved.atBats.length ? sign('watch', 'Watch it back') : '';
     write($('swing-result'), `${line(day)}${totals(saved, dots)}
@@ -21590,40 +22517,6 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   if(!e.repeat) advance();
 });
-// ---- Block digits ----
-// The ten digits and the point in the cut-corner letters of the menu's signs: each one's width and its outline, DIGIT_HEIGHT high.
-const BLOCK_DIGITS = {
-  0: [22, 'M5 0H17L22 5V27L17 32H5L0 27V5ZM7 7V25H15V7Z'],
-  1: [17, 'M0 6L6 0H12V25H17V32H0V25H5V9H0Z'],
-  2: [22, 'M5 0H17L22 5V14L10 25H22V32H0V24L15 11.500V7H7V11H0V5Z'],
-  3: [22, 'M5 0H17L22 5V13L19 16L22 19V27L17 32H5L0 27V21H7V25H15V19H8V13H15V7H7V11H0V5Z'],
-  4: [23, 'M0 0H7V13H13V0H20V13H23V20H20V32H13V20H0Z'],
-  5: [22, 'M0 0H21V7H7V12H17L22 17V27L17 32H5L0 27V21H7V25H15V19H0Z'],
-  6: [22, 'M5 0H17L22 5V11H15V7H7V13H17L22 18V27L17 32H5L0 27V5ZM7 19V25H15V19Z'],
-  7: [21, 'M0 0H21V8L12 32H4L13 7H0Z'],
-  8: [22, 'M5 0H17L22 5V13L19 16L22 19V27L17 32H5L0 27V19L3 16L0 13V5ZM7 7V13H15V7ZM7 19V25H15V19Z'],
-  9: [22, 'M5 0H17L22 5V27L17 32H5L0 27V21H7V25H15V19H5L0 14V5ZM7 7V13H15V7Z'],
-  '.': [7, 'M0 25H7V32H0Z'],
-};
-const DIGIT_GAP = 4, DIGIT_HEIGHT = 32;
-// Calls draw(path) for each digit and point of `text`, `height` px high, the row's middle at (x, y). A sign with no outline is left out, with a warning.
-function eachBlockDigit(g, text, x, y, height, draw) {
-  const signs = [...text].filter(sign => {
-    const known = Object.hasOwn(BLOCK_DIGITS, sign);
-    if (!known) console.warn(`"${sign}" of "${text}" has no block digit`);
-    return known;
-  });
-  const size = height / DIGIT_HEIGHT, width = signs.reduce((sum, sign) => sum + BLOCK_DIGITS[sign][0] + DIGIT_GAP, -DIGIT_GAP);
-  g.save();
-  g.translate(x - width * size / 2, y - height / 2);
-  g.scale(size, size);
-  for (const sign of signs) {
-    const [across, outline] = BLOCK_DIGITS[sign];
-    draw(new Path2D(outline));
-    g.translate(across + DIGIT_GAP, 0);
-  }
-  g.restore();
-}
 // ---- The splash's scoreboard ----
 // It stands alone beyond center field while the splash is open, built of steelwork and lamps. `show({ version, title })` puts
 // it up, `frame(spot)` aims the camera so that it fills the screen rectangle `spot`, and `hide()` takes all of it down again.

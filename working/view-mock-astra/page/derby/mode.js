@@ -12,6 +12,7 @@ const DERBY_ARM = { man: null, fastball: TOSS_MPH, haste: FASTBALL_MPH / TOSS_MP
     return { mph: mph + TL.MeterLaw.gauss(uniform), effort: 1, shift: [off * cos(way), off * sin(way)] };
   } };
 const derbyMode = (() => {
+  const HR = 'HR';
   const board = $('derby-board'), end = $('derby-end'), outs = $('derby-outs');
   const book = Derby.book(deviceStore), strongest = Lineup.PLAYERS.reduce((best, man, i, all) => man.power > all[best].power ? i : best, 0);
   // The leaderboard: the computer players' rounds, the real people's scores typed into the page, and his own best, kept on this phone.
@@ -57,7 +58,7 @@ const derbyMode = (() => {
     $('derby-streak-label').textContent = hot ? 'On fire' : 'In a row';
     board.classList.toggle('hot', hot);
     [...outs.children].forEach((light, i) => light.classList.toggle('on', i < round.outs));
-    board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} home runs, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
+    board.setAttribute('aria-label', `${round.feet} feet, ${round.homers} ${HR}, ${round.outs} of ${Derby.OUTS} outs, ${round.streak} in a row`);
     end.hidden = $('change-hitter').hidden = !derbyMode.finished;
     // He bats again with the ratings he has now: said here, before the next round starts.
     const next = Lineup.PLAYERS[order.up], carried = $('carried');
@@ -66,7 +67,7 @@ const derbyMode = (() => {
     if (end.hidden) return;
     const cell = (name, value, label) => `<div class="${broke.includes(name) ? 'record' : ''}"><strong>${value}</strong><span class="micro">${label}</span></div>`;
     end.innerHTML = `<span class="micro">${broke.includes('feet') ? 'New record' : 'Final'}</span><strong class="total">${round.feet.toLocaleString('en-US')}<small>feet</small></strong>
-      <div class="cells">${cell('homers', round.homers, 'Homers')}${cell('longest', round.longest, 'Longest')}${cell('best', round.best, 'Best streak')}</div>
+      <div class="cells">${cell('homers', round.homers, HR)}${cell('longest', round.longest, `Longest ${HR}`)}${cell('best', round.best, 'Best streak')}</div>
       ${round.changed ? '<p class="not-counted">Not counted for your record or the leaderboard: his ratings were changed.</p><button class="gold" data-board>Leaderboard</button>'
         : standings.place({ ...DerbyRounds.ME, ...round })}`;
   }
@@ -142,7 +143,7 @@ const derbyMode = (() => {
     strip(button) {
       if (!derbyMode.counts) return [button, 'Your record', 'Not counting', 'Ratings changed'];
       const { feet, homers, best } = book.records;
-      return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} HR · ${best} in a row`];
+      return [button, 'Your record', `${feet.toLocaleString('en-US')} feet`, `${homers} ${HR} · ${best} in a row`];
     },
     paint,
     // Before each frame, in every mode: the pitch that can light the ball smokes on its way, until the bat meets it, and a lit ball burns in the glove.

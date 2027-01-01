@@ -5,14 +5,14 @@ globalThis.GameWords = (() => {
 	const { INNINGS, AWAY, HOME } = GameRules, { EMPTY, EMPTY_BASES } = TL.Regulation;
 	const HALVES = ["Top", "Bottom"], BASES = ["first", "second", "third"];
 	const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : { 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
-	const some = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+	const some = (n, thing) => `${n} ${thing}${n === 1 || thing === thing.toUpperCase() ? "" : "s"}`;
 	const inning = ({ inning: n, half }) => `${HALVES[half]} of the ${ordinal(n)}`;
 	const nameOf = (side) => GameDays.TEAMS[side].name;
 	const score = ({ runs }) => `${nameOf(AWAY)} ${runs[AWAY]}, ${nameOf(HOME)} ${runs[HOME]}`;
 	const outs = ({ outs: n }) => n === 0 ? "nobody out" : `${n} out`;
 	function runners({ bases }) {
 		const on = TL.Bases.occupied(bases).map((base) => BASES[base - 1]);
-		return on.length === 3 ? "bases full" : on.length ? `${on.length > 1 ? "runners" : "a runner"} on ${on.join(" and ")}` : "nobody on";
+		return on.length === 3 ? "bases loaded" : on.length ? `${on.length > 1 ? "runners" : "a runner"} on ${on.join(" and ")}` : "nobody on";
 	}
 	const moment = (game) => `${inning(game)}, ${outs(game)}, ${runners(game)}`;
 
@@ -25,7 +25,7 @@ globalThis.GameWords = (() => {
 	}
 	const stands = (runs, words) => `${stand(runs, words)} ${highFirst(runs)}`;
 	const standing = (runs) => stands(runs, { down: "Down", tied: "Tied", up: "Up" });
-	// What a homer of his gives now.
+	const WITH_HR = "With a home run";
 	function stakes(game) {
 		const scored = [...game.bases.toReversed().filter((slot) => slot !== EMPTY), GameDays.HIM];
 		const { game: after } = GameRules.fold(game, { outs: 0, scored, bases: [...EMPTY_BASES], homer: true });
@@ -40,11 +40,14 @@ globalThis.GameWords = (() => {
 	const isHis = ({ side, slot }) => side === HOME && slot === GameDays.HIM;
 	// Whether he came home on it, his run on the board. A walk-off leaves off the runs it does not need.
 	const bringsHim = ({ side, play, runs }) => side === HOME && play.scored.slice(0, runs).includes(GameDays.HIM);
-	function row({ side, slot, before, words, runs }) {
+	// Earlier saves keep his result as text. Translate it only for display, keeping any field or play detail.
+	const playWords = ({ words }) => words.replace(/^([23]-run) homer\b/, "$1 HR").replace(/^Pop out\b/, "Popout");
+	function row(entry) {
+		const { side, slot, before, runs } = entry, words = playWords(entry);
 		return { inning: String(before.inning), half: before.half, name: GameDays.TEAMS[side].men[slot].name.split(" ").at(-1),
 			words: runs ? `${words} · ${some(runs, "run")}` : words, scored: runs > 0 };
 	}
-	const result = ({ words }) => words.split(/,| — | \(/)[0];
+	const result = (entry) => playWords(entry).split(/,| — | \(/)[0];
 	// The base he stands on after his at-bat, in words, or "" when he is out or the half is over.
 	function standsOn({ before, play }) {
 		const base = play.bases.indexOf(GameDays.HIM);
@@ -124,17 +127,19 @@ globalThis.GameWords = (() => {
 		return { ...sumLines(log.filter(isHis)), r: log.filter(bringsHim).length };
 	}
 	// His hits in words, of a line as `hisLine` gives it. The extra-base hits, the best first, and how many kinds of them are told.
-	const LONG_HITS = [["hr", "homer"], ["t", "triple"], ["d", "double"]], TOLD = 2;
+	const battingLine = ({ h, ab }) => `${h}-for-${ab}`;
+	const LONG_HITS = [["hr", "HR"], ["t", "3B"], ["d", "2B"]], TOLD = 2;
 	function hits(sum) {
 		const long = LONG_HITS.filter(([stat]) => sum[stat]).slice(0, TOLD).map(([stat, name]) => sum[stat] === 1 ? name : some(sum[stat], name));
-		return [`${sum.h} for ${sum.ab}`, ...long].join(", ");
+		return [battingLine(sum), ...long].join(", ");
 	}
 	// His whole day.
 	function day(log) {
 		const sum = hisLine(log);
 		return { line: hits(sum),
-			more: [sum.rbi && `${sum.rbi} driven in`, sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "walk")].filter(Boolean).join(" · ") };
+			more: [sum.rbi && some(sum.rbi, "RBI"), sum.r && some(sum.r, "run"), sum.bb && some(sum.bb, "BB")].filter(Boolean).join(" · ") };
 	}
 
-	return { inning, score, moment, standing, stakes, turn, nextUp, PLACE, isHis, row, result, changed, runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
+	return { some, battingLine, playWords, inning, score, moment, standing, WITH_HR, stakes, turn, nextUp, PLACE, isHis, row, result, changed,
+		runSign, sinceHis, sidesCard, erases, final, MEASURES, clutch, lineScore, sumLines, hisLine, hits, day };
 })();

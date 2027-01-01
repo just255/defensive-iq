@@ -428,14 +428,14 @@ await holds("C8 the plays from above stand still while a park loads, from the st
 		scene.loading = "Small park";
 		playDay(room, 1);
 		// The buttons under the picture that are disabled.
-		const off = () => [...room.find("full-game").innerHTML.matchAll(/data-do="(\w+)" disabled/g)].map(([, what]) => what).join();
+		const off = () => [...room.find("full-game").innerHTML.matchAll(/data-do="(\w+)"[^>]* disabled/g)].map(([, what]) => what).join();
 		room.pass(9000); room.look("playsFromAbove").press();
 		room.look("playsFromAbove").skip();
-		same("at the start", `${kind()} ${log()} ${room.framesAsked} ${off()}`, "opening 0 0 skip,step");
+		same("at the start", `${kind()} ${log()} ${room.framesAsked} ${off()}`, "opening 0 0 list,skip,step");
 		letGo();
 		for (let i = 0; i < 200 && !(kind() === "play" && room.view.moment.t > 500); i++) room.pass(50);
 		const at = room.view.moment.t, was = log();
-		same("a play is on", `${kind()} ${off()}`, "play ");
+		same("the first play is on, so there is none to list yet", `${kind()} ${off()}`, "play list");
 		scene.loading = "Small park";
 		room.pass(9000); room.look("playsFromAbove").press(); room.pass(9000);
 		same("in the middle of it", `${room.view.moment.t} ${log()} ${room.framesAsked}`, `${at} ${was} 0`);
@@ -450,7 +450,7 @@ await holds("C8 the plays from above stand still while a park loads, from the st
 	"they go on": [[PLAYS, "    if (parkScene.loading) {\n", "    if (false) {\n"]],
 	"a press ends the play": [[PLAYS, "if (!step || parkScene.loading) return;", "if (!step) return;"]],
 	"skip goes on to his at-bat": [[PLAYS, "if (!hands || step?.kind === 'up' || parkScene.loading) return;", "if (!hands || step?.kind === 'up') return;"]],
-	"its buttons are not held": [[PLAYS, "playCards.deck(kind, rows(), !!parkScene.loading)", "playCards.deck(kind, rows())"]],
+	"its buttons are not held": [[PLAYS, "!opened || !!parkScene.loading", "false"]],
 });
 await holds("C9 T17 the splash has no park, cover or pitch: a pitch asked for waits, and the waiters hear of the file; Play brings the park, or its cover with 10 s from then, or after a failure a new try", async (edits) => {
 	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; }, start = () => { const page = open({ edits, texts: { [PICK_KEY]: "small" } }); page.parkScene.hold(true); return page; };
@@ -686,7 +686,7 @@ const SWING_AWAY = { rows: [["Runs", "0"], ["Hits", "0"]], count: { balls: 0, st
 // What the board must say in a full game: the score, the innings, the hits and the errors from the log alone, a hit and an error by the words of the
 // play; the count and the half that is on as the game has them. At "Final" neither.
 const HALVES = ["Top", "Bottom"], TEAMS = ["Lanterns", "Herons"], INNINGS = 9;
-const HIT_WORDS = /^(Single|Double(?! play)|Triple|Home run|\d-run homer|Grand slam)/, ERROR_WORDS = /on an error/;
+const HIT_WORDS = /^(Single|Double(?! play)|Triple|Home run|\d-run HR|Grand slam)/, ERROR_WORDS = /on an error/;
 const runsIn = (entries) => entries.reduce((sum, { runs }) => sum + runs, 0);
 function wantedBoard(page, isFinal = false) {
 	const { log, game } = page.look("fullGame").state, { balls, strikes, outs, result } = page.game;

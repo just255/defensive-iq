@@ -626,7 +626,7 @@ export async function swingDailySpec({ testPage, go, refresh, evaluate, call, un
     await tap(pause);
     check(await run(() => {
       clock.pass(15000);
-      return document.querySelector('#swing-batters [aria-current]').dataset.bat === '0'
+      return document.querySelector('#swing-controls .at-bat').textContent.endsWith('1 of 9')
         && document.querySelector('#swing-controls [data-do=pause]').textContent === 'Play';
     }), 'pause at the first pitch');
     await back(watch);
@@ -640,8 +640,8 @@ export async function swingDailySpec({ testPage, go, refresh, evaluate, call, un
     await tap(choice(3));
     await tap(watch);
     for (let i = 0; i < 9; i++) check(await run(n => clock.until(() =>
-      document.querySelector('#swing-batters [aria-current]')?.dataset.bat === String(n)
-      && document.querySelector('#swing-won h2').textContent === 'Strikeout'), i), 'strikeout ' + (i + 1));
+      document.querySelector('#swing-controls .at-bat')?.textContent.endsWith((n + 1) + ' of 9')
+      && document.querySelector('#swing-won title')?.textContent.startsWith('Strikeout')), i), 'strikeout ' + (i + 1));
     await evaluate('clock.pass(10000)');
     await wait(watch);
     check(same((await book())[today][3], finished), 'replay leaves the book alone');
@@ -660,12 +660,12 @@ export async function swingDailySpec({ testPage, go, refresh, evaluate, call, un
     // Hold each moment while the phone turns. The resize observer repaints the same ball and men.
     for (const moment of ['before', 'flight', 'after']) {
       if (moment === 'flight') await evaluate('clock.pass(5400)');
-      if (moment === 'after') check(await evaluate('clock.until(()=>document.querySelector("#swing-won h2").textContent==="Home run!")'), 'home run');
+      if (moment === 'after') check(await evaluate('clock.until(()=>document.querySelector("#swing-won title")?.textContent.startsWith("Home run!"))'), 'home run');
       check(await run(when => {
-        const head = document.getElementById('swing-won').innerText, card = document.getElementById('swing-batter').innerText;
-        const chip = document.querySelector('#swing-batters [aria-current] b').textContent;
-        if (when === 'after') return chip === 'HR' && head.includes('first run of the game') && card.includes('412 ft') && card.includes('106 mph');
-        return chip === '5th' && card.includes('Facing') && head.includes('leads off');
+        const head = document.querySelector('#swing-won title')?.textContent, card = document.getElementById('swing-other').innerText;
+        if (!document.querySelector('#swing-controls .at-bat').textContent.includes('5 of ')) return false;
+        if (when === 'after') return head?.includes('First run of the game') && card.includes('412 ft') && card.includes('106 mph');
+        return !head && (when === 'before' ? card.includes('4-seam') : !card);
       }, moment), 'homer ' + moment);
       for (const size of [phone, [360, 640], [741, 411]]) {
         await changeSize(...size);

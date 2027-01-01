@@ -1,5 +1,5 @@
 const swingInning = inning => GameWords.inning({ inning, half: GameRules.HOME }).split(' ').at(-1) + ' inning';
-const swingTotal = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const swingTotal = GameWords.some;
 function updateUI() {
   const { phase, pitch, swing, result, balls, strikes, outs, bases, tally } = game;
   const review = phase === "review", { finished } = derbyMode;

@@ -31,7 +31,7 @@ const ZONE = { half_width: PLATE_W / 2, bottom: 0.46, top: 1.07 };
 const FASTBALL_MPH = 94.2;
 // Off-speed ratios are placeholders. Tin League's arsenal supplies spin and the pitcher's choice of kind.
 const PITCH_TYPES = [
-  { name: "Fastball", kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
+  { name: Staff.KINDS["four-seam"].name, kind: "four-seam", color: "#ffc56e", speedRatio: 1 },
   { name: "Changeup", kind: "changeup", color: "#9edcb7", speedRatio: 0.88 },
   { name: "Curveball", kind: "curveball", color: "#a7c8f8", speedRatio: 0.82 }
 ];

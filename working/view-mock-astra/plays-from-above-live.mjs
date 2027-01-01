@@ -1,14 +1,15 @@
 // The browser rows of the plays from above that play them on a player's screen (plays-from-above-spec.mjs runs them):
+//   Trot a home homer with men on, to its end, pressed away before the fade and halfway through, and with a failed draw
 //   C7   Skip play by a real tap at 0.5 s and in the last second: on to the next batter, the score right, and the clock runs on
 //   C8   one play of each kind for each side at bat, at two sizes, every 100 ms: the ball and the men at stake, as the page draws them, are whole
-//        and clear of the words and the team's label, and no runner at stake is under the run sign. The rule is play-stake.mjs's.
+//        and clear of the scorebug, and no runner at stake is under the run sign. The rule is play-stake.mjs's.
 //   C14  how long every playView.draw takes, the first after a page load only told, the first of each later play named apart, and how long the park's picture takes to take
 //   C20  the longest names at two sizes: every name whole and 10 px at least; the pairs on each other are counted and told, and do not fail
 //   C33  the +N tag as the page writes it: none on a homer, where the sign says the runs; on a single with a run and on a walk that forces one in
 //   C34  the labels the page draws: of the fielders only the man with the ball has one, beside it those of the men who run, none a position alone
 // Every row is also run with the page changed under it, which it must refuse.
 import { scriptedPlays } from './full-game-walk.mjs';
-import { atStake, ballBox, covered, cutOf, figure, hadLately, KNOWN, lookedFrom, meets, whoIs, WORDS } from './play-stake.mjs';
+import { atStake, ballBox, covered, cutOf, figure, hadLately, KNOWN, lookedFrom, meets, whoIs } from './play-stake.mjs';
 import { KINDS, LONG_NAME, longestFirst, timeline, walked, world } from './plays-from-above-plays.mjs';
 
 const PHONE = [411, 741, 3.5], SMALL = [360, 640, 3.5];
@@ -17,8 +18,7 @@ const LEAST_PX = 10;
 const RUNS_TAG = /^\+\d+$/;   // the tag of a play's runs
 const LIMITS = [['middle', .5, 4], ['99 of 100', .99, 8], ['longest', 1, 20]];   // ms a draw takes at most: [name, share of all draws, ms]
 
-// Page side: `entry` drawn at each of `times`, with what stands over the picture: { size, label: the team's, sign: the run sign's box or null,
-// words: how far the result's line starts above the foot, moments: [{ t, men: as drawn, `named` with his name under him, ball: where it is, or
+// Page side: `entry` drawn at each of `times`, with what stands over the picture: { size, label: the scorebug, sign: the result, moments: [{ t, men: as drawn, `named` with his name under him, ball: where it is, or
 // null when nobody is to look for it }] }. Boxes are { x, y, w, h } in the picture's CSS px.
 function looked(entry, times) {
   const { playView, parkFromAbove, playCards, TL } = proof, play = PlayTimeline.make(entry, TL.PlayCount.COUNT_PARK);
@@ -30,18 +30,18 @@ function looked(entry, times) {
     place.getAnimations({ subtree: true }).forEach(each => each.finish());
     return place;
   };
-  const label = boxOf(put('play-team', playCards.team(entry.side)));
-  const words = height - boxOf(put('play-words', playCards.words(entry, true)).querySelector('h2')).y;
-  const sign = entry.runs ? boxOf(put('play-sign', playCards.runs(entry)).querySelector('.sign')) : null;
+  const label = boxOf(document.getElementById('play-board'));
+  const sign = boxOf(put('play-sign', playCards.sign('play', entry, !!entry.runs)).querySelector('.result-sign'));
   put('play-sign', '');
   const moments = times.map(t => {
     const { bases, outs } = PlayMoment.boardAt(play, t), moment = { play, t, bases, outs, batting: entry.side, from: null };
+    moment.told = PlayMoment.toldAt(play, t).told;
     const drawn = seen.draw(moment), at = PlayMoment.ballAt(play.ball, t);
     const lens = PlayPlaces.lensOf(playView.viewOf(moment), parkFromAbove.toImage);
     const under = man => drawn.labels.some(each => Math.abs(each.x + each.w / 2 - man.at.x) < .5 && Math.abs(each.y - man.at.y - man.size * PlayPlaces.LABEL.down) < .5);
-    return { t, men: drawn.men.map(man => ({ ...man, named: !man.runs && under(man) })), ball: !at || at.kind === 'carry' || gone && t >= gone.t ? null : lens.place(at.p, at.h) };
+    return { t, told: moment.told, men: drawn.men.map(man => ({ ...man, named: !man.runs && under(man) })), ball: !at || at.kind === 'carry' || gone && t >= gone.t ? null : lens.place(at.p, at.h) };
   });
-  return { size: [width, height], label, sign, words, moments };
+  return { size: [width, height], label, sign, moments };
 }
 
 // Page side: `entry` drawn at each of `times`, and of it every label and every word written: [{ t, labels, texts }].
@@ -118,6 +118,72 @@ export async function liveRows({ drive, row, go, changeSize, testPage, pageFile 
     await drive.toStep('play');
   }
 
+  await row('Trot', 'a home run with men on counts once and leaves the field ready after the trot, either skip or a failed draw', async () => {
+    const i = all.findIndex(({ entry, after }, n) => entry.side === page.GameRules.HOME && entry.play.homer && entry.runs > 1 &&
+      !entry.after.over && all[n + 1]?.before.played === after.played && !all[n + 1].entry.play.homer);
+    if (i < 0) throw Error('No home run with men on followed by another play');
+    const { day, before, entry, after } = all[i], next = all[i + 1].entry;
+    const faults = [];
+    await changeSize(...PHONE);
+    // Page side. Include every axis of the individual scales and the six people in the shared mesh.
+    function sizes() {
+      const { fielders, runners, delivery, parkPeople } = proof;
+      return [...fielders, ...runners, delivery.body].flatMap(man => man.scale.toArray()).concat(parkPeople.spots.map(man => man.tall));
+    }
+    async function watch(how) {
+      await drive.standOn(day, before);
+      await run(() => proof.parkPeople.place());
+      const original = await run(sizes);
+      await drive.opened();
+      await drive.toStep('play');
+      const ready = await run(() => {
+        window.clock.pass(600);
+        return proof.parkScene.on && seen.last.play?.entry.play.homer && !document.body.hasAttribute('data-trot') && proof.parkPeople.spots.map(man => man.tall);
+      });
+      if (!ready || ready.length !== 6 || !ready.every((tall, j) => tall > original.at(j - 6))) throw Error('The crew was not ready before the fade');
+      if (how === 'early') await drive.tap('#full-game [data-do=step]');
+      else {
+        const entered = await run(() => {
+          if (!window.clock.until(() => document.body.hasAttribute('data-trot') && seen.sheet.style.opacity === '0')) return false;
+          return { sign: document.querySelector('#play-sign title')?.textContent, board: document.getElementById('play-board').getBoundingClientRect().height };
+        });
+        if (!entered || !entered.sign?.startsWith(`${entry.runs}-run HR · `) || !entered.board) throw Error('No trot with the sign and board');
+        if (how === 'middle') {
+          await run(() => {
+            const { trot, t } = seen.last.moment.step;
+            window.clock.pass((trot.shown.from + trot.shown.to) / 2 - t);
+          });
+          await drive.tap('#plays-from-above');
+        }
+        if (how === 'failure') {
+          const back = await run(() => {
+            const { renderer, fullGame } = proof, draw = renderer.render, play = seen.last.play, rows = fullGame.state.log.length;
+            renderer.render = () => { throw Error('forced trot failure'); };
+            try { window.clock.pass(20); } finally { renderer.render = draw; }
+            return !document.body.hasAttribute('data-trot') && !seen.sheet.style.opacity && seen.last.play === play &&
+              fullGame.state.log.length === rows && (sessionStorage.getItem('faults') ?? '').includes('forced trot failure');
+          });
+          if (!back) faults.push('failed draw did not warn and return to the same play');
+        }
+        if (how !== 'middle') await run(n => window.clock.until(() => proof.fullGame.state.log.length > n), before.played);
+      }
+      const end = await run(() => {
+        const { fullGame, parkPeople, crewPlaces, PLATE_DEPTH, TL } = proof, { game, log } = fullGame.state;
+        const wanted = Object.values(crewPlaces.places(TL.PlayCount.situation(game.bases, game.outs)));
+        const placed = parkPeople.body.visible && wanted.every(({ x, z }, j) => parkPeople.spots[j]?.x === x && parkPeople.spots[j].z === z + PLATE_DEPTH);
+        return { placed, clear: !document.body.hasAttribute('data-trot') && !seen.sheet.style.opacity,
+          step: document.body.dataset.playStep, entry: seen.last.play?.entry, log, runs: game.runs, save: localStorage.getItem(GameSave.KEY) };
+      });
+      if (!end.placed || !end.clear || JSON.stringify(await run(sizes)) !== JSON.stringify(original)) faults.push(`${how}: field not restored`);
+      if (end.step !== 'play' || end.entry?.words !== next.words || end.log.length !== after.played || end.runs.join() !== entry.after.runs.join() ||
+          !end.save || JSON.parse(end.save).game?.played !== after.played) faults.push(`${how}: wrong next play, log, runs or save`);
+      return JSON.stringify(end);
+    }
+    const skipped = await watch('early');
+    for (const how of ['whole', 'middle', 'failure']) if (await watch(how) !== skipped) faults.push(`${how} differs from Skip play`);
+    return [!faults.length, faults.join('; ') || `day ${day}, ${entry.words}, then ${next.words} all four ways`];
+  }, /The home run trot was not drawn: forced trot failure$/);
+
   await row('C7', 'Skip play by a real tap at 0.5 s and in the last second goes on to the next batter, with the score right and the clock running', async () => {
     // Two plays with a run, each with the next play of the same half right after it: no card comes between.
     const i = all.findIndex((one, n) => one.entry.runs && all[n + 1]?.day === one.day && all[n + 1].entry.before.inning === one.entry.before.inning && all[n + 1].entry.side === one.entry.side);
@@ -157,30 +223,28 @@ export async function liveRows({ drive, row, go, changeSize, testPage, pageFile 
     return [!faults.length && !!found, `"${one.entry.words}"; ${faults.join('; ') || figures.join('; ')}; ${caught('a finger never let go', found)}`];
   });
 
-  await row('C8', 'from 0.4 s after the bat, with none hit from the release, the ball and the men at stake are whole and clear of the words and the team\'s label, and no runner at stake is under the run sign', async () => {
+  await row('C8', 'from 0.4 s after the bat, with none hit from the release, the ball and the men at stake are whole and clear of the scorebug, and no runner at stake is under the run sign', async () => {
     // Each reason once a play: `kind | size | who | what`, as play-motion-check.mjs says it.
     const looks = async (plays, size) => {
-      const reasons = [], notes = { moments: 0, seen: 0, words: 0, under: 0 };
+      const reasons = [], notes = { moments: 0, seen: 0 };
       for (const one of plays) {
-        const play = timeline(page, one.entry), { size: box, label, sign, words, moments } = await run(looked, one.entry, times(one, lookedFrom(play)));
+        const play = timeline(page, one.entry), { size: box, label, sign, moments } = await run(looked, one.entry, times(one, lookedFrom(play)));
         const shape = box.map(Math.round).join(' x '), own = new Map(), tell = (who, wrong, t) => {
           const reason = `${one.entry.play.kind} | ${shape} | ${who} | ${wrong}`;
           if (!own.has(reason)) own.set(reason, `${one.entry.words} at ${Math.round(t)} ms`);
         };
-        notes.words = Math.max(notes.words, words);
-        if (words > WORDS) tell('words', `start ${Math.round(words)} px above the foot`, 0);
-        for (const { t, men, ball } of moments) {
+        for (const { t, men, ball, told } of moments) {
           const stake = atStake(page, play, t, { list: men });
           notes.moments++;
           for (const man of men) {
-            if (!stake.includes(man.id)) continue;
+            if (!man.ball && !stake.includes(man.id)) continue;
             const where = figure(man, man.named);
-            const wrong = covered(where, box, label) || (man.runs && sign && play.sign !== null && t >= play.sign && !['walk', 'homer'].includes(one.entry.play.kind) && meets(where, sign) ? 'is under the run sign' : null);
-            if (wrong === 'is under the words') notes.under = Math.max(notes.under, where.y + where.h - (box[1] - WORDS));
+            const underSign = man.ball && told || man.runs && play.sign !== null && t >= play.sign && !['walk', 'homer'].includes(one.entry.play.kind);
+            const wrong = covered(where, box, label) || (underSign && meets(where, sign) ? 'is under the result sign' : null);
             if (wrong) tell(whoIs(man, one.entry), wrong, t);
             else notes.seen++;
           }
-          const wrong = ball && covered(ballBox(ball), box, label);
+          const wrong = ball && (covered(ballBox(ball), box, label) || (told && meets(ballBox(ball), sign) ? 'is under the result sign' : null));
           if (wrong) tell('ball', wrong, t);
         }
         reasons.push(...own);
@@ -194,7 +258,7 @@ export async function liveRows({ drive, row, go, changeSize, testPage, pageFile 
       for (const [reason] of reasons) count.set(reason, (count.get(reason) ?? 0) + 1);
       for (const [reason, n] of count) if (n > (KNOWN.get(reason) ?? 0)) faults.push(`${reason}, ${n} plays, first ${reasons.find(each => each[0] === reason)[1]}`);
       const known = [...count].filter(([reason, n]) => n <= (KNOWN.get(reason) ?? 0)).map(([reason, n]) => `${reason}: ${n}`);
-      figures.push(`${size[0]}x${size[1]}: ${eachSide.length} plays, ${notes.moments} moments, ${notes.seen} men at stake seen, words start ${Math.round(notes.words)} px up, a man under the words' ${WORDS} px by ${notes.under.toFixed(1)} px at most${known.length ? `, KNOWN ${known.join(', ')}` : ''}`);
+      figures.push(`${size[0]}x${size[1]}: ${eachSide.length} plays, ${notes.moments} moments, ${notes.seen} men at stake seen${known.length ? `, KNOWN ${known.join(', ')}` : ''}`);
     }
     const found = await under('view', async () => (await looks(eachSide.slice(0, 4), SMALL)).reasons.length);
     return [!faults.length && found > 0, `${faults.length ? `${faults.length} wrong: ${faults.slice(0, 6).join('; ')}; ` : ''}${figures.join('; ')}; ${caught('a view 90 px low', found)}`];

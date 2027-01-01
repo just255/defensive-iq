@@ -4,11 +4,11 @@
 // A view is a crop { x, y, k }: the picture px at the box's left top corner, and CSS px to a picture px. Uses tl-play, motion, play-timeline,
 // play-moment, play-acts.
 //
-// Follow.limits(toImage, width, height): the crop that shows the whole field in a box of `width` by `height` CSS px; no view leaves it.
+// Follow.limits(toImage, width, height, edge): the crop that shows the whole field in a box of `width` by `height` CSS px; no view leaves it.
 // Follow.cropAt(play, t, toImage, width, height): the view at `t`.
 // Follow.stillAt(play, t, toImage, width, height): one view of the whole of the ball's way and of the men as they are at `t`.
 // Follow.glide(from, to, since): on the way from the view `from`, or none, to `to`, `since` ms after it set out. GLIDE_MS: how long that takes.
-// Follow.teamLabel(width, height): where the team's label stands over the picture and how large it is, { left, bottom, width, height } in CSS px.
+// Follow.room(behind, sideways, replay): space for the field and names above the joined frame.
 globalThis.Follow = (() => {
 	"use strict";
 
@@ -19,32 +19,34 @@ globalThis.Follow = (() => {
 	const RAMP = .22, LEAST = 1000, OPENS = 900, STAYS = 700, WORDS = 14;   // share of a move spent getting going, and stopping; ms a move takes at least, the one that begins at the bat, and how long a man who reaches his base stays in view; px more under home plate when a run comes in, for the result's words
 	const GOES_BACK = 100, GLIDE_MS = 600;   // ms after a homer is gone that the view goes back to the one every play opens with, where it is as the batter touches first; ms from one step's view to the next
 	const FENCE_STEP = 9, CLEARS = 8, ARC = 24;   // degrees between two points of the fence; m: how high a homer's ball is as it goes over; looks along its arc
-	const NARROW = 360;   // CSS px: a picture narrower than this has the team's label in two lines
 	const TAKER = 14;   // px more at the foot of a view of the throws (in a relay, of the last one), for the name under who takes it
 	const kept = new WeakMap();
 
-	// The box of the team's label, px from the picture's left edge and foot, above the words: in one line, but in two on a picture as small as the
-	// smallest phone's, where one line lies on the catcher. The page's style is set from it.
-	const teamLabel = (width) => width < NARROW ? { left: 6, bottom: 68, width: 76, height: 30 } : { left: 10, bottom: 68, width: 170, height: 22 };
+	function room(behind, sideways, replay) {
+		const foot = behind + (sideways ? 56 : 105);
+		// Sideways the two middle infielders stand just behind second, under the three-line sign.
+		return { top: sideways ? 80 : 44, foot, most: .44, side: 30, man: 31, words: behind + 47,
+			after: { top: replay ? 28 : 52, foot: foot + 8 }, replay };
+	}
 
 	// The crop that shows the points `list` ([field point, height]) with the free room round them.
-	function around(list, toImage, width, height, { most = CLOSEST, least = WIDEST, high = false, foot = EDGE.bottom } = {}) {
+	function around(list, toImage, width, height, { most = CLOSEST, least = WIDEST, high = false, foot = EDGE.bottom, top = EDGE.top, side = EDGE.side } = {}) {
 		const q = list.map(([p, h = 0]) => toImage(p, h)), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), [a, b, c, d] = [min(...xs), min(...ys), max(...xs), max(...ys)];
-		const k = max(least, min(most, (width - 2 * EDGE.side) / (c - a), (height - EDGE.top - foot) / (d - b)));
-		return { x: (a + c) / 2 - width / 2 / k, y: high ? b - EDGE.top / k : (b + d) / 2 - (EDGE.top + (height - EDGE.top - foot) / 2) / k, k };
+		const k = max(least, min(most, (width - 2 * side) / (c - a), (height - top - foot) / (d - b)));
+		return { x: (a + c) / 2 - width / 2 / k, y: high ? b - top / k : (b + d) / 2 - (top + (height - top - foot) / 2) / k, k };
 	}
 	const steps = (a, b, n = 6) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n);
 
 	// The fence of the park the timelines are made in, from one corner to the other, on the grass and as high as a homer goes over it, and the whole
 	// arc of every homer, so that no box loses the ball at the top.
-	function limits(toImage, width, height) {
+	function limits(toImage, width, height, edge) {
 		const park = TL.PlayCount.COUNT_PARK, corner = TL.Field.FOUL_LINE_DEG;
 		const fence = steps(-corner, corner, 2 * corner / FENCE_STEP).flatMap((degrees) => {
 			const far = park.radius_at(degrees), a = degrees * PI / 180, p = [far * sin(a), far * cos(a)];
 			return [[p], [p, CLEARS]];
 		});
 		const arcs = PlayTimeline.homerBalls(park).flatMap((ball) => steps(ball.t0, ball.t1, ARC).map(ballAt({ ball: [ball] })));
-		return around([[BEHIND_PLATE], ...fence, ...arcs], toImage, width, height, { most: Infinity, least: 0 });
+		return around([[BEHIND_PLATE], ...fence, ...arcs], toImage, width, height, { ...edge?.after, most: Infinity, least: 0 });
 	}
 
 	// `view` held inside `outer`, both for a box of `width` by `height`.
@@ -70,12 +72,17 @@ globalThis.Follow = (() => {
 	const manAt = (man, t) => [PlayMoment.manAt(man.keys, t).p], ballAt = (play) => (t) => { const b = PlayMoment.ballAt(play.ball, t); return [b.p, b.h]; };
 
 	// The views of a play with the time each move to one begins and ends.
-	function shotsOf(play, toImage, width, height) {
-		const box = (list, how) => around(list, toImage, width, height, how), ball = ballAt(play), { contact } = play;
-		const shots = [{ from: 0, to: 0, view: box([[BEHIND_PLATE], [BASES[1]], [BASES[2], 3], [BASES[3]]], { most: START }) }];
+	function shotsOf(play, toImage, width, height, edge) {
+		const box = (list, how) => around(list, toImage, width, height, { ...edge?.after, ...how }), ball = ballAt(play), { contact } = play;
+		const shots = [{ from: 0, to: 0, view: box([[BEHIND_PLATE], [BASES[1]], [BASES[2], 3], [BASES[3]]], { most: START, ...edge }) }];
+		// On tall screens keep the plate down by the catcher, leaving the outfield in view.
+		if (edge) {
+			const first = shots[0].view;
+			first.y = min(first.y, toImage(HOME, 0)[1] - (height - edge.foot) / first.k);
+		}
 		const { hit, throws, gone, fielded } = factsOf(play);
 		if (!hit.length) return shots;
-		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = EDGE.bottom + (home.length ? WORDS : 0);
+		const home = play.runners.filter((r) => !r.out && r.to === 4), foot = (edge?.after.foot ?? EDGE.bottom) + (home.length ? WORDS : 0);
 		if (gone) {
 			// With the ball to the fence, then back to the whole infield every play opens with: no throw comes, and all who trot are seen to the end.
 			const bats = play.runners.find((r) => !r.from), first = play.events.find(({ what }) => what === "call").t, on = steps(gone.t, first).map((t) => manAt(bats, t));
@@ -120,29 +127,34 @@ globalThis.Follow = (() => {
 		return shots;
 	}
 
-	function cropAt(play, t, toImage, width, height) {
+	function cropAt(play, t, toImage, width, height, edge) {
 		let made = kept.get(play);
-		if (made?.width !== width || made.height !== height) kept.set(play, made = { width, height, outer: limits(toImage, width, height), shots: shotsOf(play, toImage, width, height) });
+		if (made?.width !== width || made.height !== height || made.edge !== edge) kept.set(play, made = { edge, width, height, outer: limits(toImage, width, height, edge), shots: shotsOf(play, toImage, width, height, edge) });
 		let view = made.shots[0].view;
 		for (const shot of made.shots.slice(1)) view = between(view, shot.view, eased((t - shot.from) / (shot.to - shot.from)));
 		// The ball in play stays in the picture, whatever the views give.
 		const { gone } = factsOf(play), ball = t >= play.contact && !(gone && t >= gone.t) && PlayMoment.ballAt(play.ball, t);
-		if (ball) {
-			const [x, y] = toImage(ball.p, ball.h), sx = (x - view.x) * view.k, sy = (y - view.y) * view.k, dx = sx - min(width - KEEP, max(KEEP, sx)), dy = sy - min(height - KEEP - 40, max(KEEP, sy));
+		// As the sign drops, keep the glove clear too, including between throws.
+		const holder = edge && !gone && t >= play.contact && Tell.ballWith(play, t).holder;
+		if (ball || holder) {
+			const point = holder ? toImage(PlayMoment.manAt(play.fielders[holder], t).p, 0) : toImage(ball.p, ball.h);
+			const call = edge?.replay ? play.events.at(-1)?.t : play.events.find(e => e.what === "call")?.t;
+			const top = edge && t >= call ? (holder ? 104 : 80) : KEEP;
+			const [x, y] = point, sx = (x - view.x) * view.k, sy = (y - view.y) * view.k, dx = sx - min(width - KEEP, max(KEEP, sx)), dy = sy - min(height - (edge?.words ?? KEEP + 40), max(top, sy));
 			view = { x: view.x + dx / view.k, y: view.y + dy / view.k, k: view.k };
 		}
 		return inside(view, made.outer, width, height);
 	}
 
 	// With no ball hit it is the view every play starts with.
-	function stillAt(play, t, toImage, width, height) {
+	function stillAt(play, t, toImage, width, height, edge) {
 		const { hit, throws, gone } = factsOf(play);
-		if (!hit.length) return cropAt(play, 0, toImage, width, height);
+		if (!hit.length) return cropAt(play, 0, toImage, width, height, edge);
 		const there = play.runners.filter(({ end }) => end === null || t <= end).map((r) => manAt(r, t));
 		const fields = [...new Set(play.ball.filter((b) => b.t0 >= play.contact).flatMap(({ sender, taker }) => [sender, taker]).filter(Boolean))].map((who) => [PlayMoment.manAt(play.fielders[who], t).p]);
 		const way = steps(play.contact, gone ? gone.t : play.dur, 24).map(ballAt(play)), ends = throws.flatMap((leg) => [[leg.from], [leg.to]]);
-		return inside(around([[HOME], [BEHIND_PLATE], ...way, ...ends, ...there, ...fields, ...(gone ? [[BASES[1]]] : [])], toImage, width, height, { least: 0 }), limits(toImage, width, height), width, height);
+		return inside(around([[HOME], [BEHIND_PLATE], ...way, ...ends, ...there, ...fields, ...(gone ? [[BASES[1]]] : [])], toImage, width, height, { ...edge?.after, top: edge ? 94 : EDGE.top, least: 0 }), limits(toImage, width, height, edge), width, height);
 	}
 
-	return { cropAt, stillAt, limits, glide, teamLabel, GLIDE_MS };
+	return { cropAt, stillAt, limits, glide, room, GLIDE_MS };
 })();

@@ -59,7 +59,7 @@ globalThis.GameRules = (() => {
 		const groundOut = () => { forced(); return done(1, "ground out", to("Groundout")); };
 		switch (code) {
 			case "K": move(3, 2, 1); return done(1, "strikeout", "Strikeout");
-			case "PO": move(3, 2, 1); return done(1, "pop out", to("Pop out"));
+			case "PO": move(3, 2, 1); return done(1, "pop out", to("Popout"));
 			case "F": {
 				const tags = on(third) && outs < OUTS - 1;
 				move(tags ? 4 : 3, 2, 1);
@@ -80,7 +80,7 @@ globalThis.GameRules = (() => {
 				put(third, on(second) ? 4 : 3); put(second, 3); put(batter, 1);
 				return done(1, "fielder's choice", to("Fielder's choice"));
 			case "BB": forced(); put(batter, 1); return done(0, "walk", "Walk");
-			case "E": move(4, 3, 2); put(batter, 1); return done(0, "error", to("Safe on an error"));
+			case "E": move(4, 3, 2); put(batter, 1); return done(0, "error", to("Reached on an error"));
 			case "1B": {
 				const stops = on(second) && speed(second) < SLOW_BELOW && outs < OUTS - 1;
 				move(4, stops ? 3 : 4, !stops && on(first) && speed(first) >= FAST_FROM ? 3 : 2); put(batter, 1);

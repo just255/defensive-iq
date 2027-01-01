@@ -225,11 +225,11 @@ const playMarks = (() => {
   // The OUT and +N tags of a play at `t`: an out is good when the rival makes it, a run when his team does. An OUT stands under its man and goes
   // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
   // was made. A homer has no +N: its runs are given while the men still trot, and the sign says them.
-  function tags(g, { told, lens, play, t, batting, still, names }, width, height) {
+  function tags(g, { told, lens, play, t, batting, still, names, result }, width, height) {
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
     const all = PlayMoment.tagsAt(play, t), homer = all.some(({ what }) => what === 'gone');
     for (const tag of all) {
-      if (tag.what === 'gone' || homer && tag.what === 'run') continue;
+      if (result && tag.what === 'out' || tag.what === 'gone' || homer && tag.what === 'run') continue;
       const age = t - tag.t, show = (at) => drawTag(g, tag.text, at, COLORS[tag.what], width, height, still ? undefined : age);
       if (tag.what === 'run') {
         const { x, y } = lens.place(BASES[0]);

@@ -283,7 +283,7 @@ function measureTag() {
   const zone = { left: field.left + Math.min(...corners.map(({ x }) => x)), right: field.left + Math.max(...corners.map(({ x }) => x)),
     top: field.top + Math.min(...corners.map(({ y }) => y)), bottom: field.top + Math.max(...corners.map(({ y }) => y)) };
   const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, words = tag.innerText.replace(/\s+/g, ' ').trim();
-  if (!/^With a homer (You’re down|You tie it|You lead|You win) \d+–\d+$/i.test(words)) faults.push(`the tag says "${words}"`);
+  if (!/^With a home run (You’re down|You tie it|You lead|You win) \d+–\d+$/i.test(words)) faults.push(`the tag says "${words}"`);
   if (meets(box, zone)) faults.push(`the tag covers the zone by ${px(box.bottom - zone.top)} px`);
   if (meets(box, camera)) faults.push(`the tag covers the camera button by ${px(camera.right - box.left)} px`);
   if (Math.abs(box.top - camera.top) > 1) faults.push(`the tag's top is ${px(box.top - camera.top)} px from the camera button's`);
@@ -349,21 +349,27 @@ function studGaps(signs) {
     return [words.left - box.left - taken, box.right - taken - (words.right - spacing)].map(gap => Math.round(10 * gap) / 10);
   });
 }
-// Puts the tallest words the card of "You're up" can have on it: every inning, out and base, with one digit of runs and two. Gives how many it
-// tried, the words, and how far they push the gold button out of its panel, px.
-function tallestMoment() {
-  const deck = document.getElementById('full-game'), [, large, last] = deck.querySelector('.moment').children, button = deck.querySelector('.action'), { game } = proof.fullGame.state, all = [];
-  const put = ([moment, stakes]) => { large.textContent = moment; last.innerHTML = stakes; };
-  const out = () => button.getBoundingClientRect().bottom - deck.getBoundingClientRect().bottom;
-  for (const inning of [6, 12]) for (const outs of [0, 1, 2]) for (let men = 0; men < 8; men++) for (const runs of [[3, 2], [12, 10], [10, 10], [10, 12]]) {
-    const now = { ...game, inning, outs, runs, bases: [1, 2, 4].map((bit, slot) => men & bit ? slot : -1) };
-    const words = [GameWords.moment(now), `${GameWords.standing(runs)}. With a homer: <b>${GameWords.stakes(now)}</b>`];
-    put(words);
-    all.push({ words, high: large.parentElement.scrollHeight, over: out() });
-  }
-  const tallest = all.reduce((a, b) => (b.over - a.over || b.high - a.high || b.words.join().length - a.words.join().length) > 0 ? b : a);
-  put(tallest.words);
-  return { tried: all.length, words: `${large.textContent} / ${last.textContent}`, over: Math.round(10 * tallest.over) / 10 };
+// Put the widest "You're up" sign on the field, checking it against the logo and the cog.
+function widestMoment() {
+  const deck = document.getElementById('full-game'), button = deck.querySelector('[data-do=step]'), place = document.getElementById('play-sign');
+  const { state } = proof.fullGame, { game } = state;
+  let tried = 0, widest = 0, html;
+  try {
+    for (const inning of [6, 12]) for (const outs of [0, 1, 2]) for (let men = 0; men < 8; men++) for (const runs of [[3, 2], [12, 10], [10, 10], [10, 12]]) {
+      state.game = { ...game, inning, outs, runs, bases: [1, 2, 4].map((bit, slot) => men & bit ? slot : -1) };
+      place.innerHTML = proof.playCards.sign('up');
+      const width = place.querySelector('svg').viewBox.baseVal.width;
+      if (width > widest) { widest = width; html = place.innerHTML; }
+      tried++;
+    }
+  } finally { state.game = game; }
+  place.innerHTML = html;
+  place.getAnimations({ subtree: true }).forEach(each => each.finish());
+  const sign = place.querySelector('svg').getBoundingClientRect();
+  const over = Math.max(button.getBoundingClientRect().bottom - deck.getBoundingClientRect().bottom,
+    document.getElementById('to-menu').getBoundingClientRect().right - sign.left,
+    sign.right - document.getElementById('open-settings').getBoundingClientRect().left);
+  return { tried, words: place.querySelector('title').textContent, over: Math.round(10 * over) / 10 };
 }
 // From here on `lastDrawn` tells what the last picture of the field had: him, at the plate or on his way, the shadow under his feet, and the zone.
 // `parksDrawn` tells it of every picture another camera took: the park from above.
@@ -390,7 +396,7 @@ const DESKTOP = [1372, 840];
 // Settings: the phone the pictures of it are taken on, what Work the Count has no use for, what it keeps, and the most room between two rows, px: Done stands 34 under the rest.
 const SETTINGS_PHONE = [411, 741], RING_AND_TAPS = ['batting-controls', 'aim', 'power-ring-size', 'power-ring-percent', 'settings-reset'], ALWAYS = ['hitting', 'pick-park', 'settings-done'], ROWS_APART = 36;
 // The card of day 1 with days 1 and 5 played, by hand from the two lines above: 9 at-bats, 4 hits, 2 doubles and 2 homers come to 4 + 2 + 6 = 12 bases, day 1 alone to 3 + 2 + 6 = 11 in 5.
-const DAY_CARD = { rows: [' AVG OBP SLG OPS', 'Total .444 .444 1.333 1.778', 'Day 1 .600 .600 2.200 2.800', ' AB H 2B 3B HR RBI R BB SO', 'Total 9 4 2 0 2 8 4 0 2', 'Day 1 5 3 2 0 2 4 2 0 1'],
+const DAY_CARD = { rows: [' AVG OBP SLG OPS', 'Total .444 .444 1.333 1.778', 'Day 1 .600 .600 2.200 2.800', ' AB H 2B 3B HR RBI R BB K', 'Total 9 4 2 0 2 8 4 0 2', 'Day 1 5 3 2 0 2 4 2 0 1'],
   key: '.444AVG 2HR 8RBI 1.778OPS' };
 // The least part of his picture that has him on it: he stands in the middle of it, from the belt up.
 const FILLED = .15;
@@ -420,7 +426,7 @@ const MLB_MS = 25000, SLACK_MS = 100;
 // How long a step between his at-bats stands before it is held, ms: longer than it takes no press (HOLD_MS in main/plays-from-above.js), and
 // shorter than its shortest card.
 const STOOD_MS = 500;
-const FULL_GAME = '[data-group=days]', COUNT = '[data-group=count]', SWING_AWAY = '[data-group=swing]', LOGO = '#to-menu', NEXT = '#full-game .action[data-do=step]', STEP_IN = '#deck [data-do=step]';
+const FULL_GAME = '[data-group=days]', COUNT = '[data-group=count]', SWING_AWAY = '[data-group=swing]', LOGO = '#to-menu', NEXT = '#full-game [data-do=step]', STEP_IN = '#deck [data-do=step]';
 // The day board: a day's tab, the picked day's button, and the question's two answers.
 const TABS = '#day-tabs', TAB = day => `${TABS} [data-day="${day}"]`, PLAY = '#day-detail [data-do=play]', ERASE = '#day-detail [data-do=start]', GO_ON = '#day-detail [data-do=resume]', BACK = '#days-modes [data-back]';
 
@@ -932,14 +938,14 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
   await changeSize(...phone);
 
   // ---- The card before his at-bat ----
-  for (const [width, height] of [...SIZES, SHORT, SIDEWAYS, ...NARROW]) await row(`UP ${width}x${height}`, `"You're up" with the tallest words of its card: they are whole, and "Go bat" stays in its panel and on the screen`, async () => {
+  for (const [width, height] of [...SIZES, SHORT, SIDEWAYS, ...NARROW]) await row(`UP ${width}x${height}`, `"You're up" with the widest words of its sign: they are whole, and "Go bat" stays in its panel and on the screen`, async () => {
     await changeSize(width, height, 2);
     await openOn(saves.unfinished);
     await toStep('up');
-    const { tried, words, over } = await run(tallestMoment), { faults, figures } = await run(measureScreen, { width, height, press: PRESS_PX, chip: PICK_PX, of: '#full-game *' });
-    if (over > 0) faults.push(`"Go bat" is ${over} px out of its panel`);
+    const { tried, words, over } = await run(widestMoment), { faults, figures } = await run(measureScreen, { width, height, press: PRESS_PX, chip: PICK_PX, of: '#full-game *' });
+    if (over > 0) faults.push(`the sign or "Go bat" exceeds its space by ${over} px`);
     await shot(`full-game-${width}x${height}-up-tallest`);
-    return [!faults.length, `${faults.length ? `${faults.join('; ')}. ` : ''}${tried} moments, tallest "${words}", ${JSON.stringify(figures)}`];
+    return [!faults.length, `${faults.length ? `${faults.join('; ')}. ` : ''}${tried} moments, widest "${words}", ${JSON.stringify(figures)}`];
   });
   await changeSize(...phone);
 
@@ -959,7 +965,7 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       const { scrolled, high, parts } = await run(scouting), seen = parts.map(({ what }) => what), button = parts.find(({ what }) => what === 'button'), faults = [];
       if (!same(seen, order)) faults.push(`the order is ${seen}`);
       if (parts.some(({ top }, i) => i && top < parts[i - 1].bottom)) faults.push('one part lies over another');
-      if (full && !parts[0].words.includes('With a homer')) faults.push(`the first card says "${parts[0].words}"`);
+      if (full && !parts[0].words.includes('With a home run')) faults.push(`the first card says "${parts[0].words}"`);
       if (order === SHORT_ORDER) {
         const { covered } = await run(buttonAt, STEP_IN);
         if (scrolled || button.top < 0 || button.bottom > high) faults.push('the button is not whole on the screen');
@@ -1135,8 +1141,8 @@ export async function fullGameSpec({ go, refresh, evaluate, call, until, changeS
       }, PRESS_PX);
     });
     for (const full of [true, false]) await side(full ? 'settings-full' : 'settings-practice', `Settings in ${full ? 'a full game' : 'Practice'} is whole`, { of: '#settings-sheet *', buttons: full ? SHEET_BUTTONS.full : SHEET_BUTTONS.practice }, () => settingsOver(full));
-    await side('between', `the short list, "Skip to my at-bat" and "Skip play" (${saves.changed.said})`, { ...BOX, buttons: 3 }, async () => { await openOn(saves.changed); await run(holdPlays, STOOD_MS); });
-    await side('go-bat', `the short list and "Go bat" (${saves.unfinished.said})`, { ...BOX, buttons: 2 }, async () => { await openOn(saves.unfinished); await toStep('up'); });
+    await side('between', `Plays, "Skip to my at-bat" and "Skip play" (${saves.changed.said})`, { of: BOX.of, buttons: 3 }, async () => { await openOn(saves.changed); await run(holdPlays, STOOD_MS); });
+    await side('go-bat', `Plays and "Go bat" (${saves.unfinished.said})`, { of: BOX.of, buttons: 2 }, async () => { await openOn(saves.unfinished); await toStep('up'); });
     await side('final-loss', `the final screen of a loss (${saves.loss.said})`, { ...BOX, buttons: 2 }, () => openOn(saves.loss));
     await side('final', `the final screen's two signs: ${saves.tallest.what} (${saves.tallest.said})`, { ...BOX, buttons: 2 }, () => openOn(saves.tallest));
   }

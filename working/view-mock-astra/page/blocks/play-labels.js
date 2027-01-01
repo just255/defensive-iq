@@ -29,7 +29,7 @@ globalThis.PlayLabels = (() => {
 	// to change sides, and for the batter in the box to show it anywhere but on his side away from the plate: left of a right-handed batter, right of
 	// a left-handed one.
 	const COSTS = { man: 1, base: 1, name: 12, hidden: 3, none: 8000, change: 150, boxed: 40 };
-	const WORDS_HIGH = 66;   // px: how high the words stand over the picture's foot (styles/plays-from-above.css)
+
 	// A bag as drawn: a square on the grass, turned with the infield. The true one is too small to be seen from up here, so it is drawn ENLARGED times
 	// the true side and height: where a meter is 7.7 px, the middle of the plays, it is 12.5 px from corner to corner.
 	const ENLARGED = 2.5, BAG = { side: .46 * ENLARGED, high: .1 * ENLARGED };
@@ -113,8 +113,8 @@ globalThis.PlayLabels = (() => {
 	}
 
 	// What a name can lie on at `t`: { men: the runners by slot, solid: [{ id, box, cost, most }] }, `most` left out where any share may lie.
-	function sceneAt(play, t, { toImage, width, height }, holder, fielders) {
-		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage);
+	function sceneAt(play, t, { toImage, width, height, room }, holder, fielders) {
+		const told = Tell.men({ play, t, batting: play.entry.side }), lens = PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height, room), toImage, room?.man);
 		PlayPlaces.put(told, lens);
 		const solid = [], men = {}, held = holder(t);
 		for (const base of BASES.slice(0, 4)) solid.push({ box: bagBox(lens, base), cost: COSTS.base });
@@ -128,9 +128,9 @@ globalThis.PlayLabels = (() => {
 	}
 
 	// What it costs to have the box there: Infinity where, moved into the picture as it is drawn, it lies on more of something than may.
-	function price(box, man, scene, width, height) {
-		const team = Follow.teamLabel(width, height), drawn = inside(box, width, height);
-		const seen = shared(box, { x: 0, y: 0, w: width, h: height - WORDS_HIGH }) - shared(box, { x: team.left, y: height - team.bottom - team.height, w: team.width, h: team.height });
+	function price(box, man, scene, width, height, words) {
+		const drawn = inside(box, width, height);
+		const seen = shared(box, { x: 0, y: 0, w: width, h: height - words });
 		return scene.solid.reduce((sum, one) => {
 			if (one.id === man.id) return sum;
 			const lain = shared(drawn, one.box);
@@ -140,7 +140,7 @@ globalThis.PlayLabels = (() => {
 
 	// The place of one name in each step, by the least cost of the whole play; a place stands HOLD steps at the least. From the step `outFrom`
 	// on the man is out, and his OUT tag, drawn over the names, stands below him: no name stands there.
-	function sidesOf(slot, name, steps, outFrom, width, height) {
+	function sidesOf(slot, name, steps, outFrom, width, height, words) {
 		// The cheapest way to each end: a place, held for so many steps, HOLD standing for HOLD or more.
 		let ends = SIDES.map((side) => ({ side, held: 0, cost: 0, path: [] }));
 		for (const [b, step] of steps.entries()) {
@@ -149,7 +149,7 @@ globalThis.PlayLabels = (() => {
 			const cost = SIDES.map((side) => side === "below" && b >= outFrom ? Infinity : !here.length ? 0 : here.reduce((sum, scene) => {
 				const man = scene.men[slot];
 				if (side === null) return sum + COSTS.none;
-				return sum + price(beside(man, name.width, side), man, scene, width, height) + (man.pose === "bat" && side !== (PlayHands.left(man) ? "right" : "left") ? COSTS.boxed : 0);
+				return sum + price(beside(man, name.width, side), man, scene, width, height, words) + (man.pose === "bat" && side !== (PlayHands.left(man) ? "right" : "left") ? COSTS.boxed : 0);
 			}, 0) / here.length / HOLD);
 			const next = new Map();
 			for (const end of ends) for (const [i, side] of SIDES.entries()) {
@@ -178,7 +178,7 @@ globalThis.PlayLabels = (() => {
 		});
 		const sides = {};
 		for (const { slot, out, outAt } of play.runners) {
-			sides[slot] = sidesOf(slot, runners[slot], steps, out ? stepAt(outAt) : count, width, height);
+			sides[slot] = sidesOf(slot, runners[slot], steps, out ? stepAt(outAt) : count, width, height, how.room?.words ?? 66);
 			// The names after this one keep off it.
 			steps.forEach((step, b) => {
 				const side = sides[slot][b];
@@ -190,7 +190,7 @@ globalThis.PlayLabels = (() => {
 
 	function of(play, how) {
 		let made = kept.get(play);
-		if (made?.width !== how.width || made.height !== how.height) kept.set(play, made = { width: how.width, height: how.height, labels: work(play, how) });
+		if (made?.width !== how.width || made.height !== how.height || made.room !== how.room) kept.set(play, made = { room: how.room, width: how.width, height: how.height, labels: work(play, how) });
 		return made.labels;
 	}
 

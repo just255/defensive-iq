@@ -117,14 +117,28 @@ row("U3 ahead() and load(board) change neither the state nor what is saved, at e
 const words = (html) => html.replace(/<svg[^>]*aria-label="(\w+)".*?<\/svg>/g, "$1").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const rowsIn = (html) => [...html.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(([, one]) => words(one));
 const scoreOn = ({ room }) => [...room.find("game-score").innerHTML.matchAll(/<strong[^>]*>(\d+)<\/strong>/g)].map(([, runs]) => Number(runs));
-const saidOn = ({ room }) => words(room.find("play-words").innerHTML.match(/<h2>(.*?)<\/h2>/)?.[1] ?? "");
-const seenOn = (at) => ({ runs: scoreOn(at), outs: at.room.game.outs, bases: [...at.room.game.bases], words: saidOn(at), first: rowsIn(at.box.innerHTML)[0] ?? "", sign: at.room.find("play-sign").innerHTML !== "" });
+const saidOn = ({ room }) => words(room.find("play-sign").innerHTML).split(" · ")[0];
+function firstOn({ room }) {
+	const plays = room.look("playsFromAbove"), list = room.find("play-list");
+	list.hidden = true;
+	plays.list();
+	const first = list.hidden ? "" : rowsIn(list.innerHTML)[0];
+	if (!list.hidden) {
+		plays.press();
+		room.pass(1, 1);   // The first frame after closing Plays advances the clock by zero.
+	}
+	return first;
+}
+function seenOn(at, readList = true) {
+	const { room } = at, first = readList ? firstOn(at) : "";
+	return { runs: scoreOn(at), outs: room.game.outs, bases: [...room.game.bases], words: saidOn(at), first, sign: /\d+–\d+$/.test(words(room.find("play-sign").innerHTML)) };
+}
 const nameOf = ({ room }, { side, slot }) => room.look("GameDays").TEAMS[side].men[slot].name.match(/\S+$/)[0];
 const TH = ["", "1st", "2nd", "3rd", ...Array.from({ length: 20 }, (_, i) => `${i + 4}th`)], OUTS = 3, NOBODY = [-1, -1, -1];
 // The row the list has to have for `entry` with `runs` home. His own result is there in short: up to its first comma, dash or bracket.
 function rowOf(at, entry, runs = entry.runs) {
-	const { before, scores } = entry, did = scores ? entry.words.split(/,| — | \(/)[0] : entry.words;
-	return `${before.half === HIS_TEAM ? "Bottom" : "Top"} ${TH[before.inning]} ${nameOf(at, entry)} ${did}${runs ? ` · ${runs} run${runs > 1 ? "s" : ""}` : ""}`;
+	const { before, scores } = entry, shown = at.room.look("GameWords").playWords(entry), did = scores ? shown.split(/,| — | \(/)[0] : shown;
+	return `${before.half === HIS_TEAM ? "Bottom" : "Top"} ${TH[before.inning]} ${nameOf(at, entry)} ${did}${runs && !(scores && /\d[ -]runs?\b/.test(did)) ? ` · ${runs} run${runs > 1 ? "s" : ""}` : ""}`;
 }
 
 // ---- His card when he reached base ----
@@ -210,7 +224,7 @@ function wanted(at, entry, events, signed) {
 	const outs = before.outs + count("out"), told = count("call") > 0, home = count("run");
 	if (outs === OUTS) bases = NOBODY;
 	runs[entry.side] += home;
-	return { runs, outs, bases, words: told ? entry.words : "", first: told ? rowOf(at, entry, home) : log.length ? rowOf(at, log.at(-1)) : "", sign: signed };
+	return { runs, outs, bases, words: told ? at.room.look("GameWords").playWords(entry) : "", first: told ? rowOf(at, entry, home) : log.length ? rowOf(at, log.at(-1)) : "", sign: signed };
 }
 const NEAR = .01;   // ms before and after an event
 function nothingEarly(folder, days = DAYS) {
@@ -241,7 +255,7 @@ function nothingEarly(folder, days = DAYS) {
 	}
 	return { met, wrong };
 }
-row("T4 every play of all seven days: just before each event, and the sign's moment, the score, outs, bases, short list, words and sign do not show it, just after they do, and the list's runs grow with each +N", () => {
+row("T4 every play of all seven days: just before each event, and the sign's moment, the score, outs, bases, list, words and sign do not show it, just after they do, and the list's runs grow with each +N", () => {
 	const { met, wrong } = nothingEarly(FOLDER), broken = (old, now) => withPage(FOLDER, "page/main/plays-from-above.js", old, now, (folder) => nothingEarly(folder).wrong);
 	const [ok, told] = held(met.plays, wrong, [
 		["the score is painted from the state after", broken("return { inning, half, runs: score, outs, bases, since: step?.since ?? score };", "return { inning, half, runs: step?.play ? step.play.entry.after.runs : score, outs, bases, since: step?.since ?? score };")],
@@ -363,7 +377,7 @@ function cardTimes(folder) {
 	return { tried: Object.keys(TIMES).length, wrong };
 }
 // Everything that could move, as text.
-const stands = (at) => { const { play, step, ...moment } = at.room.view.moment; return text([moment, seenOn(at), placeOf(at)]); };
+const stands = (at) => { const { play, step, ...moment } = at.room.view.moment; return text([moment, seenOn(at, false), placeOf(at)]); };
 function pauses(folder) {
 	const wrong = [], lift = ({ room }) => room.release();
 	const STOPS = {
@@ -406,7 +420,7 @@ function stillPlays(folder) {
 	toTheEnd(at, () => {
 		if (toPlay(at)) room.pass(1, 1);
 		const entry = shownEntry(at), { length } = full.state.log, say = (what) => wrong.push(`${length} (${entry.words}): ${what}`), third = entry.before.outs + entry.play.outs === OUTS;
-		const want = { runs: entry.after.runs, outs: entry.before.outs + entry.play.outs, bases: third ? NOBODY : entry.play.bases, words: entry.words, first: rowOf(at, entry), sign: entry.runs > 0 };
+		const want = { runs: entry.after.runs, outs: entry.before.outs + entry.play.outs, bases: third ? NOBODY : entry.play.bases, words: room.look("GameWords").playWords(entry), first: rowOf(at, entry), sign: entry.runs > 0 };
 		tried += 1;
 		if (!room.view.moment.still || text(seenOn(at)) !== text(want)) say(`at its start ${text(seenOn(at))}, not ${text(want)}`);
 		const still = stands(at), pass = (ms) => { for (let left = ms; left > 0; left -= 41) room.pass(Math.min(41, left), Math.min(41, left)); };
@@ -579,12 +593,12 @@ row("T7 left in the pitch, in mid-run, on the sign and in the last play of a day
 });
 
 // ---- T8: which side is his ----
-const TEAM_LINE = { [RIVAL]: "Your team fields", [HIS_TEAM]: "Your team bats" };
+const TEAM_LINE = { [RIVAL]: "Top", [HIS_TEAM]: "Bottom" };
 // Day 1: the line at each step that follows an at-bat, at the start and the end of each play, and at each "You're up".
 function teamLine(folder) {
 	const wrong = [], met = { [RIVAL]: 0, [HIS_TEAM]: 0 }, at = openDay(folder), { room, full } = at;
 	const holds = (side, when) => {
-		const seen = words(room.find("play-team").innerHTML);
+		const board = room.find("play-board").innerHTML, seen = board.includes("Your team") && board.match(/aria-label="(Top|Bottom)/)?.[1];
 		met[side] += 1;
 		if (seen !== TEAM_LINE[side]) wrong.push(`${full.state.log.length}, ${when}: "${seen}", not "${TEAM_LINE[side]}"`);
 	};
@@ -606,9 +620,9 @@ function teamLine(folder) {
 	if (!wrong.length) for (const [side, n] of Object.entries(met)) if (!n) wrong.push(`never "${TEAM_LINE[side]}"`);
 	return { tried: met[RIVAL] + met[HIS_TEAM], wrong };
 }
-row('T8 "Your team bats" shows while his team bats and "Your team fields" while it fields, in both halves of every inning of day 1', () => {
+row('T8 the board marks his team and shows the half in every inning of day 1', () => {
 	const { tried, wrong } = teamLine(FOLDER);
-	return held(tried, wrong, [["the two lines swapped", withPage(FOLDER, "page/main/play-cards.js", "half === HOME ? 'bats' : 'fields'", "half === HOME ? 'fields' : 'bats'", (folder) => teamLine(folder).wrong)]]);
+	return held(tried, wrong, [["the two lines swapped", withPage(FOLDER, "page/main/scorebug.js", "GameWords.moment(s)", "GameWords.moment({ ...s, half: 1 - s.half })", (folder) => teamLine(folder).wrong)]]);
 });
 
 // ---- U4: the whole list ----
@@ -637,15 +651,14 @@ row("U4 the opened list has every at-bat of the game so far, the newest first, a
 });
 
 // ---- The list before the first result ----
-const NOTHING_YET = "Each play is listed here";
-// The list's place of day 1 at every frame up to the second result: the line until the first is told, and then rows. Pressed, the line opens nothing.
 function emptyList(folder) {
 	const wrong = [], at = openDay(folder), { room, box, full } = at, met = { line: 0, rows: 0 };
-	const place = () => words(box.innerHTML), say = (what) => wrong.push(`${full.state.log.length} at-bats, ${at.kind()}: ${what}`);
+	const say = (what) => wrong.push(`${full.state.log.length} at-bats, ${at.kind()}: ${what}`);
 	const look = () => {
-		const told = full.state.log.length > 0 || saidOn(at) !== "", rows = rowsIn(box.innerHTML).length;
+		const told = full.state.log.length > 0 || saidOn(at) !== "";
+		const button = [...box.querySelectorAll("button")].find(b => b.dataset.do === "list");
 		met[told ? "rows" : "line"] += 1;
-		if (told ? !rows || box.innerHTML.includes(NOTHING_YET) : rows || !place().includes(NOTHING_YET) || box.innerHTML.includes('data-do="list"')) say(`told ${told}, ${rows} rows, "${place()}"`);
+		if (button?.disabled !== !told) say(`told ${told}, disabled ${button?.disabled}`);
 	};
 	look();
 	while (full.state.log.length < 2 && !wrong.length) {
@@ -654,11 +667,11 @@ function emptyList(folder) {
 	}
 	return { tried: met.line && met.rows, wrong };
 }
-row("before the first result of a game the list's place has one line that is no row and no button, and it goes with the first result", () => {
+row("Plays stays disabled until the first result", () => {
 	const { tried, wrong } = emptyList(FOLDER);
 	return held(tried, wrong, [
-		["an empty button", withPage(FOLDER, "page/main/play-cards.js", "rows.length ? `<button", "rows ? `<button", (folder) => emptyList(folder).wrong)],
-		["the line stays", withPage(FOLDER, "page/main/play-cards.js", "rows.length ? `<button", "rows.length > 1 ? `<button", (folder) => emptyList(folder).wrong)],
+		["an empty button", withPage(FOLDER, "page/main/scorebug.js", "!any || held", "held", (folder) => emptyList(folder).wrong)],
+		["the line stays", withPage(FOLDER, "page/main/scorebug.js", "!any || held", "true", (folder) => emptyList(folder).wrong)],
 	]);
 });
 
@@ -779,7 +792,7 @@ row("C30 another size in a play makes the view and the labels again; an error th
 	const { tried, wrong } = resized(FOLDER), broken = (old, now) => withPage(FOLDER, "page/main/play-view.js", old, now, (folder) => resized(folder).wrong);
 	return held(tried, wrong, [
 		["an error of drawing is let through", broken("  function paint(moment) {\n", "  function paint(moment) {\n    return compose(moment);\n")],
-		["the labels stay those of the first size", broken("const box = () => ({ toImage: parkFromAbove.toImage, width, height });", "const box = () => ({ toImage: parkFromAbove.toImage, width: 385, height: 395 });")],
+		["the labels stay those of the first size", broken("const box = () => ({ toImage: parkFromAbove.toImage, width, height, room });", "const box = () => ({ toImage: parkFromAbove.toImage, width: 385, height: 395, room });")],
 	]);
 });
 

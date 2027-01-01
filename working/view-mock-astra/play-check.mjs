@@ -931,14 +931,14 @@ function outWording() {
 	const playText = pagePlayText();
 	const places = { P: "the pitcher", C: "the catcher", "1B": "first", "2B": "second", "3B": "third",
 		SS: "short", LF: "left", CF: "center", RF: "right" };
-	const caught = [["line_drive", "Lineout"], ["ground_ball", "Lineout"], ["fly_ball", "Flyout"], ["popup", "Pop out"]];
+	const caught = [["line_drive", "Lineout"], ["ground_ball", "Lineout"], ["fly_ball", "Flyout"], ["popup", "Popout"]];
 	const landing = (bearing) => ({ t_ball: 1, sample: () => ({ ball: Field.ground_point(bearing, 60) }) });
 	const cases = [
 		...caught.flatMap(([ball_type, name]) => Object.entries(places).map(([fielder, place]) => {
 			const pop = ball_type === "fly_ball" && !["LF", "CF", "RF"].includes(fielder);
-			return [{ out_how: "caught", ball_type, fielder }, `${pop ? "Pop out" : name} to ${place}`];
+			return [{ out_how: "caught", ball_type, fielder }, `${pop ? "Popout" : name} to ${place}`];
 		})),
-		...[[1, "Home run"], [2, "2-run homer"], [3, "3-run homer"], [4, "Grand slam"]].map(([runs, name]) =>
+		...[[1, "Home run"], [2, "2-run HR"], [3, "3-run HR"], [4, "Grand slam"]].map(([runs, name]) =>
 			[{ scoring: "home_run", hit: true, bases: 4, runs }, name]),
 		...[[1, "Single"], [2, "Double"], [3, "Triple"]].flatMap(([bases, name]) =>
 			[[-30, "left"], [0, "center"], [30, "right"]].map(([bearing, field]) =>

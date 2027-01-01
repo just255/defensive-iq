@@ -16,7 +16,7 @@ import { plannedDepthM } from "./geom/swing-geom.mjs";
 import { argPage, checker, loadPage, pageDecl } from "./tl-blocks.mjs";
 
 const PAGE = argPage();
-const BLOCKS = ["tl-physics", "tl-play", "tl-pitching"];
+const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff"];
 // The stats files in the page's load order (plan-11 1a.1: record, store, filter, math, text, kit, zones, timing,
 // spray, aim, log, summary, count, panel): the ones that exist so far. Each later builder appends its own.
 const STATS_FILES = ["stats-record.js", "stats-store.js", "stats-filter.js", "stats-math.js", "stats-text.js"];
@@ -37,13 +37,13 @@ const NUM_TOL = 1e-9;
 
 const { row, passed, failures } = checker();
 const context = loadPage(BLOCKS, PAGE, STATS_FILES);
-const { TL, CountStats } = context;
+const { TL, Staff, CountStats } = context;
 
 const IN = pageDecl(PAGE, "IN");
 const ZONE_WIDTH_IN = pageDecl(PAGE, "ZONE_WIDTH_IN");
 const LEVELS = pageDecl(PAGE, "LEVELS");
 const FASTBALL_MPH = pageDecl(PAGE, "FASTBALL_MPH");
-const PITCH_TYPES = pageDecl(PAGE, "PITCH_TYPES");
+const PITCH_TYPES = pageDecl(PAGE, "PITCH_TYPES", { Staff });
 const BATTER = pageDecl(PAGE, "BATTER");
 const CONTACT_POSE_MS = pageDecl(PAGE, "CONTACT_POSE_MS");
 
@@ -318,7 +318,7 @@ const pitchAt = pageDecl(PAGE, "pitchAt", { fromTL });
 const pitchStretch = pageDecl(PAGE, "pitchStretch");
 const sinceRelease = pageDecl(PAGE, "sinceRelease", { mode: "live" });
 const seenMph = pageDecl(PAGE, "seenMph");
-const fastballGuide = pageDecl(PAGE, "fastballGuide", { seenMph });
+const fastballGuide = pageDecl(PAGE, "fastballGuide", { seenMph, Staff });
 const release = fromTL(TL.Field.release_point(TL.Field.RIGHT));
 const shares = { youth: 0.68, "13u": 0.78, hs: 0.86, mlb: 1 };
 const sampleMs = [0, 100, 200, 300, 400];
@@ -343,7 +343,7 @@ for (const [key, share] of Object.entries(shares)) {
 		return [Object.keys(LEVELS[key]).sort().join() === "label,speedShare" && same(mlbSnapshot, pitchAndSwing(pitch))
 			&& Math.abs(ms - guidePitch.flightMs / share) <= 1
 			&& pitch.stretch === 1 / share && pitchStretch(LEVELS[key], true) === 4 / share
-			&& guide.includes("94.2 mph"),
+			&& guide.startsWith("4-seam ") && guide.includes("94.2 mph"),
 			`${pitch.type.kind} ${pitch.speed.toFixed(3)} mph, five samples at ${sampleMs.join("/")} ms; `
 			+ `fastball guide ${FASTBALL_MPH} mph, ${guidePitch.flightMs.toFixed(3)} ms real, ${ms} ms displayed`];
 	});
@@ -660,7 +660,7 @@ row("S6 on-time edges: 7.99 and 0 ms on time, 8.0 and -8.0 not",
 row("S6 per-type timing lean edge: a type's mean of 7.99 ms names none, 8.0 and -8.0 name one", () => {
 	const leans = [7.99, 8.0, -8.0].map((ms) => math.habit(Array.from({ length: LEAN_MIN_SWINGS },
 		() => withSwing(FAIR_FIXTURE, { ms })), "all", PANEL_PAGE).leans);
-	return matches(leans, ["", "late on fastballs (+8 ms)", "early on fastballs (-8 ms)"]);
+	return matches(leans, ["", "late on 4-seams (+8 ms)", "early on 4-seams (-8 ms)"]);
 });
 
 if (failures.length === 0) {

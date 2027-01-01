@@ -2,9 +2,30 @@
 const playRunner = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const STILL_MS = 1600;
-  function open(names) {
+  // Measure the joined frame once per fit, including the safe area below it.
+  // A turn of the phone refits the pieces even when the clock is stopped.
+  function open(names, repaint) {
+    const frame = $('play-board');
+    let board, previous = '', width, sideways;
+    function show(state) {
+      board = state;
+      const key = JSON.stringify(state);
+      if (previous === key) return;
+      previous = key;
+      fullGameScreen.write(frame, scorebug.board(state, width, sideways));
+    }
+    function measure(height) {
+      const rect = frame.getBoundingClientRect();
+      width = rect.width;
+      sideways = rect.height <= 72;
+      previous = '';
+      if (board) show(board);
+      if (repaint) repaint();
+      return Follow.room(height - rect.top, sideways, !!names);
+    }
     resize();
-    playView.open(names);
+    playView.open(names, measure);
+    return show;
   }
   function step(kind, dur, glide) {
     const still = calm.matches, from = glide && !still ? playView.viewOf() : null;

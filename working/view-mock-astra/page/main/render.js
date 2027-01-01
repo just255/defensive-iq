@@ -6,6 +6,7 @@ function render() {
   }
   derbyMode.warm();
   if(menu.open) return;
+  if(playsFromAbove.redrawTrot()) return;
   renderer.render(scene,camera);
   frameSteps.mark('park');
   drawOverlay();

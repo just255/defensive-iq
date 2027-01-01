@@ -20,7 +20,7 @@ export const moving = (entries, playOf) => [...new Map(entries.map((entry) => {
 export const figure = (man, named) => ({ x: man.at.x - .35 * man.size, y: man.at.y - 1.05 * man.size, w: .7 * man.size, h: man.size * (named ? 1.47 : 1.15) + (named ? 14 : 0) });
 export const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 export const covered = (box, [width, height], label) => box.x < 0 || box.y < 0 || box.x + box.w > width || box.y + box.h > height ? "leaves the picture"
-	: meets(box, { x: 0, y: height - WORDS, w: width, h: WORDS }) ? "is under the words" : meets(box, label) ? "is under the team's label" : null;
+	: label ? meets(box, label) ? "is under the scorebug" : null : box.y + box.h > height - WORDS ? "is under the words" : null;
 // Who has the ball at `t`: the pitcher until the bat or the catch, nobody while it is thrown or hit.
 export function hasIt(play, t) {
 	const leg = play.ball.findLast((one) => one.t0 <= t);

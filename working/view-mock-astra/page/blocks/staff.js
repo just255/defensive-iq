@@ -9,7 +9,7 @@ globalThis.Staff = (() => {
 	// Every kind he can have. `ratio`: its speed over the same man's four-seamer, MLB 2025 (build-50/tables.mjs);
 	// `color` on the night field, `ink` on a card.
 	const KINDS = {
-		"four-seam": { name: "Fastball", ratio: 1, color: "#ffc56e", ink: "#b3261e" },
+		"four-seam": { name: "4-seam", ratio: 1, color: "#ffc56e", ink: "#b3261e" },
 		"sinker": { name: "Sinker", ratio: 0.996, color: "#ff9d7a", ink: "#b55a12" },
 		"cutter": { name: "Cutter", ratio: 0.949, color: "#f3a6c8", ink: "#9c2f6c" },
 		"slider": { name: "Slider", ratio: 0.910, color: "#c9b2ff", ink: "#5b3fa8" },
@@ -126,7 +126,7 @@ globalThis.Staff = (() => {
 			reach_back: 0.9, style: POWER, reads: 10, same: 1,
 			pitches: [["four-seam", MAIN, 66], ["curveball", OUT, 51], ["slider", OUT, 59], ["changeup", PACE, 59]],
 			lean: { bands: { first: [1.2, 1, 0.8, 0.8], even: [1.1, 1, 1, 1], behind: [1.2, 1, 0.7, 0.7], two: [1, 1, 1, 0.8] }, ways: { "four-seam": HIGH } },
-			plan: "High heat, and harder in trouble", beat: "Be ready for the fastball; let the high one go" },
+			plan: "High heat, and harder in trouble", beat: `Be ready for the ${KINDS["four-seam"].name}; let the high one go` },
 		{ id: "brannigan", no: 31, name: "Cole Brannigan", type: "Ground ball", photo: "pit-finish", fastball: 94.5, composure: 60,
 			reach_back: 0.42, style: BALANCED, reads: 16, same: 1,
 			pitches: [["sinker", MAIN, 56], ["sweeper", OUT, 48], ["changeup", PACE, 48], ["four-seam", OUT, 54], ["cutter", MAIN, 54]],

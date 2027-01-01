@@ -3,6 +3,7 @@ const playerCards = (() => {
   const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
   const TABS = { 'First pitch': [[0, 0]], 'He’s ahead': [[0, 1], [0, 2], [1, 2]], 'He’s behind': [[1, 0], [2, 0], [2, 1], [3, 0], [3, 1]], 'Full count': [[3, 2]] };
   const SCOUTED = 360, DOTS = 34;
+  const K = 'K';
   // A miss is worth a note when it goes one way more often than this.
   const NOTED = .55;
   const { three, rates, POSITIONS, PLAYERS } = Lineup;
@@ -25,7 +26,7 @@ const playerCards = (() => {
       vitals: `${face.role} · Bats right · Batting ${ORDINALS[slot]}`,
       key: [[three(rate.avg), 'AVG'], [all.hr, 'HR'], [all.rbi, 'RBI'], [three(rate.ops), 'OPS']],
       rear: table(['', 'AVG', 'OBP', 'SLG', 'OPS'], ['Total', ...share(rate)], [label, ...share(now)]) +
-        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', 'SO'], ['Total', ...line(all)], [label, ...line(current)]) +
+        table(['', 'AB', 'H', '2B', '3B', 'HR', 'RBI', 'R', 'BB', K], ['Total', ...line(all)], [label, ...line(current)]) +
         `<div><h3>Ratings</h3>${ratings.join('')}${bar('Speed', 'speed')}${bar('Aggressive', 'aggressive')}</div>` });
   }
 
@@ -53,8 +54,8 @@ const playerCards = (() => {
     const notes = [`<b>His plan:</b> ${man.plan}`, `<b>Beat him:</b> ${man.beat}`, `In the strike zone ${Math.round(100 * strikes)}% of the time`,
       told && `<b>His book on you:</b> ${told}`, rows.map(missNote).find(Boolean)].filter(Boolean).slice(0, 4);
     return card({ kit: CARD_KITS.pit, photo: man.photo, no: man.no, role: `Pitcher · ${man.type}`, name: man.name, vitals: `${man.type} pitcher · Throws right · ${Math.round(man.fastball)} mph`,
-      key: [[Math.round(man.fastball), 'MPH'], [season.era, 'ERA'], [season.so, 'SO'], [season.avg, 'AVG']],
-      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', 'SO'], line('Season', season),
+      key: [[Math.round(man.fastball), 'MPH'], [season.era, 'ERA'], [season.so, K], [season.avg, 'AVG']],
+      rear: table(['', 'IP', 'H', 'HR', 'R', 'BB', K], line('Season', season),
         line('Today', { ip: innings, h: tally.hits, hr: tally.homers, r: tally.runs, bb: tally.walks, so: tally.strikeouts })) +
         `<div><h3>Scouting report</h3><div class="tabs">${Object.keys(TABS).map(name => `<button data-tab="${name}" aria-pressed="${name === tab}">${name}</button>`).join('')}</div></div>
         <div class="arsenal">${rows.map(spots).join('')}</div><ul class="notes">${notes.map(note => `<li>${note}</li>`).join('')}</ul>` }) +
@@ -138,7 +139,7 @@ const playerCards = (() => {
       }
       put(strip.bat, `Batting ${ORDINALS[order.up]}`, man.name, `${three(rates(line).avg)} · ${line.hr} HR · ${line.rbi} RBI`);
       const { man: foe, fastball } = mound.arm;
-      put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} SO`);
+      put(strip.pit, foe ? `Pitching · ${foe.type}` : 'Pitching', foe?.name ?? 'Practice arm', `${Math.round(fastball)} mph · ${game.tally.strikeouts} ${K}`);
       if (!foe) strip.pit.disabled = true;
     }
   };

@@ -16,7 +16,7 @@ import { savedGames } from './full-game-spec.mjs';
 import { walkDay } from './full-game-walk.mjs';
 import { PARK_FILE, notThere, serveBase } from './park-spec.mjs';
 import { PARKS } from './park/parks.mjs';
-import { ballBox, covered, figure, WORDS } from './play-stake.mjs';
+import { ballBox, covered, figure } from './play-stake.mjs';
 import { driver } from './plays-from-above-drive.mjs';
 import { liveRows, underChange } from './plays-from-above-live.mjs';
 import { option } from './results-spec.mjs';
@@ -25,10 +25,8 @@ import { loadPage } from './tl-blocks.mjs';
 const SIZES = [[390, 844], [412, 807], [390, 664], [360, 740], [844, 340], [800, 330]], TURN = [[390, 844], [844, 340]];
 // The tallest box a phone may give the picture, px: here the infield's width, not its height, says how near it is seen.
 const TALL_BOX = 640;
-const NARROW = 360;   // px: a picture narrower than this has the team's label on two lines
 const FINGER = 44;   // px: no button is lower
 // More runs than any stretch between two of his at-bats brings, both of two digits: the longest that line can be.
-const MANY_RUNS = [12, 10];
 // The longest names an at-bat of his can have (page/main/play-words.js), and one longer than any.
 const LONG_RESULTS = ['Single to center', 'Ground-rule double', 'Home run to center'];
 const SEED = '?seed=full-game';
@@ -59,7 +57,7 @@ function scripted(pageFile) {
 function standing() {
   const moment = { play: null, t: 0, bases: [1, 2, 3], outs: 0, batting: 1, from: null, batter: 4 };
   const { men } = seen.draw(moment), lens = PlayPlaces.lensOf(proof.playView.viewOf(moment), proof.parkFromAbove.toImage);
-  const picture = seen.sheet.getBoundingClientRect(), { left, top, width, height } = document.getElementById('play-team').getBoundingClientRect();
+  const picture = seen.sheet.getBoundingClientRect(), { left, top, width, height } = document.getElementById('play-board').getBoundingClientRect();
   return { size: seen.size(), label: { x: left - picture.left, y: top - picture.top, w: width, h: height }, men, bags: PlayTimeline.BASES.slice(0, 4).map(base => lens.place(base, 0)) };   // home to third
 }
 
@@ -118,31 +116,13 @@ function watchWords() {
   window.fits = { lines, box, still };
 }
 
-// Page side: his team's label with either half in it: inside the picture, on one line, or on two in a picture narrower than `narrow` px. Where one
-// line is asked for, its square sized as before build 75, by its flex-basis alone, must break it.
-function teamLabel(narrow) {
-  const { playCards } = proof, label = document.getElementById('play-team'), wanted = seen.size()[0] < narrow ? 2 : 1, faults = [], figures = [];
-  const lines = () => fits.lines(label.lastChild, 0, label.lastChild.length);
-  const put = half => { label.innerHTML = playCards.team(half); fits.still(); };
-  for (const half of [GameRules.AWAY, GameRules.HOME]) {
-    put(half);
-    const on = lines(), out = fits.box(label), said = label.textContent;
-    if (on !== wanted) faults.push(`"${said}" stands on ${on} lines, not ${wanted}`);
-    if (out) faults.push(out);
-    figures.push(`"${said}" on ${on}, ${Math.round(label.getBoundingClientRect().width)} px wide`);
-  }
-  if (wanted === 1) {
-    label.querySelector('i').style.cssText = 'width: auto; flex-basis: 12px';
-    const on = lines();
-    if (on === 1) faults.push('MISSED "the square sized by its basis alone"');
-    else figures.push(`caught "the square sized by its basis alone": ${on} lines`);
-    put(GameRules.HOME);
-  }
-  return { faults, figures: `picture ${Math.round(seen.size()[0])}: ${figures.join('; ')}` };
+function frame() {
+  const board = document.getElementById('play-board'), out = fits.box(board);
+  return { faults: out ? [out] : [], figures: board.querySelector('svg').getAttribute('aria-label') };
 }
 
-// Page side: the longest of every line of words, each put where the page puts it. `many`: runs of both teams since his last at-bat.
-function longestWords(words, signs, many) {
+// Page side: the longest of every line of words, each put where the page puts it.
+function longestWords(words, signs) {
   const { playCards, fullGame: { state } } = proof, faults = [], widest = {};
   const put = (id, html, what, selectors) => {
     const place = document.getElementById(id);
@@ -151,26 +131,25 @@ function longestWords(words, signs, many) {
     for (const element of place.querySelectorAll(selectors)) {
       const range = document.createRange(), out = fits.box(element);
       range.selectNodeContents(element);
-      const shown = range.getBoundingClientRect(), { width } = shown, line = place.getBoundingClientRect();
+      const shown = range.getBoundingClientRect(), { width } = shown;
       if (out) faults.push(`${what}: ${out}`);
-      // Words too long for their line run out at its end only.
-      const aside = Math.abs(shown.left - line.left - (line.right - shown.right));
-      if (id === 'play-words' && aside > 2) faults.push(`${what}: "${element.textContent}" is ${aside.toFixed(1)} px off its middle`);
       if (fits.lines(element) > 1) faults.push(`${what}: "${element.textContent}" stands on ${fits.lines(element)} lines`);
       if (!(widest[what]?.width >= width)) widest[what] = { width, text: element.textContent };
     }
   };
-  for (const text of words) put('play-words', playCards.words({ ...signs[0], words: text }, true), 'words', 'h2, .micro');
-  for (const entry of signs) {
-    put('play-sign', playCards.runs(entry), 'sign', 'h2, b, .micro');
-    const [above, score] = ['h2', 'b'].map(part => document.querySelector(`#play-sign ${part}`).getBoundingClientRect());
-    if (score.top < above.bottom) faults.push(`the sign: the score is not under "${document.querySelector('#play-sign h2').textContent}"`);
-    const out = fits.box(document.querySelector('#play-sign .sign'));
-    if (out) faults.push(`the sign itself: ${out}`);
-  }
-  document.getElementById('play-sign').innerHTML = '';
-  const his = { side: GameRules.HOME, slot: GameDays.HIM, runs: 0 }, others = many.map((runs, side) => ({ side, slot: 0, runs }));
-  put('play-words', playCards.upWords(GameWords.sinceHis([his, ...others])), 'since', '.since, h2');
+  const place = document.getElementById('play-sign');
+  const sign = html => {
+    place.innerHTML = html;
+    fits.still();
+    const el = place.querySelector('.result-sign'), out = fits.box(el);
+    if (out) faults.push(out);
+    const width = el.getBoundingClientRect().width;
+    if (!(widest.sign?.width >= width)) widest.sign = { width, text: el.querySelector('title').textContent };
+  };
+  for (const text of words) sign(playCards.sign('play', { ...signs[0], words: text }, false));
+  for (const entry of signs) sign(playCards.sign('play', entry, true));
+  sign(playCards.sign('up'));
+  place.innerHTML = '';
   // The card between two halves, in the longest innings there are.
   const { game } = state;
   try {
@@ -337,7 +316,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
   // "Go bat", once it takes a press.
   async function toPlate() {
     await run(() => clock.pass(600));
-    await press('#full-game .action[data-do=step]');
+    await press('#full-game [data-do=step]');
     await until(() => run(screenIs, 'at-bat'), 'His at-bat did not open');
   }
   async function goBat() {
@@ -398,14 +377,14 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
       const seenNow = await run(wholeHomers, homers);
       return refused(seenNow, await under('off', async () => (await run(wholeHomers, homers)).faults.length));
     });
-    await row(`T9-label ${where}`, `his team's label, in both halves, stands in the picture on one line, or on two in a picture narrower than ${NARROW} px`, async () => told(await run(teamLabel, NARROW)));
+    await row(`T9-board ${where}`, 'the scorebug stands in the picture', async () => told(await run(frame)));
     await deck();
     await toStep('play');
     await deck();
     await press('#full-game [data-do=skip]');
     await run(() => clock.pass(20));
     await deck();
-    await row(`T9-words ${where}`, 'the longest words, run signs, runs since his last at-bat and sides card stand in the picture, each line of them on one line, a sign\'s score under its words', async () => told(await run(longestWords, words, signs, MANY_RUNS)));
+    await row(`T9-words ${where}`, 'the longest results, scoring news, turn sign and sides card fit the picture', async () => told(await run(longestWords, words, signs)));
     await openOn(saves.changed);
     await deck();
     await row(`T9-his ${where}`, 'the card of what his at-bat changed is in the picture, its first line whole or broken at its dot', async () => told(await run(hisCard, LONG_RESULTS)));
@@ -425,7 +404,7 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
         await toStep('play');
         const { faults, figures } = await run(() => {
           const all = document.getElementById('plays-from-above'), look = () => ({ picture: pictures.now(), html: all.innerHTML, moving: all.getAnimations({ subtree: true }).length });
-          const first = look(), faults = [], said = document.querySelector('#play-words h2').textContent, before = proof.fullGame.state.log.length;
+          const first = look(), faults = [], said = document.querySelector('#play-sign title').textContent, before = proof.fullGame.state.log.length;
           clock.pass(1500);
           const later = look(), off = pictures.apart(first.picture, later.picture);
           if (off || first.html !== later.html) faults.push(`${(off * 100).toFixed(2)} % of the picture differs at 1500 ms, the words ${first.html === later.html ? 'do not' : 'do'}`);

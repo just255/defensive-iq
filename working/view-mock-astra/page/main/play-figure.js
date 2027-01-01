@@ -285,9 +285,9 @@ const playFigure = (() => {
   // ---- Made ahead ----
   // The men who take a new pose at the turn `n` of a play, that of the turn's middle, and keep it until their next: every frame between the two, and what is made ahead for them,
   // asks for the same drawings.
-  function menAt(play, n, { toImage, width, height }) {
+  function menAt(play, n, { toImage, width, height, room }) {
     const t = min(play.dur, (max(0, n) + .5) * TURN_MS), group = (n + GROUPS) % GROUPS, told = Tell.men({ play, t, batting: play.entry.side });
-    PlayPlaces.put(told, PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height), toImage));
+    PlayPlaces.put(told, PlayPlaces.lensOf(Follow.cropAt(play, t, toImage, width, height, room), toImage, room?.man));
     letGo(play, t, told.list);
     return told.list.filter((man, i) => QUICK.includes(man.pose) || (man.runs ? man.slot : i) % GROUPS === group);
   }

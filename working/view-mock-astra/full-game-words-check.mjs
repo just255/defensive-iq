@@ -24,6 +24,16 @@ const verdict = (ok, seen, wrong) => [ok && !wrong.length, `${seen}, ${wrong.len
 // Puts what is not as it should be into `wrong`.
 const holds = (wrong, what, seen, want) => { if (!same(seen, want)) wrong.push(`${what}: ${text(seen)}, want ${text(want)}`); };
 
+row("P1 saved words, a batting line and counts shared by both games", () => {
+	const wrong = [];
+	holds(wrong, "a saved result", GameWords.playWords({ words: "Pop out to left" }), "Popout to left");
+	holds(wrong, "no at-bat", GameWords.battingLine({ h: 0, ab: 0 }), "0-for-0");
+	for (const label of ["HR", "BB", "K", "RBI"]) {
+		for (const n of [0, 1, 2]) holds(wrong, label, GameWords.some(n, label), `${n} ${label}`);
+	}
+	return verdict(true, "saved play, batting line and abbreviations", wrong);
+});
+
 // ---- U8: what a homer gives ----
 // [inning, the visitors' runs, the home team's, the words with 0, 1, 2 and 3 men on].
 const HOMERS = [
@@ -63,7 +73,7 @@ const ON = { Walk: "You’re on first", Single: "You’re on first", Double: "Yo
 const standsOn = (short, runs) => runs ? "" : ON[short.split(" ")[0]] ?? "";
 const TH = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
 const OUT = ["nobody out", "1 out", "2 out"];
-const MEN = ["nobody on", "a runner on first", "a runner on second", "runners on first and second", "a runner on third", "runners on first and third", "runners on second and third", "bases full"];
+const MEN = ["nobody on", "a runner on first", "a runner on second", "runners on first and second", "a runner on third", "runners on first and third", "runners on second and third", "bases loaded"];
 const scoreline = ([away, home]) => away > home ? `${away}–${home}` : `${home}–${away}`;
 const stand = ([away, home]) => `${away > home ? "Down" : away < home ? "Up" : "Tied"} ${scoreline([away, home])}`;
 const runsOf = (n) => n === 1 ? "1 run" : `${n} runs`;
@@ -159,7 +169,7 @@ row("G17 what each at-bat of his changed: the score just before and just after, 
 	return verdict(drives.true > 0 && drives.false > 0 && changes > 0, `${drives.true} driven in by a teammate, ${drives.false} not, ${changes} changed the score`, wrong);
 });
 // A hit and an error by the words of a play.
-const HIT_WORDS = /^(Single|Double(?! play)|Triple|Home run|\d-run homer|Grand slam)/, ERROR_WORDS = /on an error/;
+const HIT_WORDS = /^(Single|Double(?! play)|Triple|Home run|\d-run HR|Grand slam)/, ERROR_WORDS = /on an error/;
 row("G17 the end of each game and its line score: who won, the innings add up to the final runs, and the hits and errors are the plays'", () => {
 	const wrong = [], met = { won: 0, lost: 0, extra: 0, "not batted in": 0, hits: 0, errors: 0 };
 	for (const { day, log, game } of games) {
@@ -244,15 +254,15 @@ row("U9 the question names the day he picked as the one that erases, and the unf
 // His at-bats as `line` has them, then the team's at-bats that brought men home: [the side, who scored, the runs on the board].
 const OUT_MADE = { ab: 1 }, SINGLE = { ab: 1, h: 1 }, DOUBLE = { ...SINGLE, d: 1 }, TRIPLE = { ...SINGLE, t: 1 }, HOMER = { ...SINGLE, hr: 1 }, WALK = { bb: 1 };
 const BY_DAY = [
-	["no hits", [OUT_MADE, OUT_MADE, OUT_MADE, OUT_MADE], [], "0 for 4", ""],
-	["a walk only", [WALK], [], "0 for 0", "1 walk"],
-	["two homers and a double", [{ ...HOMER, rbi: 1 }, OUT_MADE, { ...HOMER, rbi: 3 }, DOUBLE], [[HOME, [8], 1], [HOME, [2, 5, 8], 3]], "3 for 4, 2 homers, double", "4 driven in · 2 runs"],
-	["a double that drives in three, and he scores", [SINGLE, OUT_MADE, { ...DOUBLE, rbi: 3 }], [[HOME, [8, 0], 2]], "2 for 3, double", "3 driven in · 1 run"],
-	["all three kinds: the best two are told", [DOUBLE, TRIPLE, { ...HOMER, rbi: 1 }], [[HOME, [8], 1]], "3 for 3, homer, triple", "1 driven in · 1 run"],
-	["two doubles and a triple", [DOUBLE, DOUBLE, TRIPLE, OUT_MADE], [], "3 for 4, triple, 2 doubles", ""],
-	["two walks and a single, driven in once", [WALK, SINGLE, WALK, OUT_MADE], [[HOME, [7, 8], 2]], "1 for 2", "1 run · 2 walks"],
-	["a sacrifice fly", [{ sf: 1, rbi: 1 }, OUT_MADE], [[HOME, [3], 1]], "0 for 1", "1 driven in"],
-	["home after the winning run, and a Lantern in his slot scores", [SINGLE], [[HOME, [7, 8], 1], [AWAY, [8], 1]], "1 for 1", ""],
+	["no hits", [OUT_MADE, OUT_MADE, OUT_MADE, OUT_MADE], [], "0-for-4", ""],
+	["a walk only", [WALK], [], "0-for-0", "1 BB"],
+	["two homers and a double", [{ ...HOMER, rbi: 1 }, OUT_MADE, { ...HOMER, rbi: 3 }, DOUBLE], [[HOME, [8], 1], [HOME, [2, 5, 8], 3]], "3-for-4, 2 HR, 2B", "4 RBI · 2 runs"],
+	["a double that drives in three, and he scores", [SINGLE, OUT_MADE, { ...DOUBLE, rbi: 3 }], [[HOME, [8, 0], 2]], "2-for-3, 2B", "3 RBI · 1 run"],
+	["all three kinds: the best two are told", [DOUBLE, TRIPLE, { ...HOMER, rbi: 1 }], [[HOME, [8], 1]], "3-for-3, HR, 3B", "1 RBI · 1 run"],
+	["two doubles and a triple", [DOUBLE, DOUBLE, TRIPLE, OUT_MADE], [], "3-for-4, 3B, 2 2B", ""],
+	["two walks and a single, driven in once", [WALK, SINGLE, WALK, OUT_MADE], [[HOME, [7, 8], 2]], "1-for-2", "1 run · 2 BB"],
+	["a sacrifice fly", [{ sf: 1, rbi: 1 }, OUT_MADE], [[HOME, [3], 1]], "0-for-1", "1 RBI"],
+	["home after the winning run, and a Lantern in his slot scores", [SINGLE], [[HOME, [7, 8], 1], [AWAY, [8], 1]], "1-for-1", ""],
 ];
 row("G17 the day board adds only the lines supplied for the card", () => {
 	const wrong = [], blank = Lineup.blank();
@@ -279,12 +289,12 @@ row("G17 his day in every game: what he drove in is on the board, and his hits, 
 		const { line, more } = GameWords.day(log), number = (from, pattern) => Number(from.match(pattern)?.[1] ?? 0), his = log.filter(isHis);
 		// What became of him after each at-bat of his, followed from there on.
 		const ways = log.flatMap((entry, i) => !isHis(entry) ? [] : comesHome(entry) ? HOMER_OF_HIS : drivenIn(log, i) ? BY_A_MATE : entry.words.startsWith("Strikeout") ? "an out" : NOT_HOME);
-		const driven = number(more, /(\d+) driven in/), home = ways.filter((way) => way === HOMER_OF_HIS || way === BY_A_MATE).length;
+		const driven = number(more, /(\d+) RBI/), home = ways.filter((way) => way === HOMER_OF_HIS || way === BY_A_MATE).length;
 		for (const way of Object.keys(met)) met[way] += ways.includes(way);
 		const plays = his.map(({ words }) => words.match(/^\w+/)[0]), walks = plays.filter((word) => word === "Walk").length, hits = plays.filter((word) => ["Single", "Double", "Home"].includes(word)).length;
 		if (driven > game.runs[HOME]) wrong.push(`day ${day}: ${driven} driven in of ${game.runs[HOME]} runs`);
-		holds(wrong, `day ${day}`, [driven, number(more, /(\d+) runs?\b/), number(more, /(\d+) walks?/), line.split(",")[0]],
-			[his.reduce((sum, entry) => sum + entry.runs, 0), home, walks, `${hits} for ${his.length - walks}`]);
+		holds(wrong, `day ${day}`, [driven, number(more, /(\d+) runs?\b/), number(more, /(\d+) BB/), line.split(",")[0]],
+			[his.reduce((sum, entry) => sum + entry.runs, 0), home, walks, `${hits}-for-${his.length - walks}`]);
 		holds(wrong, `day ${day}, his at-bats`, log.filter((entry) => GameWords.isHis(entry)), his);
 		holds(wrong, `day ${day}, his line`, GameWords.hisLine(log), Object.fromEntries(Lineup.STATS.map((stat) => [stat, stat === "r" ? home : his.reduce((sum, entry) => sum + entry.line[stat], 0)])));
 		most = Math.max(most, driven); runs += home;
@@ -333,7 +343,7 @@ function openScreens(seen = () => {}) {
 // Any ball in play, for the words of the panel while it is.
 const HIT_BALL = { exit_mph: 90, launch_deg: 12 };
 // The page's own words for a homer, by its runs.
-const HOMER_WORDS = ["", "Home run", "2-run homer", "3-run homer", "Grand slam"];
+const HOMER_WORDS = ["", "Home run", "2-run HR", "3-run HR", "Grand slam"];
 // His at-bat on the page: a ball, then the result at place `n` of RESULTS. `panel` is called while its last pitch is still shown. Gives its
 // words in short and the points of its two pitches, as the panel says them.
 function batOnPage(at, n, panel = () => {}) {
@@ -423,25 +433,25 @@ row("T17 left between his at-bats, during one and from the final screen: the men
 	}
 	return verdict(true, `${Object.keys(LEFT).length} screens left`, wrong);
 });
-row("G17 on the screens, at every at-bat of his: the card and the scouting panel have its number, the score and what a homer gives, the card the moment too, and the tag over the field only what a homer gives", () => {
+row("G17 on the screens, at every at-bat of his: the sign has the moment and what a homer gives, the scouting panel has its number, the score and what a homer gives, and the tag over the field only what a homer gives", () => {
 	const at = openScreens(), wrong = [], met = {};
 	let atBats = 0, withMen = 0;
 	for (const { day } of DAYS) for (const first of STARTS) {
 		playOnPage(at, day, first, { up(n) {
 			const now = at.state.game, { words } = homerOf(now), standing = stand(now.runs), where = `day ${day}, list from ${first}, at-bat ${n}`;
 			atBats += 1; withMen += menOn(now) > 0;
-			holds(wrong, `${where}, the card`, plain(at.box.innerHTML.split('<button class="card feed"')[0]), `Your ${TH[n]} at-bat${momentOf(now)}${standing}. With a homer: ${words}`);
+			holds(wrong, `${where}, the sign`, plain(at.find("play-sign").innerHTML), `You’re up · ${momentOf(now)} · With a home run: ${words}`);
 			// The scouting panel before each pitch, the tag while he picks, and nothing over the field at any other time.
 			at.watch = (when) => {
 				met[when] = (met[when] ?? 0) + 1;
-				if (when === "scouts") holds(wrong, `${where}, the scouting panel`, plain(at.deck.innerHTML.split('<div class="card">')[1]), `Your ${TH[n]} at-bat · ${standing}With a homer: ${words}`);
-				holds(wrong, `${where}, over the field, ${when}`, plain(at.find("game-over-field").innerHTML), when === "picks" ? `With a homer ${words[0].toUpperCase()}${words.slice(1)}` : "");
+				if (when === "scouts") holds(wrong, `${where}, the scouting panel`, plain(at.deck.innerHTML.split('<div class="card">')[1]), `Your ${TH[n]} at-bat · ${standing}With a home run: ${words}`);
+				holds(wrong, `${where}, over the field, ${when}`, plain(at.find("game-over-field").innerHTML), when === "picks" ? `With a home run ${words[0].toUpperCase()}${words.slice(1)}` : "");
 			};
 		} });
 	}
 	return verdict(withMen > 0 && met.play > 0, `${atBats} at-bats, ${withMen} with men on; ${Object.entries(met).map(([when, n]) => `${when} ${n}`).join(", ")}`, wrong);
 });
-row("G17 on the card between his at-bats: the day before the first, then what his last one changed, with its clutch points when there are some; and the sign of a mate's at-bat that brings him home says so", () => {
+row("G17 on the card between his at-bats: the day before the first, then what his last one changed, with its clutch points when there are some; and the sign of a mate's at-bat that brings him home gives the scoring news", () => {
 	const at = openScreens(), wrong = [], met = { first: 0, changed: 0, "on base": 0, "no change": 0, "you score": 0, clutch: 0, "a run and no clutch": 0 };
 	for (const { day, pitcher } of DAYS) for (const first of STARTS) playOnPage(at, day, first, { line(his) {
 		if (at.waits === "over") return;
@@ -450,7 +460,8 @@ row("G17 on the card between his at-bats: the day before the first, then what hi
 			let sign = "";
 			met["you score"] += 1;
 			boxWait(at, () => { sign = at.find("play-sign").innerHTML || sign; });
-			if (!/You(?: and \d more)? score/.test(plain(sign))) wrong.push(`${where}, the sign: ${plain(sign)}`);
+			const { large, score } = GameWords.runSign(next);
+			if (!plain(sign).endsWith(large + (/\d$/.test(large) ? ", " : " ") + score)) wrong.push(`${where}, the sign: ${plain(sign)}`);
 		}
 		// The card comes once, before the first play after it.
 		if (log.length !== i + 1) return;
@@ -497,8 +508,10 @@ row("G17 the final screen: the line score adds up, his day score, the clutch poi
 row("G17 no line of the game going by names its runs twice, all seven days", () => {
 	const wrong = [], met = { walk: 0, homer: 0 };
 	let lines = 0;
-	const at = openScreens(({ box }) => {
-		for (const [, name, did] of box.innerHTML.matchAll(/<\/i><span>(.*?)<\/span><b>(.*?)<\/b><\/p>/g)) {
+	const at = openScreens(({ state, look }) => {
+		if (!state?.log.length) return;
+		const list = look("gameSoFar").whole(state.log.slice(-1));
+		for (const [, name, did] of list.matchAll(/<\/i><span>(.*?)<\/span><b>(.*?)<\/b><\/p>/g)) {
 			lines += 1;
 			met.walk += name === "You" && /^Walk.*run/.test(did); met.homer += name === "You" && /^\d-run/.test(did);
 			if ([...did.matchAll(/\d+[ -]runs?\b/g)].length > 1) wrong.push(`${name}: ${did}`);
@@ -617,7 +630,7 @@ row("R14 after an undecided play the scouting panel says so, until the next pitc
 		at.throwPitch();
 		at.game.play = { ruling: "error" };
 		at.look("finishPitch")();
-		if (!card().startsWith(`${SAID}With a homer: `)) wrong.push(`after the play: ${card()}`);
+		if (!card().startsWith(`${SAID}With a home run: `)) wrong.push(`after the play: ${card()}`);
 	};
 	const upOn = (day) => { at.enter(day); at.boxDo("skip"); at.boxDo("step"); };
 	upOn(4);
@@ -684,7 +697,7 @@ const screens = { texts: new Set(), buttons: new Set() };
 row(`G18 no screen of the full game says ${NEVER.map((word) => `"${word}"`).join(", ")}`, () => {
 	const wrong = [], { texts, buttons } = screens;
 	const at = openScreens(({ box, deck, find }) => {
-		for (const part of [box, deck, ...["day-tabs", "day-detail", "game-score", "game-over-field", "play-words", "play-team", "play-sign", "play-card"].map((id) => find(id))]) {
+		for (const part of [box, deck, ...["day-tabs", "day-detail", "game-score", "game-over-field", "play-sign", "play-card"].map((id) => find(id))]) {
 			texts.add(plain(part.innerHTML));
 			for (const { textContent } of part.querySelectorAll("button")) buttons.add(textContent.replace(/\s+/g, " "));
 		}

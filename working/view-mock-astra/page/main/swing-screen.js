@@ -2,6 +2,7 @@
 const swingScreen = (() => {
   const picker = $('swing-picker'), preview = $('swing-preview'), end = $('swing-end');
   const { sign, write } = fullGameScreen;
+  const R = 'R', H = 'H', HR = 'HR';
   const step = ({ date, length }) => ({ mode: 'live', counted: true, date, length });
   const colors = { homer: '#ffd07a', hit: '#9af0c2', out: '#e6ece8' };
   let shown, current;
@@ -12,8 +13,8 @@ const swingScreen = (() => {
     const numbers = runsByInning.map((_, i) => `<th>${i + 1}</th>`).join('');
     const cells = runsByInning.map(n => `<td${n ? ' class="hit"' : ''}>${n}</td>`).join('');
     return `<table class="line" aria-label="Runs by inning">
-      <thead><tr><th>Inning</th>${numbers}<th class="r">Total</th></tr></thead>
-      <tbody><tr><td>Runs</td>${cells}<td class="r">${runs}</td></tr></tbody></table>`;
+      <thead><tr><th>Inning</th>${numbers}<th class="r">${R}</th></tr></thead>
+      <tbody><tr><td>${GameDays.TEAMS[GameRules.HOME].name}</td>${cells}<td class="r">${runs}</td></tr></tbody></table>`;
   }
 
   // An older game may have just the line score, or totals without any of the balls.
@@ -21,15 +22,15 @@ const swingScreen = (() => {
     const { atBats, walks, strikeouts } = saved.tally ?? {}, { hits, homers, longestFt } = saved;
     const have = Number.isSafeInteger, full = dots !== undefined;
     const cell = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
-    const count = (n, word) => have(n) ? cell(...swingTotal(n, word).split(' ')) : '';
+    const count = (n, word) => have(n) ? cell(n, word) : '';
     const cells = [
-      full && have(hits) && have(atBats) ? cell(`${hits} of ${atBats}`, 'Hits') : count(atBats, 'At-bat') + count(hits, 'Hit'),
-      count(homers, 'Homer'), count(walks, 'Walk'), count(strikeouts, 'Strikeout')
+      full && have(hits) && have(atBats) ? cell(`${hits} of ${atBats}`, H) : count(atBats, 'AB') + count(hits, H),
+      count(homers, HR), count(walks, 'BB'), count(strikeouts, 'K')
     ];
-    if (full && (homers === 0 || homers > 0 && have(longestFt))) cells.push(cell(homers ? `${longestFt} ft` : 'None', 'Longest homer'));
+    if (full && (homers === 0 || homers > 0 && have(longestFt))) cells.push(cell(homers ? `${longestFt} ft` : 'None', `Longest ${HR}`));
     if (full && (dots.length || SwingAtBats.covers(saved))) {
       const hardest = dots.reduce((mph, ball) => Math.max(mph, ball.exitMph), 0);
-      cells.push(cell(dots.length ? `${Math.round(hardest)} mph` : 'None', 'Hardest hit'));
+      cells.push(cell(dots.length ? `${Math.round(hardest)} mph` : 'None', 'Max exit velo'));
     }
     return cells.some(Boolean) ? `<div class="totals${full ? ' card' : ''}">${cells.join('')}</div>` : '';
   }
@@ -145,7 +146,7 @@ const swingScreen = (() => {
     current = { saved, games };
     const day = SwingDay.result(saved), { length, inning, status, runs } = day, dots = SwingAtBats.dots(saved);
     const closed = status === 'closed', reached = closed && Number.isSafeInteger(inning) ? ` · ${swingInning(inning)}` : '';
-    const key = dots.length ? `<div class="key"><span><b style="color:${colors.homer}">●</b> homer</span><span><b style="color:${colors.hit}">●</b> hit</span><span>○ out</span></div>` : '';
+    const key = dots.length ? `<div class="key"><span><b style="color:${colors.homer}">●</b> ${HR}</span><span><b style="color:${colors.hit}">●</b> hit</span><span>○ out</span></div>` : '';
     write($('swing-won'), `${key}<div class="won"><h2>${swingTotal(runs, 'run')}</h2><p>${closed ? 'Closed' : 'Final'} · ${length} innings${reached}</p></div>`);
     const watch = SwingAtBats.covers(saved) && saved.atBats.length ? sign('watch', 'Watch it back') : '';
     write($('swing-result'), `${line(day)}${totals(saved, dots)}

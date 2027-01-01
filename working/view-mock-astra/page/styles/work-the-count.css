@@ -1,7 +1,7 @@
   /* Work the Count: its own panel in place of the feedback, the Swing button and the players. */
   [data-game="live"] .deck, [data-game="live"] .slow-only, [data-game="slow"] :is(#action, .live-only) { display: none !important; }
   /* As tall as its tallest state, the next pitch's scouting card, so the field keeps its size. */
-  .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
+  :where(body:not([data-play-step])) .deck { display: grid; align-content: space-between; min-height: 279px; margin-top: 8px; }
   .deck .row { display: flex; gap: 6px; }
   .deck .row > button { flex: 1; min-width: 0; }
   .deck .row > [data-do="swing"] { flex: 2; }

@@ -164,7 +164,7 @@ held("T2 who ends on which base, who is out where, and who fields the ball", men
 row("T2 a play that cannot be drawn throws, with its words", () => {
 	const bent = (token, change) => { const entry = entryOf(token, 0, [1, E, E]); return { ...entry, play: { ...entry.play, ...change } }; };
 	const cases = [["unknown kind", bent("K", { kind: "balk" }), /^Strikeout: .*"balk"/], ["no fielder", bent("GO6", { fielder: "" }), /^Groundout to short: .*to ""/],
-		["to the catcher", bent("PO2", {}), /^Pop out to the catcher: .*"C"/], ["a single to an infielder", bent("1B6", {}), /^Single to short: .*single to "SS"/],
+		["to the catcher", bent("PO2", {}), /^Popout to the catcher: .*"C"/], ["a single to an infielder", bent("1B6", {}), /^Single to short: .*single to "SS"/],
 		["outs that differ", bent("GO6", { outs: 2 }), /^Groundout to short: 1 out in the picture, 2/], ["a man who is nowhere", bent("BB", { bases: [BATTER, E, E] }), /^Walk: .*is lost/]];
 	const said = cases.map(([what, entry, want]) => {
 		try {

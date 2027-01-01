@@ -10,7 +10,7 @@ import vm from "node:vm";
 import { scriptedPlays } from "./full-game-walk.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
 import { brokenBlock, codeOf } from "./wrong-versions.mjs";
-import { atStake, ballBox, batsLeft, batSign, covered, cutOf, figure, gap, hadLately, hasIt, hitBalls, KNOWN, lookedFrom, meets, moving, NAMED, whoIs, WORDS } from "./play-stake.mjs";
+import { atStake, ballBox, batsLeft, batSign, covered, cutOf, figure, gap, hadLately, hasIt, hitBalls, KNOWN, lookedFrom, meets, moving, NAMED, whoIs } from "./play-stake.mjs";
 
 const PAGE = argPage(), { row, passed, failures } = checker();
 const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "leaderboard-rivals", "lineup", "game-rules", "game-endings", "game-days", "game-script", "motion",
@@ -361,7 +361,7 @@ held("C26 one start view for every play and for every moment with no play", MOVE
 			if (abs(view.x - one.x) > 1e-6 || abs(view.y - one.y) > 1e-6 || abs(view.k - one.k) > 1e-9) say(`${what} begins on another view at ${size}`);
 		}
 	}
-}, ["a start view by the men on base", "play-follow", [["{ most: START })", "{ most: START - .01 * play.runners.length })"]]]);
+}, ["a start view by the men on base", "play-follow", [["{ most: START, ...edge })", "{ most: START - .01 * play.runners.length, ...edge })"]]]);
 const GLIDES = 600;   // ms from one step's view to the next
 held("C26 from the view a step ended on to the start view there is no jump: it begins there, ends on the start view after 600 ms, and never goes faster than 2 widths a second", eachKind, (world, entry, say, note) => {
 	const play = timeline(world, entry), from = world.Follow.cropAt(play, play.dur, image, ...PHONE), to = world.Follow.cropAt(play, 0, image, ...PHONE), glide = (t) => world.Follow.glide(from, to, t);
@@ -400,13 +400,13 @@ held("C25 the part of the park holds the plate and the fence, and no view and no
 held("C25 the part is round the whole field, not the infield", eachKind, insideLimits,
 	["a part round the infield", "play-follow", [["[[BEHIND_PLATE], ...fence, ...arcs], toImage", "[[BEHIND_PLATE], [BASES[1]], [BASES[2]], [BASES[3]]], toImage"]]]);
 
-// ---- F12 and C24: what matters is in the picture and clear of the words and the team's label ----
+// ---- F12 and C24: what matters is in the picture and clear of the foot of the picture ----
 // Every reason of a play, each said once: `kind | size | who | what`.
 const clear = (world, entry, say, note) => {
 	const play = timeline(world, entry), gone = play.events.find(({ what }) => what === "gone"), first = lookedFrom(play);
 	const said = new Set();
 	for (const size of [PHONE, SMALL]) {
-		const named = labelsOf(world, entry, play, size), { left, bottom, width, height } = world.Follow.teamLabel(...size), label = { x: left, y: size[1] - bottom - height, w: width, h: height };
+		const named = labelsOf(world, entry, play, size);
 		for (let t = first; t <= play.dur; t += STEP / 2) {
 			const { told, lens } = picture(world, entry, play, t, size), stake = atStake(world, play, t, told);
 			const tell = (who, wrong) => {
@@ -416,18 +416,18 @@ const clear = (world, entry, say, note) => {
 			};
 			for (const man of told.list) {
 				if (!stake.includes(man.id)) continue;
-				const wrong = covered(figure(man, !man.runs && named.holder(t) === man.who), size, label);
+				const wrong = covered(figure(man, !man.runs && named.holder(t) === man.who), size);
 				if (wrong) tell(whoIs(man, entry), wrong);
 				else note("men seen", 1);
 			}
 			const ball = world.PlayMoment.ballAt(play.ball, t);
 			if (!ball || ball.kind === "carry" || gone && t >= gone.t) continue;
-			const wrong = covered(ballBox(lens.place(ball.p, ball.h)), size, label);
+			const wrong = covered(ballBox(lens.place(ball.p, ball.h)), size);
 			if (wrong) tell("ball", wrong);
 		}
 	}
 };
-held("F12 from 0.4 s after the bat, with none hit from the release: the ball and the men at stake are in the picture and clear of the words and the team's label, at 385 x 395 and 334 x 300", MOVES, clear,
+held("F12 from 0.4 s after the bat, with none hit from the release: the ball and the men at stake are in the picture and clear of the foot of the picture, at 385 x 395 and 334 x 300", MOVES, clear,
 	["a view without its free foot", "play-follow", [["EDGE = { side: 44, top: 34, bottom: 112 }", "EDGE = { side: 44, top: 34, bottom: 34 }"]]], { known: KNOWN });
 const seen = (box, [width, height]) => box.x >= 0 && box.y >= 0 && box.x + box.w <= width && box.y + box.h <= height;
 held("C24 a homer: the batter is in view from the burst to first base", MOVES.filter((e) => e.play.kind === "homer"), (world, entry, say, note) => {
@@ -636,11 +636,9 @@ row("C36 a runner or the batter is without a label in under 2% of the moments, a
 	const now = unlabeled(page), { what, world } = broken(["a label left, right or nowhere", "play-labels", [['"above", "below", "low left", "low right", "upper left", "upper right", ', ""]]]), before = unlabeled(world);
 	return [fits(now) && !fits(before), `without one in ${said(now)} | ${fits(before) ? "MISSED" : "caught"} "${what}": ${said(before)}`];
 });
-// Room: the box on his side away from the plate, left of a right-handed batter and right of a left-handed one, is whole, clear of the words and the
-// team's label, and on no other man nor the fielder's label.
+// Room: the box on his side away from the plate, left of a right-handed batter and right of a left-handed one, is whole, clear of the foot, and on no other man nor the fielder's label.
 function boxedName(world, entry, say, note) {
 	const play = timeline(world, entry), labels = labelsOf(world, entry, play, PHONE);
-	const { left, bottom, width, height } = world.Follow.teamLabel(...PHONE), team = { x: left, y: PHONE[1] - bottom - height, w: width, h: height };
 	for (let t = 0; t <= play.dur; t += STEP / 2) {
 		const { told } = picture(world, entry, play, t, PHONE), batter = told.list.find((man) => man.runs && man.pose === "bat");
 		if (!batter) continue;
@@ -648,7 +646,7 @@ function boxedName(world, entry, say, note) {
 		const box = world.PlayLabels.beside(batter, labels.runners[batter.slot].width, outer), holder = labels.holder(t);
 		const others = told.list.filter((man) => man !== batter && man.alpha > 0).flatMap((man) => [figure(man),
 			...!man.runs && man.who === holder ? [world.PlayLabels.under(man, labels.fielders[holder].width)] : []]);
-		if (covered(box, PHONE, team) || others.some((other) => meets(box, other))) continue;
+		if (covered(box, PHONE) || others.some((other) => meets(box, other))) continue;
 		if (labels.side(batter.slot, t) !== outer) return say(`${labels.side(batter.slot, t)} at ${t}, with room on the ${outer}`);
 		note("looks with room", 1);
 	}

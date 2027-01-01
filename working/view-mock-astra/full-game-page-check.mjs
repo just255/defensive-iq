@@ -28,9 +28,16 @@ function open(search = "", storage = undefined) {
 		// The buttons of the panel under the field, and of the full game's screen.
 		deckDo: (what) => pressButton(deck, { do: what }), boxDo: (what) => boxMove(room, what),
 		choosePick: (pick, value) => pressButton(deck, { pick, value }),
-		// The rows of the short list, the oldest first; on the screen the newest is.
+		// Open Plays and read the rows, the oldest first; on the screen the newest is.
 		get lines() {
-			return [...box.innerHTML.matchAll(/<p[^>]*><i><svg[^>]*aria-label="(\w+)".*?<\/svg> (\w+)<\/i><span>(.*?)<\/span><b>(.*?)<\/b><\/p>/g)]
+			if (box.hidden) return [];
+			room.pass(FRAME_MS);   // The first frame after his turn opens the view and enables Plays.
+			if (!box.querySelectorAll("button").some(b => b.dataset.do === "list" && !b.disabled)) return [];
+			pressButton(box, { do: "list" });
+			const list = room.find("play-list");
+			if (list.hidden) throw new Error("Plays did not open");
+			room.look("playsFromAbove").press();
+			return [...list.innerHTML.matchAll(/<p[^>]*><i><svg[^>]*aria-label="(\w+)".*?<\/svg> (\w+)<\/i><span>(.*?)<\/span><b>(.*?)<\/b><\/p>/g)]
 				.map(([, half, inning, name, did]) => ({ half, inning, name, did: did.replace(/<[^>]*>/g, "") })).reverse();
 		},
 		get buttons() { return box.querySelectorAll("button").map(({ dataset }) => dataset.do); } };
@@ -624,7 +631,7 @@ row("G5 whole days a tap at a time: each tap that ends a play adds one at-bat an
 	}
 	return [taps > 0 && !wrong.length, `${taps} taps, ${total} at-bats shown, ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`];
 });
-row("G5 Skip ends where the taps do, with the last three at-bats in the short list", () => {
+row("G5 Skip ends where the taps do, with the last three at-bats in Plays", () => {
 	const [taps, skips] = [open(), open()], wrong = [];
 	let skipped = 0;
 	for (const day of DAYS) {
@@ -633,10 +640,10 @@ row("G5 Skip ends where the taps do, with the last three at-bats in the short li
 			skips.boxDo("skip");
 			while (taps.waits === "scripted") taps.boxDo("step");
 			skipped += 1;
-			const { state: { log }, lines, waits } = skips;
+			const { state: { log }, waits } = skips, lines = skips.lines.slice(-LINES);
 			if (!same(skips.state, taps.state)) wrong.push(`day ${day}: ${log.length} at-bats and ${skips.look("GameWords.moment(fullGame.state.game)")}, the taps ${taps.state.log.length} and ${taps.look("GameWords.moment(fullGame.state.game)")}`);
 			if (waits !== "over" && (lines.length !== LINES || !lines.every((line, i) => tells(skips, line, log.at(i - LINES))))) wrong.push(`day ${day}: shown ${text(lines)}`);
-			if (!same(lines, taps.lines)) wrong.push(`day ${day}: other lines than the taps'`);
+			if (!same(lines, taps.lines.slice(-LINES))) wrong.push(`day ${day}: other lines than the taps'`);
 		});
 	}
 	return [skipped > 0 && !wrong.length, `${skipped} skips, ${wrong.length} wrong${wrong.length ? `; first ${wrong[0]}` : ""}`];
@@ -688,7 +695,7 @@ row("T22 after a day's story ran out, the next day he picks opens with its own c
 	at.enter(4);
 	at.pass(20);   // the first frame brings the card
 	const card = heading(find("play-card"));
-	return [said === "This game cannot go on: its story ran out." && card === "You bat 9th for the Herons" && !heading(box) && same(at.buttons, ["skip", "step"]), `first "${said}", then "${card}" with the buttons ${at.buttons}`];
+	return [said === "This game cannot go on: its story ran out." && card === "You bat 9th for the Herons" && !heading(box) && same(at.buttons, ["list", "skip", "step"]), `first "${said}", then "${card}" with the buttons ${at.buttons}`];
 });
 
 console.log(failures.length ? `FULL GAME PAGE: FAIL ${failures.length} of ${passed() + failures.length}` : `FULL GAME PAGE: PASS ${passed()}`);

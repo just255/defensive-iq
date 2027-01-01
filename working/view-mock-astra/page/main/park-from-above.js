@@ -80,12 +80,12 @@ const parkFromAbove = (() => {
   // Takes the park for a box of `width` by `height` CSS px, on the game's own canvas, which has its own picture back before the browser shows
   // anything. In as many pieces as that canvas needs for the picture's sharpness. With the graphics memory gone there is nothing to take it from:
   // the last one stays, and webglcontextrestored is when to ask again.
-  function take(width, height) {
+  function take(width, height, room) {
     if (renderer.getContext().isContextLost()) {
       console.warn('The park from above was not taken: the graphics memory is gone');
       return;
     }
-    const { x, y, k } = Follow.limits(toImage, width, height), wide = width / k, tall = height / k;
+    const { x, y, k } = Follow.limits(toImage, width, height, room), wide = width / k, tall = height / k;
     part = { x, y, width: wide, height: tall };
     above.far = parkCity.reach ?? SEES;
     [picture.width, picture.height] = sizeFor(wide, tall);

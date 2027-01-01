@@ -1,5 +1,5 @@
 // ---- The people who are not in play ----
-// Both teams in the dugouts of a park that has them, two base coaches, four umpires: all one mesh. They stand still, and nothing in the game asks where they are.
+// Both teams in the dugouts of a park that has them, two base coaches, four umpires: all one mesh.
 const parkPeople = (() => {
   const hexOf = ({ color }) => `#${color.getHexString()}`, legs = hexOf(kit.cloth);
   const HOME = { shirt: hexOf(kit.oxblood), legs, cap: hexOf(kit.navy), sock: hexOf(kit.navy), trim: hexOf(kit.navy), number: legs, helmet: '#2b4a72' };
@@ -18,7 +18,7 @@ const parkPeople = (() => {
   };
   const body = mesh(scene, new THREE.BufferGeometry(), fabric), plateAt = v(0, 0, 0), toned = new THREE.Color();
   // seated: the benches as they were last made, { teams, park, group }; they stay when only the bases change.
-  let drawn = null, park = null, seated = null, all = 0, withoutPlate = 0;
+  let drawn = null, park = null, seated = null, all = 0, withoutPlate = 0, standing = [];
 
   // The camera of a followed ball begins in front of the plate umpire and flies back through his place: he comes last in the mesh, and is left out.
   body.onBeforeRender = (_, __, { position }) => {
@@ -35,9 +35,13 @@ const parkPeople = (() => {
     if (seated?.teams !== teams || seated.park !== parkScene.shown) seated = { teams, park: parkScene.shown, group: groupOf(benches(teams), toneOf) };
     return seated.group;
   }
-  function crew(situation) {
+  function crew(situation, larger) {
     const flat = { at: [0, CHALK_UP, PLATE_DEPTH], faces: crewPlaces.chalk().map(strip => ({ hex: CHALK, points: facingUp(strip).map(([x, z]) => [x, 0, z]) })) };
-    return [flat, ...Object.entries(crewPlaces.places(situation)).map(([name, { x, z, faces }]) => ({ at: [x, 0, z + PLATE_DEPTH], turn: Math.atan2(faces.x - x, faces.z - z), faces: figure(WHO[name].who, WHO[name].wear) }))];
+    const men = Object.entries(crewPlaces.places(situation)).map(([name, { x, z, faces }]) => {
+      const { who, wear } = WHO[name], tall = who.size * larger;
+      return { at: [x, 0, z + PLATE_DEPTH], tall, turn: Math.atan2(faces.x - x, faces.z - z), faces: figure({ ...who, size: tall }, wear) };
+    });
+    return [flat, ...men];
   }
   // against the clock as seen from above
   function facingUp(corners) {
@@ -48,15 +52,16 @@ const parkPeople = (() => {
   // A pitch must not fail for people who only stand there: after an error nobody is shown until they are wanted otherwise, and the console says why.
   function place() {
     try { make(); } catch (error) {
+      drawn = null;
       body.visible = false;
       console.warn(`The coaches, umpires and benches could not be shown (${error.message})`);
     }
   }
-  function make() {
-    const teams = hasTeams(), situation = TL.PlayCount.situation(game.bases, game.outs), wanted = JSON.stringify([teams, teams && [situation.bases.map(base => base !== TL.Regulation.EMPTY), situation.bats]]);
+  function make(bases = game.bases, larger = 1) {
+    const teams = hasTeams(), situation = TL.PlayCount.situation(bases, game.outs);
+    const wanted = JSON.stringify([teams, larger, teams && [situation.bases.map(base => base !== TL.Regulation.EMPTY), situation.bats]]);
     if (wanted === drawn && park === parkScene.shown) return;
-    [drawn, park] = [wanted, parkScene.shown];
-    const others = teams ? crew(situation) : [], first = benchGroup(teams), last = groupOf(others, toneOf), geometry = new THREE.BufferGeometry();
+    const others = teams ? crew(situation, larger) : [], first = benchGroup(teams), last = groupOf(others, toneOf), geometry = new THREE.BufferGeometry();
     for (const name of ['position', 'normal', 'color']) {
       const list = new Float32Array(first[name].length + last[name].length);
       list.set(first[name]);
@@ -69,8 +74,12 @@ const parkPeople = (() => {
     all = seats + (last.ends.at(-1) ?? 0);
     withoutPlate = seats + (last.ends.at(-2) ?? 0);
     if (teams) plateAt.fromArray(others.at(-1).at);
+    standing = others.slice(1).map(({ at: [x, , z], tall }) => ({ x, z, tall }));
     body.visible = all > 0;
+    [drawn, park] = [wanted, parkScene.shown];
   }
   parkScene.onChange(place);
-  return { place, body, get triangles() { return all / 3; } };
+  // Everyone comes home on a homer. With nobody on, the umpire of second stands behind the bag, clear of the batter's way.
+  const forTrot = larger => make(TL.Regulation.EMPTY_BASES, larger);
+  return { place, forTrot, body, get spots() { return standing; }, get triangles() { return all / 3; } };
 })();

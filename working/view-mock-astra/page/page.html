@@ -39,6 +39,7 @@
 <!-- part: page/styles/my-player.css -->
 <!-- part: page/styles/settings.css -->
 <!-- part: page/styles/swing-daily.css -->
+<!-- part: page/styles/play-screen.css -->
 <!-- part: page/styles/homer-sign.css -->
 <!-- part: page/styles/news.css -->
 <!-- part: page/styles/park-setting.css -->
@@ -50,6 +51,7 @@
 </script>
 </head>
 <body>
+<svg id="play-paints" width="0" height="0" aria-hidden="true" class="art"></svg>
 <!-- The logo, drawn once for the menu and the game's header: outside both, since a hidden gradient paints nothing. -->
 <svg class="art" width="0" height="0" aria-hidden="true">
   <defs>
@@ -191,8 +193,7 @@
     <canvas id="overlay" aria-hidden="true"></canvas>
     <div class="digits" id="plays-from-above" hidden>
       <canvas aria-hidden="true"></canvas>
-      <div id="play-words" aria-hidden="true"></div>
-      <div id="play-team" aria-hidden="true"></div>
+      <div id="play-board"></div>
       <div id="play-sign" aria-hidden="true"></div>
       <div id="play-card"></div>
       <div id="play-list" hidden></div>
@@ -311,9 +312,8 @@
   <div id="swing-park"><div id="swing-won" class="fade"></div></div>
   <div id="swing-result"></div>
   <div id="swing-replay" hidden>
-    <div class="strip"><b id="swing-frame"></b><b id="swing-outs"></b><span id="swing-bags"></span><b id="swing-runs"></b></div>
-    <div id="swing-batter"></div>
-    <div id="swing-batters" role="group" aria-label="At-bats by inning"></div>
+    <div id="swing-batter"><div id="swing-stats"></div><div id="swing-portrait"></div></div>
+    <div id="swing-other"></div>
     <div id="swing-controls"></div>
   </div>
 </section>
@@ -606,6 +606,10 @@
 <!-- part: page/main/swing-scales.js -->
 <!-- part: page/main/full-game.js -->
 <!-- part: page/main/play-clock.js -->
+<!-- part: page/main/block-digits.js -->
+<!-- part: page/main/scorebug.js -->
+<!-- part: page/main/result-sign.js -->
+<!-- part: page/main/corner-cards.js -->
 <!-- part: page/main/play-runner.js -->
 <!-- part: page/main/game-so-far.js -->
 <!-- part: page/main/play-told.js -->
@@ -657,6 +661,11 @@
 <!-- part: page/main/play-figure.js -->
 <!-- part: page/main/play-marks.js -->
 <!-- part: page/main/play-view.js -->
+<!-- part: page/main/fireworks.js -->
+<!-- part: page/main/tower-lamps.js -->
+<!-- part: page/main/people-shadows.js -->
+<!-- part: page/main/trot-men.js -->
+<!-- part: page/main/homer-trot.js -->
 <!-- part: page/main/swing-replay.js -->
 <!-- part: page/main/swing-screen.js -->
 <!-- part: page/main/settings.js -->
@@ -665,7 +674,6 @@
 <!-- part: page/main/open-builder.js -->
 <!-- part: page/main/park-setting.js -->
 <!-- part: page/main/controls.js -->
-<!-- part: page/main/block-digits.js -->
 <!-- part: page/main/splash-board.js -->
 <!-- part: page/main/splash.js -->
 <!-- part: page/main/whats-new.js -->

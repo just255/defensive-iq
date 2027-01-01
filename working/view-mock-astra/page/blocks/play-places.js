@@ -25,10 +25,10 @@ globalThis.PlayPlaces = (() => {
 	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of a right-handed batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
 	const boxMiddle = (left) => PlayTimeline.sided(BOX_MIDDLE, left);
 
-	function lensOf(crop, toImage) {
+	function lensOf(crop, toImage, size = SIZE) {
 		const place = (p, h = 0) => { const [x, y] = toImage(p, h); return { x: (x - crop.x) * crop.k, y: (y - crop.y) * crop.k }; };
 		const meter = ([x, y]) => place([x + 1, y]).x - place([x, y]).x;
-		return { place, meter, flat: ([x, y]) => max(FLATTEST, EYE[1] / hypot(EYE[1], EYE[2] + y, x)), size: (p) => SIZE * (meter(p) / AT) ** SHRINK };
+		return { place, meter, flat: ([x, y]) => max(FLATTEST, EYE[1] / hypot(EYE[1], EYE[2] + y, x)), size: (p) => size * (meter(p) / AT) ** SHRINK };
 	}
 
 	// Everybody's place: on his bag, in his box, and nobody on anybody.

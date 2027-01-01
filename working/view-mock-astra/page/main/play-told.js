@@ -9,7 +9,7 @@ const playTold = (() => {
     tell(entry) {
       if (entry === last) return;
       last = entry;
-      status.textContent = `${GameWords.row(entry).name}: ${entry.words}${entry.runs ? `. ${GameWords.score(entry.after)}` : ''}`;
+      status.textContent = `${GameWords.row(entry).name}: ${GameWords.playWords(entry)}${entry.runs ? `. ${GameWords.score(entry.after)}` : ''}`;
     },
     // His turn, with `line`, the runs since his last one.
     up(line) { status.textContent = `You’re up. ${line}`; }

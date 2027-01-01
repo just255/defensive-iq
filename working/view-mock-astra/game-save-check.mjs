@@ -1043,7 +1043,7 @@ row("T11 each state of a day on its tab and on the board, by hand: not played, w
 	const days = { 1: day(1, { latest: "won", runs: [5, 10], clutch: 12 }), 2: day(2, { latest: "lost", runs: [10, 8], clutch: 0 }), 3: day(3, { latest: "won", runs: [1, 2], clutch: 4 }), 4: day(4, { latest: "won", runs: [3, 4] }) };
 	delete days[4].clutch;
 	const { game } = JSON.parse(TEXT), open = (now) => opened(JSON.stringify({ version: 1, days, game: now })), room = open(game), { state } = fullOf(room), { inning, runs } = state.game;
-	const NOTE = "A new result replaces this one.", HIT = "3 for 5, 2 homers, 2 doubles", TH = ["", "1st", "2nd", "3rd", "4th", "5th"], his = game.his.length;
+	const NOTE = "A new result replaces this one.", HIT = "3-for-5, 2 HR, 2 2B", TH = ["", "1st", "2nd", "3rd", "4th", "5th"], his = game.his.length;
 	must("the sample: day 3, in an at-bat", [game.day, game.trip.scores.length > 0, his > 0], [3, true, true]);
 	logo(room);
 	must("the tabs", boardOf(room).tabs, [[1, "Won", "Day 1, Won", "won"], [2, "Lost", "Day 2, Lost", "lost"], [3, `Inn. ${inning}`, `Day 3, inning ${inning}`, "going"], [4, "Won", "Day 4, Won", "won"],

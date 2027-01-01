@@ -21,6 +21,7 @@
   }
 
   [data-settings] :is(header, .menu-top, .teams, .scoreboard) { opacity: .45; }
+  [data-settings][data-replay] :is(#swing-park, #swing-replay) { opacity: .45; }
   [data-settings] .derby-end { visibility: hidden; }
   [data-menu][data-settings] .park > #overlay { display: block !important; }
   @media (max-aspect-ratio: 5/4) {

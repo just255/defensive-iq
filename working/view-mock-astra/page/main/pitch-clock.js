@@ -2,7 +2,7 @@ let slow=false, viewWidth=0, viewHeight=0;
 // The speed a pitch thrown at `mph` is seen at: the one the player reads.
 const seenMph = (mph, haste = 1) => Number((mph * haste).toFixed(1));
 function fastballGuide({ arm, fastballMs }, stretch) {
-  return 'Fastball <span>·</span> '+seenMph(arm.fastball,arm.haste)+' mph <span>·</span> '+Math.round(fastballMs*stretch)+' ms';
+  return Staff.KINDS['four-seam'].name+' <span>·</span> '+seenMph(arm.fastball,arm.haste)+' mph <span>·</span> '+Math.round(fastballMs*stretch)+' ms';
 }
 function pitchStretch(level, slow) {
   return (slow ? 4 : 1) / level.speedShare;

@@ -10,9 +10,9 @@ function fieldOf(play) {
   return fieldOfBearing(TL.Field.bearing_of(play.sample(play.t_ball).ball));
 }
 const HIT_NAMES = ["", "Single", "Double", "Triple"];
-const CATCH_NAMES = { popup: "Pop out", line_drive: "Lineout", fly_ball: "Flyout", ground_ball: "Lineout" };
+const CATCH_NAMES = { popup: "Popout", line_drive: "Lineout", fly_ball: "Flyout", ground_ball: "Lineout" };
 // A home run's name by the runs it brings in, and what a play with more than one out is called.
-const HOMER_NAMES = ["", "Home run", "2-run homer", "3-run homer", "Grand slam"];
+const HOMER_NAMES = ["", "Home run", "2-run HR", "3-run HR", "Grand slam"];
 const MULTI_OUTS = { 2: "Double play", 3: "Triple play" };
 // Where a ball goes, said by the fielder who plays it.
 const FIELDER_PLACES = { P: "the pitcher", C: "the catcher", "1B": "first", "2B": "second", "3B": "third",

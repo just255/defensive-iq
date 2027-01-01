@@ -80,7 +80,7 @@ function toMenu() {
     if (history.state.counted) {
       // End this sitting before the picker reads the book again.
       showMenu(true);
-      return history.state.card || history.state.settings ? history.go(-2) : history.back();
+      return history.state.replay || history.state.card || history.state.settings ? history.go(-2) : history.back();
     }
     history.back();
   }
