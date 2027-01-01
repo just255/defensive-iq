@@ -612,6 +612,185 @@ function replay(saved, calm = false) {
 	return { room, watch, press, history, current, words, pass, until, pick };
 }
 
+// Let the real timeline, sign, clock and controls run. Stand in only for the park's 3D pictures.
+function withTrot(saved = fullGame(3, first), calm = false) {
+	const watch = replay(saved, calm), { room } = watch, { find, look } = room;
+	const seen = { plans: 0, leaves: 0, covered: false }, trot = look("homerTrot");
+	const { plan, show, leave } = trot, { THREE } = room.page;
+	const nothing = () => {};
+	Object.assign(room.page, {
+		getComputedStyle: () => ({ top: "0px" }), v: (...xyz) => new THREE.Vector3(...xyz),
+		renderer: { getContext: () => ({ isContextLost: () => false }), render() { seen.frames++; } },
+		parkPeople: { forTrot: nothing, spots: [] }, hitter: { body: {} }, landingRing: {}, batterShadow: nothing,
+	});
+	seen.frames = 0;
+	look("parkScene").on = { object: new THREE.Group() };
+	look("parkCrowd").cheerFor = () => nothing;
+	Object.defineProperty(look("towerLamps"), "all", { value: [] });
+	Object.defineProperty(look("trotMen"), "spots", { value: [] });
+	Object.assign(look("trotMen"), { ready: nothing, enlarge: nothing, put: nothing, clear: nothing });
+	look("fireworks").load = nothing;
+	find("body").toggleAttribute = (name, on) => { if (name === "data-trot") seen.covered = on; };
+	Object.assign(trot, {
+		plan(...args) {
+			seen.plans++;
+			return plan(...args);
+		},
+		show(made, t, changed) {
+			seen.now = t;
+			seen.made = made;
+			return show(made, t, changed);
+		},
+		leave() { seen.leaves++; leave(); }
+	});
+	const phase = () => find("swing-replay").dataset.phase;
+	const clear = () => {
+		assert(!seen.covered && !find("plays-from-above").querySelector("canvas").style.opacity);
+		assert.equal(find("play-sign").innerHTML, "");
+	};
+	function checkHold() {
+		const frame = room.view.moment;
+		watch.pass(3960);
+		assert.equal(phase(), "after");
+		assert.equal(room.view.moment, frame);
+		watch.pass(60);
+		assert.equal(phase(), "before");
+	}
+	return { ...watch, trot, seen, phase, clear, checkHold };
+}
+
+function homeResult(room) {
+	const moment = room.view.moment, { play, t } = moment;
+	const { view, figure } = drawingParts(room, { names: room.view.names });
+	const men = [];
+	figure.man = (_, man) => men.push(man);
+	view.draw(moment);
+	assert(men.some(man => !man.runs), "the field was not drawn");
+	for (const runner of play.runners) {
+		assert(t >= runner.there, `result at ${t} ms before runner ${runner.slot} reached home at ${runner.there} ms`);
+		const shown = men.find(man => man.runs && man.slot === runner.slot);
+		if (shown) assert(room.look("Motion").gap(shown.p, PlayTimeline.BASES[0]) < .4, "runner stranded between bases");
+	}
+	assert(moment.bases.every(slot => slot === -1));
+}
+
+row("T1 replay runs the play, trot and result in order, but skips the trot on a double", () => {
+	const { room, until, words, seen, phase, clear, checkHold } = withTrot();
+	until(() => phase() === "play");
+	const { play } = room.view.moment, gone = play.events.find(event => event.what === "gone").t;
+	assert.equal(seen.plans, 1, "no trot planned for the home run");
+	same(room.warnings, []);
+	until(() => {
+		if (seen.now >= gone) return true;
+		assert(!words("play-sign") && !words("swing-won") && !words("swing-batter"));
+		return false;
+	});
+	assert.match(words("play-sign"), /Home run · \d+ ft$/);
+	until(() => seen.covered);
+	assert(!words("swing-won") && !words("swing-batter"));
+	until(() => seen.now >= seen.made.sign.to);
+	assert(!words("play-sign") && seen.covered);
+	until(() => phase() === "after");
+	assert(seen.now >= seen.made.shown.to - 60);
+	homeResult(room);
+	assert.equal(room.view.moment.t, seen.made.ends);
+	assert.equal(seen.leaves, 1);
+	clear();
+	assert.match(words("swing-won"), /Home run!/);
+	assert.match(words("swing-batter"), /410 ft/);
+	checkHold();
+
+	const g = start(), hit = { scoring: "double", hit: true, fielder: "", out_how: "", runner_out: "", ball_type: "fly_ball" };
+	const two = record(g, { ...g, row: pitch, bases: [-1, 0, -1], result: { terminal: true }, tally: { ...zero, atBats: 1, hits: 1 } },
+		{ play: hit, contact: { exit_mph: 100 }, withBattedFlight: () => new TL.Vec3(0, 0, -105) });
+	const onSecond = SwingDay.next(g, two, version);
+	const next = withTrot(strikeouts(SwingDay.next(onSecond, homer(onSecond, 2, 410), version)));
+	next.until(() => next.phase() === "after");
+	assert.equal(next.room.view.moment.play.entry.play.kind, "double");
+	assert.equal(next.seen.plans, 0);
+	assert.match(next.words("swing-won"), /Double/);
+	next.press("next");
+	next.room.find("swing-park").fire("click", { stopPropagation() {} });
+	assert.equal(next.phase(), "after");
+	assert.equal(next.room.view.moment.play.runners.length, 2);
+	homeResult(next.room);
+	next.checkHold();
+	return [true, "sign at the wall, double without a trot, both runners home on a tapped two-run homer"];
+});
+
+row("T2 replay pauses, skips and restores the park on every exit", () => {
+	const { room, seen, press, pass, pick, until, phase, clear, words, checkHold } = withTrot();
+	const sheet = room.find("plays-from-above").querySelector("canvas");
+	for (const action of ["flight", "tap", "previous", "next", "leave"]) {
+		pick(4);
+		until(() => action === "flight" ? phase() === "play" && seen.now > seen.made.play.contact : seen.covered);
+		const { now, leaves } = seen;
+		press("pause");
+		pass(900);
+		assert.equal(seen.now, now);
+		if (seen.covered) {
+			const frames = seen.frames;
+			sheet.onResize();
+			assert.equal(seen.frames, frames + 1, "resize left the overhead park on the paused canvas");
+			assert.equal(seen.now, now);
+		}
+		if (action === "tap" || action === "flight") {
+			room.find("swing-park").fire("click", { stopPropagation() {} });
+			assert.equal(phase(), "after");
+			homeResult(room);
+			assert.match(words("swing-batter"), /410 ft/);
+			press("pause");
+			pass(60); // First frame on resume advances zero ms.
+			checkHold();
+		} else press(action);
+		assert.equal(seen.leaves, leaves + 1);
+		clear();
+		if (action === "leave") assert(!room.find("swing-result").hidden);
+		else if (action !== "flight" && action !== "tap") {
+			assert.equal(phase(), "before");
+			press("pause");
+		}
+	}
+	assert(!sheet.onResize);
+	return [true, "tap in flight and during the trot, Previous, Next and Leave while paused"];
+});
+
+row("T3 replay keeps the calm trot and skips it on a standing field", () => {
+	const { seen, room, pick, press, until, phase, words } = withTrot(fullGame(3, first), true);
+	until(() => seen.covered || phase() === "after");
+	assert(seen.covered && seen.made.still && !words("swing-batter"));
+	until(() => phase() === "after");
+	homeResult(room);
+	assert.match(words("swing-batter"), /410 ft/);
+	pick(3);
+	room.view.ready = () => { throw Error("standing field"); };
+	press("next");
+	until(() => phase() === "after");
+	assert(!room.view.moment.play && words("swing-won").includes("Home run!"));
+	assert.equal(seen.plans, 1);
+	return [true, "calm still followed by cards, no trot without a picture"];
+});
+
+row("T4 replay continues with one warning when the trot fails", () => {
+	for (const when of ["plan", "show"]) {
+		const { room, seen, trot, until, words, phase, clear } = withTrot();
+		const fail = () => { throw Error("forced trot failure"); };
+		if (when === "plan") trot.plan = fail;
+		else {
+			until(() => seen.covered || phase() === "after");
+			trot.show = fail;
+		}
+		until(() => phase() === "after");
+		same(room.warnings, ["The home run trot was not drawn: forced trot failure"]);
+		homeResult(room);
+		assert.equal(seen.leaves, 1);
+		clear();
+		assert.match(words("swing-won"), /Home run!/);
+		until(() => phase() === "before");
+	}
+	return [true, "planning and drawing failures both recover"];
+});
+
 row("P2 replay after every at-bat", () => {
 	let total = 0;
 	assert.equal(samples.length, 3);
@@ -821,7 +1000,7 @@ row("P2 tap the replay picture for the call, then the next batter", () => {
 		assert(stopped);
 	}
 	tapPark();
-	assert.equal(moment().t, moment().play.events.at(-1).t);
+	homeResult(room);
 	assert(words("swing-won").includes("Home run!") && words("swing-batter").includes("Timing"));
 	tapPark();
 	assert.equal(current(), "1");
@@ -834,7 +1013,7 @@ row("P2 tap the replay picture for the call, then the next batter", () => {
 	until(() => moment().play && moment().t > moment().play.contact);
 	press("pause");
 	tapPark();
-	assert.equal(moment().t, moment().play.events.at(-1).t);
+	homeResult(room);
 	assert(words("swing-won").includes("Home run!"));
 	tapPark();
 	pass(9000);
@@ -878,7 +1057,8 @@ row("P2 replay controls and still pictures", () => {
 	assert.equal(room.view.moment.step.t, 0);
 	room.hide(false);
 	until(() => words("swing-won").includes("Home run!"));
-	assert(room.view.moment.still && room.view.moment.t === room.view.moment.play.dur);
+	assert(room.view.moment.step.still);
+	homeResult(room);
 	press("pause");
 	press("next");
 	assert(!disabled("previous") && !disabled("next"));

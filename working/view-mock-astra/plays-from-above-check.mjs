@@ -907,6 +907,42 @@ row("the batter and pitcher count the play at the call, also after a skip or a r
 	return [true, "Ocampo, Sato and Pruitt before Vargas scores"];
 });
 
+row("T5 replay field names dodge only the panels showing on this frame", () => {
+	const at = openDay(FOLDER, 3), { room } = at, runner = room.look("playRunner"), width = 741, height = 411, top = 328;
+	skipTo(at, 5);
+	const { play } = playOf(at), second = play.runners.find(man => man.from === 2);
+	room.page.innerWidth = width;
+	room.find("play-board").getBoundingClientRect = () => ({ left: 12, top, width: width - 24, height: 72 });
+	room.find("swing-batter").getBoundingClientRect = () => ({ left: 16, width: 76 });
+	let fit, bottom;
+	room.view.open = (_, measure) => { fit = measure(height); };
+	runner.open({});
+	const { marks, canvas, park } = drawingParts(room, { width, height });
+	const how = { width, height, room: fit, toImage: park.toImage, measure: marks.measure(canvas.context), names: { day: 3 } };
+	Object.defineProperty(canvas.context, "roundRect", { value: (x, y, w, h) => { bottom = y + h; } });
+	function labelAt(x, corners) {
+		const names = { corners, holder: () => "C", fielders: { C: { text: "C", px: 12, width: 10 } } };
+		const man = { at: { x, y: top }, size: 20, team: 0, who: "C", alpha: 1 };
+		marks.labels(canvas.context, [man], names, 0, null, width, height);
+		return bottom;
+	}
+	const step = runner.step("play", 1000);
+	function draw(pitcherCard, told) {
+		runner.draw(step, {}, { batterCard: true, pitcherCard, told });
+		const names = room.page.PlayLabels.of(play, how);
+		return { side: names.side(second.slot, 3500), bottom: [40, 120, width - 40].map(x => labelAt(x, names.corners)) };
+	}
+	const phases = [draw(true, false), draw(false, false), draw(false, true)];
+	assert.deepEqual(phases.map(p => p.side), ["right", "upper left", "upper left"]);
+	assert.deepEqual(draw(true, false), phases[0]);
+	const [before, during, after] = phases.map(p => p.bottom);
+	assert(before[0] === during[0] && during[0] === after[0] && during[0] < top - 100);
+	for (const i of [1, 2]) {
+		assert(during[i] > before[i] && during[i] > after[i], text({ before, during, after }));
+	}
+	return [true, "runner from second changes sides and the holder uses the space the panels leave"];
+});
+
 // Keep the boxes and the words the real canvas is asked to draw, with the frame measured as on the phone.
 row("field names clear the tab, both pieces and the scoreboard in either half", () => {
 	for (const [width, height, top, face] of [[360, 640, 503, 68], [411, 741, 604, 76], [741, 411, 328, 76]]) {

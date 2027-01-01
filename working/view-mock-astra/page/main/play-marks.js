@@ -12,6 +12,7 @@ const playMarks = (() => {
   const { KITS, INK } = playMen, { AMBER } = playFigure, { max, min, hypot } = Math;
   const MINT = getComputedStyle(document.documentElement).getPropertyValue('--mint').trim();
   const CORAL = '#ff8f7d', CREAM = '#fff6dc', WHITE = '#ffffff';
+  const inTrot = () => document.body?.dataset.trot !== undefined;
   const BURST_MS = 900;
   const OUT_HALF = 27;   // px: half the width of an OUT sign at its widest, as it pops in
   const CONTACT_SHADOW = [[1.5, '#06140c1e'], [1.22, '#06140c3c']];   // how much wider than a bag, how dark: the wider and lighter one makes its edge soft
@@ -183,6 +184,7 @@ const playMarks = (() => {
   // The runners' and the batter's labels, then the label of the fielder who has the ball, so that it is on top. A label stays whole in
   // the picture of `width` by `height`.
   function labels(g, men, names, t, you, width, height) {
+    if (inTrot()) return;
     const holder = names.holder(t), put = (box, name, man) => label(g, PlayLabels.inside(box, width, height, names.corners), name, man);
     for (const man of men) {
       const side = man.runs && man !== you ? names.side(man.slot, t) : null;
@@ -226,6 +228,7 @@ const playMarks = (() => {
   // with him; on a fly, or when he is out of the picture, it stands beside who took the ball. `still`: an out whose man has left stands where it
   // was made. A homer has no +N: its runs are given while the men still trot, and the sign says them.
   function tags(g, { told, lens, play, t, batting, still, names, result }, width, height) {
+    if (inTrot()) return;
     const his = batting === HOME, COLORS = { out: his ? CORAL : MINT, run: his ? MINT : CREAM };
     const all = PlayMoment.tagsAt(play, t), homer = all.some(({ what }) => what === 'gone');
     for (const tag of all) {

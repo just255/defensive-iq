@@ -32,7 +32,7 @@ const swingReplay = (() => {
     if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
     return PACE_MS.on;
   }
-  let bats, prepared, pitcher, index, step, paused, waiting, leaving, showBoard;
+  let bats, prepared, pitcher, index, step, paused, waiting, leaving, showBoard, restorePark;
 
   function result(bat) {
     if (!bat.field) return capital(bat.scoring);
@@ -59,17 +59,35 @@ const swingReplay = (() => {
     write($('swing-stats'), shown ? cornerCards.stats((told ? bat.after : bat.before).today, good, told ? null : bat) : '');
     write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good) : cornerCards.pitcher(pitcher));
   }
+  function holdResult() {
+    const { play, trotEnd } = step;
+    step.finished = true;
+    step.t = 0;
+    step.dur = prepared[index].after;
+    if (!play) return;
+    // A homer is called at first. Freeze the field after the trip home, even without a trot.
+    // A reduced-motion still normally draws the call, so give this single frame its exact time too.
+    const t = trotEnd ?? (play.entry.play.homer ? play.runners.find(man => !man.from).there
+      : Math.max(play.dur, ...play.runners.map(man => man.keys.at(-1).t)));
+    return { t, still: step.still && !play.entry.play.homer };
+  }
   function paint() {
     const bat = bats[index], { play } = step, t = playRunner.at(step);
-    if (step.phase && (!play || step.still || step.finished)) return;
-    const told = step.kind === 'play' && t >= step.tellAt;
-    const board = told ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
-    playRunner.draw(step, board, { batter: told ? EMPTY : bat.slot, told, batterCard: step.kind !== 'inning', pitcherCard: step.kind === 'before' });
-    if (play && t >= play.dur) step.finished = true;
+    if (step.phase && (!play || step.finished || step.still && step.phase === 'after')) return;
+    const scored = step.kind === 'play' && (step.skipped || t >= step.tellAt);
+    const board = scored ? bat.after : play ? PlayMoment.boardAt(play, t) : bat.before;
+    const more = { batterCard: step.kind !== 'inning', pitcherCard: step.kind === 'before' };
+    const trotting = playTrot.draw(step, board, { ...more, batter: bat.slot, told: false });
+    const told = scored && !trotting;
+    if (!trotting) {
+      const final = told && (bat.homer || step.skipped) && holdResult();
+      playRunner.draw(step, board, { ...more, ...final, batter: told ? EMPTY : bat.slot, told });
+      if (play && t >= play.dur) step.finished = true;
+    }
     const changes = play?.events.filter(event => event.t <= t).length;
     const phase = told ? 'after' : step.kind;
     if (step.phase !== phase || changes !== step.changes) {
-      const hits = bats.slice(0, index + Number(told)).filter(b => b.hit).length;
+      const hits = bats.slice(0, index + Number(scored)).filter(b => b.hit).length;
       showBoard({ ...board, hits, since: bat.before.runs });
       step.changes = changes;
     }
@@ -86,7 +104,7 @@ const swingReplay = (() => {
     try {
       const entry = SwingAtBats.entry(bat);
       if (!entry) throw new Error('standing field');
-      play = playRunner.ready(entry);
+      play = playRunner.ready({ ...entry, after: bat.after, solo: true });
     } catch (error) {
       console.warn(`Swing Away, at-bat ${index + 1}: ${error.message}`);
     }
@@ -99,15 +117,18 @@ const swingReplay = (() => {
     step.upcoming = play;
     step.after = after;
   }
-  function showPlay() {
+  function showPlay(skip = false) {
     const { upcoming: play, after } = step;
     step = playRunner.step('play', after);
     step.play = play;
     // The call and every scoring change must already be in the picture. A still shows them at once.
     step.tellAt = play && !step.still ? play.events.at(-1).t : 0;
     if (play && !step.still) step.dur = Math.max(play.dur, step.tellAt + after);
+    if (!skip) playTrot.ready(step, paint);
+    step.trotEnd = step.trot?.ends;
   }
   function done() {
+    playTrot.leave(step);
     leaving = true;
     playClock.stop();
     history.back();
@@ -115,6 +136,7 @@ const swingReplay = (() => {
   function next() {
     if (step.kind === 'inning') return beforePlay();
     if (step.kind === 'before') return showPlay();
+    if (step.trot) return playTrot.leave(step);
     if (last()) return done();
     index++;
     if (bats[index].inning === bats[index - 1].inning) return beforePlay();
@@ -129,6 +151,7 @@ const swingReplay = (() => {
   }
   function jump(i) {
     if (i < 0 || i >= bats.length) return;
+    playTrot.leave(step);
     index = i;
     beforePlay();
     paint();
@@ -139,10 +162,10 @@ const swingReplay = (() => {
     event.stopPropagation();
     if (step.kind === 'inning') return jump(index);
     if (step.phase === 'after') return jump(index + 1);
-    if (step.kind === 'before') showPlay();
-    // Seek exactly, even when the clock is paused between fractional milliseconds.
-    step.t = step.tellAt;
-    tick(0);
+    if (step.kind === 'before') showPlay(true);
+    step.skipped = true;
+    playTrot.leave(step);
+    paint();
   }, true);
   controls.onclick = event => {
     if (!bats || leaving) return;
@@ -176,8 +199,17 @@ const swingReplay = (() => {
     document.body.dataset.replay = 'on';
     $('swing-end').append(header);
     header.append($('header-tools'));
+    // The result owns the controls and the menu stays inert. Stop its camera while we borrow the park.
+    if (menu.open) menu.covered = true;
+    $('plays-from-above').before(canvas);
     parkBoard.paint();
     showBoard = playRunner.open(PlayNames.lineup(PLAYERS, pitcher), cards);
+    // playView's observer captures the overhead park first. Restore this same frame before paint,
+    // even while paused, when the open menu keeps render() from doing it after the capture.
+    if (menu.open) {
+      restorePark ??= new ResizeObserver(playTrot.redraw);
+      restorePark.observe($('plays-from-above').querySelector('canvas'));
+    }
     jump(0);
     controls.querySelector('button').focus();
     if (waiting) playClock.hold('city');
@@ -186,9 +218,14 @@ const swingReplay = (() => {
   function stop() {
     if (!bats) return;
     playClock.stop();
+    restorePark?.disconnect();
+    playTrot.leave(step);
     playView.close();
     bats = prepared = step = showBoard = null;
     delete document.body.dataset.replay;
+    $('overlay').before(canvas);
+    if (menu.open) menu.covered = false;
+    resize();
     $('game-score').before(header);
     if (menu.open) $('menu-top').append($('header-tools'));
     parkBoard.paint();

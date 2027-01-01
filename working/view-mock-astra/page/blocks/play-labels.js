@@ -1,5 +1,5 @@
-// Whose name shows on the picture of a play, when, and at which place by him it stands. Worked out once for a play and a size of box, before it
-// starts. Pure: the projection and the measure of a text are handed in. Uses motion's form of point, play-timeline, play-tell, play-places,
+// Whose name shows on the picture of a play, when, and at which place by him it stands. Worked out once per play, box size and set of visible panels.
+// Pure: the projection and the measure of a text are handed in. Uses motion's form of point, play-timeline, play-tell, play-places,
 // play-follow, play-names, play-hands.
 //
 // PlayLabels.of(play, { toImage, width, height, measure(text, px): its width in CSS px, names: { day, own: his saved name or nothing } }):
@@ -171,14 +171,13 @@ globalThis.PlayLabels = (() => {
 		return ends.filter(({ held }) => held === min(HOLD, steps.length)).reduce((a, c) => c.cost < a.cost ? c : a).path;
 	}
 
-	function work(play, how) {
+	function work(play, how, corners) {
 		const { width, height, measure, names: { day, own, hitter, defense } } = how, batting = play.entry.side, fitted = fitter(measure);
 		// A man's one label: where he plays and his name.
 		const tagged = (position, name) => fitted(name ? `${position} ${name}` : position);
 		const fielders = Object.fromEntries(Object.keys(play.fielders).map((position) => [position, tagged(position, defense ? defense(position) : PlayNames.fielder(1 - batting, position, day, own))]));
 		const runners = Object.fromEntries(play.runners.map(({ slot }) => [slot, hitter ? tagged(...hitter(slot)) : tagged(PlayNames.position(batting, slot), PlayNames.batter(batting, slot, own))]));
 		const holder = holders(play), long = STAYS / HOLD, count = max(1, floor(play.dur / long)), stepAt = (t) => min(count - 1, floor(t / long));
-		const corners = how.room?.corners?.(play.entry) ?? [];
 		// The last step takes what is left over.
 		const steps = Array.from({ length: count }, (_, b) => {
 			const from = b * long, span = (b === count - 1 ? play.dur : from + long) - from;
@@ -198,8 +197,16 @@ globalThis.PlayLabels = (() => {
 
 	function of(play, how) {
 		let made = kept.get(play);
-		if (made?.width !== how.width || made.height !== how.height || made.room !== how.room) kept.set(play, made = { room: how.room, width: how.width, height: how.height, labels: work(play, how) });
-		return made.labels;
+		if (made?.width !== how.width || made.height !== how.height || made.room !== how.room) {
+			const { room, width, height } = how;
+			made = { room, width, height, corners: room?.corners?.(play.entry) ?? [], layouts: new Map() };
+			kept.set(play, made);
+		}
+		// Side selection and the final move inside the picture use the very same panels.
+		const { corners, layouts } = made;
+		const visible = corners.reduce((mask, piece, i) => !piece.shown || piece.shown() ? mask | (1 << i) : mask, 0);
+		if (!layouts.has(visible)) layouts.set(visible, work(play, how, corners.filter((_, i) => visible & (1 << i))));
+		return layouts.get(visible);
 	}
 
 	return { of, under, beside, inside, ringOf, BAG, bagCorners, bagBox };

@@ -11,7 +11,6 @@ const playsFromAbove = (() => {
   const HOLD_MS = 400;   // a press this soon was meant for what stood there before
   const FRESH_FROM = 300, FRESH_MS = 500;   // when a new side comes on behind its card, and for how long
   const PICTURE = $('plays-from-above'), DECK = $('full-game'), LIST = $('play-list');
-  const SHEET = PICTURE.querySelector('canvas');
   const { EMPTY } = TL.Regulation;
   // `hands`: what start() was given, null when this is not running. `runs` and `painted`: the runs, and the whole board, painted last.
   let showBoard, hands = null, step = null, opened = false, listOpen = false, runs = null, painted = '';
@@ -67,31 +66,8 @@ const playsFromAbove = (() => {
     document.body.dataset.playStep = kind;
     fullGameScreen.write(DECK, playCards.deck(kind, !!fullGame.state.log.length || toldNow().told, !opened || !!parkScene.loading));
   }
-  // Only the picture from above fades. The board, its buttons and the hanging sign stay over both views.
-  let covered = 0;
-  function cover(share) {
-    if (share === covered) return;
-    SHEET.style.opacity = share ? 1 - share : '';
-    document.body.toggleAttribute('data-trot', share > 0);
-    covered = share;
-  }
-  function leaveTrot() {
-    cover(0);
-    try {
-      homerTrot.leave();
-    } catch (error) {
-      console.warn(`The field after the home run was not drawn: ${error.message}`);
-    }
-  }
-  // Keep the very same play and clock. If the homer was already announced it needs no second sign.
-  function failed(error) {
-    console.warn(`The home run trot was not drawn: ${error.message}`);
-    step.trot = null;
-    step.dur = step.still ? STILL_MS : step.play.dur;
-    leaveTrot();
-  }
   function paint() {
-    const { write } = fullGameScreen, { kind, play, trot, t } = step, { told, all } = toldNow(), entry = play?.entry;
+    const { write } = fullGameScreen, { kind, play } = step, { told, all } = toldNow(), entry = play?.entry;
     const changed = paintBoard();
     // The park's own board follows as a step begins, where taking the park again is not seen.
     if (!step.begun && parkBoard.paint(true)) playView.retake();
@@ -103,25 +79,15 @@ const playsFromAbove = (() => {
     if (step.counted !== told) paintCorners();
     const cards = up || !!play;
     const more = { batter: up ? GameDays.HIM : EMPTY, him: up, fresh, told, batterCard: cards, pitcherCard: cards };
-    if (trot) {
-      try {
-        const { sign } = trot, hangs = t >= sign.from && t < sign.to;
-        write($('play-sign'), hangs ? sign.html : '');
-        if (hangs) step.announced = true;
-        cover(homerTrot.show(trot, t, changed));
-        if (covered < 1) playRunner.draw(step, boardNow(), { ...more, shift: homerTrot.joltAt(trot, t) });
-        return;
-      } catch (error) {
-        failed(error);
-      }
-    }
+    const board = boardNow();
+    if (playTrot.draw(step, board, more, changed)) return;
     const news = play && play.sign !== null && at() >= play.sign;
     if (step.told !== told || step.news !== news) {
       write($('play-sign'), step.announced ? '' : playCards.sign(kind, told ? entry : null, news));
       step.told = told;
       step.news = news;
     }
-    playRunner.draw(step, boardNow(), more);
+    playRunner.draw(step, board, more);
   }
 
   // ---- From step to step ----
@@ -145,14 +111,7 @@ const playsFromAbove = (() => {
       next.dur = still ? STILL_MS : next.play.dur;
     }
     step = next;
-    if (next.play?.entry.play.homer && next.play.entry.side === GameRules.HOME && parkScene.on) {
-      try {
-        next.trot = homerTrot.plan(next.play, still, trotSign(next.play));
-        next.dur = next.trot.shown.to;
-      } catch (error) {
-        failed(error);
-      }
-    }
+    playTrot.ready(step, paint);
     if (kind === 'up') playTold.up(GameWords.sinceHis(fullGame.state.log));
   }
   // Gives what `work` gives. A script with no result for an at-bat never goes on quietly: then this gives undefined, and the step is "stuck".
@@ -172,8 +131,8 @@ const playsFromAbove = (() => {
     // A skip can pass the scoring moment without painting the new bases, even after falling back to the view from above.
     if (previous?.trot !== undefined) {
       fullGame.load();
-      leaveTrot();
-      delete previous.trot;
+      if (previous.trot) playTrot.leave(previous);
+      else placeFielders();
     }
     if (step?.kind === 'stuck') return;
     if (GameScript.waits(fullGame.state) !== 'over') return go(kind());
@@ -254,11 +213,6 @@ const playsFromAbove = (() => {
     forward(fullGame.skip, () => 'up');
     goOn();
   }
-  canvas.addEventListener('webglcontextlost', () => {
-    if (!step?.trot) return;
-    failed(new Error('the graphics memory was lost'));
-    paint();
-  });
   PICTURE.addEventListener('click', () => { if (step && step.dur !== Infinity) press(); });
   // While the list is open a press anywhere closes it, and does nothing else.
   document.addEventListener('click', event => {
@@ -281,7 +235,7 @@ const playsFromAbove = (() => {
     if (!hands) return;
     if (listOpen) closeList();
     playClock.stop();
-    if (step?.trot) leaveTrot();
+    playTrot.leave(step);
     if (opened) playView.close();
     showBoard = null;
     for (const id of ['play-card', 'play-sign']) fullGameScreen.write($(id), '');
@@ -295,17 +249,7 @@ const playsFromAbove = (() => {
   return {
     // `bat`: he goes to the plate. `ended`: the game is over. `leave`: back to the days.
     start, stop,
-    // A resize or the arrival of the city can redraw the park even with the clock stopped.
-    redrawTrot() {
-      if (!covered) return false;
-      try {
-        homerTrot.show(step.trot, step.t);
-      } catch (error) {
-        failed(error);
-        paint();
-      }
-      return true;
-    },
+    redrawTrot: playTrot.redraw,
     // The gold button, the picture and the space bar.
     press, skip, list,
     // The board as it is shown now: { inning, half, runs, outs, bases, since: the runs as this step began }, or null when this is not running.

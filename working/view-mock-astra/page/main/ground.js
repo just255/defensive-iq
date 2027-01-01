@@ -1,5 +1,4 @@
-// A repeatable noise tile supplies everything from clay grains to tufts of grass.
-// The surface pattern is evaluated in field coordinates, including the chalk.
+// The playing surface, park and city share this noise map.
 const tile = new THREE.DataTexture(new Uint8Array(256*256*4),256,256);
 {
   const rand=randomStream(724);
@@ -9,9 +8,9 @@ const tile = new THREE.DataTexture(new Uint8Array(256*256*4),256,256);
   tile.minFilter=THREE.LinearMipmapLinearFilter;
   tile.generateMipmaps=tile.needsUpdate=true;
 }
-// Close up: blades, crumbs, pebbles and cleat prints (turf-tile.js).
-const TURF_DOTS = 512;
-const turfTile = new THREE.DataTexture(bakeTurf(TURF_DOTS,randomStream(412)),TURF_DOTS,TURF_DOTS);
+// One drawing of angular bends for the grass lip and the cut rims.
+const TURF_DOTS = 256;
+const turfTile = new THREE.DataTexture(bakeTurf(TURF_DOTS),TURF_DOTS,TURF_DOTS);
 turfTile.wrapS=turfTile.wrapT=THREE.RepeatWrapping;
 turfTile.magFilter=THREE.LinearFilter;
 turfTile.minFilter=THREE.LinearMipmapLinearFilter;
@@ -19,7 +18,8 @@ turfTile.anisotropy=4;
 turfTile.generateMipmaps=turfTile.needsUpdate=true;
 const turf = new THREE.ShaderMaterial({
   side:THREE.DoubleSide,
-  uniforms: {noiseMap:{value:tile}, turfMap:{value:turfTile}, tileM:{value:TILE_M}, moundZ:{value:0}, basePath:{value:0}, fenceD:{value:0},
+  uniforms: {turfMap:{value:turfTile}, noiseMap:{value:tile}, poles:{value:new THREE.Vector2(COUNT_PARK.radius_at(-45),COUNT_PARK.radius_at(45))},
+             moundZ:{value:0}, basePath:{value:0}, fenceD:{value:0},
              leadFoot:{value:new THREE.Vector4()}, rearFoot:{value:new THREE.Vector4()}, batterScale:{value:1}, ...fieldLight.uniforms},
   vertexShader:`
     varying vec3 p;
@@ -29,35 +29,69 @@ const turf = new THREE.ShaderMaterial({
       gl_Position=projectionMatrix*viewMatrix*world;
     }`,
   fragmentShader:LIGHT_TEXT+`
-    uniform sampler2D noiseMap,turfMap;
-    uniform float tileM,moundZ,basePath,fenceD;
+    uniform sampler2D turfMap,noiseMap;
+    uniform vec2 poles;
+    uniform float moundZ,basePath,fenceD;
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
-    // dragged dirt, for the parks' track alone: the field's own dirt shows no lines
-    // 1 while a pattern that repeats every so many meters is wider than about four dots, 0 before it could flicker. dotM: how much of it a dot spans.
-    float seen(float dotM,float every){return 1.-smoothstep(.16,.42,dotM/every);}
-    // The lines a drag mat leaves: along is the distance across them, in passes as wide as the mat. drift: 0 to 1, unlike from place to place.
-    vec2 dragged(float along,float dotM,float drift){
-      float pass=along*3.4+drift*1.5, lines=sin(along*157.+drift*2.)+.6*sin(along*97.+drift*3.);
-      return vec2(clamp(lines*1.3,-1.,1.)*seen(dotM,.04)*smoothstep(-.6,.5,sin(pass*1.7+drift*4.)),sin(pass)*seen(dotM,1.85));
+    // The kit loader uses these markers to share the clay and chalk with the track.
+    // dragged dirt
+    // Coverage of a painted edge in metres. Take derivatives before choosing a surface.
+    float paint(float d,float width) {
+      return 1.-smoothstep(-width,width,d);
     }
-    // end of dragged dirt
-    float edge(float d) {
-      float a=max(.0006,fwidth(d)*.56);
-      return 1.-smoothstep(-a,a,d);
+    // Four reads for both surfaces. Reuse independent channels for dirt on the chalk.
+    float fineDirt(vec2 u,vec2 hand,float dotM,out float specks) {
+      vec4 fines=texture2D(noiseMap,mat2(.6,.8,-.8,.6)*u/1.39);
+      float grain=.075*(fines.r-.5)*(1.-smoothstep(.003,.008,dotM));
+
+      // Shift the same peaks half a texel for a lit face and its tiny shadow.
+      // Vary the spacing and number of loose crumbs, leaving the clay color alone.
+      vec2 loose=mat2(.91,-.41,.41,.91)*u/2.73+.008*hand;
+      vec4 crumbs=texture2D(noiseMap,loose);
+      float shade=texture2D(noiseMap,loose+vec2(.0018,.0009)).b;
+      float threshold=.745-.14*hand.x+.09*(fines.g-.5);
+      float relief=.15*smoothstep(threshold,.97,crumbs.b)-.17*smoothstep(threshold,.97,shade);
+      specks=.72*fines.a+.28*crumbs.r;
+
+      // Keep the rake straight. Only its strength varies across the clay.
+      vec2 drag=mat2(.97,.24,-.24,.97)*u/vec2(67.,2.4);
+      float marks=.10*(texture2D(noiseMap,drag).g-.5)*(.7+.45*hand.y);
+      return grain+(relief+marks)*(1.-smoothstep(.005,.013,dotM));
     }
     float falloff(vec2 delta,vec2 size) {
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
-    // The dirt's fine, even grain, its pebbles held down: the field's and the mound's. From the close soil, the fine and the coarse noise.
-    float grain(vec4 soilDot,vec4 tuft,vec4 grit){return clamp(soilDot.g,-.45,.45)*.23+tuft.y*.012+grit.r*.02;}
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+      float x=abs(u.x),z=u.y,baseZ=z+.4318;
+      float foul=(baseZ-x)*.707107;
+      float wear=falloff(vec2(x-.72,z),vec2(.48,.5));
+      // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
+      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      float boxes=abs(max(box.x,box.y))-.028;
+      float stripe=max(abs(foul)-.037,.807-z);
+      float chalk=min(boxes,stripe);
+      float chalkAA=max(.0015,.56*fwidth(chalk));
+      // The paint stays straight. Dirt breaks up the last 9 mm and the runs by the feet.
+      float fringe=smoothstep(-.009,0.,chalk);
+      float over=smoothstep(.635,.79,specks+.26*fringe+.075*wear);
+      float dirt=.82*over*(1.-smoothstep(.004,.010,dotM));
+      col=mix(col,vec3(.93,.85,.70),.18*exp(-60.*max(chalk,0.)));
+      col=mix(col,vec3(.97,.90,.745),paint(chalk,chalkAA)*.95*(1.-dirt));
+      return col;
+    }
+    // end of dragged dirt
+    float edge(float d) {
+      float a=max(.0006,fwidth(d)*.56);
+      return paint(d,a);
+    }
     // Mown bands, -1 or 1, and 0 where they would be too fine to see. The first one lies in the middle of the field.
-    float bands(float at,float rough){
+    float bands(float at){
       const float WIDE=2.35;
       float turn=at*3.14159/WIDE, w=fwidth(turn);
-      return (smoothstep(-.09-w,.09+w,cos(turn)+rough)*2.-1.)*(1.-smoothstep(.7,1.9,w));
+      return (smoothstep(-.09-w,.09+w,cos(turn))*2.-1.)*(1.-smoothstep(.7,1.9,w));
     }
     // A ground point in a batter's foot frame: x along the foot's heading (foot.zw), at the batter's scale.
     vec2 footFrame(vec2 u,vec4 foot){vec2 d=(u-foot.xy)/batterScale;
@@ -65,14 +99,10 @@ const turf = new THREE.ShaderMaterial({
     void main(){
       float x=abs(p.x),z=-p.z;
       vec2 u=vec2(p.x,z);
-      vec4 tuft=texture2D(noiseMap,u*vec2(.172,.097))-.5;
-      vec4 grit=texture2D(noiseMap,u*vec2(.038,.058))-.5;
-      // The blades are drawn out away from home: from the plate and behind a followed ball they then seem to stand.
-      vec4 leaf=(texture2D(turfMap,u*vec2(1.,.46)/tileM)-.502)*2.;
-      vec4 soilDot=(texture2D(turfMap,u/tileM)-.502)*2.;
-      vec4 clump=(texture2D(turfMap,mat2(.957,.29,-.29,.957)*u*vec2(.21,.15)/tileM)-.502)*2.;
-      float broad=sin(u.x*.61+1.7*sin(u.y*.37))*sin(u.y*.53+1.5*sin(u.x*.29+2.));
-      float mottling=dot(grit.rgb,vec3(.28,.25,.35))+.22*sin(u.x*1.9+2.1*sin(u.y*1.3))*sin(u.y*1.7+1.8*sin(u.x*1.1+1.));
+      // Keep derivatives outside the grass branch, but skip its bed sample on clay.
+      vec2 bedUV=mat2(.96,.28,-.28,.96)*u/vec2(19.,12.);
+      vec2 bedDx=dFdx(bedUV), bedDy=dFdy(bedUV);
+      vec2 hand=texture2D(turfMap,u/vec2(4.3,3.1)+vec2(.21,.47)).rb*2.-1.;
       float home=length(u+vec2(0.,.2159));
       float baseZ=z+.4318;
       float foul=(baseZ-x)*.707107;
@@ -80,69 +110,74 @@ const turf = new THREE.ShaderMaterial({
       float arc=length(vec2(x,baseZ-basePath*.68));
       float bag=max(abs(baseZ-diag)+x,0.)*.707107;
       float paths=max(max(-foul-1.03,arc-basePath*1.015),diag*.707107-1.32-bag);
-      // Tips of grass hang over the dirt, and between them the cut runs in.
       float cutEdge=min(home-3.9624,paths);
-      float infield=edge(cutEdge+leaf.a*.03+tuft.x*.022);
       float mound=length(vec2(x,z-moundZ-.43));
-      float onMound=edge(mound-2.7432+leaf.a*.02);
-      // How much a dot spans is asked here, for in a branch it cannot be. Each kind of ground is then worked out only where it lies.
-      float rough=.16*tuft.x+.1*clump.r, along=bands(u.x,rough), across=bands(u.y-1.1,rough);
+      // Move only the boundary between paints. The lip, shade and clay keep
+      // their original distances. Turn the small facets across the cut.
+      vec2 span=fwidth(u);
+      float dotM=max(span.x,span.y);
+      vec2 rim=texture2D(turfMap,mat2(.93,.37,-.37,.93)*u/.63+.18*hand).rb*2.-1.;
+      // Fade when a pixel spans the full swing across a rim, or the turns along it.
+      float cutSpan=fwidth(cutEdge), moundSpan=fwidth(mound);
+      float turns=1.-smoothstep(.012,.032,dotM);
+      float cut=.006*turns*(1.-smoothstep(.004,.012,cutSpan));
+      float hill=.004*turns*(1.-smoothstep(.003,.008,moundSpan));
+      float infield=paint(cutEdge+cut*rim.x,max(.0006,.56*cutSpan));
+      float onMound=paint(mound-2.7432+hill*rim.y,max(.0006,.56*moundSpan));
+      float along=bands(u.x), across=bands(u.y-1.1);
+      float pixel=max(.0006,.56*length(span));
       vec3 grass=vec3(0.), soil=vec3(0.);
-      float wear=falloff(vec2(x-.72,z-.06),vec2(.48,.75));
 
-      // ---- Grass. A mown band lies away from the mower: seen along it it is light, against it dark, and from the side the bands across show.
+      // Grass. Let the mower passes run uninterrupted across the open field.
       if(infield<1.){
         vec3 look=p-cameraPosition;
         vec2 way=vec2(look.x,-look.z)/length(vec3(look.x,look.z,look.y*.6));
         float lay=-along*(.24+.66*way.y)+across*(.17+.5*abs(way.x));
-        grass=mix(vec3(.118,.312,.176),vec3(.205,.43,.222),clamp(.5+.5*lay,0.,1.));
-        float tone=leaf.r*.62+clump.r*.34+tuft.y*.16+mottling*.17;
-        grass*=1.+tone;
-        // Tips are yellower, roots bluer.
-        grass+=vec3(.05,.03,-.025)*clamp(leaf.r*1.3+clump.r*.5,-.6,1.)+vec3(.022,.012,-.006)*(broad+mottling);
-        grass*=.86+.18*smoothstep(3.6,8.,z);
-        grass=mix(grass,vec3(.196,.372,.268),smoothstep(23.,fenceD,z)*.55);
-        // The cut edge: the blades there stand free and catch light, and shade their own foot.
+        float light=clamp(.5+.5*lay,0.,1.);
+        grass=mix(vec3(30,80,45),vec3(52,110,57),light);
+
+        // A short strip of pressed grass tapers away from the front of the mound.
+        float forward=moundZ-z;
+        float tread=max(x+.09*forward-.97,max(1.-forward,forward+.32*x-4.8));
+        grass+=vec3(3,2,-1)*paint(tread,pixel);
+
+        // The taller uncut lip runs only on the grass side. Shade under it stays narrow.
+        float lip=min(cutEdge,mound-2.7432);
+        float bed=textureGrad(turfMap,bedUV,bedDx,bedDy).b*2.-1.;
+        float thick=paint(lip-.32-.09*bed-.035*hand.x,pixel);
+        grass-=vec3(5,8,3)*thick;
         grass*=1.+.2*exp(-abs(cutEdge-.05)*22.)-.13*exp(-abs(cutEdge-.2)*9.);
         grass*=1.-.31*exp(-abs(mound-2.7432)*14.);
+
+        // Follow the park's rounded fence from each pole to center (cosine of twice the bearing).
+        float pole=u.x<0.?poles.x:poles.y;
+        float radius2=x*x+baseZ*baseZ;
+        float fence=pole+(fenceD-pole)*max(0.,baseZ*baseZ-x*x)/max(1.,radius2);
+        float shade=paint(fence-sqrt(radius2)-12.,pixel*1.5);
+        grass-=vec3(4,6,1)*shade;
+        grass*=.86+.18*smoothstep(3.6,8.,z);
+        grass/=255.;
       }
 
-      // ---- Dirt
+      // One raked clay throughout. Wear fades across both boxes together.
+      float specks;
+      float grain=fineDirt(u,hand,dotM,specks);
+      vec3 clay=vec3(159,90,54)/255.*(1.+grain);
       if(infield>0.){
-        // No tone here follows a circle: they all change straight away from home, or lie in one soft spot.
-        soil=mix(vec3(.405,.222,.158),vec3(.695,.408,.25),smoothstep(-.95,3.65,z));
-        soil=mix(soil,vec3(.625,.352,.21),smoothstep(3.6,6.,z));
-        // Trodden, in the boxes and where he leaves them for first: a little darker, no more.
-        soil-=vec3(.111,.075,.046)*(wear*.9+falloff(u-vec2(.3,1.4),vec2(1.3,.6))*.12);
-        soil*=1.-.025*broad;
-        soil+=soil*vec3(1.55,1.5,1.4)*grain(soilDot,tuft,grit);
-        // A few faint prints of cleats, in the boxes and behind the plate.
-        float steps=smoothstep(.4,1.,wear*1.1+falloff(u+vec2(0.,1.25),vec2(.5,.42))*.8+grit.g*.6+tuft.z*.2);
-        soil*=1.+soilDot.b*.28*steps;
-        // The grass shades the foot of its cut edge.
+        float worn=falloff(u+vec2(0.,.35),vec2(2.4,2.25));
+        soil=mix(clay,vec3(103,55,39)/255.*(1.+grain),worn);
         soil*=1.-.34*exp(min(cutEdge,0.)*30.);
       }
       vec3 col=mix(grass,soil,infield);
 
-      // Pitcher's mound: darker toward home, a little trodden before the rubber and where his foot lands.
       if(onMound>0.){
-        vec3 clay=mix(vec3(.585,.342,.205),vec3(.735,.465,.28),smoothstep(-2.7,1.6,z-moundZ-.43));
-        float landing=falloff(vec2(p.x+.12,z-moundZ+1.85),vec2(.6,.6)), dug=falloff(vec2(p.x-.05,z-moundZ+.2),vec2(.6,.4));
-        clay*=1.+1.35*grain(soilDot,tuft,grit);
-        clay*=1.-.09*(landing+dug);
-        clay*=1.-.4*falloff(vec2(p.x-.3,z-moundZ+.18),vec2(.83,.57));
-        clay*=1.-.32*falloff(vec2(x-.22,z-moundZ+.11),vec2(.19,.22));
-        col=mix(col,clay,onMound);
+        float dz=z-moundZ;
+        float push=falloff(vec2(p.x-.05,dz+.2),vec2(1.1,1.05));
+        float land=falloff(vec2(p.x+.12,dz+1.85),vec2(1.1,1.05));
+        col=mix(col,clay*(1.-.04*push-.03*land),onMound);
       }
 
-      // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
-      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
-      float chalk=min(abs(max(box.x,box.y))-.028,max(abs(foul)-.037,.807-z));
-      float crumbs=soilDot.g*.7+clump.g*.75;
-      float dust=edge(chalk+crumbs*.022+tuft.y*.012+grit.r*.006);
-      // Dust beside the line, and dirt that shows through it.
-      col=mix(col,vec3(.93,.85,.70),clamp(.34*exp(-30.*max(chalk,0.))*(.75+crumbs*1.6),0.,.5));
-      col=mix(col,vec3(.97,.90,.745)*(1.+soilDot.g*.13),dust*clamp(.9+.16*grit.g-.3*wear+.9*min(crumbs+.1,0.),0.,1.));
+      col=chalked(col,u,dotM,specks);
       col*=1.-.38*falloff((u-.5*(leadFoot.xy+rearFoot.xy))/batterScale,vec2(.54,.85));
       vec2 front=footFrame(u,leadFoot), rear=footFrame(u,rearFoot);
       col*=1.-.84*falloff(front,vec2(.176,.092))-.84*falloff(rear,vec2(.18,.097));
@@ -152,7 +187,7 @@ const turf = new THREE.ShaderMaterial({
       float plate=max(max(x-.2159,z),-z+x-.4318);
       col*=1.-.6*exp(-abs(plate)*92.);
       vec3 rubber=mix(vec3(.73,.665,.54),vec3(.982,.951,.834),smoothstep(0.,.014,-plate));
-      col=mix(col,rubber*(1.+soilDot.g*.05+clump.g*.05),edge(plate));
+      col=mix(col,rubber,edge(plate));
       col=groundLit(col,p);
       gl_FragColor=vec4(col,1.);
     }`

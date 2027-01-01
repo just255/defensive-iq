@@ -16,7 +16,7 @@ const at = (...path) => pathToFileURL(join(FOLDER, ...path)).href;
 
 withThree(FOLDER);
 // The crowd's pictures are painted on canvases that nobody looks at here.
-globalThis.document = { createElement: () => ({ getContext: () => anything }) };
+globalThis.document = { createElement: () => ({ getContext: () => anything, addEventListener() {} }) };
 const { PARKS, placeOf } = await import(at(PARTS, "parks.mjs")), { makeBuilder, makePark } = await import(at(PARTS, "park.mjs"));
 const { TL } = loadPage(["tl-physics", "tl-play"], join(FOLDER, PAGE)), { COUNT_PARK } = TL.PlayCount;
 

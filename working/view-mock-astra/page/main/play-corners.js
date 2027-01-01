@@ -25,7 +25,7 @@ function playCorners(batter, log, told) {
   }
   if (home) write(arm, cornerCards.pitcher(fullGame.pitcher()));
   else {
-    const tag = GameDays.TEAMS[HOME].throws + 'HP', name = PlayNames.fielder(HOME, 'P');
+    const tag = cornerCards.pitcherTag(HOME), name = PlayNames.fielder(HOME, 'P');
     write(arm, cornerCards.facing({ tag, name, kit: CARD_KITS.bat }));
     arm.querySelector('.arm > span').textContent = `${GameWords.strikeouts(log, side)} K today`;
   }

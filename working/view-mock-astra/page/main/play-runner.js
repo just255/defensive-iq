@@ -2,6 +2,8 @@
 const playRunner = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const STILL_MS = 1600;
+  // The label layout is cached, but the panels can change while that same play is on screen.
+  const panels = {};
   // Measure the joined frame once per fit, including the safe area below it.
   // A turn of the phone refits the pieces even when the clock is stopped.
   function open(names, repaint) {
@@ -21,7 +23,7 @@ const playRunner = (() => {
       previous = '';
       if (board) show(board);
       if (repaint) repaint();
-      return { ...Follow.room(height - rect.top, sideways, replay), corners: cornerCards.corners(rect, sideways, replay) };
+      return { ...Follow.room(height - rect.top, sideways, replay), corners: cornerCards.corners(rect, sideways, replay, panels) };
     }
     resize();
     playView.open(names, measure);
@@ -39,6 +41,9 @@ const playRunner = (() => {
   const at = step => step.still && step.play ? step.play.dur : step.t;
   function draw(step, { bases, outs, half }, more) {
     const { play = null, from, still } = step;
+    panels.batter = more.batterCard;
+    panels.pitcher = more.pitcherCard;
+    panels.result = more.told;
     playView.draw({ play, t: at(step), bases, outs, batting: half, from, still, step, ...more });
   }
   function advance(step, ms, end) {

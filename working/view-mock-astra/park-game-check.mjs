@@ -57,7 +57,7 @@ function open({ texts = {}, edits = [], undrawable = [], isFull = false, atMenu 
 	let entered = 0, isCard = false;
 	const settings = { open: false, leave() {}, enter() { entered++; } }, document = { hidden: false, querySelector: () => ({ textContent: "" }) }, stepOut = { open: false, paint() {} }, scene = new Set();
 	const element = () => ({ hidden: false, style: {}, textContent: "", value: "", options: [], handlers: {}, scrollIntoView() {}, focus() {}, replaceChildren(...all) { this.options = all; }, prepend(one) { this.options = [one, ...this.options.filter((other) => other !== one)]; one.remove = () => { this.options = this.options.filter((other) => other !== one); }; }, addEventListener(name, handler) { this.handlers[name] = handler; } });
-	const sheet = { getContext: () => anything, getBoundingClientRect: () => ({ width: 390, height: 460 }) };
+	const sheet = { getContext: () => anything, addEventListener() {}, getBoundingClientRect: () => ({ width: 390, height: 460 }) };
 	// The cover and what stands over it, each with its line of words.
 	const covering = (line) => ({ ...element(), hidden: true, line, querySelector: () => line, toggleAttribute(name, is) { this[name] = is; } });
 	Object.assign(elements, { "park-cover": covering({ textContent: "" }), "park-failed": covering({ textContent: "" }) });
@@ -651,7 +651,7 @@ await holds("the view from above takes the park once for each change while it is
 
 // ---- The scoreboard: the park's own drawing and main/park-board.js, in the page as stand-in-page.mjs plays it ----
 // The park's canvases draw nothing here: what stands on a board is kept on its texture.
-globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => anything }) };
+globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => anything, addEventListener() {} }) };
 const { makePark: makeRealPark } = await import(pathToFileURL(join(FOLDER, "park", "park.mjs")).href), BOARD = "park-board.js";
 const classic = PARKS.find(({ id }) => id === "classic");
 // The one mesh a park's scoreboards make, its face: the only one whose texture says what stands on it. Null in a park without a board.

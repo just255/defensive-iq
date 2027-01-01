@@ -18,7 +18,7 @@ const BLOCKS = ["tl-physics", "tl-play", "tl-pitching", "staff", "shared-save", 
 const PLAYED = new Set(["main/tuning", "main/version", "main/opening-choices", "main/device-store", "main/kept-choice", "main/hitting-choice", "main/aim-choice", "main/elements", "main/game-state",
 	"main/helpers", "main/pitch-maker", "main/best-moment", "main/bat-turn", "main/plate-reach", "main/physics-adapter", "main/contact-words", "main/advance", "main/tap-time", "main/timing-words",
 	"main/scoring", "main/play", "main/play-words", "main/finish-pitch", "main/homer-sign", "main/panels", "main/swing-marks", "main/review-tags", "main/hit-oval", "main/swing-aim", "main/taps", "main/pitch-clock",
-	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-men", "main/play-clock", "main/block-digits", "main/scorebug", "main/result-sign", "main/corner-cards", "main/play-runner", "main/game-so-far", "main/play-told", "main/play-cards", "main/play-corners", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
+	"main/new-game", "main/pitch-loop", "main/level", "main/swing-scales", "main/full-game", "main/play-men", "main/play-clock", "main/block-digits", "main/scorebug", "main/result-sign", "main/corner-cards", "main/play-runner", "main/play-trot", "main/game-so-far", "main/play-told", "main/play-cards", "main/play-corners", "main/plays-from-above", "main/full-game-screen", "main/day-board", "main/work-the-count", "main/lineup-at-the-plate", "main/batting-options",
 	"main/fireworks", "main/tower-lamps", "main/people-shadows", "main/trot-men", "main/homer-trot",
 	"main/hold-ring", "main/card-face", "main/player-cards", "derby/words", "derby/mode", "main/swing-daily", "main/swing-replay", "main/swing-screen", "main/menu", "main/settings", "main/hitting-setting", "main/aim-setting", "main/controls"].map((name) => `page/${name}.js`));
 
@@ -275,7 +275,12 @@ export function openPage(folder, search = "", storage = phone(), tab = null, dat
 		screen: () => ({ x: 0, y: 0 }), screenRadius: () => 1, ahead: () => true, trail: () => drawn.push("ring"),
 		camera: anything, zone: {}, frame: {}, controls: [], follow: {}, ballFace: { toDataURL: () => "" },
 		stepOut: { open: false, asked: false, show: nothing, paint: nothing, onHistory: () => false }, updates: { open: false, paint: nothing }, splash: { open: false },
-		whatsNew: { onHistory: () => false }, ResizeObserver: class { observe() {} }, derbyFire: anything,
+		whatsNew: { onHistory: () => false }, derbyFire: anything,
+		ResizeObserver: class {
+			constructor(redraw) { this.redraw = redraw; }
+			observe(element) { this.element = element; element.onResize = this.redraw; }
+			disconnect() { delete this.element.onResize; }
+		},
 		// The player's screen is never open here, and the menu's plate draws nothing: my-player-check.mjs plays both.
 		playerScreen: { onHistory: () => false, cancel: nothing, loading: false, stepping: false }, playerPlate: { ask: nothing },
 		// The picture of the plays from above: the moment it was given last, and whether it is open.

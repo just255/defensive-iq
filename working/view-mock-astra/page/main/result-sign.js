@@ -21,7 +21,8 @@ function resultSign(head, detail = '', homer = false, stakes = '') {
 function trotSign({ entry, ball }) {
   const { side, before, after, runs } = entry, lead = game => game.runs[side] - game.runs[1 - side];
   const { score } = GameWords.runSign(entry), feet = Math.round(Math.hypot(...ball.find(({ kind }) => kind === 'fly').to) * TL.Units.M_TO_FT);
-  const fact = lead(after) === 0 ? `Ties it ${score}` : lead(before) <= 0 && lead(after) > 0 ? `Takes the lead ${score}` : `${feet} ft`;
+  // With one team at bat there is nobody to tie or to lead.
+  const fact = entry.solo ? `${feet} ft` : lead(after) === 0 ? `Ties it ${score}` : lead(before) <= 0 && lead(after) > 0 ? `Takes the lead ${score}` : `${feet} ft`;
   const html = resultSign(HOMER_NAMES[runs], fact, true), box = $('play-sign');
   fullGameScreen.write(box, html);
   try {
