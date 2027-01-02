@@ -6,6 +6,7 @@
 //        the cards, the buttons and the list fit; with reduced motion a play is one still
 //   C7, C8, C14, C20, C33, C34  the plays played on a player's screen: plays-from-above-live.mjs
 //   T10  the picture is of the park that is in the scene now, it outlives the graphics memory and a refresh, and the at-bat is after it as it was before;
+//        T10-kit checks both copies of the ground shader in the park builder. T10-base compares the at-bat pixels too.
 //        every park he picks in Settings is in the open view at once, and after a refresh as soon as it is loaded. T10-blocked: a full game loaded
 //        again with the parks' file not to be had stands under the cover, and goes on once it is tried again
 //   T8b  at Big the city is in the picture, taken once, after the play that was on as it came
@@ -281,7 +282,7 @@ function atThePlate() {
   proof.render();
   scene.traverseVisible(({ type, matrixWorld }) => things.push(`${type} ${matrixWorld.elements.map(value => value.toFixed(5)).join()}`));
   return { place: camera.matrixWorld.elements.join(), lens: camera.projectionMatrix.elements.join(), canvas: [width, height, at.width, at.height].join(),
-    seen: `${things.length} things, ${things.join(' | ')}`,
+    seen: `${things.length} things, ${things.join(' | ')}`, picture: renderer.domElement.toDataURL(),
     zone: `${zone.visible} ${zone.matrixWorld.elements.join()}`, score: words('#game-score'), board: words('.scoreboard'),
     clear: String(!middle.closest('#plays-from-above')) };
 }
@@ -500,11 +501,11 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
       const apart = pictures.apart(last, pictures.now());
       // Another park meanwhile: only a new picture can show it.
       otherPark(true);
-      return apart;
+      return { apart, plate: proof.turf.uniforms.plateExtra.value, boxes: proof.turf.uniforms.boxExtra.value };
     });
     await memoryBack();
     const back = await run(() => { const apart = pictures.apart(last, pictures.now()); otherPark(false); proof.playView.retake(); const same = pictures.apart(last, pictures.now()); return { apart, same }; });
-    return [lost === 0 && isNew(back.apart) && back.same < SAME, `gone: ${lost * 100} % differs; back, with another park: ${(back.apart * 100).toFixed(2)} %; with the first again: ${(back.same * 100).toFixed(3)} %`];
+    return [lost.apart === 0 && lost.plate === 0 && lost.boxes === 0 && isNew(back.apart) && back.same < SAME, `gone: ${JSON.stringify(lost)}; back, with another park: ${(back.apart * 100).toFixed(2)} %; with the first again: ${(back.same * 100).toFixed(3)} %`];
   }, LOST);
   await row('T10-parks', 'each park he picks in Settings is in the open view at once, as when the game opens it again, and it outlives the graphics memory', thenSpecPark(async () => {
     const faults = [], figures = [], openedAgain = async () => { await toPlate(); await picture(); };
@@ -675,6 +676,34 @@ export async function playsFromAboveSpec({ go, refresh, evaluate, call, until, u
     return [!differs.length && base.clear === 'true', `${differs.length ? `not the same: ${differs.map(key => `${key}: ${base[key].slice(0, 160)} / ${now[key].slice(0, 160)}`).join('; ')}; ` : ''}${now.canvas}, ${now.seen.split(',')[0]}, ${now.board}`];
   });
   else if (isAsked(id => id === 'T10-base')) console.log('T10-base LEFT OUT | no other copy of the page to compare with: give BASE=<its file>');
+  await row('T10-kit', 'the builder draws the turf and track with linked shaders and no scale settings', async () => {
+    await call('Page.navigate', { url: new URL('park-builder.html', testPage).href });
+    await until(() => evaluate('!!window.mock && !!document.querySelector(".card.ready")'), 'The park builder did not load');
+    await press('.card.ready');
+    await until(() => evaluate('mock.screen === "look" && !!mock.stage.drawn?.object.parent'), 'The park did not open');
+    await run(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const programs = await run(() => {
+      const { stage } = mock, programs = {}, hooks = new Map();
+      // Read the program actually in use after each mesh is drawn, including the uniforms the kit leaves to WebGL.
+      stage.drawn.object.parent.traverse(mesh => {
+        const material = mesh.material;
+        if (!material?.fragmentShader?.includes('chalked(')) return;
+        const kind = material.name === 'track' ? 'track' : 'turf';
+        hooks.set(mesh, mesh.onAfterRender);
+        mesh.onAfterRender = renderer => {
+          const gl = renderer.getContext(), program = gl.getParameter(gl.CURRENT_PROGRAM);
+          programs[kind] = gl.getProgramParameter(program, gl.LINK_STATUS) && ['plateExtra', 'boxExtra'].every(name => {
+            const place = gl.getUniformLocation(program, name);
+            return !(name in material.uniforms) && (kind === 'track' ? place === null : place !== null && gl.getUniform(program, place) === 0);
+          });
+        };
+      });
+      try { stage.draw(0); }
+      finally { for (const [mesh, hook] of hooks) mesh.onAfterRender = hook; }
+      return programs;
+    });
+    return [programs.turf && programs.track, JSON.stringify(programs)];
+  });
   await drive.stop();
   if (!count) throw Error('No row was run');
   if (failed.length) throw Error(`plays-from-above failed: ${failed.join(', ')}`);

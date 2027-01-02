@@ -1,7 +1,7 @@
 // node play-motion-check.mjs [page]: what is seen of the full game's plays from above: what each man does (page/blocks/play-acts.js,
 // play-tell.js, play-poses.js), where he stands on the picture (play-places.js), which part of the park is in view (play-follow.js) and whose
 // name shows (play-labels.js). No browser: the projection is this file's own. The rows of C5 are run on one play of each kind for each side at
-// bat, every 5 ms; the others on every scripted play of the seven days, or on every one that moves differently. Each row is also run on a wrong
+// bat, every 5 ms; the others on every scripted play of the seven days, or on every one that moves differently. Except for the comparison with 0.93, each row is also run on a wrong
 // version of the code, which it must refuse; it says what it caught. Expected times and places are by hand. The first word of a row is its
 // case's id.
 import { dirname } from "node:path";
@@ -42,6 +42,8 @@ const eachKind = [...ALL.reduce((kinds, entry) => {
 	if (!best || men(entry) - men(best) > 0 || men(entry) === men(best) && entry.runs > best.runs) kinds.set(key, entry);
 	return kinds;
 }, new Map()).values()];
+// With men on, both grounders can end at second or third. Keep a routine throw to first in the timing checks.
+eachKind.push(ALL.find((entry) => entry.play.kind === "ground out" && entry.play.fielder === "SS" && !men(entry)));
 const KINDS = 13;
 // The timeline of `entry` as the blocks of `world` make it, once.
 const made = new WeakMap();
@@ -864,6 +866,32 @@ held(`C45 at contact the batter stands within ${BY_PLATE} px of the same spot by
 	note(`${hand}-handed, most px off`, off);
 	if (!(off <= BY_PLATE)) say(`${hand}-handed, ${off.toFixed(2)} px off`);
 }, ["the plate taken for a run home", "play-places", [["BASES.indexOf(man.goal)", "BASES.findIndex((b, n) => n && gap(b, man.goal) < .1)"]]]);
+
+row("Both hands start in the middle of the larger box and no step to first exceeds the same step in 0.93 by more than 2 px", () => {
+	const seen = new Set(), distance = (a, b) => hypot(a.x - b.x, a.y - b.y);
+	let extra = 0, off = 0, steps = 0;
+	for (const entry of toFirst) {
+		const play = timeline(page, entry), sign = batSign(entry.side, entry.slot);
+		let last, before;
+		for (let t = play.contact; t <= min(play.dur, batterOf(entry).there); t += FRAME) {
+			const { told, lens } = picture(page, entry, play, t, PHONE), man = told.list.find(m => m.runs && !m.from);
+			if (!last) {
+				seen.add(handOf(entry));
+				off = max(off, distance(man.at, lens.place([-sign * 1.7115, .324])));
+			}
+			// In 0.93 he eased from the true box to his path over the first 3 m. Compare in the same moving camera.
+			const here = lens.place(man.p), box = lens.place([-sign * .978, .324]), u = max(0, 1 - gap(man.p, man.start) / 3), k = u * u * (3 - 2 * u);
+			const old = { x: here.x + k * (box.x - here.x), y: here.y + k * (box.y - here.y) };
+			if (last) {
+				extra = max(extra, distance(man.at, last) - distance(old, before));
+				steps++;
+			}
+			last = man.at;
+			before = old;
+		}
+	}
+	return [seen.size === 2 && steps > 0 && off < .001 && extra <= 2, `${[...seen]}: ${off.toFixed(3)} px off center, ${steps} steps, at most ${extra.toFixed(3)} px more`];
+});
 
 // ---- L4: which way a batter faces in the box ----
 held("L4 a batter in the box faces the plate, in a play's first picture and between plays", ALL, (world, entry, say, note) => {

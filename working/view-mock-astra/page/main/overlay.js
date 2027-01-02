@@ -1,5 +1,5 @@
 function drawReview(pitch,swing,play) {
-  const plate=reviewMark(pitch.crossing,PITCH_MARK_R), tap=swing && reviewMark(swing.point,TAP_MARK_R);
+  const plate=reviewBallMark(pitch.crossing,BALL_R), tap=swing && reviewMark(swing.point,TAP_MARK_R);
   if(mode==='slow') placeSlowKey(plate,tap);
   const view=[viewWidth,viewHeight,preset,ovalSwitch.checked,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join(',');
   const c=swing?.contact;
@@ -14,12 +14,12 @@ function drawReview(pitch,swing,play) {
   if(play) trail(flight,'#fff3d8',1.55);
   ctx.restore();
   if(play) markBall(baseball.position);
-  // Work the Count has no labels to name the plate dot under the ball and the bat, so there it goes on top of them.
-  const dotIsUnder=c?.contact && mode!=='slow';
-  if(dotIsUnder) drawPitchMark(plate,pitch.type.color);
+  // Keep the crossing visible above the bat in Work the Count, where there are no labels.
+  const markIsUnder=c?.contact && mode!=='slow';
+  if(markIsUnder) drawPitchMark(plate,pitch.type.color,c?.contact);
   const bat=drawReviewContact(pose);
   if(swing) drawSwing(swing,plate,tap);
-  if(!dotIsUnder) drawPitchMark(plate,pitch.type.color);
+  if(!markIsUnder) drawPitchMark(plate,pitch.type.color,c?.contact);
   if(mode!=='slow') {
     const liveBall=baseball.visible && reviewBallMark(baseball.position,BALL_R);
     reviewTags.draw(view,{ plate,tap,bat,balls:[pose?.ball,liveBall].filter(Boolean),touch:pose?.touch,path,flight });

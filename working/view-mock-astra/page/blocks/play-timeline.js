@@ -143,7 +143,7 @@ globalThis.PlayTimeline = (() => {
 			if (from) it.walk.go(PITCH - 330, [along(it.keys[0].p, unit(sub(BASES[from + 1], BASES[from])), SHUFFLES)], { top: SHUFFLE, last: SHUFFLE });
 			return it;
 		}
-		// He runs from `t` to base `to`, touching each on the way. `after`: what he does there: "stop", "slide", "round" it and come back, or run "through".
+		// He runs from `t` to base `to`, touching each on the way. `after`: "stop", "slide", "round" it and come back, run "through", or go "on" along a path given next.
 		// Gives when he is there. `turn`: how far he looks past it. `by`: he is not there before that. `top`: his speed.
 		function run(it, to, t, after, { turn = TURN, by = null, top = RUN } = {}) {
 			it.breaks = t; it.to = to;
@@ -181,7 +181,7 @@ globalThis.PlayTimeline = (() => {
 		}
 		// A runner who stays goes back to his base.
 		const back = (it) => it.walk.go(CONTACT + READ_ON_GROUND + 250, [BASES[it.from]], { top: JOGS_ON });
-		// The base the script leaves the man of `base` on, home when he scored. After the half's last out it leaves nobody on: he stays where he was.
+		// After the half's last out the script leaves nobody on. The play itself decides how far he runs.
 		function goes(slot, base) {
 			const to = play.scored.includes(slot) ? HOME_PLATE : play.bases.indexOf(slot) + 1 || (ends ? base : 0);
 			if (!to) throw new Error(`${entry.words}: the man on base ${base} is lost`);
@@ -211,32 +211,85 @@ globalThis.PlayTimeline = (() => {
 	// Who takes the throw at second when `fielder` has the ball, and who of the two in the middle is free then.
 	const atSecond = (fielder) => ["1B", "2B", "RF"].includes(fielder) ? "SS" : "2B", other = (who) => who === "SS" ? "2B" : "SS";
 
+	// Try each force at full speed, before stretching anybody's time to fit the script. A short feed takes less time to set up
+	// than the throw to first. Within a fraction of a stride, keep the ball and step on the bag.
+	const CLOSE_CALL = 200;   // ms
+	function easiestOut(play, hit, field, receivers) {
+		const { before, batter, fielder } = play, choices = [];
+		const pickup = field(stage(play.entry, play.park));
+		for (const [from, slot] of [batter, ...before.bases].entries()) {
+			if (slot === EMPTY) break;
+			const base = from + 1, bag = BASES[base], who = receivers[base], trial = stage(play.entry, play.park);
+			const runner = trial.run(trial.man(slot, from), base, CONTACT + (from ? 0 : BAT_DOWN), from ? "slide" : "through");
+			const got = field(trial, bag), step = trial.cover(fielder, base, got, { last: 4.5 });
+			choices.push({ base, who: fielder, margin: runner - step });
+			const ready = trial.cover(who, base, CONTACT + FIRST_STEP), stride = Math.min(1.6, gap(hit, bag) / 2);
+			if (!stride) continue;
+			const flight = flightOf(along(hit, unit(sub(bag, hit)), stride), bag);
+			const release = Math.max(pickup + (from ? HURRIED : PLAIN), ready - flight);
+			choices.push({ base, who, margin: runner - release - flight, release, stride });
+		}
+		const best = choices.sort((a, b) => b.margin - a.margin)[0];
+		return choices.find(({ who, margin }) => who === fielder && margin >= best.margin - CLOSE_CALL && (margin > 0 || best.margin <= 0)) ?? best;
+	}
+
+	// The script has cleared the bases. Run on contact, then ease off at the out. Near a bag there is only room to slow
+	// down beyond it. At home use the same turn in front of the roof as a man who scores.
+	function runsOn({ event, jogsOff, run }, it, outAt) {
+		const base = it.from + 1, bag = BASES[base], way = unit(sub(bag, BASES[it.from])), home = base === HOME_PLATE;
+		event(CONTACT, "leave", { base: it.from });
+		const there = run(it, base, CONTACT, home ? "through" : "on");
+		if (there > outAt && gap(it.walk.at(outAt).p, bag) > THROUGH) {
+			it.there = null;
+			jogsOff(it, outAt, [along(it.walk.at(outAt).p, way, 5)]);
+		} else if (home) jogsOff(it, it.keys.at(-1).t);
+		else jogsOff(it, there, [along(bag, way, THROUGH)]);
+	}
+
 	// A ball on the ground to an infielder: a ground out, a double play, a fielder's choice or an error.
 	function grounder(play) {
-		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, where, out, man, run, safe, back, jogsOff, onBase, bent, event, finish } = play;
-		const twice = kind === "double play", force = twice || kind === "fielder's choice", taken = force ? before.bases[0] : EMPTY, holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15);
+		const { kind, fielder, before, batter, stand, ends, until, flight, send, cover, carry, throwTo, out, man, run, safe, back, jogsOff, onBase, bent, event, finish } = play;
+		const twice = kind === "double play", force = twice || kind === "fielder's choice", holds = gap(stand["1B"], FIRST) < 1, off = toward(FIRST, SECOND, .15);
 		const given = play.entry.play.landing, hit = given ? landing(play) : holds && fielder === "1B" ? off : toward(stand[fielder], HOME, CHARGES);
-		if (holds) send("1B", PITCH - 150, [off], { top: 3.4 });   // off the bag with the pitch: the runner has to go now
-		const by = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS, arrives = send(fielder, CONTACT + FIRST_STEP, [hit], { by, last: 1.2 });
-		const got = given ? Math.max(by, arrives) : by;
-		if (arrives > got + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
+		const choose = ends && kind === "ground out", second = atSecond(fielder), free = other(second), nobody = before.bases.every((slot) => slot === EMPTY);
+		const receivers = [null, fielder === "1B" ? "P" : "1B", second, fielder === "3B" ? free : "3B", "C"];
+		// A man taking it himself fields it on the move toward the bag.
+		function field(scene, then = null) {
+			if (holds) scene.send("1B", PITCH - 150, [off], { top: 3.4 });
+			const by = CONTACT + gap(HOME, hit) * Units.M_TO_FT * GROUND_MS;
+			const arrives = scene.send(fielder, CONTACT + FIRST_STEP, [hit], { by, last: then ? FIELD : 1.2, then });
+			if (given || choose) return Math.max(by, arrives);
+			if (arrives > by + 1) throw new Error(`${play.entry.words}: ${fielder} is late`);
+			return by;
+		}
+		const choice = choose ? easiestOut(play, hit, field, receivers) : null;
+		const base = choice?.base ?? (force ? 2 : 1), bag = BASES[base], taken = base > 1 ? before.bases[base - 2] : EMPTY;
+		const own = choice?.who === fielder, got = field(play, own ? bag : null);
 		flight(CONTACT, got, HOME, hit, { kind: "ground", h0: .8, h1: .3, taker: kind === "error" ? null : fielder });
 
 		// Their jobs: a base each, or behind one in line with the throw.
-		const second = atSecond(fielder), free = other(second), nobody = before.bases.every((slot) => slot === EMPTY), alone = fielder === "1B" && !twice, first = fielder !== "1B" ? "1B" : twice ? "P" : "1B";
-		if (fielder !== second) cover(second, 2, CONTACT + FIRST_STEP, { aside: force ? null : MIDDLE });
-		if (first !== fielder) cover(first, 1, CONTACT + (first === "P" ? STAND_UP : OTHERS_STEP));
-		if (fielder !== "3B") cover("3B", 3, CONTACT + OTHERS_STEP, { aside: MIDDLE });
-		else cover(free, 3, CONTACT + OTHERS_STEP, { through: [along(hit, unit(hit), 9)], aside: MIDDLE });   // well behind the man who fields it, then on to the base he left
-		if (fielder !== "P" && first !== "P") send("P", CONTACT + FOLLOW, [[6.5, 13.8]], { top: 5 });   // off the mound toward first, clear of the throws and of the line
+		const first = fielder === "1B" && !twice ? "1B" : receivers[1];
+		if (choice && !own) cover(choice.who, base, CONTACT + FIRST_STEP);
+		if (base !== 2 || !choice) cover(second, 2, CONTACT + FIRST_STEP, { aside: force ? null : MIDDLE });
+		if (first !== fielder && choice?.who !== first) cover(first, 1, CONTACT + (first === "P" ? STAND_UP : OTHERS_STEP), { aside: choice ? SECOND : null });
+		if (base !== 3) {
+			if (fielder !== "3B") cover("3B", 3, CONTACT + OTHERS_STEP, { aside: MIDDLE });
+			else cover(free, 3, CONTACT + OTHERS_STEP, { through: [along(hit, unit(hit), 9)], aside: MIDDLE });
+		}
+		if (fielder !== "P" && first !== "P" && choice?.who !== "P") send("P", CONTACT + FOLLOW, [[6.5, 13.8]], { top: 5 });   // off the mound toward first, clear of the throws and of the line
 		if (nobody) send("C", CONTACT + STAND_UP, [OUT_FRONT, [4.5, 2.6], toward(HOME, FIRST, .62).map((v, i) => v + [1.8, -1.8][i])], { top: 7 });   // he trails the batter and is behind first
-		else send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
+		else if (base !== HOME_PLATE) send("C", CONTACT + STAND_UP + 150, COMES_UP, { top: 3 });
 		const last = twice ? SECOND : hit, left = hit[0] < 0;
 		if (fielder !== "RF") send("RF", CONTACT + OTHERS_STEP, [behind(FIRST, last)]);
-		if (fielder !== "CF") send("CF", CONTACT + OTHERS_STEP, [force ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
+		if (fielder !== "CF") send("CF", CONTACT + OTHERS_STEP, [base === 2 && !own ? behind(SECOND, hit) : along(SECOND, [0, 1], DEEP)]);
 		if (fielder !== "LF") send("LF", CONTACT + OTHERS_STEP, [left ? along(hit, unit(hit), feet(60)) : along(THIRD, [-.35, .94], DEEP)]);
 
-		for (const { it, to } of onBase(taken)) if (to !== it.from) { run(it, to, CONTACT + READ_ON_GROUND, to === HOME_PLATE ? "through" : "stop"); safe(it); } else back(it);
+		const others = onBase(taken);
+		if (!ends) for (const { it, to } of others) if (to !== it.from) { run(it, to, CONTACT + READ_ON_GROUND, to === HOME_PLATE ? "through" : "stop"); safe(it); } else back(it);
+		const done = (t) => {
+			if (ends) for (const { it } of others) runsOn(play, it, t);
+			return finish(t);
+		};
 		const bats = man(batter, 0);
 		if (kind === "error") {
 			const away = toward(hit, stand.LF, .12);
@@ -245,24 +298,42 @@ globalThis.PlayTimeline = (() => {
 			run(bats, 1, CONTACT + BAT_DOWN, "through");
 			return finish(safe(bats));
 		}
-		let throwing = fielder, caught = got, call;
+		let caught = got;
+		if (choice) {
+			if (own) {
+				caught = cover(fielder, base, got, { last: 4.5 });
+				if (caught > got) carry(fielder, got, caught);
+			} else caught = throwTo(fielder, got, choice.release, bag, choice.who, { step: choice.stride });
+			send(choice.who, caught + 250, [along(bag, unit(sub(MIDDLE, bag)), 3)], { top: JOG });
+			carry(choice.who, caught, caught + READING_THIRD);
+			if (base !== 1) {
+				const runner = man(taken, base - 1);
+				run(runner, base, CONTACT, "slide", { by: caught + MARGIN });
+				event(CONTACT, "leave", { base: runner.from });
+				out(runner, caught, bag);
+				jogsOff(runner, runner.there + 1100);
+				until(run(bats, 1, CONTACT + BAT_DOWN, "through"));
+				return done(caught);
+			}
+		}
 		if (force) {
 			const relay = throwTo(fielder, got, got + HURRIED, SECOND, second), runner = man(taken, 1);
-			run(runner, 2, CONTACT + READ_ON_GROUND, "slide", { by: relay + MARGIN });
+			run(runner, 2, ends && !twice ? CONTACT : CONTACT + READ_ON_GROUND, "slide", { by: relay + MARGIN });
 			event(runner.breaks, "leave", { base: 1 });
 			out(runner, relay, SECOND);
 			jogsOff(runner, runner.there + 1100, [[SECOND[0] + 1.2, SECOND[1] - 3.3]]);   // not through the man who made the pivot
-			throwing = second; caught = relay; call = relay;
+			caught = relay;
 			if (!twice) {
 				carry(second, relay, relay + 900); send(second, relay + 350, [along(SECOND, [-.5, -.87], 2)], { top: 3 });
 				run(bats, 1, CONTACT + BAT_DOWN, "through", { by: relay + MARGIN });
 				safe(bats); until(relay + 900);
-				return finish(call);
+				return done(relay);
 			}
 		}
 		// At first: the first baseman takes his own ground ball there, any other is thrown. On the pivot he comes across the bag to the side of the mound, out of the slide.
 		let there;
-		if (alone) {
+		if (choice) there = caught;
+		else if (first === fielder) {
 			there = send("1B", got + 200, [FIRST], { top: 6 });
 			carry("1B", got, there);
 		} else if (twice) {
@@ -273,12 +344,13 @@ globalThis.PlayTimeline = (() => {
 		if (touches < there + MARGIN - 1) throw new Error(`${play.entry.words}: the batter would be safe`);
 		if (touches > CONTACT + 4400) bent.push(`batter to first in ${((touches - CONTACT) / 1000).toFixed(2)} s`);
 		out(bats, there, FIRST);
+		if (choice) until(touches);
 		jogsOff(bats, bats.keys.at(-1).t + 250);
-		// He comes off the bag with it.
-		const walked = there + 1200;
-		send(first, there + 450, [along(FIRST, unit(sub(MIDDLE, FIRST)), 3)], { top: 2.6 });
-		carry(first, there, walked);
-		return finish(there);
+		if (!choice) {
+			send(first, there + 450, [along(FIRST, unit(sub(MIDDLE, FIRST)), 3)], { top: 2.6 });
+			carry(first, there, there + 1200);
+		}
+		return done(there);
 	}
 
 	// A wish of LANDS, [meters, degrees].

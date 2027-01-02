@@ -19,27 +19,29 @@ const swingScreen = (() => {
   function totals(saved, dots) {
     const { atBats, walks, strikeouts } = saved.tally ?? {}, { hits, homers, longestFt } = saved;
     const have = Number.isSafeInteger, full = dots !== undefined;
-    const cell = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
+    const cell = (value, label) => full ? `<div><b>${value}</b><span>${label}</span></div>` : `<span><b>${value}</b> ${label}</span>`;
     const count = (n, word) => have(n) ? cell(n, word) : '';
     const cells = [
       full && have(hits) && have(atBats) ? cell(`${hits} of ${atBats}`, H) : count(atBats, 'AB') + count(hits, H),
       count(homers, HR), count(walks, 'BB'), count(strikeouts, 'K')
     ];
-    if (full && (homers === 0 || homers > 0 && have(longestFt))) cells.push(cell(homers ? `${longestFt} ft` : 'None', `Longest ${HR}`));
-    if (full && (dots.length || SwingAtBats.covers(saved))) {
+    if (!full) return `<div class="nums">${cells.join('')}</div>`;
+    if (homers === 0 || homers > 0 && have(longestFt)) cells.push(cell(homers ? `${longestFt} ft` : 'None', `Longest ${HR}`));
+    if (dots.length || SwingAtBats.covers(saved)) {
       const hardest = dots.reduce((mph, ball) => Math.max(mph, ball.exitMph), 0);
       cells.push(cell(dots.length ? `${Math.round(hardest)} mph` : 'None', 'Max exit velo'));
     }
-    return cells.some(Boolean) ? `<div class="totals${full ? ' card' : ''}">${cells.join('')}</div>` : '';
+    return cells.some(Boolean) ? `<div class="totals card">${cells.join('')}</div>` : '';
   }
 
+  const played = saved => saved && saved.status !== 'underway';
   function choice(length, { games, date }) {
     const saved = games[date]?.[length], day = saved && SwingDay.result(saved);
     const score = day && swingTotal(day.runs, 'run');
-    if (day && day.status !== 'underway') return `<div class="attempt played" data-length="${length}">
+    if (played(day)) return `<div class="attempt played" data-length="${length}">
       <div class="finish"><h3>${length} innings</h3><strong>${score}</strong></div>
-      ${line(day)}${totals(saved)}
-      <div class="tomorrow">Next game tomorrow<button data-do="result" aria-label="Full game, ${length} innings">Full game ›</button></div>
+      ${line(day)}
+      <div class="foot">${totals(saved)}<button data-do="result" aria-label="Full game, ${length} innings">Full game ›</button></div>
     </div>`;
     return `<div class="attempt" data-length="${length}">
       <h3>${length} innings<span>${day ? 'Under way' : 'Ready'}</span></h3>
@@ -70,8 +72,9 @@ const swingScreen = (() => {
     if (length) return look(state.date, length);
     const book = SwingDaily.read();
     shown = book.date;
+    const again = Object.values(book.games[shown] ?? {}).some(played) ? '<p class="again">New games tomorrow</p>' : '';
     write(picker, `<p>Score as many runs as you can. Only your team bats.</p>
-      <div class="brass"><div><h2>Today's games</h2>${SwingPlan.LENGTHS.map(n => choice(n, book)).join('')}</div></div>`);
+      <div class="brass"><div><h2>Today's games</h2>${again}${SwingPlan.LENGTHS.map(n => choice(n, book)).join('')}</div></div>`);
     if (book.closed.length) {
       const saved = book.closed.at(-1);
       menuStep(step(saved));

@@ -76,7 +76,10 @@ const playView = (() => {
     const { bases, batting, fresh = 1, him = false, still = false, chart } = moment;
     const crop = chart ? Follow.limits(parkFromAbove.toImage, width, height) : cropOf(moment), lens = PlayPlaces.lensOf(crop, parkFromAbove.toImage, room?.man);
     parkFromAbove.paintOn(g, crop, width, height);
-    if (chart) return chart(g, lens);
+    if (chart) {
+      playMarks.bags(g, lens, TL.Regulation.EMPTY_BASES);
+      return chart(g, lens);
+    }
     const play = playOf(moment), t = timeOf(moment);
     const told = Tell.men({ play, t, batting });
     PlayPlaces.put(told, lens);

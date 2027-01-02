@@ -1395,12 +1395,13 @@ function reviewBatTurned() {
 	}
 	const none = legacyBatPose(at, { ...struck, spray_deg: undefined });
 	const drawn = [-30, 30].map((spray_deg) => pageDecl(PAGE, "reviewContactPose", { reviewPose: undefined, ovalSwitch: { checked: false }, preset: "A", TL, fromTL: () => at,
-		contactPoint: () => at, geometricBatPose: (geometry, along) => ({ geometry, along }), legacyBatPose: () => "Standard's", reviewBallMark: () => null, reviewMark: () => null,
-		ballInFront: () => false })({}, { contact: true, geometry: "its own", along_m: 0.7, state: {}, spray_deg }, "").bat);
+		contactPoint: () => at, geometricBatPose: (geometry, along) => ({ geometry, along }), legacyBatPose: () => "Standard's", reviewBallMark: (point, r) => ({ point, r }), reviewMark: () => null,
+		ballInFront: () => false })({}, { contact: true, geometry: "its own", along_m: 0.7, state: {}, spray_deg }, ""));
 	return [["T13 a foul and a foul tip keep the flat bat, over the ball; a flight that lands foul turns it", sides.every(([ok]) => ok), sides.map(([ok, text]) => `${ok ? "" : "WRONG "}${text}`).join("; ")],
 		["T13 Standard's review bat is square to spray_deg at 9 angles both ways, else as flat, and today's at 0", wrong.length === 0, `${wrong.length} wrong${wrong.length ? `; ${wrong.join("; ")}` : ""}`],
 		["T13 a contact with no spray_deg draws no bat and says so", none === null && warned.length === 1, `${none === null ? "no bat" : "a bat"}, [${warned}]`],
-		["T13 New's review bat is its own geometry whatever the spray_deg", drawn.every((bat) => isDeepStrictEqual({ ...bat }, { geometry: "its own", along: 0.7 })), JSON.stringify(drawn)]];
+		["T13 New's review bat is its own geometry whatever the spray_deg", drawn.every(({ bat, ball }) => ball.point === at && ball.r === TL.Bat.BALL_R
+			&& isDeepStrictEqual({ ...bat }, { geometry: "its own", along: 0.7 })), JSON.stringify(drawn.map(({ bat, ball }) => [bat, ball.r]))]];
 }
 
 // T11: a scale from the address.

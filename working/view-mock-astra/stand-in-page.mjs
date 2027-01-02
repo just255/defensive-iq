@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import vm from "node:vm";
+import { BallSeam } from "./page/blocks/ball-seam.js";
 import { MARKUP, PAGE, pagePieces } from "./build-page.mjs";
 import { makeGeometricBatting } from "./geom/batting.mjs";
 import { readText } from "./read-text.mjs";
@@ -408,6 +409,7 @@ export function drawingParts(room, { width = 385, height = 395, park, names, giv
 	};
 	const real = `const realPark = (() => {\n${part("park-from-above")}\nreturn parkFromAbove; })();`;
 	const depth = room.look("PLATE_DEPTH"), things = {
+		BallSeam,
 		$: (id) => elements[id], THREE, Path2D: canvas.Path, devicePixelRatio: 2, ResizeObserver: class { observe() {} disconnect() {} },
 		// The page's own, but with a point the real camera can project.
 		fromTL: ({ x, y, z }) => new THREE.Vector3(x, y, z + depth),

@@ -1,4 +1,4 @@
-const TAP_COLOR = '#7de3ff', PITCH_MARK_R = 6.5, TAP_MARK_R = 4;
+const TAP_COLOR = '#7de3ff', TAP_MARK_R = 4;
 ui.park.style.setProperty('--tap-color', TAP_COLOR);
 
 function reviewMark(point, r) {
@@ -14,11 +14,12 @@ function reviewBallMark(point, radius) {
   return r > 0 && Number.isFinite(r) ? { ...mark, r } : null;
 }
 
-function drawPitchMark(mark, color) {
+function drawPitchMark(mark, color, contact) {
   if (!mark) return;
+  if (!contact) return drawReviewBall(ctx, mark);
   const { x, y, r } = mark;
-  ellipse(ctx, x, y, r, r, color, '#142430', 2);
-  ellipse(ctx, x, y, 1.7, 1.7, '#fff4d9');
+  ellipse(ctx, x, y, r, r, color + '8c', '#142430', 3.4);
+  ellipse(ctx, x, y, r, r, null, color, 1.8);
 }
 
 function drawSwing({ point, effectiveAim }, plate = null, tap = reviewMark(point, TAP_MARK_R)) {

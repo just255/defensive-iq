@@ -542,7 +542,7 @@ export async function swingDailySpec({ testPage, go, refresh, evaluate, call, un
     await wait(picker);
     await play(6);
     await back(picker);
-    check(await evaluate('["Ready","Under way","Full game ›"].every(t=>document.getElementById("swing-picker").textContent.includes(t))'), 'T7 all picker states');
+    check(await evaluate('["New games tomorrow","Ready","Under way","Full game ›"].every(t=>document.getElementById("swing-picker").textContent.includes(t))'), 'T7 all picker states');
     await picture('#swing-modes', 'picker');
     console.log('T7 PASS  ' + w + 'x' + h + ' menu, five pitches, Back, scoreboard, nine innings, Done and picker');
   }

@@ -35,12 +35,16 @@ function reviewMarks(paint, curve, spotOf, touch, samePx) {
   const at = point => { const { x, y } = screen(point); return [x, y]; }, gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const box = field.getBoundingClientRect(), { x, y } = spotOf(touch), finger = [x - box.left, y - box.top];
   const { position } = baseball, ballInPlay = [at(position), at(new THREE.Vector3(position.x, 0, position.z))];
-  const rounds = log.filter(({ round }) => round).map(({ round: [x, y], paint, color }) => ({ spot: [x, y], paint, color }));
+  const rounds = log.filter(({ round }) => round).map(({ round: [x, y, r], paint, color }) => ({ spot: [x, y], r, paint, color }));
   const lines = log.filter(({ paint, points }) => paint === 'stroke' && points.length === 2).map(({ points }) => points);
   const color = park.style.getPropertyValue('--tap-color'), aim = at(swing.point), plate = at(pitch.crossing);
+  const right = new THREE.Vector3().setFromMatrixColumn(proof.camera.matrixWorld, 0);
+  const radius = screen(pitch.crossing.clone().addScaledVector(right, baseball.geometry.parameters.radius)).x - plate[0];
+  const crossing = rounds.some(mark => gap(mark.spot, plate) < samePx && Math.abs(mark.r - radius) < .05
+    && (swing.contact.contact ? mark.paint === 'stroke' && mark.color === pitch.type.color : mark.paint === 'image'));
   const others = [...rounds.map(({ spot }) => spot), ...lines.flat()].filter(spot => ballInPlay.every(own => gap(spot, own) >= samePx));
   const tag = document.getElementById('tap-tag');
-  return { dotsOff: rounds.filter(({ paint, color: filled }) => paint === 'fill' && filled === color).map(({ spot }) => gap(spot, aim)),
+  return { crossing, dotsOff: rounds.filter(({ paint, color: filled }) => paint === 'fill' && filled === color).map(({ spot }) => gap(spot, aim)),
     lineOff: Math.min(...lines.map(([from, to]) => Math.max(gap(from, aim), gap(to, plate)))),
     fingerToMark: Math.min(...others.map(spot => gap(spot, finger))), fingerToAim: gap(finger, aim),
     tag: tag.hidden ? '' : tag.textContent, aimIn: swing.point.distanceTo(pitch.crossing) / .0254 };
@@ -106,7 +110,7 @@ export async function aimSpec({ testPage, go, evaluate, call, until, changeSize,
         await until(() => evaluate('proof.derbyMode.shake(performance.now()) === null'), 'The camera kept shaking');
         const marks = await run(reviewMarks, overlayPaint, curvePoints, touchFor, { ...FINGER, ms }, SAME_PX);
         row(`A16 ${name} the review marks the page's aim and nothing at the finger, ${what}`, marks.dotsOff.length === 1 && marks.dotsOff[0] < SAME_PX
-          && marks.lineOff < SAME_PX && marks.fingerToMark > NEAR_PX && marks.fingerToAim > NEAR_PX && marks.tag === `Auto aim ${marks.aimIn.toFixed(1)} in`, marks);
+          && marks.crossing && marks.lineOff < SAME_PX && marks.fingerToMark > NEAR_PX && marks.fingerToAim > NEAR_PX && marks.tag === `Auto aim ${marks.aimIn.toFixed(1)} in`, marks);
         await shot(`${picture}-${what.split(' ')[1]}`);
       }
     }

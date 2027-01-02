@@ -11,6 +11,7 @@ var PLACES={big:{city:1,kind:"downtownPlain",parking:"none"}},PARKING=["none"];f
     uniform sampler2D turfMap,noiseMap;
     uniform vec2 poles;
     uniform float moundZ,basePath,fenceD;
+    uniform float plateExtra,boxExtra;
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
@@ -43,14 +44,14 @@ var PLACES={big:{city:1,kind:"downtownPlain",parking:"none"}},PARKING=["none"];f
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
-    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks,float scale) {
       float x=abs(u.x),z=u.y,baseZ=z+.4318;
       float foul=(baseZ-x)*.707107;
-      float wear=falloff(vec2(x-.72,z),vec2(.48,.5));
+      float wear=falloff(vec2(x-.72*scale,z),vec2(.48,.5));
       // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
-      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      vec2 box=abs(vec2(x-.9779*scale,z+.10795))-vec2(.6096,.9144)*scale;
       float boxes=abs(max(box.x,box.y))-.028;
-      float stripe=max(abs(foul)-.037,.807-z);
+      float stripe=max(abs(foul)-.037,.807+.9144*(scale-1.)-z);
       float chalk=min(boxes,stripe);
       float chalkAA=max(.0015,.56*fwidth(chalk));
       // The paint stays straight. Dirt breaks up the last 9 mm and the runs by the feet.
@@ -60,6 +61,10 @@ var PLACES={big:{city:1,kind:"downtownPlain",parking:"none"}},PARKING=["none"];f
       col=mix(col,vec3(.93,.85,.70),.18*exp(-60.*max(chalk,0.)));
       col=mix(col,vec3(.97,.90,.745),paint(chalk,chalkAA)*.95*(1.-dirt));
       return col;
+    }
+    // The track shares this part alone and always takes the true field dimensions.
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+      return chalked(col,u,dotM,specks,1.);
     }
     // end of dragged dirt
     float edge(float d) {
@@ -156,14 +161,16 @@ var PLACES={big:{city:1,kind:"downtownPlain",parking:"none"}},PARKING=["none"];f
         col=mix(col,clay*(1.-.04*push-.03*land),onMound);
       }
 
-      col=chalked(col,u,dotM,specks);
+      col=chalked(col,u,dotM,specks,1.+boxExtra);
       col*=1.-.38*falloff((u-.5*(leadFoot.xy+rearFoot.xy))/batterScale,vec2(.54,.85));
       vec2 front=footFrame(u,leadFoot), rear=footFrame(u,rearFoot);
       col*=1.-.84*falloff(front,vec2(.176,.092))-.84*falloff(rear,vec2(.18,.097));
       col*=1.-.33*falloff(front-vec2(.075,.016),vec2(.265,.126));
       col*=1.-.33*falloff(rear-vec2(.06,.011),vec2(.245,.126));
       // White rubber plate, 17 inches across, with a narrow dark bevel.
-      float plate=max(max(x-.2159,z),-z+x-.4318);
+      // Measure in plate coordinates about (0, -.2159), including the bevel and outline.
+      float plateX=x/(1.+plateExtra),plateZ=(z-.2159*plateExtra)/(1.+plateExtra);
+      float plate=max(max(plateX-.2159,plateZ),-plateZ+plateX-.4318);
       col*=1.-.6*exp(-abs(plate)*92.);
       vec3 rubber=mix(vec3(.73,.665,.54),vec3(.982,.951,.834),smoothstep(0.,.014,-plate));
       col=mix(col,rubber,edge(plate));
@@ -197,14 +204,14 @@ var PLACES={big:{city:1,kind:"downtownPlain",parking:"none"}},PARKING=["none"];f
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
-    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks,float scale) {
       float x=abs(u.x),z=u.y,baseZ=z+.4318;
       float foul=(baseZ-x)*.707107;
-      float wear=falloff(vec2(x-.72,z),vec2(.48,.5));
+      float wear=falloff(vec2(x-.72*scale,z),vec2(.48,.5));
       // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
-      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      vec2 box=abs(vec2(x-.9779*scale,z+.10795))-vec2(.6096,.9144)*scale;
       float boxes=abs(max(box.x,box.y))-.028;
-      float stripe=max(abs(foul)-.037,.807-z);
+      float stripe=max(abs(foul)-.037,.807+.9144*(scale-1.)-z);
       float chalk=min(boxes,stripe);
       float chalkAA=max(.0015,.56*fwidth(chalk));
       // The paint stays straight. Dirt breaks up the last 9 mm and the runs by the feet.
@@ -214,6 +221,10 @@ var PLACES={big:{city:1,kind:"downtownPlain",parking:"none"}},PARKING=["none"];f
       col=mix(col,vec3(.93,.85,.70),.18*exp(-60.*max(chalk,0.)));
       col=mix(col,vec3(.97,.90,.745),paint(chalk,chalkAA)*.95*(1.-dirt));
       return col;
+    }
+    // The track shares this part alone and always takes the true field dimensions.
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+      return chalked(col,u,dotM,specks,1.);
     }
     `},TILE_M=.63;function bakeTurf(size){let knots=[[1,3,2,-2,-1,-3,0,2],[-2,1,4,1,-3,0,2,-1],[-4,-1,0,2,1,3,-1,-2],[0,2,-3,-1,3,1,-4,-1],[2,1,-1,-4,0,-2,-1,3],[0,-3,2,-1,1,-1,2,4],[-1,0,3,1,4,2,-2,1],[3,-2,-3,0,2,-1,-4,-1]],n=knots.length,at3=(i,j)=>knots[j%n][i%n];function bend(x,y){let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,low=at3(i,j),high3=at3(i+1,j+1),value=a>b?low*(1-a)+at3(i+1,j)*(a-b)+high3*b:low*(1-b)+at3(i,j+1)*(b-a)+high3*a;return Math.round(128+31*value)}let dots2=new Uint8Array(4*size*size).fill(128);for(let y=0;y<size;y++)for(let x=0;x<size;x++){let i=4*(y*size+x),u=(x+.5)*n/size,v=(y+.5)*n/size;dots2[i]=bend(u,v),dots2[i+2]=bend(v+3,n-u+1)}return dots2}function wornSpots(spots,meters){return[["1B","3B"],["2B","SS"],["LF","RF"],["CF"]].map(men=>{let stands=men.flatMap(man=>Object.values(spots[man].bearing_deg).map(deg=>({deg:men.length>1?Math.abs(deg):deg,deep:spots[man].depth_ft*meters}))),middle3=key=>stands.reduce((sum,one2)=>sum+one2[key],0)/stands.length,turn=middle3("deg")*Math.PI/180;return[middle3("deep")*Math.sin(turn),middle3("deep")*Math.cos(turn)]})}var worn=wornSpots({"1B":{depth_ft:107.5,bearing_deg:{L:36.5,R:30.5}},"2B":{depth_ft:145,bearing_deg:{L:20,R:9}},SS:{depth_ft:145,bearing_deg:{L:-9,R:-18}},"3B":{depth_ft:105,bearing_deg:{L:-27,R:-36}},LF:{depth_ft:290,bearing_deg:{L:-27,R:-27}},CF:{depth_ft:315,bearing_deg:{L:-.5,R:-.5}},RF:{depth_ft:290,bearing_deg:{L:27,R:27}}},.3048);import{ShaderMaterial as ShaderMaterial2}from"three";var MAP={dots:512,x:-180,z:-190,wide:360,high:64},TOWER2=2,FULL4=3,EVEN2=.78,RIM3=1.6,LIFT2=.2,SOFTEN=2,PAST2=1.000001,FULLY=.799999,HAIR6=1e-6,clamp=v=>Math.min(1,Math.max(0,v)),smooth=(a,b,v)=>{let t=clamp((v-a)/(b-a));return t*t*(3-2*t)},warmth=([r,,b])=>clamp((r-b)*2.6);function paintLight(parts9,{dots:dots2=MAP.dots}={}){let step=MAP.wide/dots2,count=dots2*dots2,[warm,white,towers,shade4,high3]=Array.from({length:5},()=>new Float32Array(count)),xOf=i=>MAP.x+(i+.5)*step,zOf=j=>MAP.z+(j+.5)*step,outside2=0;function around4(x,z,reach2,tell){let i0=Math.max(0,Math.floor((x-reach2-MAP.x)/step)),i1=Math.min(dots2-1,Math.floor((x+reach2-MAP.x)/step)),j0=Math.max(0,Math.floor((z-reach2-MAP.z)/step)),j1=Math.min(dots2-1,Math.floor((z+reach2-MAP.z)/step));for(let j=j0;j<=j1;j+=1)tell(j*dots2,i0,i1,zOf(j)-z)}let isOn=([x,,z])=>x>MAP.x&&x<MAP.x+MAP.wide&&z>MAP.z&&z<MAP.z+MAP.wide;function tower3({at:at3,reach:reach2,strength,toward}){let[dx,dz]=[toward[0]-at3[0],toward[2]-at3[2]],far2=Math.hypot(dx,dz)||1,[wx,wz]=[dx/far2,dz/far2],along3=reach2*.42,across4=reach2*.34,[mx,,mz]=toward,past2=(reach2*PAST2)**2,full=(reach2*FULLY)**2;around4(mx,mz,reach2,(row,i0,i1,z)=>{let zwz=z*wz,zwx=z*wx,zz=z*z;for(let i=i0;i<=i1;i+=1){let x=xOf(i)-mx,off=x*x+zz;if(off>past2)continue;let ahead=(x*wx+zwz)/along3,aside3=(x*wz-zwx)/across4,light=strength*Math.exp(-(ahead*ahead)-aside3*aside3);towers[row+i]+=off<full?light:light*smooth(1,.8,Math.hypot(x,z)/reach2)}})}function lamp2({at:at3,reach:reach2,color:color2,strength,toward,ground:ground3=0}){let near2=Math.max(1,(at3[1]-ground3)*.8),isWarm=warmth(color2),[dx,dz]=toward?[toward[0]-at3[0],toward[2]-at3[2]]:[0,0],far2=Math.hypot(dx,dz),[mx,,mz]=at3,past2=(reach2*PAST2)**2;around4(mx,mz,reach2,(row,i0,i1,z)=>{let zdz=z*dz,zz=z*z;for(let i=i0;i<=i1;i+=1){let x=xOf(i)-mx;if(x*x+zz>past2)continue;let k=row+i,d=Math.hypot(x,z),side2=far2>.01?smooth(-.35,.45,(x*dx+zdz)/(far2*Math.max(d,.4))):1,light=strength*side2*smooth(1,.35,d/reach2)/(1+(d/near2)**2);warm[k]+=light*isWarm,white[k]+=light*(1-isWarm)}})}function dim({at:at3,way:[c,s],wide:wide2,deep,soft,strength}){around4(at3[0],at3[2],Math.hypot(wide2,deep)/2+soft,(row,i0,i1,z)=>{for(let i=i0;i<=i1;i+=1){let k=row+i,x=xOf(i)-at3[0],across4=Math.abs(x*c-z*s)-wide2/2,back4=Math.abs(x*s+z*c)-deep/2,edge2=Math.max(soft,step)/2,much=strength*smooth(edge2,-edge2,across4)*smooth(edge2,-edge2,back4);much>shade4[k]&&(shade4[k]=much),much>0&&at3[1]>high3[k]&&(high3[k]=at3[1])}})}function cover({points}){for(let n=2;n<points.length;n+=1){let a=points[0],b=points[n-1],c=points[n],abx=b[0]-a[0],abz=b[2]-a[2],acx=c[0]-a[0],acz=c[2]-a[2],size=abx*acz-abz*acx;if(Math.abs(size)<.001)continue;let i0=Math.max(0,Math.round((Math.min(a[0],b[0],c[0])-MAP.x)/step-.5)),i1=Math.min(dots2-1,Math.round((Math.max(a[0],b[0],c[0])-MAP.x)/step-.5)),j0=Math.max(0,Math.round((Math.min(a[2],b[2],c[2])-MAP.z)/step-.5)),j1=Math.min(dots2-1,Math.round((Math.max(a[2],b[2],c[2])-MAP.z)/step-.5)),corners3=[a,b,c];for(let j=j0;j<=j1;j+=1){let z=zOf(j),dz=z-a[2],[from,to]=rowIn(corners3,z),end=Math.min(i1,Math.floor((to-MAP.x)/step-.5)+1);for(let i=Math.max(i0,Math.ceil((from-MAP.x)/step-.5)-1);i<=end;i+=1){let x=xOf(i)-a[0],u=(x*acz-dz*acx)/size,v=(abx*dz-abz*x)/size;if(u<0||v<0||u+v>1)continue;let k=j*dots2+i,y=a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]);shade4[k]=Math.max(shade4[k],COVERED),y>high3[k]&&(high3[k]=y)}}}}for(let{lights=[],shades=[],cover:over=[]}of parts9){for(let one2 of lights)isOn(one2.toward??one2.at)?one2.strength>=TOWER2&&one2.toward?tower3(one2):lamp2(one2):outside2+=1;over.forEach(cover),shades.forEach(dim)}let most=0;for(let k=0;k<count;k+=1)most=Math.max(most,towers[k]);let top4=1-Math.exp(-FULL4);if(most>0)for(let k=0;k<count;k+=1)towers[k]!==0&&(white[k]+=1-(1-clamp((1-Math.exp(-FULL4*towers[k]/most))/top4/EVEN2))**RIM3);for(let round6=0;round6<SOFTEN+1;round6+=1)spread3(high3,dots2);for(let round6=0;round6<SOFTEN;round6+=1)soften(shade4,dots2);let data=new Uint8Array(count*4);for(let k=0;k<count;k+=1)data[k*4]=Math.sqrt(clamp(warm[k]))*255,data[k*4+1]=Math.sqrt(clamp(white[k]))*255,data[k*4+2]=clamp(shade4[k])*255,data[k*4+3]=clamp((high3[k]-LIFT2)/MAP.high)*255;return{data,dots:dots2,outside:outside2}}var COVERED=.85;function rowIn(corners3,z){let from=1/0,to=-1/0;for(let n=0;n<3;n+=1){let p=corners3[n],q=corners3[(n+1)%3],rise2=q[2]-p[2];if(z<Math.min(p[2],q[2])-HAIR6||z>Math.max(p[2],q[2])+HAIR6)continue;let isAlong=Math.abs(rise2)<HAIR6,x0=isAlong?p[0]:p[0]+(q[0]-p[0])*clamp((z-p[2])/rise2),x1=isAlong?q[0]:x0;from=Math.min(from,x0,x1),to=Math.max(to,x0,x1)}return[from,to]}function filled(list,dots2){let i0=dots2,i1=-1,j0=dots2,j1=-1;for(let j=0,k=0;j<dots2;j+=1)for(let i=0;i<dots2;i+=1,k+=1)list[k]!==0&&(i<i0&&(i0=i),i>i1&&(i1=i),j<j0&&(j0=j),j1=j);return[Math.max(1,i0-1),Math.min(dots2-2,i1+1),Math.max(1,j0-1),Math.min(dots2-2,j1+1)]}function spread3(list,dots2){let was=list.slice(),[i0,i1,j0,j1]=filled(was,dots2);for(let j=j0;j<=j1;j+=1)for(let i=i0;i<=i1;i+=1){let k=j*dots2+i;was[k]===0&&(list[k]=Math.max(was[k-1],was[k+1],was[k-dots2],was[k+dots2]))}}function soften(list,dots2){for(let side2 of[1,dots2]){let was=list.slice(),[i0,i1,j0,j1]=filled(was,dots2);for(let j=j0;j<=j1;j+=1)for(let i=i0;i<=i1;i+=1){let k=j*dots2+i;list[k]=(was[k-side2]+2*was[k]+was[k+side2])/4}}}var MOODS={today:0,moody:1,moodier:1.6},MOOD=MOODS.moody,LIGHT_AREA=[MAP.x,MAP.z,1/MAP.wide,1/MAP.wide],LIGHT_TEXT=`
 uniform sampler2D lightMap;

@@ -378,12 +378,22 @@ function screens(today, earlier = {}) {
 }
 row("P2 three lengths on the picker", () => {
 	const { picker, final } = screens({ 6: start(6), 9: fullGame(9, first) });
-	assert(picker.includes("3 innings Ready Play today's game 6 innings Under way 0 runs 1st inning Resume"));
+	assert(picker.includes("Today's games New games tomorrow 3 innings Ready Play today's game 6 innings Under way 0 runs 1st inning Resume"));
 	const score = "Inning 1 2 3 4 5 6 7 8 9 R Herons 1 1 1 1 1 1 1 1 1 9";
-	assert(picker.endsWith(`9 innings 9 runs ${score} 36 AB 9 H 9 HR 0 BB 27 K Next game tomorrow Full game ›`));
+	assert(picker.endsWith(`9 innings 9 runs ${score} 36 AB 9 H 9 HR 0 BB 27 K Full game ›`));
 	assert(!picker.includes("Best"));
 	assert(final(9).includes(score));
 	return [true, "Ready, Resume and nine innings"];
+});
+row("P2 one reminder for today's finished games", () => {
+	const yesterday = dateOf(-1);
+	assert(!screens({ 6: start(6) }, { [yesterday]: { 3: fullGame(3, yesterday) } }).picker.includes("tomorrow"));
+	const old = { date: first, length: 3, status: "finished", runsByInning: [0, 1, 0], hits: 2, homers: 0 };
+	const { picker } = screens({ 3: old, 6: fullGame(6, first), 9: fullGame(9, first) });
+	assert.equal(picker.match(/tomorrow/g)?.length, 1);
+	assert(picker.includes("Today's games New games tomorrow 3 innings 1 run Inning 1 2 3 R Herons 0 1 0 1 2 H 0 HR Full game ›"));
+	assert.equal(picker.match(/Full game ›/g)?.length, 3);
+	return [true, "only today, three results, partial totals"];
 });
 function strikeouts(g) {
 	while (g.status === "underway") g = SwingDay.next(g, out(g), version);

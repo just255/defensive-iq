@@ -1,33 +1,52 @@
-// The ball's two paints, its skin and its hot stitches, draw the same seam and the same stitches across it.
-const seamAt=(x,w,h)=>h/2+65*sin(x*4*PI/w);
-// A stitch every `every` px along the seam, `long` and `thick` px.
-function stitch(g,w,h,every,long,thick) {
-  for(let x=-2*every;x<=w+2*every;x+=every) {
-    g.save();g.translate(x,seamAt(x,w,h));g.rotate(.55+Math.atan(1.6*cos(x*4*PI/w)));
-    g.fillRect(-thick/2,-long/2,thick,long);g.restore();
-  }
+// Map the sphere to the leather texture. Unwrap each path before copying it across the join at the back.
+function texel([x, y, z], w, h) {
+  return [(.5 + Math.atan2(x, z) / (2 * PI)) * w, (.5 - Math.asin(clamp(y, -1, 1)) / PI) * h];
 }
-const paintLeather=()=>paint(512,256,(g,w,h)=>{
-  g.fillStyle='#fff9e4';g.fillRect(0,0,w,h);
-  g.fillStyle='#a83926';
-  for(let x=0;x<w;x++) g.fillRect(x,seamAt(x,w,h)-1.7,1.2,3.4);
-  stitch(g,w,h,7,16,3);
-});
-// Each row of HEAT is one pass of light along the seam, [color, alpha, its width, the spread of light round it], px: first the
-// scorched leather, then the orange band, then the white-hot core, which is the stitches' color too (bb-1674).
-const HEAT=[['#571f05',.5,40,24],['#ff4e04',.75,30,18],['#ff7a12',1,21,8],['#ffc23a',1,11,4],['#fffbe0',1,5,2]];
-const paintHeat=()=>paint(512,256,(g,w,h)=>{
-  g.lineJoin='round';
-  for(const [color,alpha,width,spread] of HEAT) {
-    g.strokeStyle=g.shadowColor=color;
-    Object.assign(g,{globalAlpha:alpha,lineWidth:width,shadowBlur:spread});
+
+function seamLine(g, w, h, points) {
+  const px = points.map(p => texel(p, w, h));
+  for (let i = 1; i < px.length; i++) {
+    const gap = px[i][0] - px[i - 1][0];
+    if (gap > w / 2) px[i][0] -= w;
+    else if (gap < -w / 2) px[i][0] += w;
+  }
+  for (const shift of [-w, 0, w]) {
     g.beginPath();
-    for(let x=-60;x<=w+60;x+=2) g.lineTo(x,seamAt(x,w,h));
+    for (const [x, y] of px) g.lineTo(x + shift, y);
     g.stroke();
   }
-  Object.assign(g,{fillStyle:HEAT.at(-1)[0],shadowColor:'#ff8a1a',shadowBlur:4});
-  stitch(g,w,h,14,32,5);
+}
+
+const paintLeather = () => paint(1024, 512, (g, w, h) => {
+  const { colors, leather, seam, regular, stitches } = BallSeam;
+  g.fillStyle = leather;
+  g.fillRect(0, 0, w, h);
+  g.lineJoin = g.lineCap = 'round';
+  g.strokeStyle = colors.groove;
+  g.lineWidth = 44;
+  seamLine(g, w, h, seam);
+  g.strokeStyle = colors.seam;
+  g.lineWidth = 5;
+  seamLine(g, w, h, seam);
+  g.strokeStyle = colors.thread;
+  g.lineWidth = 10;
+  for (const leg of stitches(regular, false)) seamLine(g, w, h, leg);
 });
+
+// Color, opacity, width and blur in texture pixels, from the scorched leather to the white-hot thread.
+const HEAT = [['#571f05', .5, 80, 48], ['#ff4e04', .75, 60, 36], ['#ff7a12', 1, 42, 16], ['#ffc23a', 1, 22, 8], ['#fffbe0', 1, 10, 4]];
+const paintHeat = () => paint(1024, 512, (g, w, h) => {
+  g.lineJoin = g.lineCap = 'round';
+  for (const [color, alpha, width, spread] of HEAT) {
+    g.strokeStyle = g.shadowColor = color;
+    Object.assign(g, { globalAlpha: alpha, lineWidth: width, shadowBlur: spread });
+    seamLine(g, w, h, BallSeam.seam);
+  }
+  Object.assign(g, { strokeStyle: HEAT.at(-1)[0], shadowColor: '#ff8a1a', shadowBlur: 8, lineWidth: 10 });
+  const hot = { ...BallSeam.regular, length: .2, lean: .11 };
+  for (const leg of BallSeam.stitches(hot, false)) seamLine(g, w, h, leg);
+});
+
 const baseball = mesh(scene,new THREE.SphereGeometry(BALL_R,32,18),new THREE.MeshLambertMaterial({
   map:paintLeather(),emissive:0x656158,transparent:true
 }));
@@ -43,23 +62,37 @@ function glowStitches(strength) {
 }
 glowStitches(0);
 
-// Light the same leather map on a camera-facing sphere for the contact view and the aim picker.
+// Project the leather onto the review ball and aim picker. Four samples per pixel soften the thread and the silhouette.
 function makeBallFace() {
-  const leather = baseball.material.map.image;
-  const { width, height } = leather, texels = leather.getContext('2d').getImageData(0, 0, width, height).data;
-  const face = document.createElement('canvas'), size = face.width = face.height = 128;
-  const brush = face.getContext('2d'), pixels = brush.createImageData(size, size);
+  const { tones, light, blend, sphere } = BallSeam;
+  const leather = baseball.material.map.image, { width, height } = leather;
+  const texels = leather.getContext('2d').getImageData(0, 0, width, height).data;
+  const size = 192, face = keptCanvas(size, size), brush = face.getContext('2d'), pixels = brush.createImageData(size, size);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const nx = (x + .5) * 2 / size - 1, ny = 1 - (y + .5) * 2 / size;
-    const radius = Math.hypot(nx, ny);
-    if (radius >= 1) continue;
-    const nz = Math.sqrt(1 - radius ** 2);
-    const u = .5 + Math.atan2(nx, nz) / (2 * PI), v = .5 - Math.asin(ny) / PI;
-    const sample = (Math.floor(v * height) * width + Math.floor(u * width)) * 4;
-    const light = (.56 + .44 * Math.max(0, -.36 * nx + .43 * ny + .83 * nz)) * (.7 + .3 * Math.min(1, nz * 4));
+    const sum = [0, 0, 0];
+    let hit = 0;
+    for (let s = 0; s < 4; s++) {
+      const nx = (x * 2 + s % 2 + .5) / size - 1, ny = 1 - (y * 2 + Math.floor(s / 2) + .5) / size;
+      const rr = nx * nx + ny * ny;
+      if (rr >= 1) continue;
+      hit++;
+      const nz = Math.sqrt(1 - rr), [u, v] = texel(sphere(nx, ny, nz), width, height);
+      const src = (Math.min(height - 1, Math.floor(v)) * width + clamp(Math.floor(u), 0, width - 1)) * 4;
+      const level = light(nx, ny, nz);
+      let k = tones.length - 1;
+      while (level < tones[k][0]) k--;
+      const tone = tones[k][1], next = tones[k + 1];
+      const fade = next ? clamp(1 - (next[0] - level) / blend) ** 2 : 0;
+      const rim = 1 - .55 * clamp((rr - .9) / .07);
+      for (let c = 0; c < 3; c++) {
+        const shade = fade ? mix(tone[c], next[1][c], fade) : tone[c];
+        sum[c] += texels[src + c] * shade / 255 * rim;
+      }
+    }
+    if (!hit) continue;
     const dest = (y * size + x) * 4;
-    for (let channel = 0; channel < 3; channel++) pixels.data[dest + channel] = texels[sample + channel] * light;
-    pixels.data[dest + 3] = Math.min(255, (1 - radius) * size * 128);
+    for (let c = 0; c < 3; c++) pixels.data[dest + c] = sum[c] / hit;
+    pixels.data[dest + 3] = hit / 4 * 255;
   }
   brush.putImageData(pixels, 0, 0);
   return face;

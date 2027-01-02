@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 import { boxMove, boxWait, drawingParts, openPage, phone, playDay, playStep, pressButton, strikeOut, toHisCard } from "./stand-in-page.mjs";
 import { argPage, checker, loadPage } from "./tl-blocks.mjs";
 import { brokenBlock, withPage } from "./wrong-versions.mjs";
@@ -817,18 +818,68 @@ row("landing ring follows height until the catch, only for a fly in the park", (
 	return [text(strokes) === text([[10, 20, 1.8, .9, "#ffffff"], [10, 20, 10, 5, "#ffffff"]]), text(strokes)];
 });
 
-row("Swing Away shows the chart on an empty park on the final", () => {
+// Use the page's own turf uniforms, camera and take(), with only the scene and drawing surface standing in.
+function fieldTurf(room) {
+	const ground = pagePieces(FOLDER).find(({ file }) => file === "page/main/ground.js").text;
+	return vm.runInNewContext(ground.slice(ground.indexOf("const turf ="), ground.indexOf("const ground =")) + "\nturf", {
+		THREE: room.page.THREE, COUNT_PARK: room.look("COUNT_PARK"), tile: null, turfTile: null, fieldLight: { uniforms: {} }, LIGHT_TEXT: "",
+	});
+}
+row("Home plate and boxes grow only during take(), even on a drawing error or lost graphics memory", () => {
+	const room = openPage(FOLDER), turf = fieldTurf(room), { plateExtra, boxExtra } = turf.uniforms;
+	const sizes = () => [plateExtra.value, boxExtra.value], normal = () => assert.deepEqual(sizes(), [0, 0]);
+	const body = { visible: true }, drawn = [], restored = [];
+	let lost = false, fail = false, take;
+	const renderer = { getContext: () => ({ isContextLost: () => lost }), render() {
+		drawn.push(sizes());
+		if (fail) throw Error("drawing stopped");
+	} };
+	drawingParts(room, { park(real) { take = real.take; return { ...real, take() {} }; }, given: {
+		turf, renderer, canvas: { width: 1600, height: 1200, addEventListener() {} }, scene: {}, render: () => restored.push(sizes()),
+		zone: body, baseball: body, landingRing: body, delivery: { body }, hitter: { body }, fielders: [], runners: [], parkPeople: { body }, batterShadow() {},
+	} });
+	normal();
+	take(385, 395);
+	normal();
+	const pieces = drawn.length;
+	fail = true;
+	assert.throws(() => take(385, 395), /drawing stopped/);
+	normal();
+	lost = true;
+	take(385, 395);
+	normal();
+	assert.deepEqual(restored, [[0, 0], [0, 0]]);
+	assert.equal(drawn.length, pieces + 1);
+	for (const pair of drawn) assert.deepEqual(pair, [1.5, .75]);
+	return [pieces > 0 && room.warnings.length === 1 && room.warnings[0].includes("graphics memory"), text({ pieces, restored, warnings: room.warnings })];
+});
+
+row("Plate and boxes stay apart with the chalk still .028 m on either side of the line", () => {
+	const room = openPage(FOLDER), { ENLARGED, BOX_SCALE } = room.page.PlayPlaces;
+	const shader = fieldTurf(room).fragmentShader.replace(/\s/g, "");
+	// Measure the edges from the turf's distance functions, including the inside half of the chalk.
+	const [, half] = shader.match(/plateX=x\/\(1\.\+plateExtra\).*?plate=max\(max\(plateX-(\.\d+),plateZ\)/);
+	const [, center, width, chalk] = shader.match(/box=abs\(vec2\(x-(\.\d+)\*scale,z\+\.10795\)\)-vec2\((\.\d+),\.9144\)\*scale;floatboxes=abs\(max\(box.x,box.y\)\)-(\.\d+);/);
+	const plate = half * ENLARGED, inside = (center - width) * BOX_SCALE, outside = (+center + +width) * BOX_SCALE;
+	assert.ok(shader.includes("chalked(col,u,dotM,specks,1.+boxExtra)"));
+	return [plate.toFixed(2) === "0.54" && inside.toFixed(2) === "0.64" && outside.toFixed(2) === "2.78" && +chalk === .028 && inside - chalk > plate,
+		text({ plate, inside, outside, chalk: +chalk })];
+});
+
+row("Swing Away shows three empty bags before the chart on the final", () => {
 	const room = openPage(FOLDER), { view, figure, marks, painted } = drawingParts(room), { man } = figure, fielders = new Set();
 	const saved = { date: "2027-01-01", length: 3, status: "finished", runsByInning: [0, 0, 0], hits: 0, homers: 0 };
-	let labels = 0, charts = 0;
+	let labels = 0;
+	const order = [], { bags } = marks;
+	marks.bags = (g, lens, bases) => { order.push([...bases]); bags(g, lens, bases); };
 	figure.man = (g, player) => {
 		if (!player.runs && player.alpha > 0) fielders.add(player.who);
 		man(g, player);
 	};
 	marks.labels = () => { labels++; };
-	room.view.draw = moment => { if (moment.chart) charts++; view.draw(moment); };
+	room.view.draw = moment => view.draw(moment.chart ? { ...moment, chart(...args) { order.push("chart"); moment.chart(...args); } } : moment);
 	room.look("swingScreen").result(saved, { [saved.date]: { [saved.length]: saved } });
-	return [painted.length === 1 && charts === 1 && !fielders.size && !labels && !room.warnings.length, text({ parks: painted.length, charts, fielders: [...fielders], labels, warnings: room.warnings })];
+	return [painted.length === 1 && text(order) === text([[-1, -1, -1], "chart"]) && !fielders.size && !labels && !room.warnings.length, text({ parks: painted.length, order, fielders: [...fielders], labels, warnings: room.warnings })];
 });
 
 // ---- The two corners ----

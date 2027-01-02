@@ -50,6 +50,8 @@ const ROWS = [
 	["page/main/", "batter.js", "batter swing drawn-batter"],
 	["page/main/", "rig.js", "batter swing check"],
 	["page/main/", "pitcher.js", "check derby"],
+	["", "ball-art.mjs", EVERY_SCREEN],
+	["page/blocks/", "ball-seam.js", "check hit game forgive slow derby plays-from-above swing-daily full-game"],
 	["page/main/", "ball.js", "check hit game forgive slow"],   // game: the glowing stitches
 	["page/main/", "fielders-and-runners.js play-figures.js", "hit game drawn-batter"],
 	["page/main/", "player-figures.js", `${EVERY_MODE} batter swing hit drawn-batter`],   // it puts the next file's figures on the field as the page opens

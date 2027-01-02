@@ -32,7 +32,7 @@ globalThis.PlayLabels = (() => {
 
 	// A bag as drawn: a square on the grass, turned with the infield. The true one is too small to be seen from up here, so it is drawn ENLARGED times
 	// the true side and height: where a meter is 7.7 px, the middle of the plays, it is 12.5 px from corner to corner.
-	const ENLARGED = 2.5, BAG = { side: .46 * ENLARGED, high: .1 * ENLARGED };
+	const { ENLARGED } = PlayPlaces, BAG = { side: .46 * ENLARGED, high: .1 * ENLARGED };
 	const bagCorners = ([x, y], grow = 1) => {
 		const d = BAG.side * grow * Math.SQRT1_2;   // from the middle to a corner
 		return [[x - d, y], [x, y + d], [x + d, y], [x, y - d]];

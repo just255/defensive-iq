@@ -106,13 +106,15 @@ function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,n
   // Where each mark sits in a log (-1: not drawn).
   const marksOf=log=>{
     const plate=screen(game.pitch.crossing), at=[plate.x,plate.y];
-    const tap=game.swing&&screen(game.swing.point), rim=screen(game.pitch.crossing.clone().setX(game.pitch.crossing.x+ballR));
-    const disc=(centre,fits)=>log.findIndex(e=>e.paint==='fill'&&e.round&&apart(e.round,centre)<NEAR_PX&&fits(e.round[2]));
-    const ballPx=rim.x-plate.x;
+    const tap=game.swing&&screen(game.swing.point), right=new THREE.Vector3().setFromMatrixColumn(proof.camera.matrixWorld,0);
+    const radius=r=>screen(game.pitch.crossing.clone().addScaledVector(right,r)).x-plate.x;
+    const ballPx=radius(ballR), pitchPx=radius(proof.baseball.geometry.parameters.radius);
+    const imagePx=game.swing?.contact?.contact?ballPx:pitchPx;
+    const disc=(centre,fits)=>log.findIndex(e=>e.paint==='fill'&&e.round&&apart(e.round,centre)<NEAR_PX&&fits(e.round[2],e.color));
     return {ballPx,at,
-      ball:log.findIndex(e=>e.paint==='image'&&apart(e.round,at)<NEAR_PX&&Math.abs(e.round[2]-ballPx)<NEAR_PX),
-      plainBall:disc(at,r=>Math.abs(r-ballPx)<NEAR_PX),
-      marker:disc(at,r=>r===6.5),
+      ball:log.findIndex(e=>e.paint==='image'&&apart(e.round,at)<NEAR_PX&&Math.abs(e.round[2]-imagePx)<NEAR_PX),
+      plainBall:disc(at,(r,color)=>!color.startsWith('rgba(')&&Math.abs(r-imagePx)<NEAR_PX),
+      marker:log.findIndex(e=>e.paint==='stroke'&&e.color===game.pitch.type.color&&e.round&&apart(e.round,at)<NEAR_PX&&Math.abs(e.round[2]-pitchPx)<NEAR_PX),
       bat:log.findIndex(e=>e.art),
       batEnd:log.findLastIndex(e=>e.art),
       line:tap?log.findIndex(e=>e.paint==='stroke'&&e.points.length===2&&apart(e.points[0],[tap.x,tap.y])<NEAR_PX&&
@@ -141,11 +143,11 @@ function swingMarks(hitCase,overlayPaint,curvePoints,outlineGap,COLLISION,lean,n
   const log=record(), m=marksOf(log), drawn=order(m);
   const review=game.phase==='review';
   if(!swing) {
-    row('T10 take',review&&!c&&drawn==='marker'&&m.plainBall<0,'phase '+game.phase+', draws ['+drawn+']');
+    row('T10 take',review&&!c&&drawn==='ball'&&m.plainBall<0,'phase '+game.phase+', draws ['+drawn+']');
     return {rows};
   }
   if(!makes) {
-    row('T10 miss',review&&!c.contact&&drawn==='line dot marker'&&m.loose===0&&m.plainBall<0,'phase '+game.phase+', contact '+c.contact+
+    row('T10 miss',review&&!c.contact&&drawn==='line dot ball'&&m.loose===0&&m.plainBall<0,'phase '+game.phase+', contact '+c.contact+
       ', draws ['+drawn+']');
     return {rows,hit};
   }
@@ -310,7 +312,7 @@ function geometricReview(hitCase, overlayPaint, curvePoints, outlineGap, overlay
     const touchGap = outlineGap(outline,[touch.x,touch.y]), ballGap = outlineGap(outline,[at.x,at.y])-r;
     row('T9 wood ' + name, fits && log[wood].color instanceof CanvasGradient && !flat && touchGap < .35,
       'the wood outline fits the collision and reaches its contact surface, gap ' + touchGap.toFixed(3) + ' px');
-    const whiteDisc = log.some(p => p.paint === 'fill' && p.round && Math.abs(p.round[2]-r)<.05
+    const whiteDisc = log.some(p => p.paint === 'fill' && p.round && !p.color.startsWith('rgba(') && Math.abs(p.round[2]-r)<.05
       && Math.hypot(p.round[0]-at.x,p.round[1]-at.y)<.05);
     // The plane between them, where they touch: whichever is on the camera's side of it is drawn last.
     const ballNear = ball.clone().sub(world(surface)).dot(camera.position.clone().sub(world(surface))) > 0;

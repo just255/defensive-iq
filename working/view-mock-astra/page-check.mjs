@@ -3,6 +3,7 @@
 // and the page paints the player before he is seen.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
 import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { ballFiles } from "./ball-art.mjs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { firstDifference, lineOf, MARKER, MARKUP, moduleAddress, modulesFrom, MODULES, PAGE, pageImports, pageModules, pagePieces, PAGES } from "./build-page.mjs";
@@ -207,7 +208,7 @@ row('both tags fit around a 25 px baseball with the pitch mark underneath it', (
 	const { placeReviewTags } = placement;
 	const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 	const covers = (a, { x, y, r }) => Math.hypot(Math.max(a.left - x, x - a.right, 0), Math.max(a.top - y, y - a.bottom, 0)) < r;
-	const plate = { x: 240, y: 286, r: 6.5 }, tap = { x: 274, y: 298, r: 4 }, ball = { x: 241, y: 282, r: 25 };
+	const plate = { x: 240, y: 286, r: 25 }, tap = { x: 274, y: 298, r: 4 }, ball = { x: 241, y: 282, r: 25 };
 	const card = { left: 8, top: 48, right: 326, bottom: 102 };
 	const field = { width: 334, height: 440, balls: [ball], circles: [ball, plate, tap], blocks: [card], soft: [], hidesBat: () => 0 };
 	const tags = [plate, tap].map(mark => ({ mark, width: 93, height: 21 }));
@@ -217,7 +218,7 @@ row('both tags fit around a 25 px baseball with the pitch mark underneath it', (
 });
 row('two off-field marks still get tags with a blocked edge and no completely clear placement', () => {
 	const { placeReviewTags, nearestFieldEdge } = placement;
-	const width = 160, height = 90, marks = [{ x: 45, y: -45, r: 6.5 }, { x: 130, y: -15, r: 4 }];
+	const width = 160, height = 90, marks = [{ x: 45, y: -45, r: 25 }, { x: 130, y: -15, r: 4 }];
 	const tags = marks.map(mark => ({ mark, edge: nearestFieldEdge(mark, width, height), width: 100, height: 24 }));
 	const picks = placeReviewTags(tags, { width, height, balls: [], circles: marks,
 		blocks: [{ left: 0, top: 0, right: width, bottom: height }], soft: [], hidesBat: () => 0 });
@@ -269,14 +270,58 @@ row("N6 the timing bar: its green sits at the pitch's best moment and the mark a
 	}
 	return [isGreen && !wrong.length, `${isGreen ? "" : "the green does not follow --best; "}15 swings, ${wrong.length} wrong${wrong.length ? `; ${wrong[0]}` : ""}`];
 });
-row("N12 the review draws the plate dot after the ball and the bat in Work the Count, and at contact under the bat elsewhere", () => {
-	const drawReview = String(pageDecl(builtPage, "drawReview")), DRAWN = { markBall: "ball", drawPitchMark: "dot", drawReviewContact: "bat" };
+row("N12 the review draws the plate mark after the ball and the bat in Work the Count, and at contact under the bat elsewhere", () => {
+	const drawReview = String(pageDecl(builtPage, "drawReview")), DRAWN = { markBall: "ball", drawPitchMark: "mark", drawReviewContact: "bat" };
 	const order = (mode, contact) => {
 		const calls = [], notes = Object.fromEntries(Object.entries(DRAWN).map(([name, what]) => [name, () => { calls.push(what); }]));
 		runWith(`${drawReview}\ndrawReview(pitch, swing, play);`, { ...notes, mode, swing: { contact: { contact } }, play: contact });
 		return `${mode}, ${contact ? "contact" : "a miss"}: ${calls.join(", ")}`;
 	};
 	const seen = [order("slow", true), order("slow", false), order("live", true), order("live", false), order("derby", true)].join("; ");
-	return [seen === "slow, contact: ball, bat, dot; slow, a miss: bat, dot; live, contact: ball, dot, bat; live, a miss: bat, dot; derby, contact: ball, dot, bat", seen];
+	return [seen === "slow, contact: ball, bat, mark; slow, a miss: bat, mark; live, contact: ball, mark, bat; live, a miss: bat, mark; derby, contact: ball, mark, bat", seen];
 });
+// Record the crossing separately from the bat and ball at impact.
+function crossingPaint(kind, scale) {
+	const crossing = { x: 110, y: 73 }, pitch = { crossing, type: { color: "#abcdef" }, flightMs: 400 };
+	const swing = kind === "take" ? null : { point: { x: 30, y: 55 }, contact: { kind, contact: kind !== "miss", t_contact: .3 } };
+	const play = kind === "in_play" ? {} : null, marks = [], ballFace = {};
+	const BALL_R = pageDecl(builtPage, "BALL_R", { IN: pageDecl(builtPage, "IN"), ZONE_WIDTH_IN: 17 });
+	const ctx = { save() {}, restore() {}, setLineDash() {}, drawImage(image, x, y, w, h) {
+		marks.push({ ball: image === ballFace, x: x + w / 2, y: y + h / 2, rx: w / 2, ry: h / 2 });
+	} };
+	const parts = ["reviewMark", "reviewBallMark", "drawReviewBall", "drawPitchMark", "drawReview"];
+	const code = parts.map(name => String(pageDecl(builtPage, name))).join("\n");
+	runWith(code + "\ndrawReview(pitch, swing, play);", {
+		pitch, swing, play, game: { play }, ctx, ballFace, BALL_R, mode: "live", baseball: { visible: false }, Number, Math,
+		ahead: () => true, screen: p => p, screenRadius: (p, r) => p === crossing ? r * scale : NaN,
+		trail: () => marks.push("path"),
+		ellipse: (g, x, y, rx, ry, fill, stroke) => marks.push({ x, y, rx, ry, fill, stroke })
+	});
+	return { marks, crossing, radius: BALL_R * scale, color: pitch.type.color };
+}
+row("the crossing has the ball's projected radius at both camera scales", () => {
+	const views = [320, 845].map(scale => crossingPaint("take", scale));
+	return [views.every(({ marks, crossing, radius }) => {
+		const m = marks.at(-1);
+		return m.x === crossing.x && m.y === crossing.y && m.rx === radius && m.ry === radius;
+	}), JSON.stringify(views)];
+});
+row("the ball covers the path on takes and misses, a translucent pitch circle marks contact including fouls", () => {
+	const cases = ["take", "miss", "foul", "swinging_strike", "in_play"];
+	const wrong = cases.filter(kind => {
+		const { marks, color, radius } = crossingPaint(kind, 540);
+		if (kind === "take" || kind === "miss") return marks.length !== 2 || marks[0] !== "path" || !marks[1].ball;
+		const circles = marks.filter(m => m !== "path");
+		return circles.length !== 2 || circles[0].fill !== color + "8c" || circles[1].stroke !== color
+			|| circles.some(m => m.rx !== radius || m.ry !== radius);
+	});
+	return [!wrong.length, (wrong.length ? wrong : cases).join(", ")];
+});
+row("ball-art.mjs matches the logo, icon and signs, with unique clip IDs on the page", () => {
+	const stale = ballFiles(FOLDER).filter(({ source, output }) => source !== output).map(({ file }) => file);
+	const ids = Array.from(readText(builtPage).matchAll(/<clipPath\b[^>]*\bid="([^"]+)"/g), m => m[1]);
+	return [!stale.length && ids.length === new Set(ids).size && ids.filter(id => id.endsWith("-ball-round")).length === 6,
+		JSON.stringify({ stale, ids })];
+});
+
 process.exitCode = failures.length ? 1 : 0;

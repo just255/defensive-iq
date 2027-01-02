@@ -22,7 +22,8 @@ globalThis.PlayPlaces = (() => {
 	const APART = 1.3;   // the first baseman stands this much farther from a runner on first than the others
 	const COMES_ONTO = 1;   // m from a bag he does not cover at which it begins to be his
 	const RING = .5, RING_IN_BOX = .3;   // a runner's gold ring, in shares of his size; in the box it leaves the plate free
-	const BOX_MIDDLE = [-.978, .324], PLATE = .216, RUBBER = [0, 18];   // m: the middle of a right-handed batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
+	const ENLARGED = 2.5, BOX_SCALE = 1.75;   // bases and plate, then the boxes, as drawn from above
+	const BOX_MIDDLE = [-.978 * BOX_SCALE, .324], PLATE = .216 * ENLARGED, RUBBER = [0, 18];   // m: the middle of a right-handed batter's box; half the plate; the game's pitcher lets go in front of the mound, he stands on it here
 	const boxMiddle = (left) => PlayTimeline.sided(BOX_MIDDLE, left);
 
 	function lensOf(crop, toImage, size = SIZE) {
@@ -93,5 +94,5 @@ globalThis.PlayPlaces = (() => {
 		}
 	}
 
-	return { lensOf, put, EYE, LABEL, boxMiddle };
+	return { lensOf, put, EYE, LABEL, boxMiddle, ENLARGED, BOX_SCALE };
 })();

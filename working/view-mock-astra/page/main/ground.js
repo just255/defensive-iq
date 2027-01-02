@@ -20,6 +20,7 @@ const turf = new THREE.ShaderMaterial({
   side:THREE.DoubleSide,
   uniforms: {turfMap:{value:turfTile}, noiseMap:{value:tile}, poles:{value:new THREE.Vector2(COUNT_PARK.radius_at(-45),COUNT_PARK.radius_at(45))},
              moundZ:{value:0}, basePath:{value:0}, fenceD:{value:0},
+             plateExtra:{value:0}, boxExtra:{value:0},
              leadFoot:{value:new THREE.Vector4()}, rearFoot:{value:new THREE.Vector4()}, batterScale:{value:1}, ...fieldLight.uniforms},
   vertexShader:`
     varying vec3 p;
@@ -32,6 +33,7 @@ const turf = new THREE.ShaderMaterial({
     uniform sampler2D turfMap,noiseMap;
     uniform vec2 poles;
     uniform float moundZ,basePath,fenceD;
+    uniform float plateExtra,boxExtra;
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
@@ -64,14 +66,14 @@ const turf = new THREE.ShaderMaterial({
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
-    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks,float scale) {
       float x=abs(u.x),z=u.y,baseZ=z+.4318;
       float foul=(baseZ-x)*.707107;
-      float wear=falloff(vec2(x-.72,z),vec2(.48,.5));
+      float wear=falloff(vec2(x-.72*scale,z),vec2(.48,.5));
       // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
-      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      vec2 box=abs(vec2(x-.9779*scale,z+.10795))-vec2(.6096,.9144)*scale;
       float boxes=abs(max(box.x,box.y))-.028;
-      float stripe=max(abs(foul)-.037,.807-z);
+      float stripe=max(abs(foul)-.037,.807+.9144*(scale-1.)-z);
       float chalk=min(boxes,stripe);
       float chalkAA=max(.0015,.56*fwidth(chalk));
       // The paint stays straight. Dirt breaks up the last 9 mm and the runs by the feet.
@@ -81,6 +83,10 @@ const turf = new THREE.ShaderMaterial({
       col=mix(col,vec3(.93,.85,.70),.18*exp(-60.*max(chalk,0.)));
       col=mix(col,vec3(.97,.90,.745),paint(chalk,chalkAA)*.95*(1.-dirt));
       return col;
+    }
+    // The track shares this part alone and always takes the true field dimensions.
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+      return chalked(col,u,dotM,specks,1.);
     }
     // end of dragged dirt
     float edge(float d) {
@@ -177,14 +183,16 @@ const turf = new THREE.ShaderMaterial({
         col=mix(col,clay*(1.-.04*push-.03*land),onMound);
       }
 
-      col=chalked(col,u,dotM,specks);
+      col=chalked(col,u,dotM,specks,1.+boxExtra);
       col*=1.-.38*falloff((u-.5*(leadFoot.xy+rearFoot.xy))/batterScale,vec2(.54,.85));
       vec2 front=footFrame(u,leadFoot), rear=footFrame(u,rearFoot);
       col*=1.-.84*falloff(front,vec2(.176,.092))-.84*falloff(rear,vec2(.18,.097));
       col*=1.-.33*falloff(front-vec2(.075,.016),vec2(.265,.126));
       col*=1.-.33*falloff(rear-vec2(.06,.011),vec2(.245,.126));
       // White rubber plate, 17 inches across, with a narrow dark bevel.
-      float plate=max(max(x-.2159,z),-z+x-.4318);
+      // Measure in plate coordinates about (0, -.2159), including the bevel and outline.
+      float plateX=x/(1.+plateExtra),plateZ=(z-.2159*plateExtra)/(1.+plateExtra);
+      float plate=max(max(plateX-.2159,plateZ),-plateZ+plateX-.4318);
       col*=1.-.6*exp(-abs(plate)*92.);
       vec3 rubber=mix(vec3(.73,.665,.54),vec3(.982,.951,.834),smoothstep(0.,.014,-plate));
       col=mix(col,rubber,edge(plate));

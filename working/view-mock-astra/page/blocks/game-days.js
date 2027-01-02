@@ -88,7 +88,7 @@ globalThis.GameDays = (() => {
 				"K FC6 F9",
 				"1B8 GO6 2B8 F9 1B7 2B7 3B9 RO4",
 				"1B7 GO3 F8 K",
-				"K E6 HR8 F7 1B9 F8",
+				"K E5 HR8 F7 1B9 F8",
 				"GO5 K DP4",
 				"1B7 GO5 1B8 PO5 BB GO3",
 				"K RO3 F8",
@@ -149,7 +149,7 @@ globalThis.GameDays = (() => {
 			],
 			home: [
 				"PO4 BB 1B7 K 1B7 BB K GO5",
-				"RO4 PO4 K GO3 F9 F9 RO4 E5",
+				"RO4 PO4 K GO3 F9 F9 RO4 E4",
 				"BB 1B9 2B7 GO6 HR9 1B8 RO3 RO3",
 				"RO4 1B8 1B7 1B9 1B9 2B7 GO3 K",
 				"2B9 FC6 F8 K K F7 DP6 K",

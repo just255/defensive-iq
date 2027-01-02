@@ -119,14 +119,15 @@ if (process.env.TIMELINE_BEFORE) row("P2 without a landing place", () => {
 const CASES = [
 	["day 2, top 6th, DP5: two outs", () => real(2, 6, "DP5"), ["second"], "first", ["second", "first"], "3B"],
 	["day 5, top 5th, FC6: one out", () => real(5, 5, "FC6"), ["second"], "first", ["second"], "SS"],
-	["double play for the third out, the others stay", () => entryOf("DP6", 1, [1, 2, 3]), ["second", "second", "third"], "first", ["second", "first"], "SS"],
-	["fielder's choice for the third out, the others stay", () => entryOf("FC4", 2, [1, 2, 3]), ["second", "second", "third"], "first", ["second"], "2B"],
-	["ground out for the third out, men on", () => entryOf("GO6", 2, [1, 2, 3]), ["first", "second", "third"], "first", ["first"], "SS"],
+	["double play for the third out, the others go", () => entryOf("DP6", 1, [1, 2, 3]), ["second", "third", "home"], "first", ["second", "first"], "SS"],
+	["fielder's choice for the third out, the others go", () => entryOf("FC4", 2, [1, 2, 3]), ["second", "third", "home"], "first", ["second"], "2B"],
+	["ground out for the third out, men on", () => entryOf("GO6", 2, [1, 2, 3]), ["second", "third", "home"], "first", ["second"], "SS"],
 	["fly out for the third out, men on", () => entryOf("F8", 2, [1, E, 3]), ["first", E, "third"], "first", ["air"], "CF"],
 	["double play, a man on third", () => entryOf("DP6", 0, [1, E, 3]), ["second", E, "home"], "first", ["second", "first"], "SS"],
 	["double play the first baseman fields", () => entryOf("DP3", 0, [1, E, E]), ["second"], "first", ["second", "first"], "1B"],
 	["bases-full walk", () => entryOf("BB", 1, [1, 2, 3]), ["second", "third", "home"], "first", [], ""],
 	["error", () => entryOf("E5", 1, [1, 2, E]), ["second", "third"], "first", [], "3B"],
+	["error by the second baseman", () => entryOf("E4", 1, [1, 2, E]), ["second", "third"], "first", [], "2B"],
 	["sacrifice fly", () => entryOf("F9", 0, [1, E, 3]), ["first", E, "home"], "first", ["air"], "RF"],
 	["ground out to first", () => entryOf("RO3", 0, [E, 2, E]), [E, "third"], "first", ["first"], "1B"],
 	["single, a slow man held at third", () => entryOf("1B7", 0, [E, 2, E], { speed: 39 }), [E, "third"], "first", [], "LF"],
@@ -176,6 +177,34 @@ row("T2 a play that cannot be drawn throws, with its words", () => {
 	});
 	return [said.every(([ok]) => ok), said.map(([, message]) => message).join("; ")];
 });
+
+const lastGrounders = ALL.filter(({ before, play }) => before.outs + play.outs === OUTS_PER_HALF && before.bases.some((slot) => slot !== E)
+	&& ["ground out", "fielder's choice", "double play"].includes(play.kind));
+held("T2 on the last grounder everyone goes on contact with two outs, nobody reaches or scores", (at) => through(at, lastGrounders, (play, { before }, say) => {
+	const { contact, runners, events } = play;
+	before.bases.forEach((slot, i) => {
+		if (slot === E) return;
+		const man = runners.find((r) => r.slot === slot), bag = PLACES[BASE_NAMES[i + 2]];
+		if (before.outs < 2 && man.out) return;   // the pivot of a double play
+		const distance = (t) => { const [x, y] = at.PlayMoment.manAt(man.keys, t).p; return Math.hypot(x - bag[0], y - bag[1]); };
+		if (man.to !== i + 2 || man.breaks !== contact || distance(contact + 300) >= distance(contact)) say(`slot ${slot} did not go on contact`);
+	});
+	const board = at.PlayMoment.boardAt(play, events.findLast(({ what }) => what === "out").t);
+	if (events.some(({ what }) => what === "reach" || what === "run") || board.bases.some((slot) => slot !== E) || !same(board.runs, before.runs)) say("a base or run counted");
+}), [
+	["a late start", "play-timeline", [['run(it, base, CONTACT, home ?', 'run(it, base, CONTACT + READ_ON_GROUND, home ?']]],
+	["a base credited", "play-timeline", [['event(CONTACT, "leave", { base: it.from });', 'event(CONTACT, "reach", { base: it.from, slot: it.slot });']]]]);
+
+const forces = [entryOf("GO5", 2, [1, 2, E]), ...["GO6", "GO4", "GO5"].map((token) => entryOf(token, 2, [1, E, E]))];
+held("T2 with two outs take third or second and let the batter run through first", (at) => through(at, forces, (play, { before, play: { fielder } }, say) => {
+	const third = before.bases[1] !== E, base = third ? 3 : 2, bag = third ? PLACES.third : PLACES.second;
+	const runner = play.runners.find((r) => r.slot === before.bases[base - 2]), bats = play.runners.find((r) => !r.from);
+	const out = play.events.find(({ what }) => what === "out"), throws = play.ball.filter(({ kind }) => kind === "throw");
+	if (!runner.out || runner.outAt !== out.t || runner.slide === null || !near(out.p, bag)) say("wrong force or no slide");
+	if (!near(at.PlayMoment.manAt(play.fielders[third ? "3B" : "2B"], out.t).p, bag)) say("nobody covers the bag");
+	if (third || fielder === "2B" ? throws.length : throws.length !== 1 || throws[0].taker !== "2B" || !near(throws[0].to, bag)) say("wrong throw");
+	if (bats.out || bats.to !== 1 || !(bats.there < play.dur) || at.PlayMoment.manAt(bats.keys, play.dur).p[0] <= D) say("batter did not run through");
+}), [["always throwing to first", "play-timeline", [["if (slot === EMPTY) break;", "if (from) break;"]]]]);
 
 // ---- T3: the wall ----
 const IN_THE_AIR = ["fly out", "sacrifice fly", "pop out", "single", "double", "triple", "homer"], WALLS = [1, .85, 1.15];

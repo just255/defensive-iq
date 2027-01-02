@@ -60,11 +60,16 @@ const parkFromAbove = (() => {
   // Runs `work` with the men, the ball, the zone and what hangs over the field out of the scene, and puts each back as it was.
   function onEmptyField(work) {
     const things = [zone, baseball, landingRing, delivery.body, hitter.body, ...fielders, ...runners, parkPeople.body, ...overhead()], seen = things.map(({ visible }) => visible);
+    const { plateExtra, boxExtra } = turf.uniforms, plate = plateExtra.value, boxes = boxExtra.value;
     try {
+      plateExtra.value = PlayPlaces.ENLARGED - 1;
+      boxExtra.value = PlayPlaces.BOX_SCALE - 1;
       for (const thing of things) thing.visible = false;
       batterShadow();
       work();
     } finally {
+      plateExtra.value = plate;
+      boxExtra.value = boxes;
       things.forEach((thing, i) => { thing.visible = seen[i]; });
       batterShadow();
     }

@@ -98,16 +98,40 @@ const playMarks = (() => {
     }
   }
 
+  // Cache two transparent layers so the stitches can turn without moving the highlight.
+  let smallBall;
+  function makeSmallBall() {
+    const { colors } = BallSeam, { base, patches, runs, legs, style, rimRadius, rimOpacity } = BallSeam.drawing(true);
+    const layer = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const g = canvas.getContext('2d');
+      g.setTransform(32, 0, 0, -32, 32, 32);
+      g.beginPath();
+      g.arc(0, 0, 1, 0, 2 * PI);
+      g.clip();
+      return { canvas, g };
+    };
+    const skin = layer(), thread = layer();
+    skin.g.fillStyle = base;
+    skin.g.fillRect(-1, -1, 2, 2);
+    for (const { points, color } of patches) shape(skin.g, points, color);
+    thread.g.lineJoin = thread.g.lineCap = 'round';
+    for (const run of runs) shape(thread.g, run, null, colors.seam, style.line);
+    for (const leg of legs) shape(thread.g, leg, null, colors.thread, style.thick);
+    thread.g.globalAlpha = rimOpacity;
+    ellipse(thread.g, 0, 0, rimRadius, rimRadius, null, colors.rim, style.rim);
+    return { skin: skin.canvas, thread: thread.canvas };
+  }
+
   function seams(g, x, y, r, turn) {
+    smallBall ??= makeSmallBall();
     ellipse(g, x, y, r + 1.2, r + 1.2, INK);
-    ellipse(g, x, y, r, r, '#fffdf4');
+    g.drawImage(smallBall.skin, x - r, y - r, 2 * r, 2 * r);
     g.save();
     g.translate(x, y);
     g.rotate(turn);
-    g.beginPath();
-    g.arc(0, 0, r, 0, 2 * PI);
-    g.clip();
-    for (const side of [-1, 1]) ellipse(g, side * r * 1.15, 0, r * .78, r * .78, null, '#d0392f', r * .2);
+    g.drawImage(smallBall.thread, -r, -r, 2 * r, 2 * r);
     g.restore();
   }
   function air(told, all, lens) {

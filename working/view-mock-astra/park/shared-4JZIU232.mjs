@@ -138,6 +138,7 @@ vec3 skinned(vec3 c) {
     uniform sampler2D turfMap,noiseMap;
     uniform vec2 poles;
     uniform float moundZ,basePath,fenceD;
+    uniform float plateExtra,boxExtra;
     uniform vec4 leadFoot,rearFoot;
     uniform float batterScale;
     varying vec3 p;
@@ -170,14 +171,14 @@ vec3 skinned(vec3 c) {
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
-    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks,float scale) {
       float x=abs(u.x),z=u.y,baseZ=z+.4318;
       float foul=(baseZ-x)*.707107;
-      float wear=falloff(vec2(x-.72,z),vec2(.48,.5));
+      float wear=falloff(vec2(x-.72*scale,z),vec2(.48,.5));
       // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
-      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      vec2 box=abs(vec2(x-.9779*scale,z+.10795))-vec2(.6096,.9144)*scale;
       float boxes=abs(max(box.x,box.y))-.028;
-      float stripe=max(abs(foul)-.037,.807-z);
+      float stripe=max(abs(foul)-.037,.807+.9144*(scale-1.)-z);
       float chalk=min(boxes,stripe);
       float chalkAA=max(.0015,.56*fwidth(chalk));
       // The paint stays straight. Dirt breaks up the last 9 mm and the runs by the feet.
@@ -187,6 +188,10 @@ vec3 skinned(vec3 c) {
       col=mix(col,vec3(.93,.85,.70),.18*exp(-60.*max(chalk,0.)));
       col=mix(col,vec3(.97,.90,.745),paint(chalk,chalkAA)*.95*(1.-dirt));
       return col;
+    }
+    // The track shares this part alone and always takes the true field dimensions.
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+      return chalked(col,u,dotM,specks,1.);
     }
     // end of dragged dirt
     float edge(float d) {
@@ -283,14 +288,16 @@ vec3 skinned(vec3 c) {
         col=mix(col,clay*(1.-.04*push-.03*land),onMound);
       }
 
-      col=chalked(col,u,dotM,specks);
+      col=chalked(col,u,dotM,specks,1.+boxExtra);
       col*=1.-.38*falloff((u-.5*(leadFoot.xy+rearFoot.xy))/batterScale,vec2(.54,.85));
       vec2 front=footFrame(u,leadFoot), rear=footFrame(u,rearFoot);
       col*=1.-.84*falloff(front,vec2(.176,.092))-.84*falloff(rear,vec2(.18,.097));
       col*=1.-.33*falloff(front-vec2(.075,.016),vec2(.265,.126));
       col*=1.-.33*falloff(rear-vec2(.06,.011),vec2(.245,.126));
       // White rubber plate, 17 inches across, with a narrow dark bevel.
-      float plate=max(max(x-.2159,z),-z+x-.4318);
+      // Measure in plate coordinates about (0, -.2159), including the bevel and outline.
+      float plateX=x/(1.+plateExtra),plateZ=(z-.2159*plateExtra)/(1.+plateExtra);
+      float plate=max(max(plateX-.2159,plateZ),-plateZ+plateX-.4318);
       col*=1.-.6*exp(-abs(plate)*92.);
       vec3 rubber=mix(vec3(.73,.665,.54),vec3(.982,.951,.834),smoothstep(0.,.014,-plate));
       col=mix(col,rubber,edge(plate));
@@ -324,14 +331,14 @@ vec3 skinned(vec3 c) {
       vec2 v=delta/size;
       return exp(-dot(v,v));
     }
-    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks,float scale) {
       float x=abs(u.x),z=u.y,baseZ=z+.4318;
       float foul=(baseZ-x)*.707107;
-      float wear=falloff(vec2(x-.72,z),vec2(.48,.5));
+      float wear=falloff(vec2(x-.72*scale,z),vec2(.48,.5));
       // ---- Chalk. Box center follows the midpoint of the plate's straight sides.
-      vec2 box=abs(vec2(x-.9779,z+.10795))-vec2(.6096,.9144);
+      vec2 box=abs(vec2(x-.9779*scale,z+.10795))-vec2(.6096,.9144)*scale;
       float boxes=abs(max(box.x,box.y))-.028;
-      float stripe=max(abs(foul)-.037,.807-z);
+      float stripe=max(abs(foul)-.037,.807+.9144*(scale-1.)-z);
       float chalk=min(boxes,stripe);
       float chalkAA=max(.0015,.56*fwidth(chalk));
       // The paint stays straight. Dirt breaks up the last 9 mm and the runs by the feet.
@@ -341,6 +348,10 @@ vec3 skinned(vec3 c) {
       col=mix(col,vec3(.93,.85,.70),.18*exp(-60.*max(chalk,0.)));
       col=mix(col,vec3(.97,.90,.745),paint(chalk,chalkAA)*.95*(1.-dirt));
       return col;
+    }
+    // The track shares this part alone and always takes the true field dimensions.
+    vec3 chalked(vec3 col,vec2 u,float dotM,float specks) {
+      return chalked(col,u,dotM,specks,1.);
     }
     `},TILE_M=.63;function bakeTurf(size){let knots=[[1,3,2,-2,-1,-3,0,2],[-2,1,4,1,-3,0,2,-1],[-4,-1,0,2,1,3,-1,-2],[0,2,-3,-1,3,1,-4,-1],[2,1,-1,-4,0,-2,-1,3],[0,-3,2,-1,1,-1,2,4],[-1,0,3,1,4,2,-2,1],[3,-2,-3,0,2,-1,-4,-1]],n=knots.length,at2=(i,j)=>knots[j%n][i%n];function bend(x,y){let i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,low=at2(i,j),high3=at2(i+1,j+1),value=a>b?low*(1-a)+at2(i+1,j)*(a-b)+high3*b:low*(1-b)+at2(i,j+1)*(b-a)+high3*a;return Math.round(128+31*value)}let dots=new Uint8Array(4*size*size).fill(128);for(let y=0;y<size;y++)for(let x=0;x<size;x++){let i=4*(y*size+x),u=(x+.5)*n/size,v=(y+.5)*n/size;dots[i]=bend(u,v),dots[i+2]=bend(v+3,n-u+1)}return dots}function wornSpots(spots,meters){return[["1B","3B"],["2B","SS"],["LF","RF"],["CF"]].map(men=>{let stands=men.flatMap(man=>Object.values(spots[man].bearing_deg).map(deg=>({deg:men.length>1?Math.abs(deg):deg,deep:spots[man].depth_ft*meters}))),middle2=key=>stands.reduce((sum,one2)=>sum+one2[key],0)/stands.length,turn=middle2("deg")*Math.PI/180;return[middle2("deep")*Math.sin(turn),middle2("deep")*Math.cos(turn)]})}var worn=wornSpots({"1B":{depth_ft:107.5,bearing_deg:{L:36.5,R:30.5}},"2B":{depth_ft:145,bearing_deg:{L:20,R:9}},SS:{depth_ft:145,bearing_deg:{L:-9,R:-18}},"3B":{depth_ft:105,bearing_deg:{L:-27,R:-36}},LF:{depth_ft:290,bearing_deg:{L:-27,R:-27}},CF:{depth_ft:315,bearing_deg:{L:-.5,R:-.5}},RF:{depth_ft:290,bearing_deg:{L:27,R:27}}},.3048);import{ShaderMaterial as ShaderMaterial3}from"three";var HOLD=`
 uniform float quiet;
