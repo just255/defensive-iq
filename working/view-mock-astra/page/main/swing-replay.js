@@ -32,7 +32,7 @@ const swingReplay = (() => {
     if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
     return PACE_MS.on;
   }
-  let bats, prepared, pitcher, index, step, paused, waiting, leaving, showBoard, restorePark;
+  let bats, prepared, pitcher, index, step, paused, leaving, showBoard, restorePark;
 
   function result(bat) {
     if (!bat.field) return capital(bat.scoring);
@@ -54,7 +54,7 @@ const swingReplay = (() => {
     const bat = bats[index], told = step.phase === 'after', shown = told || step.phase === 'before';
     const good = told && (onOrScored(bat) || bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
     deck.dataset.phase = step.phase;
-    deck.classList.toggle('still', step.still || !(step.play || step.upcoming) || waiting);
+    deck.classList.toggle('still', step.still || !(step.play || step.upcoming));
     write($('swing-portrait'), step.kind === 'inning' ? '' : cornerCards.portrait(bat.slot));
     write($('swing-stats'), shown ? cornerCards.stats((told ? bat.after : bat.before).today, good, told ? null : bat) : '');
     write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good) : cornerCards.pitcher(pitcher));
@@ -182,12 +182,6 @@ const swingReplay = (() => {
   };
   playRunner.holdOn(deck, () => !!bats);
   playRunner.holdOn(park, () => !!bats);
-  parkCity.onWait(hold => {
-    waiting = hold;
-    if (!bats) return;
-    if (waiting) playClock.hold('city');
-    else playClock.release('city');
-  });
   function start(saved) {
     bats = SwingAtBats.list(saved);
     prepared = [];
@@ -212,7 +206,6 @@ const swingReplay = (() => {
     }
     jump(0);
     controls.querySelector('button').focus();
-    if (waiting) playClock.hold('city');
     playClock.start(tick);
   }
   function stop() {

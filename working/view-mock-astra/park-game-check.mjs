@@ -874,7 +874,7 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 	const makings = [], cityTries = { mayBegin, begin() { makings.push("begun"); }, end() { makings.push("ended"); } };
 	const film = framePump(), log = [], warnings = [], grounds = [], rests = [], listeners = [], waiters = [], asks = [], shapes = { fail: false };
 	const tellWait = () => { for (const listener of waiters) listener(); };
-	const game = { phase: "ready", toCome: null }, backdrop = { visible: true }, camera = { far: 400, updateProjectionMatrix() {} }, scene = { add() {} };
+	const game = { phase: "ready", toCome: null }, nightSky = { visible: true }, camera = { far: 400, updateProjectionMatrix() {} }, scene = { add() {} };
 	const parkScene = { wanted: null, shown: null, failed: false, hasFile, on: { layGround(isWhole) { grounds.push(isWhole); } }, coming: () => null, onChange(listener) { listeners.push(listener); }, onWait(listener) { waiters.push(listener); } };
 	const turn = async (mayNow) => { do await new Promise(film.ask); while (!mayNow()); };
 	let city = null;
@@ -884,7 +884,7 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 	};
 	const files = [LOOP, ...(helper ? [UNPACKED] : [])].map((file) => edited(file, edits));
 	const page = runWith(`${[...files, edited(CITY, [...edits, ...KITS.map((text) => [CITY, text, text.replace("import(", "loadKit(")])])].join("\n")}\n\t\treturn { parkCity };`, {
-		undefined, JSON, Error, Promise, game, backdrop, parkScene, cityTries, placeOf, VERSION: 7, tile: {}, preset: "A", menu: { open: false }, follow: { on: false }, drawNow() {},
+		undefined, JSON, Error, Promise, game, nightSky, parkScene, cityTries, placeOf, VERSION: 7, tile: {}, preset: "A", menu: { open: false }, follow: { on: false }, drawNow() {},
 		camera, scene, console: { warn: (text) => { warnings.push(text); } }, Worker: helper, URL, document: { baseURI: "https://count.test/" },
 		buildAhead: {
 			turn,
@@ -901,7 +901,7 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 			await film.next();
 		}
 	};
-	return { ...page, game, backdrop, camera, log, warnings, shapes, frames, makings,
+	return { ...page, game, nightSky, camera, log, warnings, shapes, frames, makings,
 		drawn: () => city,
 		before: (lens) => scene.onBeforeRender(null, null, lens),
 		put(park) { parkScene.wanted = parkScene.shown = park; for (const listener of listeners) listener(); },
@@ -910,9 +910,9 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 		asked: () => log.filter((line) => line.startsWith("./")).join(),
 		ground: () => grounds.at(-1),
 		rest: () => rests.at(-1),
-		stands: () => !!city?.object.visible && !backdrop.visible && grounds.at(-1) === false };
+		stands: () => !!city?.object.visible && !nightSky.visible && grounds.at(-1) === false };
 }
-await holds("C12 the city waits for the pitch: begun at any moment of its coming, in windup, flight, play or with a pitch to come, nothing more is asked for, taken in, shown or painted and the skyline stands; after it the city stands", async (edits) => {
+await holds("C12 a pitch pauses city loading during windup, flight, play or with a pitch to come. No requests, uploads, drawing or painting resume until the pitch ends. The night sky stays until the city stands", async (edits) => {
 	const faults = [];
 	for (const [name, pitch] of Object.entries({ "the windup": { phase: "windup" }, "the flight": { phase: "flight" }, "the play": { phase: "play" }, "a pitch to come": { toCome: {} } })) {
 		// The pitch begins `at` frames after the park is on, one run for each, until the city is there before it.
@@ -925,7 +925,7 @@ await holds("C12 the city waits for the pitch: begun at any moment of its coming
 			Object.assign(room.game, pitch);
 			const was = room.log.length;
 			await room.frames(6);
-			if (room.log.length > was || !room.backdrop.visible || room.stands()) faults.push(`${name} after ${at} frames: then ${JSON.stringify(room.log.slice(was))}, skyline ${room.backdrop.visible}`);
+			if (room.log.length > was || !room.nightSky.visible || room.drawn()?.object.visible) faults.push(`${name} after ${at} frames: then ${JSON.stringify(room.log.slice(was))}, night sky ${room.nightSky.visible}, city ${!!room.drawn()?.object.visible}`);
 			Object.assign(room.game, { phase: "ready", toCome: null });
 			await room.frames(12);
 			if (!room.stands()) faults.push(`${name} after ${at} frames: no city after it`);
@@ -935,15 +935,15 @@ await holds("C12 the city waits for the pitch: begun at any moment of its coming
 }, {
 	"the city is made whatever the pitch": [[CITY, "const mayBuild = () => !pitchUnderway() && !game.toCome;", "const mayBuild = () => true;"]],
 	"a pitch to come is not asked": [[CITY, " && !game.toCome;", ";"]],
-	"the skyline hidden from the start": [[CITY, "backdrop.visible = !isOn;", "backdrop.visible = !park;"]],
+	"the sky disappears while the city loads": [[CITY, "nightSky.visible = !isOn;", "nightSky.visible = !park;"]],
 });
 
-await holds("C13 a city that cannot be had: one warning, the skyline and the whole ground stay, no new try at the next at-bat; another park and then this one again asks under a new address, and the city comes", async (edits) => {
+await holds("C13 a failed city leaves the night sky and whole ground, warns once and waits through the next at-bats. Picking another park and returning retries at a new address and the city takes over the sky", async (edits) => {
 	const room = cityIn(edits), seen = {};
 	room.shapes.fail = true;
 	room.put(BIG);
 	await room.frames(12);
-	Object.assign(seen, { warnings: room.warnings.length, skyline: room.backdrop.visible, "whole ground": room.ground(), missing: room.parkCity.isMissing, making: room.parkCity.isMaking });
+	Object.assign(seen, { warnings: room.warnings.length, "night sky": room.nightSky.visible, city: !!room.drawn()?.object.visible, "whole ground": room.ground(), missing: room.parkCity.isMissing, making: room.parkCity.isMaking });
 	for (let i = 0; i < 3; i++) {
 		room.parkCity.settle();
 		await room.frames(4);
@@ -955,26 +955,28 @@ await holds("C13 a city that cannot be had: one warning, the skyline and the who
 	await room.frames(12);
 	Object.assign(seen, { "asked, picked again": room.asked(), "the city then": room.stands(), "missing then": room.parkCity.isMissing });
 	const first = "./park/city-big.bin?v=7,./park/city.mjs";
-	return differences({ warnings: 1, skyline: true, "whole ground": true, missing: true, making: false, "asked, after three at-bats": first,
+	return differences({ warnings: 1, "night sky": true, city: false, "whole ground": true, missing: true, making: false, "asked, after three at-bats": first,
 		"asked, picked again": `${first},./park/city-big.bin?v=7&try=2,./park/city.mjs?v=7&try=2`, "the city then": true, "missing then": false }, seen);
 }, {
-	"asks at every at-bat": [[CITY, "      gaveUp = key;\n", ""]],
+	"the sky disappears after a failure": [[CITY, "nightSky.visible = !isOn;", "nightSky.visible = !isOn && key !== gaveUp;"]],
+	"asks at every at-bat": [[CITY, "gaveUp = key;", "gaveUp = null;"]],
 	"the same address again": [[CITY, "const again = () => tries ? `&try=${tries + 1}` : '';", "const again = () => '';"]],
 	"says nothing lacks": [[CITY, "return !!inCity(parkScene.shown) && !isOn;", "return false;"]],
 });
 
-await holds("T16 the city and a phone that cannot hold it: where no making may begin, nothing is asked for and the skyline stays; a city that comes and one that fails each begin and end the making once", async (edits) => {
+await holds("T16 a phone that skips the city makes no requests and keeps the night sky. Success and failure each start and end loading once, and only success hides the sky", async (edits) => {
 	const seen = {}, wanted = {}, asked = "./park/city-big.bin?v=7,./park/city.mjs";
 	for (const [name, mayBegin, fails, want] of [["may not begin", false, false, ["", true, ""]], ["it comes", true, false, [asked, false, "begun,ended"]], ["it fails", true, true, [asked, true, "begun,ended"]]]) {
 		const room = cityIn(edits, { mayBegin });
 		room.shapes.fail = fails;
 		room.put(BIG);
 		await room.frames(12);
-		Object.assign(seen, { [`${name}: asked`]: room.asked(), [`${name}: skyline`]: room.backdrop.visible, [`${name}: the making`]: room.makings.join() });
-		Object.assign(wanted, { [`${name}: asked`]: want[0], [`${name}: skyline`]: want[1], [`${name}: the making`]: want[2] });
+		Object.assign(seen, { [`${name}: asked`]: room.asked(), [`${name}: night sky`]: room.nightSky.visible, [`${name}: city`]: !!room.drawn()?.object.visible, [`${name}: the making`]: room.makings.join() });
+		Object.assign(wanted, { [`${name}: asked`]: want[0], [`${name}: night sky`]: want[1], [`${name}: city`]: !want[1], [`${name}: the making`]: want[2] });
 	}
 	return differences(wanted, seen);
 }, {
+	"the sky disappears when loading is disabled": [[CITY, "nightSky.visible = !isOn;", "nightSky.visible = !isOn && cityTries.mayBegin;"]],
 	"the phone is not asked": [[CITY, "if (!cityTries.mayBegin) return;", ""]],
 	"a city that comes does not end the making": [[CITY, "then(() => { isMaking = false; cityTries.end(); }", "then(() => { isMaking = false; }"]],
 	"a city that fails does not end the making": [[CITY, "      cityTries.end();\n      tries++;", "      tries++;"]],
@@ -1190,7 +1192,7 @@ await holds("C15 a program built ahead: nothing is painted, built or drawn while
 	"lost memory is not heard": [[AHEAD, "await Promise.race([renderer.compileAsync(mesh, lens), lost]);", "await renderer.compileAsync(mesh, lens);"]],
 });
 
-await holds("WR1 leaving Big with its city standing, for a park with no place or for none: no city, the skyline, the whole ground and the camera's own reach again", async (edits) => {
+await holds("WR1 leaving Big for a park without a city or for no park removes the city and restores the night sky, the whole ground and the camera's original reach", async (edits) => {
 	const seen = {}, wanted = {};
 	for (const [name, next] of [["to Small park", SMALL], ["to no park", null]]) {
 		const room = cityIn(edits);
@@ -1199,23 +1201,29 @@ await holds("WR1 leaving Big with its city standing, for a park with no place or
 		const stood = room.stands();
 		room.put(next);
 		await room.frames(4);
-		Object.assign(seen, { [`${name}: Big stood`]: stood, [`${name}: city`]: room.drawn().object.visible, [`${name}: skyline`]: room.backdrop.visible, [`${name}: whole ground`]: room.ground(), [`${name}: reach`]: room.camera.far });
-		Object.assign(wanted, { [`${name}: Big stood`]: true, [`${name}: city`]: false, [`${name}: skyline`]: true, [`${name}: whole ground`]: true, [`${name}: reach`]: 400 });
+		Object.assign(seen, { [`${name}: Big stood`]: stood, [`${name}: city`]: room.drawn().object.visible, [`${name}: night sky`]: room.nightSky.visible, [`${name}: whole ground`]: room.ground(), [`${name}: reach`]: room.camera.far });
+		Object.assign(wanted, { [`${name}: Big stood`]: true, [`${name}: city`]: false, [`${name}: night sky`]: true, [`${name}: whole ground`]: true, [`${name}: reach`]: 400 });
 	}
 	return differences(wanted, seen);
-}, { "the city stays round another park": [[CITY, "if (city) city.object.visible = isOn;", "if (city) city.object.visible = true;"]] });
+}, {
+	"the city stays round another park": [[CITY, "if (city) city.object.visible = isOn;", "if (city) city.object.visible = true;"]],
+	"the sky stays hidden when the city leaves": [[CITY, "nightSky.visible = !isOn;", "nightSky.visible = false;"]],
+});
 
-await holds("WR2 the picture from above has the city, as the game shows it: another camera than the game's own leaves it seen, the skyline out and the city's own ground, and has what the seats would hide shown; the game's own has that hidden at bat", async (edits) => {
+await holds("WR2 both cameras show the city with its own sky and ground. Only the view from above shows what the seats hide at bat", async (edits) => {
 	const room = cityIn(edits), seen = {}, wanted = {};
 	room.put(BIG);
 	await room.frames(12);
 	for (const [name, lens, isRest] of [["from above", {}, true], ["the game's own", room.camera, false]]) {
 		room.before(lens);
-		Object.assign(seen, { [`${name}: city`]: room.drawn().object.visible, [`${name}: skyline`]: room.backdrop.visible, [`${name}: whole ground`]: room.ground(), [`${name}: the rest shown`]: room.rest() });
-		Object.assign(wanted, { [`${name}: city`]: true, [`${name}: skyline`]: false, [`${name}: whole ground`]: false, [`${name}: the rest shown`]: isRest });
+		Object.assign(seen, { [`${name}: city`]: room.drawn().object.visible, [`${name}: night sky`]: room.nightSky.visible, [`${name}: whole ground`]: room.ground(), [`${name}: the rest shown`]: room.rest() });
+		Object.assign(wanted, { [`${name}: city`]: true, [`${name}: night sky`]: false, [`${name}: whole ground`]: false, [`${name}: the rest shown`]: isRest });
 	}
 	return differences(wanted, seen);
-}, { "what the seats hide stays hidden from above": [[CITY, "lens !== camera || ", ""]] });
+}, {
+	"what the seats hide stays hidden from above": [[CITY, "lens !== camera || ", ""]],
+	"both skies are visible": [[CITY, "nightSky.visible = !isOn;", "nightSky.visible = true;"]],
+});
 
 await holds("T8a the picture from above and the city: taken again at once when a city comes with no play on; during a play not then, but once, at the next moment that is not of it; nothing while the view is closed; the city says how far it is seen and tells of its coming once", async (edits) => {
 	const seen = {}, wanted = {}, look = (name, saw, want) => { seen[name] = saw; wanted[name] = want; };
@@ -1277,7 +1285,7 @@ await holds("WR3 a pressed pitch waits for the program under way, and is thrown 
 	return differences({ "thrown while it is built": 0, "a pitch to come": true, "thrown when it ends": 1 }, seen);
 }, { "the program is not asked": [[LOOP, "const wait=parkScene.coming() ?? buildAhead.coming();", "const wait=parkScene.coming();"]] });
 
-await holds("WR4 a helper that fails ends the making with one warning that says why, and the skyline stays; one that answers brings the city", async (edits) => {
+await holds("WR4 a failed helper ends loading with one warning that explains why and leaves the night sky visible. A successful helper brings the city and hides the separate sky", async (edits) => {
 	const seen = {}, wanted = {};
 	const answers = [["an error it sends", (one) => one.onmessage({ data: { error: "404" } }), "404"], ["it does not start", (one) => one.onerror({ message: "no such file" }), "no such file"], ["the shapes", (one) => one.onmessage({ data: { buffer: "the shapes" } }), null]];
 	for (const [name, answer, why] of answers) {
@@ -1286,9 +1294,12 @@ await holds("WR4 a helper that fails ends the making with one warning that says 
 		await room.frames(3);
 		answer(helpers[0]);
 		await room.frames(12);
-		Object.assign(seen, { [`${name}: warnings`]: room.warnings.length, [`${name}: says why`]: room.warnings.join().includes(why ?? ""), [`${name}: still making`]: room.parkCity.isMaking, [`${name}: skyline`]: room.backdrop.visible });
-		Object.assign(wanted, { [`${name}: warnings`]: why ? 1 : 0, [`${name}: says why`]: true, [`${name}: still making`]: false, [`${name}: skyline`]: Boolean(why) });
+		Object.assign(seen, { [`${name}: warnings`]: room.warnings.length, [`${name}: says why`]: room.warnings.join().includes(why ?? ""), [`${name}: still making`]: room.parkCity.isMaking, [`${name}: night sky`]: room.nightSky.visible, [`${name}: city`]: !!room.drawn()?.object.visible });
+		Object.assign(wanted, { [`${name}: warnings`]: why ? 1 : 0, [`${name}: says why`]: true, [`${name}: still making`]: false, [`${name}: night sky`]: !!why, [`${name}: city`]: !why });
 	}
 	return differences(wanted, seen);
-}, { "the error is dropped": [[UNPACKED, "      else fail(new Error(`its shapes did not come: ${error}`));\n", ""]] });
+}, {
+	"the error is dropped": [[UNPACKED, "      else fail(new Error(`its shapes did not come: ${error}`));\n", ""]],
+	"a failed helper leaves the park without a sky": [[CITY, "nightSky.visible = !isOn;", "nightSky.visible = !park;"]],
+});
 process.exitCode = failures.length ? 1 : 0;

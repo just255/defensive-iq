@@ -1,10 +1,9 @@
 // ---- The city round the picked park ----
-// A park that has a place in a city (`placeOf`, park/parks.mjs) stands in it: streets, houses and a sky of its own, in the place of the painted
-// skyline. The city was made at the desk: park/city.mjs is what it is drawn with, park/city-<id>.bin its shapes. Both are asked for once such a park
-// is picked and its own file has come, also behind the splash. Meanwhile the programs of its houses are built (build-ahead.js), then all of it is
-// taken in by the graphics chip, a little for each picture and nothing while a pitch is on its way. Until that is done, and when it cannot be had,
-// the skyline and the whole ground stay. It is never stepped: its cars and its people stand still in this first look. A phone that could not hold
-// it twice running (city-tries.js) keeps the skyline until a new version.
+// A park with a place in a city (placeOf in park/parks.mjs) stands among its streets and houses. The city draws its own sky.
+// Once the park's file arrives, the game requests park/city.mjs and the stored shapes in park/city-<id>.bin, even behind the splash.
+// build-ahead.js prepares the city's programs and sends the shapes to the graphics chip a little at a time, pausing during a pitch.
+// Until the city is ready, or if it fails, the park keeps the whole ground and the same night sky. The cars and people stand still.
+// A phone that cannot hold the city twice in a row skips it until a new version (city-tries.js).
 const parkCity = (() => {
   const SEES = { today: camera.far, city: 3000 };
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
@@ -24,7 +23,8 @@ const parkCity = (() => {
     const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
     last = key;
     isOn = !!park && key === madeFor;
-    backdrop.visible = !isOn;
+    // The city draws the same sky, so only one sky is visible at a time.
+    nightSky.visible = !isOn;
     parkScene.on?.layGround(!isOn);
     camera.far = isOn ? SEES.city : SEES.today;
     camera.updateProjectionMatrix();

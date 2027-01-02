@@ -1396,8 +1396,6 @@
   .menu:has(#swing-modes:not([hidden])) { justify-content: safe center; overflow-y: auto; padding-top: var(--top); }
   .menu:has(#swing-modes:not([hidden])) :is(.title, .menu-top) { display: none; }
   [data-waiting-city] .menu:has(#swing-modes:not([hidden])) { background: var(--night); }
-  /* The view's resize observer takes the picture as soon as its canvas has a size. */
-  [data-waiting-city]:not([data-replay]) #swing-park :is(#plays-from-above, .key) { display: none; }
   .menu #swing-modes { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 460px); gap: 10px; }
   #swing-title { width: min(100%, 252px); margin: auto; }
   #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(100%, 300px); }
@@ -1552,7 +1550,6 @@
   [data-replay] #swing-park #field { pointer-events: none; }
   [data-replay] #swing-park #plays-from-above > #play-sign { display: block; }
   [data-replay] #swing-won { background: none; pointer-events: none; }
-  [data-replay][data-waiting-city] #swing-park canvas { visibility: hidden; }
   :is([data-play-step], [data-replay]) #plays-from-above::before {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: linear-gradient(#020b12a6, transparent 64px, transparent calc(100% - var(--behind) - 10px), #020b12b0);
@@ -1684,7 +1681,6 @@
     #plays-from-above #play-list p { height: 22px; }
     #plays-from-above .sides { margin-top: 6px; }
   }
-  [data-waiting-city] .result-sign, [data-waiting-city] #swing-replay :is(.front, .numbers),
   #swing-replay.still :is(.front, .numbers), #swing-end:has(#swing-replay.still) .result-sign { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     :is(#plays-from-above, #swing-replay) .play-corner :is(.front, .numbers), .result-sign, #plays-from-above .half { animation: none; }
@@ -1904,7 +1900,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=91", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=91", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=91", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=91", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=91", "./park/light.mjs": "./park/light.mjs?v=91", "./park/shared-6Z5VS4KL.mjs": "./park/shared-6Z5VS4KL.mjs?v=91", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=91", "./park/parks.mjs": "./park/parks.mjs?v=91", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=91", "./park/people.mjs": "./park/people.mjs?v=91", "./player/player.mjs": "./player/player.mjs?v=91", "./park/park.mjs": "./park/park.mjs?v=91", "./park/city.mjs": "./park/city.mjs?v=91" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=92", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=92", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=92", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=92", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=92", "./park/light.mjs": "./park/light.mjs?v=92", "./park/shared-HVBSP5YS.mjs": "./park/shared-HVBSP5YS.mjs?v=92", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=92", "./park/parks.mjs": "./park/parks.mjs?v=92", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=92", "./park/people.mjs": "./park/people.mjs?v=92", "./player/player.mjs": "./player/player.mjs?v=92", "./park/park.mjs": "./park/park.mjs?v=92", "./park/city.mjs": "./park/city.mjs?v=92" } }
 </script>
 </head>
 <body>
@@ -11704,7 +11700,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { makeGeometricBatting } from "./geom/batting.mjs";
-import { GLOWS, LIGHT_TEXT, lightBuiltIn, makeParkLight, paintAhead, skinBoxes, skinNumber, skinPicture } from "./park/light.mjs";
+import { GLOWS, LIGHT_TEXT, lightBuiltIn, makeNightSky, makeParkLight, paintAhead, skinBoxes, skinNumber, skinPicture } from "./park/light.mjs";
 import { makeShelf, PARKS, placeOf, STARTING } from "./park/parks.mjs";
 import { figure, groupOf } from "./park/people.mjs";
 import { BATS, CHOICES, DEFAULT_LOOK, SAVED_NUMBER, SAVE_KEY, SAVE_VERSION, SLIDERS, atPlate, fromText, makeRunnerFigure, makeSwingFigure, nameOf, numberOf, onBases, readSave, toText, withSize } from "./player/player.mjs";
@@ -11824,7 +11820,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 91;
+const VERSION = 92;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -11833,6 +11829,12 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 92, date: '2027-01-01', title: 'The park is always there',
+    lines: [
+      ['Fixed', 'The park shows at the end of Swing Away, also while its city is still loading'],
+      ['Fixed', 'Watch it back starts right away instead of waiting on an empty screen'],
+      ['Changed', 'The painted hills are gone: every park stands in its city or under the night sky'],
+    ] },
   { build: 91, date: '2027-01-01', title: 'Painted ground',
     lines: [
       ['New', 'In the Swing Away replay, your team\'s home runs get a trot with fireworks'],
@@ -12124,61 +12126,6 @@ let back;
 const diamond = group(scene);
 const sky = group(scene);
 const zone = group(scene);
-
-// Only the sky and distant city are painted on the horizon. The cylinder is
-// outside even the deepest grandstand, and fades into the scene color above.
-function skyline(g,w,h) {
-  const rand=randomStream(3212);
-  g.translate(w/2,h);
-  g.scale(-1,-1);
-  const rect=(x,y,dx,dy,c)=>{g.fillStyle=c;g.fillRect(x,y,dx,dy);};
-  function haze(x,y,r,stretch,color) {
-    g.save();g.translate(x,y);g.scale(1,stretch);
-    const gr=g.createRadialGradient(0,0,0,0,0,r);
-    gr.addColorStop(0,color);gr.addColorStop(1,'#b1d4dc00');
-    rect(-r,-r,r*2,r*2,gr);g.restore();
-  }
-  const dusk=g.createLinearGradient(0,0,0,550);
-  for(const [p,c] of [[0,'#abb59d'],[.125,'#66838a'],[.31,'#2a4c63'],[.68,'#11273d'],[1,'#081425']])
-    dusk.addColorStop(p,c);
-  rect(-w/2,0,w,h,dusk);
-  for(let i=0;i<1050;i++) {
-    const x=(rand()-.5)*w,y=97+rand()*740,r=.45+rand()*1.5;
-    g.globalAlpha=.07+rand()*.4;
-    rect(x,y,r,r,'#fff7dc');
-    if(rand()<.1) haze(x,y,5,1,'#c0e9ff98');
-  }
-  g.globalAlpha=1;
-  for(let i=0;i<185;i++) haze((rand()-.5)*w,90+rand()*178,24+rand()*182,.02+rand()*.085,
-    i%2?'#b9c4bd0f':'#07172c11');
-  for(let k=0;k<2;k++) {
-    let y=85;
-    for(let x=-w/2;x<w/2;x+=2) {
-      const target=82-k*21+12*cos(x*.013+2*k)+7*sin(.029*x+k)+15*sin(.006*x);
-      y+=.13*(target-y)+rand()*2-1;
-      rect(x,0,2.1,y,k?'#345363':'#4b6873');
-    }
-  }
-  function building(x,b,a) {
-    rect(x,0,a,b,'#253f50');rect(x,0,a*.26,b,'#2c4857');
-    if(rand()>.35) rect(x+2,b,a/2,4,'#253f50');
-    for(let i=2;i<a-2;i+=4) for(let j=45;j<b-2;j+=5)
-      if(rand()>.76) rect(x+i,j,1.8,1.7,rand()>.28?'#ffd59499':'#b4dbf38c');
-  }
-  for(let x=-w/2;x<w/2;x+=15+rand()*24) building(x,41+26*rand()+8*cos(.018*x),9+16*rand());
-  for(const [x,b,a] of [[-155,76,15],[-121,80,20],[-91,88,17],[-69,75,12],
-                         [32,78,15],[51,92,20],[77,77,14],[111,84,24]]) {
-    building(x,b,a);
-    if(b>85) {
-      rect(x+3,b,a-6,5,'#263f4d');rect(x+6,b+5,1,9,'#344e5e');
-      rect(x+5.5,b+14,2,1.7,'#ffa583');
-    }
-  }
-}
-const backdrop = mesh(sky,new THREE.CylinderGeometry(230,230,181,128,1,true,PI/2,PI),
-  new THREE.MeshBasicMaterial({map:paint(4096,1024,skyline),side:THREE.BackSide}),0,90.5,0);
-// The sky, the far city and the far ground stand around the plate's back point.
-sky.position.z=PLATE_DEPTH;
 
 // One draw per group of repeated solid parts. Work in a local bay facing
 // home plate, with +Z toward the diamond. Bake the shadow under each lip.
@@ -12514,6 +12461,11 @@ const hill = mesh(diamond,new THREE.LatheGeometry(moundShape,64),turf);
 const rubberSlab = block(diamond,plain(0xffedc8),24*IN,.019,6*IN);
 const bags = Array.from({length:3},()=>block(diamond,plain(0xf8edc9),.38,.084,.38));
 for (const bag of bags) bag.rotation.y=PI/4;
+// Show the city's sky on its own until a city stands around the park.
+const nightSky = makeNightSky(tile);
+scene.add(nightSky);
+// The far ground is centered on the back point of home plate.
+sky.position.z=PLATE_DEPTH;
 
 // Lines are drawn on a single translucent 3D plane. Derivatives keep the
 // outline a consistent pixel width even when the tilt makes it trapezoidal.
@@ -20274,7 +20226,7 @@ function unpackedBlock(address) {
 // ---- A phone that cannot hold the city ----
 // The browser ends a page that takes more memory than the phone has, and tells nobody. So the phone keeps how often the page ended while a city was
 // being made: the count is written as a making begins and taken away as it ends, well or badly. After MOST such endings in a row no city is asked
-// for, and the painted skyline stays, until a new version. A page that is left in the ordinary way does not count, and neither does a hidden one,
+// for until a new version. The park stays under the night sky. A page that is left in the ordinary way does not count, and neither does a hidden one,
 // which a phone ends without telling: hiding the page takes the count away, and it is written again when the page is seen, for the making still runs.
 const cityTries = (() => {
   const KEY = 'count-city-tries', MOST = 2, NONE = 0;
@@ -20327,12 +20279,11 @@ const cityTries = (() => {
   };
 })();
 // ---- The city round the picked park ----
-// A park that has a place in a city (`placeOf`, park/parks.mjs) stands in it: streets, houses and a sky of its own, in the place of the painted
-// skyline. The city was made at the desk: park/city.mjs is what it is drawn with, park/city-<id>.bin its shapes. Both are asked for once such a park
-// is picked and its own file has come, also behind the splash. Meanwhile the programs of its houses are built (build-ahead.js), then all of it is
-// taken in by the graphics chip, a little for each picture and nothing while a pitch is on its way. Until that is done, and when it cannot be had,
-// the skyline and the whole ground stay. It is never stepped: its cars and its people stand still in this first look. A phone that could not hold
-// it twice running (city-tries.js) keeps the skyline until a new version.
+// A park with a place in a city (placeOf in park/parks.mjs) stands among its streets and houses. The city draws its own sky.
+// Once the park's file arrives, the game requests park/city.mjs and the stored shapes in park/city-<id>.bin, even behind the splash.
+// build-ahead.js prepares the city's programs and sends the shapes to the graphics chip a little at a time, pausing during a pitch.
+// Until the city is ready, or if it fails, the park keeps the whole ground and the same night sky. The cars and people stand still.
+// A phone that cannot hold the city twice in a row skips it until a new version (city-tries.js).
 const parkCity = (() => {
   const SEES = { today: camera.far, city: 3000 };
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
@@ -20352,7 +20303,8 @@ const parkCity = (() => {
     const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
     last = key;
     isOn = !!park && key === madeFor;
-    backdrop.visible = !isOn;
+    // The city draws the same sky, so only one sky is visible at a time.
+    nightSky.visible = !isOn;
     parkScene.on?.layGround(!isOn);
     camera.far = isOn ? SEES.city : SEES.today;
     camera.updateProjectionMatrix();
@@ -22063,7 +22015,7 @@ const swingReplay = (() => {
     if (bat.out_how === 'caught' && closeCatch(bat, play)) return PACE_MS.closeCatch;
     return PACE_MS.on;
   }
-  let bats, prepared, pitcher, index, step, paused, waiting, leaving, showBoard, restorePark;
+  let bats, prepared, pitcher, index, step, paused, leaving, showBoard, restorePark;
 
   function result(bat) {
     if (!bat.field) return capital(bat.scoring);
@@ -22085,7 +22037,7 @@ const swingReplay = (() => {
     const bat = bats[index], told = step.phase === 'after', shown = told || step.phase === 'before';
     const good = told && (onOrScored(bat) || bat.scoring === 'hit_by_pitch' || bat.scoring === 'sacrifice_fly');
     deck.dataset.phase = step.phase;
-    deck.classList.toggle('still', step.still || !(step.play || step.upcoming) || waiting);
+    deck.classList.toggle('still', step.still || !(step.play || step.upcoming));
     write($('swing-portrait'), step.kind === 'inning' ? '' : cornerCards.portrait(bat.slot));
     write($('swing-stats'), shown ? cornerCards.stats((told ? bat.after : bat.before).today, good, told ? null : bat) : '');
     write($('swing-other'), !shown ? '' : told ? cornerCards.contact(bat, good) : cornerCards.pitcher(pitcher));
@@ -22213,12 +22165,6 @@ const swingReplay = (() => {
   };
   playRunner.holdOn(deck, () => !!bats);
   playRunner.holdOn(park, () => !!bats);
-  parkCity.onWait(hold => {
-    waiting = hold;
-    if (!bats) return;
-    if (waiting) playClock.hold('city');
-    else playClock.release('city');
-  });
   function start(saved) {
     bats = SwingAtBats.list(saved);
     prepared = [];
@@ -22243,7 +22189,6 @@ const swingReplay = (() => {
     }
     jump(0);
     controls.querySelector('button').focus();
-    if (waiting) playClock.hold('city');
     playClock.start(tick);
   }
   function stop() {
@@ -22826,7 +22771,7 @@ const splashBoard = (() => {
   };
 })();
 // ---- The splash, once after an update ----
-// It lies over the main menu, with the scoreboard alone on the field behind it, before the painted sky, and says what the newest release changed. While it is open the menu
+// It lies over the main menu, with the scoreboard alone on the field behind it under the night sky, and says what the newest release changed. While it is open the menu
 // loop, a turn of the phone and a graphics context that comes back all draw it through menuCamera(). Only Play closes it for good, and only
 // Play makes the version seen: Escape does nothing here, and a reload brings it back.
 const splash = (() => {

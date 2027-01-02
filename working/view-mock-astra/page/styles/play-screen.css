@@ -18,7 +18,6 @@
   [data-replay] #swing-park #field { pointer-events: none; }
   [data-replay] #swing-park #plays-from-above > #play-sign { display: block; }
   [data-replay] #swing-won { background: none; pointer-events: none; }
-  [data-replay][data-waiting-city] #swing-park canvas { visibility: hidden; }
   :is([data-play-step], [data-replay]) #plays-from-above::before {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: linear-gradient(#020b12a6, transparent 64px, transparent calc(100% - var(--behind) - 10px), #020b12b0);
@@ -150,7 +149,6 @@
     #plays-from-above #play-list p { height: 22px; }
     #plays-from-above .sides { margin-top: 6px; }
   }
-  [data-waiting-city] .result-sign, [data-waiting-city] #swing-replay :is(.front, .numbers),
   #swing-replay.still :is(.front, .numbers), #swing-end:has(#swing-replay.still) .result-sign { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     :is(#plays-from-above, #swing-replay) .play-corner :is(.front, .numbers), .result-sign, #plays-from-above .half { animation: none; }

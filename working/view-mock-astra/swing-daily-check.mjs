@@ -1046,8 +1046,8 @@ row("P2 replay controls and still pictures", () => {
 	assert.equal(current(), "0");
 	assert(words("swing-controls").includes(`1 of ${g.atBats.length}`));
 	city(true);
-	pass(10000);
-	assert.equal(room.view.moment.step.t, 0);
+	pass(500);
+	assert(room.view.moment.step.t > 0, "the replay stood still for a city that was not ready");
 	history.back();
 	final();
 	watch();

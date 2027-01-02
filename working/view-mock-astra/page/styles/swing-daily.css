@@ -1,8 +1,6 @@
   .menu:has(#swing-modes:not([hidden])) { justify-content: safe center; overflow-y: auto; padding-top: var(--top); }
   .menu:has(#swing-modes:not([hidden])) :is(.title, .menu-top) { display: none; }
   [data-waiting-city] .menu:has(#swing-modes:not([hidden])) { background: var(--night); }
-  /* The view's resize observer takes the picture as soon as its canvas has a size. */
-  [data-waiting-city]:not([data-replay]) #swing-park :is(#plays-from-above, .key) { display: none; }
   .menu #swing-modes { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 460px); gap: 10px; }
   #swing-title { width: min(100%, 252px); margin: auto; }
   #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(100%, 300px); }

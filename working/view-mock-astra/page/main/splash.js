@@ -1,5 +1,5 @@
 // ---- The splash, once after an update ----
-// It lies over the main menu, with the scoreboard alone on the field behind it, before the painted sky, and says what the newest release changed. While it is open the menu
+// It lies over the main menu, with the scoreboard alone on the field behind it under the night sky, and says what the newest release changed. While it is open the menu
 // loop, a turn of the phone and a graphics context that comes back all draw it through menuCamera(). Only Play closes it for good, and only
 // Play makes the version seen: Escape does nothing here, and a reload brings it back.
 const splash = (() => {

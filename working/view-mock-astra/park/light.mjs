@@ -1,4 +1,4 @@
-import{LIGHT_TEXT,SKIN_FRAGMENT,SKIN_VERTEX,lightBuiltIn,makeParkLight,paintAhead,skinOf,skinPicture,skinUniforms}from"./shared-6Z5VS4KL.mjs";import"./shared-7YWIDVSG.mjs";var GLOWS=-1,skinNumber=name=>name?skinOf(name).id:0,FACES=`
+import{LIGHT_TEXT,SKIN_FRAGMENT,SKIN_VERTEX,lightBuiltIn,makeNightSky,makeParkLight,paintAhead,skinOf,skinPicture,skinUniforms}from"./shared-HVBSP5YS.mjs";import"./shared-7YWIDVSG.mjs";var GLOWS=-1,skinNumber=name=>name?skinOf(name).id:0,FACES=`
 attribute float made;
 varying vec3 parkAt;
 void takeBox() {
@@ -26,4 +26,4 @@ void takeBox() {
 	takeBox();`),shader.fragmentShader=once(once(shader.fragmentShader,start,`${SKIN_FRAGMENT}${LIGHT_TEXT}varying vec3 parkAt;
 ${start}`),last,`if (skinAlong.w > 0.5) gl_FragColor.rgb = skinned(gl_FragColor.rgb);
 	if (skinAlong.w > -0.5) gl_FragColor.rgb = builtLit(gl_FragColor.rgb, parkAt);
-	${last}`)}export{GLOWS,LIGHT_TEXT,lightBuiltIn,makeParkLight,paintAhead,skinBoxes,skinNumber,skinPicture};
+	${last}`)}export{GLOWS,LIGHT_TEXT,lightBuiltIn,makeNightSky,makeParkLight,paintAhead,skinBoxes,skinNumber,skinPicture};

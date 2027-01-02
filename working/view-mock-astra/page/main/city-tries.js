@@ -1,7 +1,7 @@
 // ---- A phone that cannot hold the city ----
 // The browser ends a page that takes more memory than the phone has, and tells nobody. So the phone keeps how often the page ended while a city was
 // being made: the count is written as a making begins and taken away as it ends, well or badly. After MOST such endings in a row no city is asked
-// for, and the painted skyline stays, until a new version. A page that is left in the ordinary way does not count, and neither does a hidden one,
+// for until a new version. The park stays under the night sky. A page that is left in the ordinary way does not count, and neither does a hidden one,
 // which a phone ends without telling: hiding the page takes the count away, and it is written again when the page is seen, for the making still runs.
 const cityTries = (() => {
   const KEY = 'count-city-tries', MOST = 2, NONE = 0;

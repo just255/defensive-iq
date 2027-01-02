@@ -158,7 +158,7 @@ row("T3 the game draws the builder's ground and trees only for a park that stand
 // ---- Stored cities ----
 const { fromBlock } = await import(at(PARTS, "city.mjs")), isStored = (file) => /^city-.*\.bin$/.test(file);
 const headOf = (file) => fromBlock(new Uint8Array(gunzipSync(readFileSync(join(FOLDER, PARTS, file)))).buffer).head;
-// The page refuses a city that was made for another shape of its park, and the old skyline stays.
+// The page refuses a city that was made for another shape of its park, so the park stays under the night sky.
 row("T4 each park that stands in a city has its stored one, made for the park as the list gives it, and no other is there", () => {
 	const wanted = PARKS.filter(({ id }) => placeOf(id)), files = readdirSync(join(FOLDER, PARTS)).filter(isStored), fileOf = ({ id }) => `city-${id}.bin`;
 	const wrong = [...wanted.filter((park) => !files.includes(fileOf(park))).map((park) => `${fileOf(park)} is missing`), ...files.filter((file) => !wanted.some((park) => fileOf(park) === file)).map((file) => `${file} is no park's`),

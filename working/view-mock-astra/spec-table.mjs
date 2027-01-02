@@ -32,7 +32,7 @@ const ROWS = [
 	["page/art/", "", EVERY_SCREEN],   // the logo, on the menu, the header, the splash and the cards
 
 	// The park.
-	["page/main/", "skyline.js light-towers.js ground.js", "look"],
+	["page/main/", "light-towers.js ground.js night-sky.js", "look"],
 	["page/main/", "field-frame.js steelwork.js", "look"],
 	["page/main/", "strike-zone.js", "test derby"],
 
