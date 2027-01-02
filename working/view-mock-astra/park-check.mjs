@@ -1,6 +1,7 @@
 // node park-check.mjs [folder]: the parks a player can pick stand where the game plays, only what is wanted of them is made, and no file the two
 // pages load names a place outside this folder. It asks the modules in park/, as the pages load them, and the page's own fence.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join, posix } from "node:path";
@@ -158,12 +159,27 @@ row("T3 the game draws the builder's ground and trees only for a park that stand
 // ---- Stored cities ----
 const { fromBlock } = await import(at(PARTS, "city.mjs")), isStored = (file) => /^city-.*\.bin$/.test(file);
 const headOf = (file) => fromBlock(new Uint8Array(gunzipSync(readFileSync(join(FOLDER, PARTS, file)))).buffer).head;
+const isPicture = (file) => /^city-.*\.webp$/.test(file);
+// Ask ImageMagick to decode the pixels, including the transparent sky. A WebP header alone can survive a truncated file.
+function checkPicture(file) {
+	const input = readFileSync(join(FOLDER, PARTS, file));
+	const read = spawnSync("magick", ["webp:-", "-format", "%w %h %[opaque]", "info:"], { input, encoding: "utf8", windowsHide: true });
+	if (read.error || read.status) return `${file} could not be decoded: ${read.error?.message ?? read.stderr.trim()}`;
+	if (!/^4096 1024 false$/i.test(read.stdout.trim())) return `${file} needs a 4096 x 1024 picture with transparency`;
+}
 // The page refuses a city that was made for another shape of its park, so the park stays under the night sky.
-row("T4 each park that stands in a city has its stored one, made for the park as the list gives it, and no other is there", () => {
-	const wanted = PARKS.filter(({ id }) => placeOf(id)), files = readdirSync(join(FOLDER, PARTS)).filter(isStored), fileOf = ({ id }) => `city-${id}.bin`;
-	const wrong = [...wanted.filter((park) => !files.includes(fileOf(park))).map((park) => `${fileOf(park)} is missing`), ...files.filter((file) => !wanted.some((park) => fileOf(park) === file)).map((file) => `${file} is no park's`),
-		...wanted.filter((park) => files.includes(fileOf(park)) && headOf(fileOf(park)).park !== JSON.stringify(park)).map((park) => `${fileOf(park)} was made for another shape of the park`)];
-	return [wanted.length > 0 && !wrong.length, wrong.length ? `${wrong.join("; ")}; node to-game.mjs in the builder's folder` : files.join(", ")];
+row("T4 each park with a place has its own stored city and one readable picture, and no others are there", () => {
+	const wanted = PARKS.filter(({ id }) => placeOf(id)), files = readdirSync(join(FOLDER, PARTS)).filter(file => isStored(file) || isPicture(file));
+	const names = wanted.flatMap(({ id }) => [`city-${id}.bin`, `city-${id}.webp`]);
+	const wrong = files.filter(file => !names.includes(file)).map(file => `${file} is no park's`);
+	for (const park of wanted) {
+		const city = `city-${park.id}.bin`, picture = `city-${park.id}.webp`;
+		if (!files.includes(city)) wrong.push(`${city} is missing`);
+		else if (headOf(city).park !== JSON.stringify(park)) wrong.push(`${city} was made for another shape of the park`);
+		const issue = files.includes(picture) ? checkPicture(picture) : `${picture} is missing`;
+		if (issue) wrong.push(issue);
+	}
+	return [wanted.length > 0 && !wrong.length, wrong.join("; ") || files.join(", ")];
 });
 
 // ---- A park asked for again ----
@@ -179,6 +195,7 @@ row("T12 no file the two pages load names a user of this computer or a place out
 	const own = readdirSync(join(FOLDER, PARTS)).map((file) => `${PARTS}/${file}`), files = [...new Set([PAGE, BUILDER, "app.webmanifest", "version.json", ...pageModules(FOLDER), ...own])];
 	const user = new RegExp(`(?<!\\w)${userInfo().username.replace(/[^\w]/g, "\\$&")}(?!\\w)`, "i");
 	const wrong = files.flatMap((file) => {
+		if (isPicture(posix.basename(file))) return []; // Binary pixels, decoded in T4.
 		// Of a stored city its head: the rest is numbers.
 		const text = isStored(posix.basename(file)) ? JSON.stringify(headOf(posix.basename(file))) : readText(join(FOLDER, file)), found = [...(file === BUILDER || own.includes(file) ? [/(?<![\w$])[A-Z]:[\\/]+\w[^"'`\n]{0,60}/] : []), /[\\/](?:Users|home)[\\/]\w+/, /\bfile:\/\/[^"'`\s]*/, user].map((pattern) => pattern.exec(text)?.[0]).filter(Boolean);
 		// An import starts from the module's own folder, every other address from the page's.

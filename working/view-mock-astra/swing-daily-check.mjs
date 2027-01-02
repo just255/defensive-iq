@@ -583,9 +583,10 @@ row("when enabled the call at the wall uses the saved feet, never on a foul or i
 });
 
 // Press the buttons the screen wrote. A stand-in has no ancestors to pass its click up to.
-function replay(saved, calm = false) {
+function replay(saved, calm = false, holdCity = false) {
 	const room = openPage(dirname(page instanceof URL ? fileURLToPath(page) : page), "", pagePhone({ [key]: savedPhone(saved).getItem(key) }));
 	const { find, look } = room, screen = look("swingScreen"), history = look("history");
+	if (holdCity) Object.assign(look("parkCity"), { isMaking: true, isMissing: true, reach: null });
 	room.calm = calm;
 	find("swing-title").firstChild = true;
 	look("menuStep")({ group: "swing" });
@@ -1037,21 +1038,19 @@ row("P2 replay controls and still pictures", () => {
 	caught.tally.strikeouts--;
 	const play = { scoring: "out", hit: false, fielder: "C", out_how: "caught", runner_out: "", ball_type: "popup", sample: () => ({ ball: new TL.Vec3(0, 1, -3) }) };
 	g = strikeouts(SwingDay.next(g, record(g, caught, { play, timing: "late", contact: { exit_mph: 50 } }), version));
-	const { room, watch, press, history, current, words, pass, until, pick } = replay(g, true);
-	const city = hold => room.look("parkCity").waiters.forEach(fn => fn(hold));
+	const { room, watch, press, history, current, words, pass, until, pick } = replay(g, true, true);
 	const disabled = action => room.find("swing-controls").querySelectorAll("button").find(button => button.dataset.do === action).disabled;
 	const final = () => assert(!room.find("swing-result").hidden && room.find("swing-replay").hidden && !room.framesAsked);
 	assert(disabled("previous") && !disabled("next"));
 	press("previous");
 	assert.equal(current(), "0");
 	assert(words("swing-controls").includes(`1 of ${g.atBats.length}`));
-	city(true);
 	pass(500);
 	assert(room.view.moment.step.t > 0, "the replay stood still for a city that was not ready");
 	history.back();
 	final();
 	watch();
-	city(false);
+	Object.assign(room.look("parkCity"), { isMaking: false, isMissing: false, reach: 3000 });
 	room.hide(true);
 	pass(8000);
 	assert.equal(room.view.moment.step.t, 0);

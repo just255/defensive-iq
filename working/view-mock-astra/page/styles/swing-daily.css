@@ -1,6 +1,5 @@
   .menu:has(#swing-modes:not([hidden])) { justify-content: safe center; overflow-y: auto; padding-top: var(--top); }
   .menu:has(#swing-modes:not([hidden])) :is(.title, .menu-top) { display: none; }
-  [data-waiting-city] .menu:has(#swing-modes:not([hidden])) { background: var(--night); }
   .menu #swing-modes { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 460px); gap: 10px; }
   #swing-title { width: min(100%, 252px); margin: auto; }
   #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(100%, 300px); }

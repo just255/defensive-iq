@@ -3,6 +3,11 @@
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 93, date: '2027-01-02', title: 'The city is there from the start',
+    lines: [
+      ['New', 'The city behind the Big park shows right away while it loads'],
+      ['Fixed', 'The Swing Away menu no longer hides the park while the city loads'],
+    ] },
   { build: 92, date: '2027-01-01', title: 'The park is always there',
     lines: [
       ['Fixed', 'The park shows at the end of Swing Away, also while its city is still loading'],

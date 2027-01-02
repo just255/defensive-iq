@@ -110,7 +110,7 @@ row("U5 the builder's page gives every module it loads the version of version.js
 	const file = "park-builder.html", page = join(FOLDER, file), modules = [...new Set(modulesFrom(FOLDER, [{ file, text: readText(page) }]).map((one) => one.file))];
 	// The game's own are not the builder's; what they share with it is. A helper it starts beside the page is no import: the page's text names it.
 	const helpers = [...readText(builtPage).matchAll(/new Worker\(`\.\/park\/([\w.-]+)/g)].map(([, name]) => name), missing = helpers.filter((name) => !existsSync(join(FOLDER, "park", name)));
-	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs", "light.mjs", "people.mjs", "city.mjs", ...helpers].includes(name) && !/^city-.*\.bin$/.test(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
+	const unused = readdirSync(join(FOLDER, "park")).filter((name) => !["parks.mjs", "park.mjs", "light.mjs", "people.mjs", "city.mjs", ...helpers].includes(name) && !/^city-.*\.(bin|webp)$/.test(name) && !modules.includes(`park/${name}`)), [ok, told] = hasVersions(page, modules);
 	return [ok && !unused.length && !missing.length, [told, missing.length && `not there: ${missing.join(", ")}`, unused.length && `not loaded: ${unused.join(", ")}`, (!ok || unused.length || missing.length) && "after a change or a new version: node to-game.mjs in the builder's folder"].filter(Boolean).join("; ")];
 });
 // Where a browser goes for `specifier`, imported by the script at `by` in the page at `page`: the HTML standard's "resolve a module

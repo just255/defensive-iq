@@ -7,8 +7,6 @@ const swingScreen = (() => {
   const colors = { homer: '#ffd07a', hit: '#9af0c2', out: '#e6ece8' };
   let shown, current;
 
-  parkCity.onWait(waiting => document.body.toggleAttribute('data-waiting-city', waiting));
-
   function line({ runsByInning, runs }) {
     const numbers = runsByInning.map((_, i) => `<th>${i + 1}</th>`).join('');
     const cells = runsByInning.map(n => `<td${n ? ' class="hit"' : ''}>${n}</td>`).join('');

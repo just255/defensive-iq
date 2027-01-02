@@ -3,6 +3,7 @@
 // of those files too, and a row passes only when the real files hold and every wrong version is caught. And the city round a park: when it comes,
 // what waits for it, how its programs are built ahead, and the picture from above with it.
 // folder: the copy to check, the one this file is in when left out. Exit 0 on PASS, 1 on any [FAIL].
+import assert from "node:assert/strict";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
@@ -19,7 +20,7 @@ const PANELS = "panels.js", ADVANCE = "advance.js";
 // The two ways the page asks for the park's file: the first time, and every time after that.
 const LOADS = ["import('./park/park.mjs')", "import(`./park/park.mjs?v=${VERSION}&try=${tries}`)"], MOST_LOAD_S = 10;
 const CROWD = "park-crowd.js", CAMERAS = "park-cameras.js", LOOK = "look-around.js", FOLLOW = "follow-camera.js", VIEW = "play-view.js";
-const CITY = "park-city.js", SPEED = "speed-test.js", AHEAD = "build-ahead.js", UNPACKED = "unpacked-block.js";
+const CITY = "park-city.js", PICTURE = "city-picture.js", SPEED = "speed-test.js", AHEAD = "build-ahead.js", UNPACKED = "unpacked-block.js";
 // The two ways the page asks for the city's kit, as LOADS for the park's file.
 const KITS = ["import('./park/city.mjs')", "import(`./park/city.mjs?v=${VERSION}${again()}`)"];
 const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
@@ -874,17 +875,31 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 	const makings = [], cityTries = { mayBegin, begin() { makings.push("begun"); }, end() { makings.push("ended"); } };
 	const film = framePump(), log = [], warnings = [], grounds = [], rests = [], listeners = [], waiters = [], asks = [], shapes = { fail: false };
 	const tellWait = () => { for (const listener of waiters) listener(); };
-	const game = { phase: "ready", toCome: null }, nightSky = { visible: true }, camera = { far: 400, updateProjectionMatrix() {} }, scene = { add() {} };
-	const parkScene = { wanted: null, shown: null, failed: false, hasFile, on: { layGround(isWhole) { grounds.push(isWhole); } }, coming: () => null, onChange(listener) { listeners.push(listener); }, onWait(listener) { waiters.push(listener); } };
+	const game = { phase: "ready", toCome: null }, nightSky = { visible: true }, camera = { far: 400, updateProjectionMatrix() {} };
+	const canvas = new EventTarget(), loads = [], uploads = [], disposed = [], menu = { open: false }, follow = { on: false };
+	let mesh, draws = 0, held = false;
+	const scene = { add(part) { if (part.isMesh) mesh = part; } };
+	class TextureLoader {
+		load(url, done, _, fail) {
+			const map = new three.Texture();
+			map.addEventListener("dispose", () => disposed.push(map));
+			loads.push({ url, map, done: () => done(map), fail });
+			return map;
+		}
+	}
+	const parkScene = { wanted: null, shown: null, failed: false, hasFile, on: { layGround(isWhole) { grounds.push(isWhole); } }, coming: () => null, onChange(listener) { listeners.push(listener); }, onWait(listener) { waiters.push(listener); },
+		get loading() { return held || this.shown ? null : this.wanted?.name; } };
 	const turn = async (mayNow) => { do await new Promise(film.ask); while (!mayNow()); };
 	let city = null;
 	const makeCity = () => {
 		log.push("made");
 		return city = { object: { visible: true }, painting: () => "its walls", samples: () => [{ name: "a sample", geometry: { dispose() {} } }], meshes: () => [{ name: "a house" }], show: () => { log.push("shown"); }, showRest(isShown) { rests.push(isShown); } };
 	};
-	const files = [LOOP, ...(helper ? [UNPACKED] : [])].map((file) => edited(file, edits));
+	const files = [LOOP, PICTURE, ...(helper ? [UNPACKED] : [])].map((file) => edited(file, edits));
 	const page = runWith(`${[...files, edited(CITY, [...edits, ...KITS.map((text) => [CITY, text, text.replace("import(", "loadKit(")])])].join("\n")}\n\t\treturn { parkCity };`, {
-		undefined, JSON, Error, Promise, game, nightSky, parkScene, cityTries, placeOf, VERSION: 7, tile: {}, preset: "A", menu: { open: false }, follow: { on: false }, drawNow() {},
+		undefined, JSON, Error, Promise, game, nightSky, parkScene, cityTries, placeOf, VERSION: 7, tile: {}, menu, follow, drawNow() { draws++; },
+		Math, THREE: { ...three, TextureLoader }, PLATE_DEPTH: .43, canvas, renderer: { initTexture(map) { uploads.push(map); }, getContext: () => ({ isContextLost: () => false }) },
+		get preset() { return camera.preset ?? "A"; },
 		camera, scene, console: { warn: (text) => { warnings.push(text); } }, Worker: helper, URL, document: { baseURI: "https://count.test/" },
 		buildAhead: {
 			turn,
@@ -902,6 +917,10 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 		}
 	};
 	return { ...page, game, nightSky, camera, log, warnings, shapes, frames, makings,
+		menu, follow, loads, uploads, disposed, mesh, draws: () => draws,
+		picture(lens = camera) { this.before(lens); return mesh.visible ? mesh.material.map : null; },
+		context(event) { canvas.dispatchEvent(new Event("webglcontext" + event)); },
+		hold(on) { held = on; if (!held && parkScene.hasFile) this.put(parkScene.wanted); tellWait(); },
 		drawn: () => city,
 		before: (lens) => scene.onBeforeRender(null, null, lens),
 		put(park) { parkScene.wanted = parkScene.shown = park; for (const listener of listeners) listener(); },
@@ -912,6 +931,153 @@ function cityIn(edits, { helper = null, hasFile = true, mayBegin = true } = {}) 
 		rest: () => rests.at(-1),
 		stands: () => !!city?.object.visible && !nightSky.visible && grounds.at(-1) === false };
 }
+await holds("P1 CP1 the picture waits for the standing city, including behind the splash. A changed choice cancels even a late answer for the same park", async (edits) => {
+	const room = cityIn(edits);
+	room.put(BIG);
+	assert.equal(room.loads[0].url, "./park/city-big.webp?v=7");
+	assert.equal(room.picture(), null);
+	const first = room.loads[0], before = room.draws();
+	first.done();
+	await room.frames(1);
+	assert(room.asked().includes("city-big.bin") && room.draws() > before);
+	assert.equal(room.picture(), first.map);
+	assert.equal(room.camera.far, 400);
+	await room.frames(2);
+	assert(room.drawn() && room.parkCity.isMaking);
+	assert.equal(room.picture(), first.map);
+	await room.frames(12);
+	assert(room.stands() && !room.picture() && room.loads.length === 1);
+	assert.deepEqual(room.disposed, [first.map]);
+
+	const splash = cityIn(edits, { hasFile: false });
+	splash.pick(BIG);
+	assert.equal(splash.loads.length, 0);
+	splash.hold(true);
+	splash.loads[0].done();
+	await splash.frames(1);
+	assert.equal(splash.picture(), splash.loads[0].map);
+	splash.fileComes();
+	await splash.frames(12);
+	assert(splash.log.includes("shown") && !splash.parkCity.isMaking && !splash.stands());
+	assert.equal(splash.picture(), splash.loads[0].map);
+	splash.hold(false);
+	assert(splash.stands() && !splash.picture() && splash.disposed.length === 1);
+	const slow = cityIn(edits, { hasFile: false });
+	slow.pick(BIG);
+	slow.hold(true);
+	slow.loads[0].done();
+	await slow.frames(1);
+	slow.hold(false);
+	assert(!slow.picture() && slow.disposed.length === 1);
+
+	for (const mayBegin of [true, false]) {
+		const missing = cityIn(edits, { mayBegin });
+		missing.shapes.fail = true;
+		missing.put(BIG);
+		missing.loads[0].done();
+		await missing.frames(12);
+		missing.parkCity.settle();
+		assert(missing.nightSky.visible && missing.parkCity.isMissing && !missing.parkCity.isMaking);
+		assert.equal(missing.warnings.length, Number(mayBegin));
+		assert.equal(missing.picture(), missing.loads[0].map);
+		for (const park of [SMALL, ownPark().park, null]) {
+			missing.put(park);
+			assert(!missing.picture() && missing.loads.length === 1);
+		}
+		assert.equal(missing.disposed[0], missing.loads[0].map);
+		missing.put(BIG);
+		missing.loads[1].done();
+		await missing.frames(1);
+		assert.equal(missing.picture(), missing.loads[1].map);
+	}
+	for (const where of ["away", "back", "standing"]) for (const answer of ["done", "fail"]) {
+		const late = cityIn(edits, { mayBegin: where === "standing" });
+		late.put(BIG);
+		if (where === "standing") {
+			await late.frames(12);
+			assert(late.stands());
+		} else late.put(SMALL);
+		if (where === "back") {
+			late.put(BIG);
+			late.loads[1].done();
+			await late.frames(1);
+		}
+		const draws = late.draws(), current = late.loads[1]?.map ?? null;
+		late.loads[0][answer]();
+		await late.frames(2);
+		assert.equal(late.picture(), current);
+		assert.equal(late.uploads.length, Number(!!current));
+		assert(late.draws() === draws && !late.warnings.length, `${where}: late ${answer}`);
+	}
+	return "";
+}, {
+	"an old failure warns after a return": [[PICTURE, "if (mine === choice) console.warn", "if (mine.id === choice?.id) console.warn"]],
+});
+
+await holds("P1 CP2 only the game camera sees the picture, including follow and the menu over Look Around", async (edits) => {
+	const room = cityIn(edits, { mayBegin: false });
+	room.put(BIG);
+	const load = room.loads[0];
+	load.done();
+	await room.frames(1);
+	assert.equal(room.picture(), load.map);
+	assert.equal(room.picture({}), null);
+	room.follow.on = true;
+	assert.equal(room.picture(), load.map);
+	room.follow.on = false;
+	room.camera.preset = "L";
+	assert.equal(room.picture(), null);
+	room.menu.open = true;
+	assert.equal(room.picture(), load.map);
+	assert.equal(room.picture({}), null);
+	assert(!room.disposed.length && room.uploads.length === 1 && room.loads.length === 1);
+	return "";
+}, {
+	"the menu keeps Look Around's sky": [[CITY, "menu.open || preset !== 'L'", "preset !== 'L'"]],
+});
+
+await holds("P2 CP3 no upload during a pitch. A loaded picture returns after graphics loss. A failed picture waits for another choice", async (edits) => {
+	const room = cityIn(edits, { mayBegin: false });
+	room.put(BIG);
+	const load = room.loads[0];
+	room.game.phase = "flight";
+	load.done();
+	await room.frames(3);
+	assert(!room.uploads.length && !room.picture());
+	room.game.phase = "review";
+	await room.frames(1);
+	assert.equal(room.uploads[0], load.map);
+	assert.equal(room.picture(), load.map);
+	assert.equal(load.map.colorSpace, three.SRGBColorSpace);
+	room.context("lost");
+	assert(!room.picture());
+	const before = room.draws();
+	room.context("restored");
+	await room.frames(2);
+	assert(room.draws() > before && room.loads.length === 1 && !room.disposed.length);
+	assert.equal(room.uploads[1], load.map);
+	assert.equal(room.picture(), load.map);
+
+	const failed = cityIn(edits, { mayBegin: false });
+	failed.put(BIG);
+	failed.loads[0].fail();
+	for (let i = 0; i < 3; i++) failed.parkCity.settle();
+	failed.context("lost");
+	failed.context("restored");
+	await failed.frames(3);
+	assert(failed.nightSky.visible && !failed.picture() && !failed.uploads.length);
+	assert(failed.warnings.length === 1 && failed.loads.length === 1);
+	failed.put(SMALL);
+	failed.put(BIG);
+	failed.loads[1].done();
+	await failed.frames(1);
+	assert.equal(failed.picture(), failed.loads[1].map);
+	assert.equal(failed.warnings.length, 1);
+	return "";
+}, {
+	"a pitch cannot delay the upload": [[PICTURE, "!pitchUnderway() && ", ""]],
+});
+
 await holds("C12 a pitch pauses city loading during windup, flight, play or with a pitch to come. No requests, uploads, drawing or painting resume until the pitch ends. The night sky stays until the city stands", async (edits) => {
 	const faults = [];
 	for (const [name, pitch] of Object.entries({ "the windup": { phase: "windup" }, "the flight": { phase: "flight" }, "the play": { phase: "play" }, "a pitch to come": { toCome: {} } })) {

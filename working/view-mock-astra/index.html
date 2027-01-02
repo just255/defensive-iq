@@ -1395,7 +1395,6 @@
   }
   .menu:has(#swing-modes:not([hidden])) { justify-content: safe center; overflow-y: auto; padding-top: var(--top); }
   .menu:has(#swing-modes:not([hidden])) :is(.title, .menu-top) { display: none; }
-  [data-waiting-city] .menu:has(#swing-modes:not([hidden])) { background: var(--night); }
   .menu #swing-modes { flex: none; grid-template-columns: minmax(0, 1fr); width: min(100%, 460px); gap: 10px; }
   #swing-title { width: min(100%, 252px); margin: auto; }
   #swing-modes:has(#swing-preview:not([hidden])) #swing-title { width: min(100%, 300px); }
@@ -1900,7 +1899,7 @@
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=92", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=92", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=92", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=92", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=92", "./park/light.mjs": "./park/light.mjs?v=92", "./park/shared-HVBSP5YS.mjs": "./park/shared-HVBSP5YS.mjs?v=92", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=92", "./park/parks.mjs": "./park/parks.mjs?v=92", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=92", "./park/people.mjs": "./park/people.mjs?v=92", "./player/player.mjs": "./player/player.mjs?v=92", "./park/park.mjs": "./park/park.mjs?v=92", "./park/city.mjs": "./park/city.mjs?v=92" } }
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "./geom/batting.mjs": "./geom/batting.mjs?v=93", "./geom/geom-contact.mjs": "./geom/geom-contact.mjs?v=93", "./geom/swing-geom.mjs": "./geom/swing-geom.mjs?v=93", "./geom/geom-flight.mjs": "./geom/geom-flight.mjs?v=93", "./geom/swing-carry.mjs": "./geom/swing-carry.mjs?v=93", "./park/light.mjs": "./park/light.mjs?v=93", "./park/shared-HVBSP5YS.mjs": "./park/shared-HVBSP5YS.mjs?v=93", "./park/shared-7YWIDVSG.mjs": "./park/shared-7YWIDVSG.mjs?v=93", "./park/parks.mjs": "./park/parks.mjs?v=93", "./park/shared-3J45SWWY.mjs": "./park/shared-3J45SWWY.mjs?v=93", "./park/people.mjs": "./park/people.mjs?v=93", "./player/player.mjs": "./player/player.mjs?v=93", "./park/park.mjs": "./park/park.mjs?v=93", "./park/city.mjs": "./park/city.mjs?v=93" } }
 </script>
 </head>
 <body>
@@ -11820,7 +11819,7 @@ const START_LEVEL = "mlb";
 
 // This page's build number, stamped with version.json by `node version.mjs stamp` at every publish; and how often an
 // open page looks for a newer one.
-const VERSION = 92;
+const VERSION = 93;
 const VERSION_CHECK_MS = 120_000;
 // A build number as people read it: 66 is 0.66.0.
 const versionName = build => `0.${build}.0`;
@@ -11829,6 +11828,11 @@ const versionName = build => `0.${build}.0`;
 // [New | Changed | Fixed, the words]. The splash says those same words, four lines at most. An entry with more lines, or longer ones, gives the
 // splash its own in `splash`. A new version gets its entry here, or news-check.mjs fails. Versions before the last one here have no notes, and What's New says so.
 const RELEASES = [
+  { build: 93, date: '2027-01-02', title: 'The city is there from the start',
+    lines: [
+      ['New', 'The city behind the Big park shows right away while it loads'],
+      ['Fixed', 'The Swing Away menu no longer hides the park while the city loads'],
+    ] },
   { build: 92, date: '2027-01-01', title: 'The park is always there',
     lines: [
       ['Fixed', 'The park shows at the end of Swing Away, also while its city is still loading'],
@@ -20278,6 +20282,63 @@ const cityTries = (() => {
     }
   };
 })();
+// The city's picture from the plate. city-picture.mjs takes it from left to right as seen from inside.
+const cityPicture = (() => {
+  const RADIUS = 230, TOP = 181, BELOW = 2, arc = 216 * Math.PI / 180;
+  const wall = new THREE.CylinderGeometry(RADIUS, RADIUS, TOP + BELOW, 192, 1, true, Math.PI - arc / 2, arc);
+  // The cylinder's own u runs right to left. Below ground the map clamps to its bottom row.
+  const { uv } = wall.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getX(i), uv.getY(i) ? 1 : -BELOW / TOP);
+  const material = new THREE.MeshBasicMaterial({
+    side: THREE.BackSide, toneMapped: false, transparent: true, depthTest: true, depthWrite: false
+  });
+  const mesh = new THREE.Mesh(wall, material);
+  mesh.position.set(0, (TOP - BELOW) / 2, PLATE_DEPTH);
+  // After the sky (-20) and opaque geometry, with depth testing, before ordinary transparent objects.
+  mesh.renderOrder = -19;
+  mesh.visible = false;
+  scene.add(mesh);
+
+  // Each choice has its own identity, even on coming straight back to the same park.
+  let choice = null, lost = false;
+  async function upload(mine) {
+    await buildAhead.turn(() => mine !== choice || !lost && !pitchUnderway() && !game.toCome);
+    if (mine !== choice) return;
+    renderer.initTexture(mine.map);
+    material.map = mine.map;
+    drawNow();
+  }
+  function show(id) {
+    if ((choice?.id ?? null) === id) return;
+    mesh.visible = false;
+    material.map = null;
+    choice?.map?.dispose();
+    choice = id === null ? null : { id };
+    if (!choice) return;
+    const mine = choice;
+    new THREE.TextureLoader().load(`./park/city-${id}.webp?v=${VERSION}`, map => {
+      if (mine !== choice) return map.dispose();
+      map.colorSpace = THREE.SRGBColorSpace;
+      mine.map = map;
+      upload(mine);
+    }, undefined, () => {
+      if (mine === choice) console.warn(`The city's picture for ${id} could not be loaded`);
+    });
+  }
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true;
+    mesh.visible = false;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    // A picture still waiting for its first upload already has a turn coming.
+    if (material.map) {
+      material.map = null;
+      upload(choice);
+    }
+  });
+  return { show, see(on) { mesh.visible = on && !lost && !!material.map; } };
+})();
 // ---- The city round the picked park ----
 // A park with a place in a city (placeOf in park/parks.mjs) stands among its streets and houses. The city draws its own sky.
 // Once the park's file arrives, the game requests park/city.mjs and the stored shapes in park/city-<id>.bin, even behind the splash.
@@ -20288,7 +20349,7 @@ const parkCity = (() => {
   const SEES = { today: camera.far, city: 3000 };
   // `madeFor` and `gaveUp` are the JSON of the park the city was made for, and of the one whose city could not be had. `isOn`: the city stands for
   // the park that is on. `isMaking`: one city is made at a time; `begin` is asked again after it.
-  const arrivalListeners = [], waitListeners = [];
+  const arrivalListeners = [];
   // After more losses of the graphics memory than this on one page, a city that failed is not made again.
   const MOST_LOSSES = 5;
   let losses = 0, city = null, madeFor = null, gaveUp = null, tries = 0, isMaking = false, isOn = false, last = null;
@@ -20296,8 +20357,11 @@ const parkCity = (() => {
   const inCity = park => park && placeOf(park.id) ? park : null;
   // The park a city is made for: the picked one, on or not yet.
   const wanted = () => parkScene.failed && !parkScene.shown ? null : inCity(parkScene.wanted);
-  // A still picture waits for the park and, where possible, its city. A failed or disabled city leaves the park as it stands.
-  const waiting = () => !parkScene.shown || !!last && !isOn && last !== gaveUp && cityTries.mayBegin;
+  function picture() {
+    // With no park standing, loading is null only while the splash holds it off, even before the splash opens.
+    const park = parkScene.shown ?? (parkScene.loading === null ? parkScene.wanted : null);
+    cityPicture.show(isOn ? null : inCity(park)?.id ?? null);
+  }
 
   function change() {
     const park = inCity(parkScene.shown), key = park && JSON.stringify(park), wasOn = isOn, isOther = key !== last;
@@ -20305,6 +20369,7 @@ const parkCity = (() => {
     isOn = !!park && key === madeFor;
     // The city draws the same sky, so only one sky is visible at a time.
     nightSky.visible = !isOn;
+    picture();
     parkScene.on?.layGround(!isOn);
     camera.far = isOn ? SEES.city : SEES.today;
     camera.updateProjectionMatrix();
@@ -20312,7 +20377,6 @@ const parkCity = (() => {
     begin();
     if (isOn !== wasOn || isOther) drawNow();
     if (isOn && !wasOn) for (const listener of arrivalListeners) listener();
-    for (const listener of waitListeners) listener(waiting());
   }
   // Asked for at every pick and at-bat: it does something only when a city is wanted that is neither there, nor under way, nor given up.
   function begin() {
@@ -20375,9 +20439,11 @@ const parkCity = (() => {
   }
   // three calls it before it sorts what it draws. Another camera than the game's own is that of the plays from above: no seats hide the rest from it.
   scene.onBeforeRender = (_, __, lens) => {
+    cityPicture.see(lens === camera && (menu.open || preset !== 'L'));
     if (isOn) city.showRest(lens !== camera || !menu.open && (preset === 'L' || follow.on));
   };
   parkScene.onChange(change);
+  parkScene.onWait(picture);
   parkScene.onWait(begin);
   begin();
   // The speed test (speed-test.js) asks `isMaking`, to wait for the city being made, and `isMissing`, to say that the park that is on was measured
@@ -20388,7 +20454,6 @@ const parkCity = (() => {
     get reach() { return isOn ? SEES.city : null; },
     // Told when a city has come to stand round the park that is on. That it goes, parkScene.onChange tells: only another park takes it away.
     onArrival(listener) { arrivalListeners.push(listener); },
-    onWait(listener) { waitListeners.push(listener); listener(waiting()); },
     get isMaking() { return isMaking; },
     get isMissing() { return !!inCity(parkScene.shown) && !isOn; }
   };
@@ -22218,8 +22283,6 @@ const swingScreen = (() => {
   const step = ({ date, length }) => ({ mode: 'live', counted: true, date, length });
   const colors = { homer: '#ffd07a', hit: '#9af0c2', out: '#e6ece8' };
   let shown, current;
-
-  parkCity.onWait(waiting => document.body.toggleAttribute('data-waiting-city', waiting));
 
   function line({ runsByInning, runs }) {
     const numbers = runsByInning.map((_, i) => `<th>${i + 1}</th>`).join('');

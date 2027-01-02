@@ -289,7 +289,7 @@ export function openPage(folder, search = "", storage = phone(), tab = null, dat
 			ready(play) { (drawing ??= drawingParts(room, { names: this.names })).view.ready(play); } },
 		parkFromAbove: anything,
 		// A park that stands, always; park-game-check.mjs plays the real parts.
-		parkScene: { coming: () => null, settle: nothing, shown: {} }, parkCity: { settle: nothing, onArrival: nothing, waiters: [], onWait(listener) { this.waiters.push(listener); }, reach: null }, buildAhead: { coming: () => null }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
+		parkScene: { coming: () => null, settle: nothing, shown: {} }, parkCity: { settle: nothing, onArrival: nothing, reach: null }, buildAhead: { coming: () => null }, parkBoard: { paint: nothing }, parkLoading: { paint: nothing }, parkCrowd: { tick: nothing, quiet: nothing }, speedTest: { running: false },
 		LeaderboardScreen: { make: () => ({ open: false, place: () => "" }) },
 	};
 	for (const name of ["poseBatter", "easeBatterFrom", "placeFielders", "placeRunners", "beginFollow", "tickFollow", "endFollow", "showPlay", "render",
